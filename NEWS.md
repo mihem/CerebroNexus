@@ -4,7 +4,9 @@
   of at least 1 GiB (`options(cerebro.builder.h5ad_metadata_only_bytes)`) is
   inspected from its metadata, embeddings and per-cell totals, read block by
   block. The Allen MERFISH atlas (4.3 million cells) is opened with 5.9 GB
-  instead of 28.2 GB.
+  instead of 28.2 GB. Genes that descend inside every cell, as a 10x file
+  lists them, are no longer taken for genes named twice: the 1.3 million
+  mouse brain cells (2.6 billion values) open in 4 minutes instead of 27.
 - **Large h5ad files are built without holding their matrix.** With the H5
   backend, no analyses and no spatial data, the expression file is written
   from the h5ad block by block; the CRB is the same as from a full read. A

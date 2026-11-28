@@ -396,6 +396,121 @@ test_that("streamed cell totals add up repeated and unsorted genes first", {
   }
 })
 
+## CSR blocks of 4 cells x 6 genes whose genes run differently inside a cell.
+## Cell 3 is empty. The values are exact in binary, so the sums are too.
+cell_total_cases <- function() {
+  indptr <- c(0L, 3L, 5L, 5L, 9L)
+  list(
+    ascending = list(
+      indices = c(0L, 2L, 5L, 1L, 4L, 0L, 1L, 3L, 5L),
+      data = c(1, 2.5, 4, 3, 0.25, 7, 1, 2, 8)
+    ),
+    descending = list(
+      indices = c(5L, 2L, 0L, 4L, 1L, 5L, 3L, 1L, 0L),
+      data = c(1, 2.5, 4, 3, 0.25, 7, 1, 2, 8)
+    ),
+    `descending with zero and negative values` = list(
+      indices = c(5L, 2L, 0L, 4L, 1L, 5L, 3L, 1L, 0L),
+      data = c(1, 0, 4, -3, 0.25, 7, 1, 0, 8)
+    ),
+    `descending with a gene named twice in a row` = list(
+      indices = c(5L, 2L, 2L, 4L, 1L, 5L, 3L, 3L, 0L),
+      data = c(1, 2.5, -2.5, 3, 0.25, 7, 1, 2, 8)
+    ),
+    `up and down with a gene named twice` = list(
+      indices = c(2L, 5L, 2L, 4L, 1L, 3L, 0L, 5L, 3L),
+      data = c(1, 2.5, 4, 3, 0.25, 7, 1, 2, -7)
+    )
+  ) |>
+    lapply(function(case) c(case, list(indptr = indptr)))
+}
+
+cell_total_source <- function(case, env = parent.frame()) {
+  path <- withr::local_tempfile(fileext = ".h5", .local_envir = env)
+  rhdf5::h5createFile(path)
+  rhdf5::h5createGroup(path, "X")
+  rhdf5::h5write(case$indptr, path, "X/indptr")
+  rhdf5::h5write(case$indices, path, "X/indices")
+  rhdf5::h5write(case$data, path, "X/data")
+  .h5adStreamSource(path, "X", n_obs = 4, n_vars = 6)
+}
+
+test_that("the order of the genes in a block's cells is told apart from repeats", {
+  cases <- cell_total_cases()
+  order <- vapply(
+    cases,
+    function(case) .h5adBlockGeneOrder(case$indices, case$indptr),
+    integer(1)
+  )
+  expect_identical(unname(order), c(1L, -1L, -1L, 0L, 0L))
+  ## one value per cell, a single value, no value: nothing is out of order
+  expect_identical(.h5adBlockGeneOrder(c(4L, 1L, 3L), 0:3), 1L)
+  expect_identical(.h5adBlockGeneOrder(2L, 0:1), 1L)
+  expect_identical(.h5adBlockGeneOrder(integer(), c(0L, 0L)), 1L)
+  ## cells that each run one way, but not the same way, are not cleared
+  expect_identical(.h5adBlockGeneOrder(c(0L, 1L, 3L, 2L), c(0L, 2L, 4L)), 0L)
+})
+
+test_that("streamed cell totals are the same whichever way the genes run", {
+  for (name in names(cell_total_cases())) {
+    case <- cell_total_cases()[[name]]
+    source <- cell_total_source(case)
+    expected <- Matrix::sparseMatrix(
+      i = case$indices + 1L,
+      j = rep.int(1:4, diff(case$indptr)),
+      x = case$data,
+      dims = c(6L, 4L)
+    )
+    ## the route that adds up repeated genes first, on the whole matrix
+    summed <- .h5adBlockTotalsSummed(case$indices, case$data, case$indptr, 6L)
+    for (block in c(1, 4, 100)) {
+      withr::local_options(cerebro.h5ad_stream_block = block)
+      totals <- .h5adCellTotals(source, 6L)
+      label <- paste0(name, ", blocks of ", block)
+      expect_identical(
+        totals$count,
+        unname(Matrix::colSums(expected)),
+        info = label
+      )
+      expect_identical(
+        totals$features,
+        as.numeric(Matrix::colSums(expected > 0)),
+        info = label
+      )
+      expect_identical(totals$count, summed$count, info = label)
+      expect_identical(
+        totals$features,
+        as.numeric(summed$features),
+        info = label
+      )
+    }
+  }
+})
+
+test_that("genes in descending order are not added up as repeated genes", {
+  cases <- cell_total_cases()
+  summed <- 0L
+  testthat::local_mocked_bindings(
+    .h5adBlockTotalsSummed = function(...) {
+      summed <<- summed + 1L
+      stop("added up as repeated genes")
+    }
+  )
+  withr::local_options(cerebro.h5ad_stream_block = 100)
+  for (name in c("ascending", "descending")) {
+    expect_no_error(.h5adCellTotals(cell_total_source(cases[[name]]), 6L))
+  }
+  expect_identical(summed, 0L)
+  expect_error(
+    .h5adCellTotals(
+      cell_total_source(cases[["up and down with a gene named twice"]]),
+      6L
+    ),
+    "added up as repeated genes"
+  )
+  expect_identical(summed, 1L)
+})
+
 test_that("convertSCEToSeurat matches CreateSeuratObject identities and metadata", {
   skip_if_not_installed("SingleCellExperiment")
   skip_if_not_installed("SeuratObject")
