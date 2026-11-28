@@ -67,6 +67,53 @@
   inherits(image, "VisiumV2")
 }
 
+#' The tissue picture of a Visium slice, ready to embed
+#'
+#' Placed in the frame of the spots (R/spatial_image_frame.R) by the scale
+#' factor that fits them (`.visiumPickScale()`).
+#' @param image A `VisiumV2` slice.
+#' @param x,y The slice's spots in full-resolution pixels: column and row
+#'   (rows counting downwards).
+#' @return `list(<label> = list(histology_image, histology_image_bounds,
+#'   image_label))`, or NULL when the slice holds no picture or no scale factor
+#'   places it over the spots.
+#' @keywords internal
+#' @noRd
+.seuratVisiumPicture <- function(image, x, y) {
+  pixels <- tryCatch(methods::slot(image, "image"), error = function(e) NULL)
+  if (
+    !is.array(pixels) || length(dim(pixels)) != 3L || dim(pixels)[[3L]] < 3L
+  ) {
+    return(NULL)
+  }
+  width <- dim(pixels)[[2L]]
+  height <- dim(pixels)[[1L]]
+  picked <- .visiumPickScale(
+    methods::slot(image, "scale.factors"),
+    width = width,
+    height = height,
+    xy = cbind(x, y)
+  )
+  if (is.null(picked)) {
+    message(
+      "[INFO] A tissue picture was left out: no scale factor places it over the spots."
+    )
+    return(NULL)
+  }
+  stats::setNames(
+    list(list(
+      histology_image = .visiumPictureUri(pixels[,, 1:3, drop = FALSE]),
+      histology_image_bounds = .spatialPixelImageBounds(
+        width,
+        height,
+        picked$scale
+      ),
+      image_label = picked$label
+    )),
+    picked$label
+  )
+}
+
 #' Visium slices of a Seurat object as sections with their pictures
 #'
 #' Each Visium slice becomes a spatial image of cell centroids at (column,
@@ -87,43 +134,18 @@
     visium <- object@images[[slice]]
     xy <- SeuratObject::GetTissueCoordinates(object, image = slice)
     cells <- as.character(xy[["cell"]] %||% rownames(xy))
-    columns <- cbind(x = xy[["x"]], y = xy[["y"]])
+    picture <- .seuratVisiumPicture(visium, xy[["x"]], xy[["y"]])
     fov <- SeuratObject::CreateFOV(
-      data.frame(x = columns[, 1L], y = -columns[, 2L], cell = cells),
+      data.frame(x = xy[["x"]], y = -xy[["y"]], cell = cells),
       type = "centroids",
       assay = visium@assay,
       key = SeuratObject::Key(visium)
     )
     object[[slice]] <- NULL
     object[[slice]] <- fov
-
-    pixels <- visium@image
-    if (length(dim(pixels)) != 3L || dim(pixels)[[3L]] < 3L) {
-      next
+    if (!is.null(picture)) {
+      object@misc$cerebro_source_images[[slice]] <- picture
     }
-    picked <- .visiumPickScale(
-      visium@scale.factors,
-      width = dim(pixels)[[2L]],
-      height = dim(pixels)[[1L]],
-      xy = columns
-    )
-    if (is.null(picked)) {
-      message(
-        "[INFO] The tissue picture of `",
-        slice,
-        "` was left out: no scale factor places it over the spots."
-      )
-      next
-    }
-    object@misc$cerebro_source_images[[slice]][[picked$label]] <- list(
-      histology_image = .visiumPictureUri(pixels[,, 1:3, drop = FALSE]),
-      histology_image_bounds = .spatialPixelImageBounds(
-        dim(pixels)[[2L]],
-        dim(pixels)[[1L]],
-        picked$scale
-      ),
-      image_label = picked$label
-    )
   }
   if (length(slices)) {
     object@misc$spatial_coordinate_frame <- c(
