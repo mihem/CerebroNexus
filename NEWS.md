@@ -10,8 +10,9 @@
   colour fields.
 - **Faster staging and saving.** External images that were already checked
   are not decoded again (44 EAE images: 2.5 s to 0.4 s), a Project save no
-  longer walks an unchanged backup manifest, and a Build reuses the export's
-  full Viewer Pack check.
+  longer walks an unchanged backup manifest and checks its records faster
+  (200 datasets: 8.0 s to 4.9 s), and a Build reuses the export's full Viewer
+  Pack check together with its cached CRB checksum (about 3 s per GB of CRB).
 - **CRBs are written on up to eight threads**, and both CRB and Viewer Pack
   writes share the one-thread fallback when qs2 is built without TBB.
 - **The colour picker and alignment legend render faster** with many groups,

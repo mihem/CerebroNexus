@@ -445,11 +445,14 @@ builder_project_retain_check_marks <- function(
   "sources"
 )
 
+## Same answer as nzchar(trimws(value)) (trimws() strips [ \t\r\n]), with one
+## regular expression instead of two: integrity walks call this hundreds of
+## thousands of times per Project save (74 us against 2.7 us a call on Windows).
 .builder_project_text <- function(value) {
   is.character(value) &&
     length(value) == 1L &&
     !is.na(value) &&
-    nzchar(trimws(value))
+    grepl("[^ \t\r\n]", value)
 }
 
 .builder_project_integer <- function(value, default = 0L) {
