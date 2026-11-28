@@ -277,3 +277,54 @@ test_that("the Builder finds an internal function of the package whether its cod
   )
   expect_error(.builder_io_package_function(".no_such_function"))
 })
+
+test_that("many spatial images go onto a Seurat object in one step, as one by one would", {
+  skip_if_not_installed("SeuratObject")
+  cells <- paste0("c", 1:9)
+  counts <- Matrix::sparseMatrix(
+    i = rep(1L, 9),
+    j = 1:9,
+    x = 1,
+    dims = c(1L, 9L),
+    dimnames = list("g", cells)
+  )
+  fov <- function(rows, key) {
+    SeuratObject::CreateFOV(
+      data.frame(x = seq_along(rows), y = -seq_along(rows), cell = cells[rows]),
+      type = "centroids",
+      assay = "RNA",
+      key = key
+    )
+  }
+  fovs <- list(
+    a = fov(1:3, "section1_"),
+    b = fov(4:6, "section2_"),
+    c = fov(7:9, "section3_")
+  )
+  object <- SeuratObject::CreateSeuratObject(counts)
+  slow <- object
+  for (name in names(fovs)) {
+    slow[[name]] <- fovs[[name]]
+  }
+  fast <- .attachSeuratImages(object, fovs)
+  expect_identical(SeuratObject::Images(fast), SeuratObject::Images(slow))
+  for (name in names(fovs)) {
+    expect_identical(
+      SeuratObject::GetTissueCoordinates(fast[[name]]),
+      SeuratObject::GetTissueCoordinates(slow[[name]])
+    )
+    expect_identical(
+      SeuratObject::Key(fast[[name]]),
+      SeuratObject::Key(slow[[name]])
+    )
+  }
+  ## an image of the name of an assay is refused, as `[[<-` refuses it
+  expect_error(
+    .attachSeuratImages(object, list(RNA = fov(1:3, "section9_"))),
+    "already exists"
+  )
+  ## a name that is already an image is replaced
+  again <- .attachSeuratImages(fast, list(a = fov(1:3, "section1_")))
+  expect_identical(SeuratObject::Images(again), c("a", "b", "c"))
+  expect_identical(.attachSeuratImages(object, list()), object)
+})

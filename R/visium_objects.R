@@ -67,6 +67,43 @@
   inherits(image, "VisiumV2")
 }
 
+#' Spatial images put on a Seurat object in one step
+#'
+#' `object[[name]] <- image` checks the whole object on every call, so putting
+#' on the 59 sections of a 3.9-million-cell atlas one by one costs minutes: the
+#' number of images times the number of cells. These images are made from the
+#' object's own cells and have keys of their own, which is what those checks
+#' are for, so they are put on together and the object is checked once. An
+#' image that takes the name of an assay, reduction or graph goes the one-by-one
+#' way, for the error it gives.
+#' @param object A Seurat object.
+#' @param images Named list of spatial images (an image of that name is
+#'   replaced).
+#' @return The object.
+#' @keywords internal
+#' @noRd
+.attachSeuratImages <- function(object, images) {
+  if (!length(images)) {
+    return(object)
+  }
+  taken <- c(
+    SeuratObject::Assays(object),
+    SeuratObject::Reductions(object),
+    SeuratObject::Graphs(object)
+  )
+  if (any(make.names(names(images)) %in% taken)) {
+    for (name in names(images)) {
+      object[[name]] <- images[[name]]
+    }
+    return(object)
+  }
+  kept <- methods::slot(object, "images")
+  kept[names(images)] <- images
+  methods::slot(object, "images") <- kept
+  methods::validObject(object)
+  object
+}
+
 #' The tissue picture of a Visium slice, ready to embed
 #'
 #' Placed in the frame of the spots (R/spatial_image_frame.R) by the scale
@@ -130,23 +167,23 @@
     .isSeuratVisiumImage,
     logical(1)
   )]
+  fovs <- list()
   for (slice in slices) {
     visium <- object@images[[slice]]
     xy <- SeuratObject::GetTissueCoordinates(object, image = slice)
     cells <- as.character(xy[["cell"]] %||% rownames(xy))
     picture <- .seuratVisiumPicture(visium, xy[["x"]], xy[["y"]])
-    fov <- SeuratObject::CreateFOV(
+    fovs[[slice]] <- SeuratObject::CreateFOV(
       data.frame(x = xy[["x"]], y = -xy[["y"]], cell = cells),
       type = "centroids",
       assay = visium@assay,
       key = SeuratObject::Key(visium)
     )
-    object[[slice]] <- NULL
-    object[[slice]] <- fov
     if (!is.null(picture)) {
       object@misc$cerebro_source_images[[slice]] <- picture
     }
   }
+  object <- .attachSeuratImages(object, fovs)
   if (length(slices)) {
     object@misc$spatial_coordinate_frame <- c(
       object@misc$spatial_coordinate_frame,

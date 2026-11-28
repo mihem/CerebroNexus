@@ -335,6 +335,7 @@ convertSCEToSeurat <- function(
     ## Seurat stores an image under make.names() of its name ("1" as "X1");
     ## the pictures use that same name so they stay with their section.
     fov_names <- make.unique(make.names(names(spatial$cells)))
+    fovs <- list()
     for (index in seq_along(spatial$cells)) {
       library <- names(spatial$cells)[[index]]
       cells <- spatial$cells[[index]]
@@ -343,15 +344,15 @@ convertSCEToSeurat <- function(
         y = spatial$coordinates[cells, 2L],
         cell = cells
       )
-      fov <- SeuratObject::CreateFOV(
+      fovs[[fov_names[[index]]]] <- SeuratObject::CreateFOV(
         coordinates,
         type = "centroids",
         assay = main_assay,
-        key = paste0("section", length(sections) + 1L, "_")
+        key = paste0("section", index, "_")
       )
-      result[[fov_names[[index]]]] <- fov
       sections[[fov_names[[index]]]] <- spatial$images[[library]]
     }
+    result <- .attachSeuratImages(result, fovs)
     ## the frame of the coordinates, per section, so that a section added to
     ## the object later is not taken for one of these
     if (.isSpatialPixelFrame(object@metadata$spatial_coordinate_frame)) {
