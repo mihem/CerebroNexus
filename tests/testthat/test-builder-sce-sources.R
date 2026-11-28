@@ -55,7 +55,8 @@ test_that("objects that are neither Seurat nor SingleCellExperiment are still re
 test_that("counts, data layers and spatial coordinates are placed by what they hold", {
   sce <- quiet(readH5adAsSCE(fixture("small_spatial.h5ad")))
   seurat <- convertSCEToSeurat(sce)
-  expect_identical(SeuratObject::Layers(seurat), "counts")
+  ## the fixture keeps its log-normalised values in X and its counts in a layer
+  expect_setequal(SeuratObject::Layers(seurat), c("counts", "data"))
   ## coordinates become a spatial image with the cells' centroids
   expect_identical(SeuratObject::Images(seurat), "spatial")
   expect_false("spatial" %in% names(seurat@reductions))
@@ -231,6 +232,11 @@ test_that("the same data as AnnData, SCE and Seurat gives the same .crb through 
   )
   meta <- as.data.frame(SummarizedExperiment::colData(sce))
   hand <- quiet(SeuratObject::CreateSeuratObject(counts, meta.data = meta))
+  ## the log-normalised values the AnnData keeps in X are its data layer
+  SeuratObject::LayerData(hand, "data") <- methods::as(
+    SummarizedExperiment::assay(sce, "X"),
+    "CsparseMatrix"
+  )
   for (name in SingleCellExperiment::reducedDimNames(sce)) {
     embedding <- SingleCellExperiment::reducedDim(sce, name)
     key <- paste0(tolower(name), "_")

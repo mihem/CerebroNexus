@@ -12,7 +12,7 @@ convertSCEToSeurat(
 )
 }
 \arguments{
-\item{object}{A SingleCellExperiment.}
+\item{object}{A SingleCellExperiment or SpatialExperiment.}
 
 \item{main_assay}{Name of the Seurat assay to create.}
 
@@ -35,7 +35,9 @@ category colours), which the export reads from \verb{@misc}.
 }
 \details{
 The expression matrix is placed by what it holds: a \code{counts} assay becomes
-the \code{counts} layer and \code{logcounts} the \code{data} layer. Without those, the first
+the \code{counts} layer and \code{logcounts} the \code{data} layer; when there is a \code{counts}
+assay and no \code{logcounts}, an \code{X} assay of non-integer values (the
+log-normalised values scanpy keeps in \code{X}) is the \code{data} layer. Without those, the first
 assay (an AnnData \code{X}) is used as \code{counts} when it holds whole numbers and as
 \code{data} otherwise.
 
@@ -52,6 +54,13 @@ in \verb{@misc$cerebro_source_images} (not in \code{cerebro_spatial_images}, whi
 export would embed in the \code{.crb}). The Builder takes them from there and
 attaches them to their sections as separate image files, placed at the extent
 their scale factor gives.
+
+A SpatialExperiment (for example from \code{SpatialExperiment::read10xVisium()})
+is read the same way: its \code{spatialCoords()} are the coordinates and its
+\code{sample_id} the section, and for Visium the pictures of \code{imgData()} are the
+section pictures, placed by their \code{scaleFactor}. Visium coordinates are
+full-resolution pixels (column, row) and are put in the frame of the
+pictures: \verb{(column, -row)}.
 }
 \examples{
 \dontshow{if (nzchar(system.file(package = "SingleCellExperiment")) && nzchar(system.file(package = "SeuratObject"))) withAutoprint(\{ # examplesIf}
