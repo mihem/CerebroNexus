@@ -1310,7 +1310,10 @@ test_that("factor level counts match the character-table counts exactly", {
     literal_na_level = factor(c("N/A", NA, "a", "N/A")),
     blank_level = factor(c("", "a", "", "b")),
     empty = factor(character()),
-    all_missing = factor(c(NA, NA), levels = "a")
+    all_missing = factor(c(NA, NA), levels = "a"),
+    na_level = addNA(factor(c("a", NA, "b"))),
+    na_level_and_literal = factor(c("N/A", NA, "a"), exclude = NULL),
+    nan_level = factor(c("NaN", "a", "a", NA))
   )
   for (case in names(cases)) {
     values <- cases[[case]]
