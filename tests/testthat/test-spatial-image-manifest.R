@@ -523,3 +523,66 @@ test_that("spatial plot rotations are validated per dataset and FOV", {
     "finite numeric rotation"
   )
 })
+
+test_that("a picture can be a file of the images folder next to the CRB", {
+  file_payload <- function(file = "images/s1.png") {
+    list(
+      histology_image_file = file,
+      histology_image_bounds = c(xmin = 0, xmax = 100, ymin = 0, ymax = 80),
+      image_label = "DAPI"
+    )
+  }
+  crb <- Cerebro$new()
+  crb$addSpatialData(
+    "section 1",
+    spatial_manifest_data(list(DAPI = file_payload()))
+  )
+  expect_identical(
+    crb$getSpatialData("section 1")$histology_images$DAPI,
+    file_payload()
+  )
+  ## The reference survives a save and a read.
+  path <- withr::local_tempfile(fileext = ".crb")
+  saveCerebro(crb, path)
+  expect_identical(
+    readCerebro(path)$getSpatialData("section 1")$histology_images$DAPI,
+    file_payload()
+  )
+})
+
+test_that("a picture is inside the CRB or a file beside it, never both or a stray path", {
+  add <- function(payload) {
+    Cerebro$new()$addSpatialData(
+      "section 1",
+      spatial_manifest_data(list(DAPI = payload))
+    )
+  }
+  both <- spatial_manifest_payload()
+  both$histology_image_file <- "images/s1.png"
+  expect_error(add(both), "`histology_image` or `histology_image_file`")
+  for (file in c(
+    "s1.png",
+    "../s1.png",
+    "/tmp/s1.png",
+    "images/sub/s1.png",
+    "images/../s1.png",
+    "images/.s1.png",
+    "images/s1.gif",
+    "images/s1.png/",
+    "other/s1.png"
+  )) {
+    payload <- list(
+      histology_image_file = file,
+      histology_image_bounds = c(xmin = 0, xmax = 100, ymin = 0, ymax = 80)
+    )
+    expect_error(add(payload), "must be `images/<name>`", info = file)
+  }
+  expect_error(
+    add(list(histology_image_file = c("images/a.png", "images/b.png"))),
+    "must be `images/<name>`"
+  )
+  expect_error(
+    add(list(histology_image_file = NA_character_)),
+    "must be `images/<name>`"
+  )
+})

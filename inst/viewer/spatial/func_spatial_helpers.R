@@ -130,17 +130,33 @@ configured_spatial_images <- function(
   )
 }
 
-## Embedded images travel in the entry's `histology_images` manifest.
+## The entry's `histology_images` manifest: each picture is inside the CRB (a
+## data URI) or a file of the `images/` folder next to it, which is served by
+## its URL (viewerCrbImageUrl()). A file that cannot be served is left out.
 embedded_spatial_images <- function(spatial_data, roi_value = NULL) {
   manifest <- spatial_data[["histology_images"]]
   if (is.list(manifest) && length(manifest) > 0L && !is.null(names(manifest))) {
     normalize <- function(payload) {
-      if (!is.list(payload) || is.null(payload[["histology_image"]])) {
+      if (!is.list(payload)) {
+        return(NULL)
+      }
+      image <- payload[["histology_image"]]
+      if (is.null(image) && !is.null(payload[["histology_image_file"]])) {
+        image <- viewerCrbImageUrl(payload[["histology_image_file"]])
+        if (is.null(image)) {
+          message(
+            "[spatial] cannot serve ",
+            payload[["histology_image_file"]],
+            "; is the images folder next to the CRB?"
+          )
+        }
+      }
+      if (is.null(image)) {
         return(NULL)
       }
       c(
         list(
-          image = payload[["histology_image"]],
+          image = image,
           bounds = payload[["histology_image_bounds"]],
           alignment = payload[["histology_alignment"]]
         ),
@@ -1416,7 +1432,8 @@ spatial_background_display_label <- function(label) {
 authorized_spatial_image_path <- function(
   background_image,
   allowlist,
-  cerebro_root
+  cerebro_root,
+  roots = c("spatial-assets", "extdata")
 ) {
   if (
     !is.character(background_image) ||
@@ -1441,7 +1458,7 @@ authorized_spatial_image_path <- function(
   }
   image_path <- canonicalize(file.path(cerebro_root, background_image))
   trusted_roots <- lapply(
-    c("spatial-assets", "extdata"),
+    roots,
     function(root) canonicalize(file.path(cerebro_root, root))
   )
   trusted_roots <- Filter(Negate(is.null), trusted_roots)

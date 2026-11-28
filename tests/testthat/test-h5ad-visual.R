@@ -382,3 +382,64 @@ test_that("exportToH5ad writes spatial coordinates and tissue images back", {
       0
   )
 })
+
+test_that("exportToH5ad reads the pictures of an images folder next to the CRB", {
+  skip_if_not_installed("png")
+  crb <- quiet(convertH5adToCerebro(
+    fixture("small_visium.h5ad"),
+    withr::local_tempdir(),
+    groups = c("library_id", "layer"),
+    viewer_binary = "never",
+    verbose = FALSE
+  ))
+  inside <- file.path(withr::local_tempdir(), "inside.h5ad")
+  quiet(exportToH5ad(crb, inside))
+  ## The same CRB with every picture moved to a file of images/.
+  object <- readCerebro(crb)
+  dir.create(file.path(dirname(crb), "images"))
+  for (name in object$availableSpatial()) {
+    entry <- object$getSpatialData(name)
+    for (label in names(entry$histology_images)) {
+      image <- entry$histology_images[[label]]
+      file <- paste0(
+        "images/",
+        gsub("[^A-Za-z0-9]", "_", name),
+        "-",
+        label,
+        ".png"
+      )
+      writeBin(
+        base64enc::base64decode(sub(
+          "^data:image/png;base64,",
+          "",
+          image$histology_image
+        )),
+        file.path(dirname(crb), file)
+      )
+      entry$histology_images[[label]] <- list(
+        histology_image_file = file,
+        histology_image_bounds = image$histology_image_bounds
+      )
+    }
+    object$addSpatialData(name, entry)
+  }
+  saveCerebro(object, crb)
+  beside <- file.path(dirname(inside), "beside.h5ad")
+  quiet(exportToH5ad(crb, beside))
+  a <- read_h5ad(beside)@metadata$spatial_images
+  b <- read_h5ad(inside)@metadata$spatial_images
+  expect_identical(names(a), names(b))
+  for (library in names(b)) {
+    label <- names(b[[library]])[[1L]]
+    expect_equal(
+      decode_png(a[[library]][[label]]$histology_image),
+      decode_png(b[[library]][[label]]$histology_image)
+    )
+  }
+  ## Without the folder the pictures are named as left out, not dropped quietly.
+  unlink(file.path(dirname(crb), "images"), recursive = TRUE)
+  expect_message(
+    exportToH5ad(crb, file.path(dirname(inside), "none.h5ad"), verbose = TRUE),
+    "tissue image"
+  )
+})

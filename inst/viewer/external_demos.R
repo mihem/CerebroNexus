@@ -63,26 +63,7 @@ viewerAddLargeDemo <- function(
   }
   path <- normalizePath(path, mustWork = FALSE)
   viewerDemoCheckSidecar(path, variable)
-  options <- viewerAddDemoDataset(
-    options,
-    path,
-    label,
-    point_size,
-    point_opacity
-  )
-  ## Section pictures prepared next to the CRB (<name>.pictures/pictures.rds,
-  ## e.g. prepareViewerPicturesKukanja()).
-  pictures <- file.path(sub("[.]crb$", ".pictures", path), "pictures.rds")
-  if (file.exists(pictures)) {
-    options <- viewerLinkDemoPictures(
-      options,
-      label,
-      readRDS(pictures),
-      dirname(pictures),
-      file.path("demo-large", sub("[.]crb$", "", basename(path)))
-    )
-  }
-  options
+  viewerAddDemoDataset(options, path, label, point_size, point_opacity)
 }
 
 viewerAddMillionCellDemo <- function(

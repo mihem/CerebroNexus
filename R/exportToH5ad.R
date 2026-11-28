@@ -307,6 +307,24 @@
   invisible(NULL)
 }
 
+## The bytes of an image of a spatial entry: its data URI, or the file of the
+## `images/` folder next to the CRB (NULL when there is none to read).
+.h5adImageBytes <- function(entry, crb_dir = NULL) {
+  if (!is.null(entry$histology_image)) {
+    return(jsonlite::base64_dec(sub(
+      "^data:image/png;base64,",
+      "",
+      entry$histology_image
+    )))
+  }
+  file <- if (!is.null(crb_dir)) {
+    file.path(crb_dir, entry$histology_image_file)
+  }
+  if (!is.null(file) && file.exists(file)) {
+    readBin(file, "raw", file.size(file))
+  }
+}
+
 #' Spatial coordinates into obsm["spatial"] and tissue images into
 #' uns["spatial"][<library>], as scanpy and squidpy keep them.
 #'
@@ -321,7 +339,7 @@
 #' @return Character vector of what could not be written.
 #' @keywords internal
 #' @noRd
-.h5adPutSpatial <- function(stage, object, cells) {
+.h5adPutSpatial <- function(stage, object, cells, crb_dir = NULL) {
   notes <- character()
   coordinates <- matrix(NA_real_, nrow = length(cells), ncol = 2L)
   libraries <- list()
@@ -396,11 +414,7 @@
     for (label in intersect(c("hires", "lowres"), names(images))) {
       entry <- images[[label]]
       array <- tryCatch(
-        png::readPNG(jsonlite::base64_dec(sub(
-          "^data:image/png;base64,",
-          "",
-          entry$histology_image
-        ))),
+        png::readPNG(.h5adImageBytes(entry, crb_dir)),
         error = function(e) NULL
       )
       right <- entry$histology_image_bounds[["xmax"]]
@@ -680,7 +694,12 @@ exportToH5ad <- function(input, file, overwrite = FALSE, verbose = FALSE) {
     .h5adPutStrings(stage, paste0("uns/", group, "_colors"), colors)
   }
   spatial_notes <- if (length(object$spatial)) {
-    .h5adPutSpatial(stage, object, cells)
+    .h5adPutSpatial(
+      stage,
+      object,
+      cells,
+      if (is.character(input)) dirname(input)
+    )
   } else {
     character()
   }

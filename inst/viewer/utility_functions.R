@@ -6856,6 +6856,32 @@ viewerPrivateImageUrl <- function(path, session = NULL, expected_md5 = NULL) {
   url
 }
 
+## The URL of a picture that a Spatial entry keeps in the `images/` folder next
+## to its CRB (`histology_image_file`, e.g. "images/s1.png"), or NULL: the data
+## set has no CRB file (an upload), or the path is not a picture of that
+## folder. Nothing outside the folder is served.
+viewerCrbImageUrl <- function(
+  file,
+  dataset = viewerSelectedDatasetName(),
+  files = Cerebro.options[["crb_file_to_load"]],
+  session = shiny::getDefaultReactiveDomain()
+) {
+  crb <- if (length(dataset) == 1L && dataset %in% names(files)) {
+    files[[dataset]]
+  } else if (length(files) == 1L && is.null(names(files))) {
+    files[[1L]]
+  }
+  if (!is.character(crb) || length(crb) != 1L || is.na(crb) || !nzchar(crb)) {
+    return(NULL)
+  }
+  folder <- dirname(normalizePath(crb, winslash = "/", mustWork = FALSE))
+  path <- authorized_spatial_image_path(file, file, folder, roots = "images")
+  if (is.null(path)) {
+    return(NULL)
+  }
+  viewerPrivateImageUrl(path, session = session)
+}
+
 viewerTrekkerExternalImage <- function() {
   if (!exists("Cerebro.options", inherits = TRUE)) {
     return(NULL)
