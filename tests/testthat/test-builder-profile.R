@@ -847,7 +847,7 @@ test_that("feature subsets are diagnosed without rejecting valid layers", {
   expect_true(pbmc$assays$RNA$layers$scale.data$exportable)
 })
 
-test_that("feature identities reject ambiguous or outside gene names", {
+test_that("feature identities reject outside gene names and keep case-only pairs", {
   expected <- c("GeneA", "GeneB", "GeneC")
 
   reordered <- builder_feature_profile(rev(expected), expected)
@@ -855,15 +855,19 @@ test_that("feature identities reject ambiguous or outside gene names", {
   expect_false(reordered$order_matches)
   expect_identical(reordered$reorder_index, c(3L, 2L, 1L))
 
-  case_collision <- builder_feature_profile(
+  ## names that differ only in letter case are different features: reported,
+  ## and usable
+  case_pair <- builder_feature_profile(
     c("GeneA", "genea"),
-    expected
+    c("GeneA", "genea", "GeneC")
   )
-  expect_identical(case_collision$relation, "invalid")
-  expect_identical(
-    case_collision$casefold_duplicates,
-    c("GeneA", "genea")
-  )
+  expect_identical(case_pair$relation, "subset")
+  expect_true(case_pair$usable)
+  expect_identical(case_pair$casefold_duplicates, c("GeneA", "genea"))
+  ## but a spelling the dataset does not have is outside it
+  case_outside <- builder_feature_profile(c("GeneA", "genea"), expected)
+  expect_identical(case_outside$relation, "invalid")
+  expect_identical(case_outside$extra, "genea")
 
   outside <- builder_feature_profile(c("GeneA", "Other"), expected)
   expect_identical(outside$relation, "invalid")
