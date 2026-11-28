@@ -10,7 +10,11 @@
   from the h5ad block by block; the CRB is the same as from a full read. A
   COVID-19 atlas of 1.46 million cells and 2.3 billion values, too large to
   read at all before, is imported in 8.5 minutes and built in 8.7 minutes
-  with 5.7 GB. Other Builds read the file in full first.
+  with 5.7 GB. Other Builds read the file in full first. The genes are
+  collected in ranges of 2^26 values (`cerebro.h5ad_stream_budget`, 2^28
+  before), so the file is being written sooner and a worker process holds
+  less: the Allen MERFISH matrix (613 million values) is written about 30 s
+  sooner.
 - **The Builder starts about 5 s sooner**: its server code is byte-compiled
   when the package is installed.
 - A SingleCellExperiment saved as .rds or .qs2 is no longer reused as its own
