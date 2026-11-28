@@ -1466,16 +1466,29 @@ test_that("a full validation right after building can reuse the build's check", 
   assets_hashed <- function() {
     any(normalizePath(hashed) %in% normalizePath(assets))
   }
+  crb_cache_used <- logical()
+  viewer_pack_md5 <- .viewerPackMd5
+  testthat::local_mocked_bindings(
+    .viewerPackMd5 = function(path, use_crb_cache = FALSE) {
+      if (identical(normalizePath(path), normalizePath(crb))) {
+        crb_cache_used <<- c(crb_cache_used, isTRUE(use_crb_cache))
+      }
+      viewer_pack_md5(path, use_crb_cache = use_crb_cache)
+    }
+  )
 
-  ## Unchanged pack and CRB: no asset is hashed again.
+  ## Unchanged pack and CRB: no asset is hashed again, and the CRB's MD5 comes
+  ## from the cache the build filled.
   reused <- .validateViewerPack(crb, pack, full = TRUE, reuse = TRUE)
   expect_true(reused$valid)
   expect_identical(reused$path, pack)
   expect_false(assets_hashed())
+  expect_identical(crb_cache_used, TRUE)
 
-  ## Without asking, the check runs in full.
+  ## Without asking, the check runs in full and hashes the CRB itself.
   expect_true(.validateViewerPack(crb, pack, full = TRUE)$valid)
   expect_true(assets_hashed())
+  expect_identical(crb_cache_used, c(TRUE, FALSE))
 
   ## A file whose time changed is checked in full again, and still passes.
   hashed <- character()

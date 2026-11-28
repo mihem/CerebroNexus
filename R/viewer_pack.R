@@ -2145,7 +2145,10 @@ validateViewerPack <- function(
   ) {
     return(.viewerPackInvalid("Viewer Pack schema is incompatible"))
   }
-  crb_md5 <- crb_md5 %||% .viewerPackMd5(file)
+  ## A caller that may reuse the build's check also takes the CRB MD5
+  ## buildViewerPack() cached, keyed like that check by the file's stat.
+  crb_md5 <- crb_md5 %||%
+    .viewerPackMd5(file, use_crb_cache = isTRUE(full) && isTRUE(reuse))
   if (
     !identical(
       manifest$dataset_fingerprint,
