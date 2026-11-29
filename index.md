@@ -104,4 +104,4 @@ Viewer](https://www.mheming.com/CerebroNexus/vignettes/import_your_analysis.Rmd)
 ## License
 
 MIT, see
-[LICENSE.md](https://github.com/mihem/CerebroNexus/blob/master/LICENSE.md).
+[LICENSE.md](https://www.mheming.com/CerebroNexus/LICENSE.html).
