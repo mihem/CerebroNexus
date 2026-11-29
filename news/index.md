@@ -1,5 +1,15 @@
 # Changelog
 
+## CerebroNexus 8.5.5
+
+- **An exported App without CerebroNexus installed reads the sidecar
+  files of a thin CRB.** The readers of the immune repertoire and
+  spatial sidecars lived in the package namespace, which a standalone
+  exported App does not have. They are now defined once in
+  `inst/viewer/core/crb_contract.R`, which the package and the exported
+  App both load, so both read a sidecar the same way (same existence and
+  MD5 check, same cell-index check).
+
 ## CerebroNexus 8.5.4
 
 - **Choose the group colours in the Builder.** Group colors has a
