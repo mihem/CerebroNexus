@@ -39,6 +39,9 @@ if [ "$bytes" -gt "$max_tarball_bytes" ]; then
   exit 1
 fi
 
+# CRAN and win-builder also check links to local files (e.g. a README link to a
+# file that .Rbuildignore leaves out); R skips that unless this is set.
+export _R_CHECK_CRAN_INCOMING_CHECK_FILE_URIS_=true
 R CMD check --as-cran --no-manual "$tarball"
 log=CerebroNexus.Rcheck/00check.log
 test -f "$log"
