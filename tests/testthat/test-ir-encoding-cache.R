@@ -1,6 +1,7 @@
 ir_cache_functions <- function() {
   scope <- new.env(parent = globalenv())
   scope$IR_ENCODING_VERSION <- 1L
+  sys.source(viewer_test_path("core", "crb_contract.R"), scope)
   sys.source(viewer_test_path("immune_repertoire", "encoding_cache.R"), scope)
   for (expr in parse(viewer_test_path("immune_repertoire", "data.R"))) {
     if (
@@ -336,4 +337,87 @@ test_that("the job reads a thin sidecar's cell rows, not the cell names", {
   expected <- scope$ir_encode_repertoire(named, cells, rank = TRUE)
   expect_identical(state$value$cell, expected$cell)
   expect_identical(state$value$clones, expected$clones)
+})
+
+test_that("standalone Viewer Apps read repertoire and spatial sidecars without CerebroNexus", {
+  skip_if_not_installed("qs2")
+  root <- withr::local_tempdir()
+  cells <- c("c1", "c2")
+  object <- Cerebro$new()
+  object$meta_data <- data.frame(
+    cell_barcode = cells,
+    sample = c("a", "b"),
+    stringsAsFactors = FALSE
+  )
+  object$setExpression(matrix(
+    1:4,
+    nrow = 2L,
+    dimnames = list(c("G1", "G2"), cells)
+  ))
+  object$addImmuneRepertoire(list(
+    a = data.frame(
+      barcode = cells,
+      CTgene = c("TRAV1.TRAJ1_TRBV1.TRBJ1", "IGHV1.IGHJ1_IGKV1.IGKJ1"),
+      stringsAsFactors = FALSE
+    )
+  ))
+  object$addSpatialData(
+    "fov",
+    list(
+      coordinates = data.frame(x = c(1, 2), y = c(3, 4), row.names = cells),
+      expression = matrix(numeric(), nrow = 0L, ncol = 2L),
+      histology_images = list(),
+      molecules = data.frame(
+        x = 1,
+        y = 2,
+        gene = "G1",
+        stringsAsFactors = FALSE
+      )
+    )
+  )
+  crb <- file.path(root, "standalone.crb")
+  saveCerebro(object, crb, immune_sidecar = "always")
+
+  contract <- normalizePath(
+    viewer_test_path("core", "crb_contract.R"),
+    winslash = "/",
+    mustWork = TRUE
+  )
+  script <- file.path(root, "check_standalone.R")
+  writeLines(
+    c(
+      sprintf("crb <- %s", deparse(normalizePath(crb, winslash = "/"))),
+      sprintf("root <- %s", deparse(normalizePath(root, winslash = "/"))),
+      sprintf("source(%s, local = FALSE)", deparse(contract)),
+      "obj <- qs2::qs_read(crb)",
+      "## Simulate a host without CerebroNexus installed: R replaces the",
+      "## serialized package namespace with .GlobalEnv.",
+      "parent.env(obj$.__enclos_env__) <- globalenv()",
+      "if (isNamespaceLoaded('CerebroNexus')) unloadNamespace('CerebroNexus')",
+      "stopifnot(!isNamespaceLoaded('CerebroNexus'))",
+      "obj$immune_repertoire_backend$root <- root",
+      "obj$spatial_molecule_backend$root <- file.path(root, obj$spatial_molecule_backend$location)",
+      "rep_data <- obj$getImmuneRepertoire()",
+      "stopifnot(is.list(rep_data), identical(rep_data$a$barcode, c('c1', 'c2')))",
+      "sp_data <- obj$getSpatialData('fov')",
+      "stopifnot(is.data.frame(sp_data$molecules), identical(sp_data$molecules$gene, 'G1'))",
+      "reader <- .readRepertoireSidecarFunction()",
+      "raw_rep <- reader(file.path(root, obj$immune_repertoire_backend$file), obj$immune_repertoire_backend$md5, 2L)",
+      "stopifnot(is.list(raw_rep), identical(raw_rep$a$barcode, c('c1', 'c2')))"
+    ),
+    script
+  )
+  rscript <- file.path(R.home("bin"), "Rscript")
+  output <- suppressWarnings(system2(
+    rscript,
+    c("--vanilla", script),
+    stdout = TRUE,
+    stderr = TRUE
+  ))
+  status <- attr(output, "status") %||% 0L
+  expect_identical(
+    status,
+    0L,
+    info = paste(output, collapse = "\n")
+  )
 })
