@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,17 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.4" id="cerebronexus-854">CerebroNexus 8.5.4<a class="anchor" aria-label="anchor" href="#cerebronexus-854"></a></h2>
+<ul><li>
+<strong>Choose the group colours in the Builder.</strong> Group colors has a Palette select for the dataset, so group colors can match the figures of a manuscript: From the data set, Cerebro default, Many distinct colours, Seurat / ggplot2 default and Okabe-Ito (colour-vision friendly), the same short list for every Group. A color picked by hand keeps its value when the palette changes; “Undo picked colours” drops the ones picked for the Group on show and leaves the palette as it is (it is greyed out while there are none).</li>
+<li>
+<strong>The Builder starts from the colours a data set brings.</strong> The Group colours stored in a Seurat object (<code>@misc$group_colors</code>), a SingleCellExperiment (<code>metadata()$group_colors</code>) or an h5ad file (<code>uns[&lt;column&gt;_colors]</code>) used to be replaced by the Builder’s own colours in the App it built. “From the data set” now takes them and is the default when there are some; a level without a colour gets a generated one, kept apart from the colours the data set brought.</li>
+<li>
+<strong>Palettes are extended, not stretched, past their colours, in the Viewer and the Builder.</strong> A Group with more levels than a palette has colours used to get in-between shades from <code><a href="https://rdrr.io/r/grDevices/colorRamp.html" class="external-link">colorRampPalette()</a></code>, which neighbouring levels could not be told apart by (closest pair under 1 in CIELAB at 338 levels), and every level’s colour moved when a level was added. A palette now keeps its own colours, and each further level gets the colour farthest from all the chosen ones in CIELAB (closest pair about 11 at 338 levels). In the Viewer this changes only the levels past the 40th of a Group without colours of its own. “Many distinct colours” starts from <code>pals::cols25()</code> (25 colours, MIT). Past 2,000 levels the colours repeat in a cycle instead of being searched for (more colours do not help the eye there, and the first draw of such a Group took over a second).</li>
+<li>
+<strong>The Builder’s default colours are the Viewer’s.</strong> “Cerebro default” was a separate set of 20 low-saturation colours, so an App built by the Builder drew a Group in different colours than the Viewer does for a data set without them. It is now the Viewer’s own default (Flat UI Colors, Dutch then Spanish, 40 colours). Apps that were built before keep their colours; a project built again gets the new ones unless its colours were set by hand.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.3" id="cerebronexus-853">CerebroNexus 8.5.3<a class="anchor" aria-label="anchor" href="#cerebronexus-853"></a></h2>
 <ul><li>
