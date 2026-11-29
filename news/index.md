@@ -1,5 +1,20 @@
 # Changelog
 
+## CerebroNexus 8.5.8
+
+- **An exported App without CerebroNexus installed draws a Group with
+  more than 40 levels.** Since 8.5.4 the Viewer got the colours past its
+  40 from the package’s palette generator, so in an App where the
+  package is not installed (an App exported by
+  [`createShinyApp()`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md),
+  or `inst/` copied to a Shiny Server) every page that colours such a
+  Group stopped with “there is no package called ‘CerebroNexus’”. The
+  generator, the number of threads a CRB is read on and the point size
+  suggested for a spatial section are now defined once in
+  `inst/viewer/core/runtime_shared.R`, which the package and the Viewer
+  both load, so such an App also reads Viewer Packs on several threads
+  and sizes the points of a section without a Pack as the package does.
+
 ## CerebroNexus 8.5.7
 
 - **The Builder opens large h5ad files without loading their matrices.**

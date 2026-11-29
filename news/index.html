@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,11 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.8" id="cerebronexus-858">CerebroNexus 8.5.8<a class="anchor" aria-label="anchor" href="#cerebronexus-858"></a></h2>
+<ul><li>
+<strong>An exported App without CerebroNexus installed draws a Group with more than 40 levels.</strong> Since 8.5.4 the Viewer got the colours past its 40 from the package’s palette generator, so in an App where the package is not installed (an App exported by <code><a href="../reference/createShinyApp.html">createShinyApp()</a></code>, or <code>inst/</code> copied to a Shiny Server) every page that colours such a Group stopped with “there is no package called ‘CerebroNexus’”. The generator, the number of threads a CRB is read on and the point size suggested for a spatial section are now defined once in <code>inst/viewer/core/runtime_shared.R</code>, which the package and the Viewer both load, so such an App also reads Viewer Packs on several threads and sizes the points of a section without a Pack as the package does.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.7" id="cerebronexus-857">CerebroNexus 8.5.7<a class="anchor" aria-label="anchor" href="#cerebronexus-857"></a></h2>
 <ul><li>
