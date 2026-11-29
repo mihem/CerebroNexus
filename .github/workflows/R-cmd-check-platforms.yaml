@@ -55,6 +55,8 @@ jobs:
       R_KEEP_PKG_SOURCE: yes
       ## CRAN runs the checks without NOT_CRAN, so skip_on_cran() tests skip.
       NOT_CRAN: "false"
+      ## As on CRAN and win-builder: also check links to local files.
+      _R_CHECK_CRAN_INCOMING_CHECK_FILE_URIS_: "true"
       ## One test worker per core: windows-latest has 4, macos-latest 3 (public repos).
       TESTTHAT_CPUS: ${{ matrix.config.cpus }}
 
