@@ -997,6 +997,22 @@ builder_preview_palette <- function(n) {
 }
 
 
+## HTML escaping and the thousands-separated counts shared by the colour picker
+## (ui/core_stage/groups.R) and the alignment legend below.
+builder_esc_attr <- function(x) {
+  htmltools::htmlEscape(as.character(x), attribute = TRUE)
+}
+builder_esc_text <- function(x) {
+  htmltools::htmlEscape(as.character(x), attribute = FALSE)
+}
+builder_count_text <- function(counts) {
+  builder_esc_text(trimws(format(
+    unname(as.numeric(counts)),
+    big.mark = ",",
+    scientific = FALSE
+  )))
+}
+
 #' One bounded legend shared by both alignment plots.
 builder_alignment_legend_ui <- function(frame, colors = NULL) {
   if (is.null(frame) || !nrow(frame)) {
@@ -1009,17 +1025,9 @@ builder_alignment_legend_ui <- function(frame, colors = NULL) {
     shared <- intersect(levels, names(colors))
     palette[shared] <- colors[shared]
   }
-  esc_attr <- function(x) {
-    htmltools::htmlEscape(as.character(x), attribute = TRUE)
-  }
-  esc_text <- function(x) {
-    htmltools::htmlEscape(as.character(x), attribute = FALSE)
-  }
-  count_text <- esc_text(trimws(format(
-    unname(as.numeric(counts)),
-    big.mark = ",",
-    scientific = FALSE
-  )))
+  esc_attr <- builder_esc_attr
+  esc_text <- builder_esc_text
+  count_text <- builder_count_text(counts)
   htmltools::tags$div(
     class = "spatial-alignment-legend",
     role = "list",

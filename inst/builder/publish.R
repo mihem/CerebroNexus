@@ -667,23 +667,7 @@ builder_release_identity <- function(
 }
 
 .builder_release_raw_md5 <- function(bytes) {
-  if (requireNamespace("digest", quietly = TRUE)) {
-    return(unname(digest::digest(bytes, algo = "md5", serialize = FALSE)))
-  }
-  path <- tempfile("cerebro-builder-record-")
-  connection <- .builder_release_open_owner_only(path)
-  on.exit(
-    {
-      try(close(connection), silent = TRUE)
-      if (file.exists(path)) {
-        unlink(path, force = TRUE)
-      }
-    },
-    add = TRUE
-  )
-  writeBin(bytes, connection)
-  close(connection)
-  unname(tools::md5sum(path))
+  unname(digest::digest(bytes, algo = "md5", serialize = FALSE))
 }
 
 .builder_release_open_owner_only <- function(path) {

@@ -3650,6 +3650,15 @@ test_that("alignment sections are computed once per dataset snapshot", {
   builder_alignment_sections_cached("unknown", object)
   expect_identical(calls, 4L)
 
+  ## An entry of a dataset that has left the snapshot table is dropped.
+  assign("ds2", snapshot("c"), envir = snapshots)
+  builder_alignment_sections_cached("ds2", object)
+  cache <- get(".builder_alignment_sections_cache", envir = globalenv())
+  expect_setequal(ls(cache), c("ds1", "ds2"))
+  rm("ds1", envir = snapshots)
+  builder_alignment_sections_cached("ds2", object)
+  expect_identical(ls(cache), "ds2")
+
   ## The preview built from cached sections is the preview built without.
   expect_identical(
     builder_alignment_preview_model(

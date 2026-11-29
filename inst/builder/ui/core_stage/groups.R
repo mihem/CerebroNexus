@@ -155,12 +155,8 @@ builder_group_colors_ui <- function(id, model) {
     div(
       class = "group-color-grid viewer-group-distribution-list",
       if (length(model$items)) {
-        esc_attr <- function(x) {
-          htmltools::htmlEscape(as.character(x), attribute = TRUE)
-        }
-        esc_text <- function(x) {
-          htmltools::htmlEscape(as.character(x), attribute = FALSE)
-        }
+        esc_attr <- builder_esc_attr
+        esc_text <- builder_esc_text
         ## Coerce each field so a double index or a missing label from a
         ## caller cannot break the vectorized row building.
         field <- function(name, cast, empty) {
@@ -190,11 +186,7 @@ builder_group_colors_ui <- function(id, model) {
         data_input_id <- esc_attr(ns("group_color"))
         group_attr <- esc_attr(model$group)
         widths <- round(pmax(3, 100 * counts / largest), 2L)
-        count_text <- esc_text(trimws(format(
-          counts,
-          big.mark = ",",
-          scientific = FALSE
-        )))
+        count_text <- builder_count_text(counts)
         shiny::HTML(paste0(
           '<div class="group-color-item viewer-group-distribution-row" data-search="',
           esc_attr(tolower(labels)),

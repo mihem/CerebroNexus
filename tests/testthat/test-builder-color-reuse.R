@@ -135,3 +135,41 @@ test_that("a reused Project artifact refreshes every colour field", {
     }
   })
 })
+
+test_that("a reused Project artifact keeps the colours the data set brought", {
+  local({
+    builder_repo_source("preview.R")
+    builder_repo_source("recommend.R")
+    builder_repo_source("plan.R")
+    builder_repo_source("project.R")
+
+    entry <- builder_task6_entry()
+    first <- builder_freeze_plan(list(entry), tempdir(), make_app = TRUE)
+    expect_null(first$error)
+    item <- first$items[[1L]]
+    group <- item$included_groups[[1L]]
+    level <- entry$levels[[group]][[1L]]
+
+    entry$settings$palette <- "dataset"
+    entry$dataset_colors <- stats::setNames(
+      list(stats::setNames("#ABCDEF", level)),
+      group
+    )
+    fresh <- builder_freeze_plan(list(entry), tempdir(), make_app = TRUE)
+    expect_null(fresh$error)
+    expect_identical(
+      unname(fresh$items[[1L]]$colors[[group]][[level]]),
+      "#ABCDEF"
+    )
+
+    crb <- withr::local_tempfile(fileext = ".crb")
+    writeLines("crb", crb)
+    reused <- entry
+    reused$load_state <- "artifact_ready"
+    reused$snapshot <- NULL
+    reused$project_artifact <- list(plan_item = item, resolved_path = crb)
+    again <- builder_freeze_plan(list(reused), tempdir(), make_app = TRUE)
+    expect_null(again$error)
+    expect_identical(again$items[[1L]]$colors, fresh$items[[1L]]$colors)
+  })
+})
