@@ -192,21 +192,21 @@ exportFromSCE(
   use_delayed_array = FALSE,
   verbose = TRUE
 )
-#> [21:57:45] expression_matrix_mode = "auto": 80 cells, so "embedded".
-#> [21:57:45] Initializing Cerebro object...
-#> [21:57:45] Adding expression data (embedded)...
-#> [21:57:45] Collecting available meta data...
-#> [21:57:45] Extracting all meta data columns...
-#> [21:57:45] Extracting dimensional reductions...
-#> [21:57:45] Will export the following dimensional reductions: UMAP
-#> [21:57:45] No trajectories to extract...
-#> [21:57:45] Overview of Cerebro object:
+#> [17:47:44] expression_matrix_mode = "auto": 80 cells, so "embedded".
+#> [17:47:44] Initializing Cerebro object...
+#> [17:47:44] Adding expression data (embedded)...
+#> [17:47:44] Collecting available meta data...
+#> [17:47:44] Extracting all meta data columns...
+#> [17:47:44] Extracting dimensional reductions...
+#> [17:47:44] Will export the following dimensional reductions: UMAP
+#> [17:47:44] No trajectories to extract...
+#> [17:47:44] Overview of Cerebro object:
 #> class: Cerebro
 #> exporter package version: 8.5.3
 #> experiment name: PBMC
 #> organism: hg
 #> date of analysis: 
-#> date of export: 2026-11-26
+#> date of export: 2026-11-29
 #> number of cells: 80
 #> number of genes: 230
 #> grouping variables (2): sample, cluster
@@ -221,7 +221,7 @@ exportFromSCE(
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [21:57:45] Saving Cerebro object to: /tmp/nix-shell-4398-1071026489/RtmpkKYyII/pbmc_SCE.crb
-#> [21:57:45] Done!
+#> [17:47:44] Saving Cerebro object to: /tmp/nix-shell-4216-1551854077/RtmpOMvWgu/pbmc_SCE.crb
+#> [17:47:44] Done!
 # }
 ```
