@@ -339,9 +339,8 @@ test_that("the job reads a thin sidecar's cell rows, not the cell names", {
   expect_identical(state$value$clones, expected$clones)
 })
 
-test_that("standalone Viewer Apps read repertoire and spatial sidecars without CerebroNexus", {
-  skip_if_not_installed("qs2")
-  root <- withr::local_tempdir()
+## A thin CRB with an immune repertoire sidecar and a spatial sidecar, in `root`.
+standalone_sidecar_crb <- function(root) {
   cells <- c("c1", "c2")
   object <- Cerebro$new()
   object$meta_data <- data.frame(
@@ -377,6 +376,14 @@ test_that("standalone Viewer Apps read repertoire and spatial sidecars without C
   )
   crb <- file.path(root, "standalone.crb")
   saveCerebro(object, crb, immune_sidecar = "always")
+  crb
+}
+
+test_that("standalone Viewer Apps read repertoire and spatial sidecars without CerebroNexus", {
+  skip_if_not_installed("qs2")
+  root <- withr::local_tempdir()
+  cells <- c("c1", "c2")
+  crb <- standalone_sidecar_crb(root)
 
   contract <- normalizePath(
     viewer_test_path("core", "crb_contract.R"),
@@ -419,5 +426,55 @@ test_that("standalone Viewer Apps read repertoire and spatial sidecars without C
     status,
     0L,
     info = paste(output, collapse = "\n")
+  )
+})
+
+test_that("an App started from inst/app.R reads sidecars without CerebroNexus", {
+  ## inst/app.R sources viewer/shiny_server.R into a local environment, where
+  ## deserialized Cerebro methods fall back to .GlobalEnv for the readers.
+  skip_if_not_installed("qs2")
+  root <- withr::local_tempdir()
+  crb <- standalone_sidecar_crb(root)
+  viewer_root <- normalizePath(
+    dirname(dirname(viewer_test_path("shiny_server.R"))),
+    winslash = "/",
+    mustWork = TRUE
+  )
+  script <- file.path(root, "check_local_app.R")
+  writeLines(
+    c(
+      sprintf("crb <- %s", deparse(normalizePath(crb, winslash = "/"))),
+      sprintf("root <- %s", deparse(normalizePath(root, winslash = "/"))),
+      sprintf(
+        "Cerebro.options <- list(cerebro_root = %s)",
+        deparse(viewer_root)
+      ),
+      "if (isNamespaceLoaded('CerebroNexus')) unloadNamespace('CerebroNexus')",
+      "app_env <- new.env(parent = globalenv())",
+      "source(file.path(Cerebro.options$\"cerebro_root\", 'viewer', 'shiny_server.R'), local = app_env)",
+      "stopifnot(!isNamespaceLoaded('CerebroNexus'))",
+      "obj <- qs2::qs_read(crb)",
+      "parent.env(obj$.__enclos_env__) <- globalenv()",
+      "obj$immune_repertoire_backend$root <- root",
+      "obj$spatial_molecule_backend$root <- file.path(root, obj$spatial_molecule_backend$location)",
+      "stopifnot(identical(obj$getImmuneRepertoire()$a$barcode, c('c1', 'c2')))",
+      "stopifnot(identical(obj$getSpatialData('fov')$molecules$gene, 'G1'))"
+    ),
+    script
+  )
+  output <- suppressWarnings(system2(
+    file.path(R.home("bin"), "Rscript"),
+    c("--vanilla", script),
+    stdout = TRUE,
+    stderr = TRUE
+  ))
+  expect_identical(
+    attr(output, "status") %||% 0L,
+    0L,
+    info = paste(
+      output,
+      collapse = "
+"
+    )
   )
 })
