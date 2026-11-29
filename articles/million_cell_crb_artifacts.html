@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -579,6 +579,51 @@ installed package’s files are read once per process.</td>
 sorted gene list, ROI scopes, the trajectory’s cells, clonal UMAP
 points). Each kind keeps a few entries, and all are dropped when the
 last session ends.</p>
+<div class="section level3">
+<h3 id="builder-options-for-large-data">Builder options for large data<a class="anchor" aria-label="anchor" href="#builder-options-for-large-data"></a>
+</h3>
+<p>Set these with <code><a href="https://rdrr.io/r/base/options.html" class="external-link">options()</a></code> before
+<code><a href="../reference/launchCerebroBuilder.html">launchCerebroBuilder()</a></code>, or in <code>.Rprofile</code>.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Option</th>
+<th>Default</th>
+<th>What it does</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>cerebro.builder.h5ad_metadata_only_bytes</code></td>
+<td>
+<code>2^30</code> (1 GiB)</td>
+<td>Minimum <code>.h5ad</code> file size at which the Builder opens
+metadata, embeddings and per-cell totals without loading expression
+matrices into memory. Set to <code>Inf</code> to always read
+<code>.h5ad</code> files in full.</td>
+</tr>
+<tr class="even">
+<td><code>cerebro.builder.h5ad_streaming</code></td>
+<td><code>TRUE</code></td>
+<td>When <code>TRUE</code>, eligible metadata-only <code>.h5ad</code>
+datasets stream their CSR expression matrix directly into the
+<code>.h5</code> file during Build instead of reading the full matrix
+into memory. Set to <code>FALSE</code> to force a full read before
+export.</td>
+</tr>
+<tr class="odd">
+<td><code>cerebro.builder.precompile</code></td>
+<td><code>TRUE</code></td>
+<td>Uses the Builder’s install-time byte-compiled server scripts when
+available. Set to <code>FALSE</code> to parse and compile the Builder
+server scripts from source on launch.</td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 <div class="section level2">
 <h2 id="troubleshooting">Troubleshooting<a class="anchor" aria-label="anchor" href="#troubleshooting"></a>

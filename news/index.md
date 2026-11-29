@@ -1,5 +1,39 @@
 # Changelog
 
+## CerebroNexus 8.5.7
+
+- **The Builder opens large h5ad files without loading their matrices.**
+  A file of at least 1 GiB
+  (`options(cerebro.builder.h5ad_metadata_only_bytes)`) is inspected
+  from its metadata, embeddings and per-cell totals, read block by
+  block. The Allen MERFISH atlas (4.3 million cells) is opened with 5.9
+  GB instead of 28.2 GB. Genes that descend inside every cell, as a 10x
+  file lists them, are no longer taken for genes named twice: the 1.3
+  million mouse brain cells (2.6 billion values) open in 4 minutes
+  instead of 27.
+- **Large h5ad files are built without holding their matrix.** With the
+  H5 backend, no analyses and no spatial data, the expression file is
+  written from the h5ad block by block; the CRB is the same as from a
+  full read. A COVID-19 atlas of 1.46 million cells and 2.3 billion
+  values, too large to read at all before, is imported in 8.5 minutes
+  and built in 8.7 minutes with 5.7 GB. Other Builds read the file in
+  full first. The genes are collected in ranges of 2^26 values
+  (`cerebro.h5ad_stream_budget`, 2^28 before), so the file is being
+  written sooner and a worker process holds less: the Allen MERFISH
+  matrix (613 million values) is written about 30 s sooner.
+- **A file of more than 2^31 - 1 values says what it needs, before the
+  Build.** Such an h5ad file opens, but only the streamed Build can read
+  it. When the settings ask for more (the embedded backend, analyses,
+  spatial or Trekker data), the Review step names what to change, and a
+  Build that gets that far refuses before it reads the file, instead of
+  failing at the end with a dgCMatrix error. A full read of such a
+  matrix stops on its last column pointer, not after loading its values
+  (18 GB for 2.3 billion values).
+- **The Builder starts about 5 s sooner**: its server code is
+  byte-compiled when the package is installed.
+- A SingleCellExperiment saved as .rds or .qs2 is no longer reused as
+  its own snapshot, which could fail to reopen.
+
 ## CerebroNexus 8.5.6
 
 - **Faster Builder on large and multi-section datasets.** Switching
