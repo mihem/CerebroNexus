@@ -570,3 +570,25 @@ test_that("convertSCEToSeurat matches CreateSeuratObject identities and metadata
     rep("SeuratProject", 105L)
   )
 })
+
+test_that("a matrix beyond a dgCMatrix is refused before its values are read", {
+  ## Only the last column pointer is read; reading `data` would fail the test.
+  reads <- character()
+  testthat::local_mocked_bindings(
+    .h5adEncoding = function(ctx, path) "csr_matrix",
+    .h5adAttrs = function(ctx, path) list(shape = c(10L, 5L)),
+    .h5adRead = function(ctx, path, ...) {
+      reads <<- c(reads, path)
+      if (grepl("indptr$", path)) {
+        return(3e9)
+      }
+      stop("the values were read")
+    }
+  )
+  expect_error(
+    .h5adReadMatrix(list(), "X", 10L, 5L),
+    "more than 2^31 - 1 non-zero values",
+    fixed = TRUE
+  )
+  expect_identical(reads, "X/indptr")
+})

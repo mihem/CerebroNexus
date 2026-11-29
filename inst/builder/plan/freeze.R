@@ -524,6 +524,43 @@ builder_freeze_plan <- function(
       error_code %||% "invalid_expression_backend"
     ))
   }
+  ## An h5ad matrix with more than 2^31 - 1 values is read by the stream only,
+  ## which needs the H5 backend and no analyses, spatial or Trekker data.
+  for (index in seq_along(entries)) {
+    values <- suppressWarnings(as.numeric(
+      entries[[index]]$h5ad_oversize_values %||% 0
+    ))
+    if (!length(values) || is.na(values[[1L]]) || values[[1L]] <= 0) {
+      next
+    }
+    alignments <- .builder_plan_partition_alignments(
+      entries[[index]]$settings$images %||% list()
+    )
+    reasons <- c(
+      if (!identical(backends[[index]]$mode, "h5")) {
+        "the expression backend is not H5"
+      },
+      if (length(states[[index]]$analyses)) "analyses are selected",
+      if (length(alignments$spatial) || !is.null(alignments$trekker)) {
+        "spatial or Trekker data is included"
+      }
+    )
+    if (length(reasons)) {
+      return(builder_plan_error(
+        paste0(
+          "Dataset ",
+          dataset_order[[index]],
+          ": ",
+          CerebroNexus:::.h5adOversizeAdvice(values[[1L]]),
+          " Now ",
+          paste(reasons, collapse = " and "),
+          "."
+        ),
+        "h5ad_too_large_for_selection",
+        list(dataset_id = dataset_order[[index]])
+      ))
+    }
+  }
   sidecar_claims <- unlist(
     lapply(backends, `[[`, "sidecars"),
     use.names = FALSE

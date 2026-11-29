@@ -1860,6 +1860,16 @@ builder_verify_crb <- function(
 .builder_build_hydrate_deferred <- function(object) {
   deferred <- .builder_build_deferred_h5ad(object)
   reload <- "Add the file again before building."
+  ## Before anything is read: a matrix beyond a dgCMatrix cannot be.
+  stored <- suppressWarnings(as.numeric(deferred$stored_values))
+  stored <- stored[!is.na(stored)]
+  if (length(stored) && max(stored) > .Machine$integer.max) {
+    stop(
+      .builder_build_runtime_function(".h5adOversizeAdvice")(max(stored)),
+      " Change those settings and build again.",
+      call. = FALSE
+    )
+  }
   if (!.builder_build_deferred_h5ad_unchanged(deferred)) {
     stop(
       "The h5ad file changed or moved since it was added. ",

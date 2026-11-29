@@ -150,3 +150,26 @@ test_that("the backend size estimate counts the matrices the Build will read", {
   )
   expect_identical(runtime$.builder_deferred_matrix_bytes(full), 0)
 })
+
+test_that("a matrix beyond a dgCMatrix is refused before the file is read", {
+  path <- anndata_test_fixture("small_csr.h5ad")
+  shell <- read_quietly(path, metadata_only = TRUE)$object
+  expect_null(runtime$.builder_deferred_oversize_values(shell))
+
+  huge <- shell
+  huge@misc$.cerebro_deferred_h5ad$stored_values <- c(counts = 3e9)
+  expect_identical(runtime$.builder_deferred_oversize_values(huge), 3e9)
+
+  ## The refusal comes first: not even the file is looked at.
+  huge@misc$.cerebro_deferred_h5ad$file <- "missing.h5ad"
+  expect_error(
+    runtime$.builder_build_hydrate_deferred(huge),
+    "can only be built with the H5 expression backend",
+    fixed = TRUE
+  )
+  expect_error(
+    runtime$.builder_build_hydrate_deferred(huge),
+    "3,000,000,000",
+    fixed = TRUE
+  )
+})

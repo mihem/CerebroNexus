@@ -46,6 +46,32 @@
   list(file = file, path = path, otype = otype, prefix = prefix)
 }
 
+#' A dgCMatrix cannot hold more than 2^31 - 1 stored values.
+#' @keywords internal
+#' @noRd
+.h5adTooManyValues <- function(path) {
+  stop(
+    "`",
+    path,
+    "` has more than 2^31 - 1 non-zero values, beyond a dgCMatrix.",
+    call. = FALSE
+  )
+}
+
+#' What a Builder user can do with an h5ad file of `values` stored values, more
+#' than a dgCMatrix holds: only the streamed Build reads it.
+#' @keywords internal
+#' @noRd
+.h5adOversizeAdvice <- function(values) {
+  paste0(
+    "This h5ad file stores ",
+    format(values, big.mark = ",", scientific = FALSE),
+    " non-zero values, more than the 2^31 - 1 a dgCMatrix can hold. ",
+    "It can only be built with the H5 expression backend, without analyses ",
+    "and without spatial or Trekker data."
+  )
+}
+
 #' Read a dataset relative to the context's root (plain file, or one modality).
 #' @keywords internal
 #' @noRd
@@ -305,6 +331,24 @@
         call. = FALSE
       )
     }
+    ## The number of stored values is the last column pointer: stop on it
+    ## before `data` (8 bytes a value as doubles) is read.
+    major_length <- if (identical(type, "csr_matrix")) n_obs else n_vars
+    stored <- tryCatch(
+      as.numeric(.h5adRead(
+        ctx,
+        paste0(path, "/indptr"),
+        start = major_length + 1,
+        count = 1,
+        bit64conversion = "double"
+      )),
+      error = function(e) NA_real_
+    )
+    if (
+      length(stored) == 1L && !is.na(stored) && stored > .Machine$integer.max
+    ) {
+      .h5adTooManyValues(path)
+    }
     ## rhdf5 returns 1-d arrays; dropping the dim in place avoids copying
     ## hundreds of millions of values the way as.vector() does.
     data <- .h5adRead(ctx, paste0(path, "/data"))
@@ -315,12 +359,7 @@
     indptr <- .h5adRead(ctx, paste0(path, "/indptr"))
     dim(indptr) <- NULL
     if (length(data) > .Machine$integer.max) {
-      stop(
-        "`",
-        path,
-        "` has more than 2^31 - 1 non-zero values, beyond a dgCMatrix.",
-        call. = FALSE
-      )
+      .h5adTooManyValues(path)
     }
     indices <- as.integer(indices)
     indptr <- as.integer(indptr)

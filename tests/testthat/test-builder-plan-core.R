@@ -710,3 +710,25 @@ test_that("The data set's own Group colours reach the colours a build writes", {
     )
   })
 })
+
+test_that("a matrix beyond a dgCMatrix needs the H5 backend and no analyses", {
+  local({
+    builder_repo_source("preview.R")
+    builder_repo_source("plan.R")
+    entry <- builder_task6_entry()
+    entry$h5ad_oversize_values <- 3e9
+
+    entry$settings$expression_backend <- "embedded"
+    entry$settings$sidecars <- NULL
+    refused <- builder_freeze_plan(list(entry), tempdir(), make_app = FALSE)
+    expect_identical(refused$error_code, "h5ad_too_large_for_selection")
+    expect_match(refused$error, "3,000,000,000", fixed = TRUE)
+    expect_match(refused$error, "expression backend is not H5", fixed = TRUE)
+    expect_identical(refused$details$dataset_id, entry$id)
+
+    entry$settings$expression_backend <- "h5"
+    entry$settings$sidecars <- NULL
+    accepted <- builder_freeze_plan(list(entry), tempdir(), make_app = FALSE)
+    expect_null(accepted$error)
+  })
+})

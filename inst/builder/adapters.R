@@ -524,6 +524,23 @@ builder_dataset_group_colors <- function(object, groups) {
 ## A metadata-only h5ad snapshot holds empty matrices; the backend choice
 ## needs the size the matrices will have when the Build reads them (as a
 ## dgCMatrix: 12 bytes per stored value and 4 per column).
+## The most stored values a metadata-only h5ad matrix has when that is more than
+## a dgCMatrix holds (2^31 - 1), else NULL: such a file is built only by the
+## stream (see .builder_build_deferred_h5ad_stream()).
+.builder_deferred_oversize_values <- function(object) {
+  deferred <- tryCatch(
+    object@misc$.cerebro_deferred_h5ad,
+    error = function(error) NULL
+  )
+  values <- suppressWarnings(as.numeric(deferred$stored_values))
+  values <- values[!is.na(values)]
+  if (
+    is.list(deferred) && length(values) && max(values) > .Machine$integer.max
+  ) {
+    max(values)
+  }
+}
+
 .builder_deferred_matrix_bytes <- function(object) {
   deferred <- tryCatch(
     object@misc$.cerebro_deferred_h5ad,
@@ -2166,7 +2183,14 @@ builder_open_snapshot <- function(snapshot) {
       list(
         estimated_bytes = snapshot$closure_bytes +
           .builder_deferred_matrix_bytes(inspected$object)
-      )
+      ),
+      if (
+        !is.null(
+          oversize <- .builder_deferred_oversize_values(inspected$object)
+        )
+      ) {
+        list(oversize_values = oversize)
+      }
     ),
     snapshot = snapshot,
     previous_snapshot = previous_snapshot,

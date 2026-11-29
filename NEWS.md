@@ -17,6 +17,13 @@
   before), so the file is being written sooner and a worker process holds
   less: the Allen MERFISH matrix (613 million values) is written about 30 s
   sooner.
+- **A file of more than 2^31 - 1 values says what it needs, before the Build.**
+  Such an h5ad file opens, but only the streamed Build can read it. When the
+  settings ask for more (the embedded backend, analyses, spatial or Trekker
+  data), the Review step names what to change, and a Build that gets that far
+  refuses before it reads the file, instead of failing at the end with a
+  dgCMatrix error. A full read of such a matrix stops on its last column
+  pointer, not after loading its values (18 GB for 2.3 billion values).
 - **The Builder starts about 5 s sooner**: its server code is byte-compiled
   when the package is installed.
 - A SingleCellExperiment saved as .rds or .qs2 is no longer reused as its own
