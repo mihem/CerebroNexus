@@ -988,13 +988,52 @@ BUILDER_METADATA_FULL_COUNT_MAX <- 100L
   ) {
     return(.builder_profile_frequent_level_counts(values))
   }
-  text <- if (is.factor(values) || is.atomic(values)) {
-    as.character(values)
+  if (is.factor(values)) {
+    ## Missing codes and an NA level (addNA(), `exclude = NULL`) both become
+    ## "N/A", as as.character() makes them on the character route.
+    keys <- levels(values)
+    keys[is.na(keys)] <- "N/A"
+    counts_vec <- tabulate(values, nbins = length(keys))
+    missing <- sum(is.na(values))
+    if (missing > 0L) {
+      keys <- c(keys, "N/A")
+      counts_vec <- c(counts_vec, missing)
+    }
+    used <- counts_vec > 0L
+    keys <- keys[used]
+    counts_vec <- counts_vec[used]
+    if (anyDuplicated(keys)) {
+      agg <- tapply(counts_vec, keys, sum)
+      keys <- names(agg)
+      counts_vec <- as.integer(agg)
+    }
   } else {
-    rep(NA_character_, length(values))
+    text <- if (is.atomic(values)) {
+      as.character(values)
+    } else {
+      rep(NA_character_, length(values))
+    }
+    text[is.na(text)] <- "N/A"
+    ## table() would build a factor first (a second pass over every value);
+    ## counting the matches of the distinct values gives the same table.
+    keys <- unique(text)
+    counts_vec <- tabulate(match(text, keys), nbins = length(keys))
   }
-  text[is.na(text)] <- "N/A"
-  full_counts <- sort(table(text, useNA = "no"), decreasing = TRUE)
+  ## Like table(useNA = "no"), whose factor excludes NaN, "NaN" is not counted
+  ## on either route.
+  counted <- keys != "NaN"
+  keys <- keys[counted]
+  counts_vec <- counts_vec[counted]
+  ## Build the table table(text) would build (names in collation order) and
+  ## sort it the same way, so every edge case matches the character route.
+  alphabetical <- order(keys)
+  full_counts <- array(
+    counts_vec[alphabetical],
+    dim = length(alphabetical),
+    dimnames = list(text = keys[alphabetical])
+  )
+  class(full_counts) <- "table"
+  full_counts <- sort(full_counts, decreasing = TRUE)
   display_names <- names(full_counts)
   display_names[!nzchar(display_names)] <- "(blank)"
   counts <- stats::setNames(as.numeric(full_counts), display_names)
