@@ -730,5 +730,20 @@ test_that("a matrix beyond a dgCMatrix needs the H5 backend and no analyses", {
     entry$settings$sidecars <- NULL
     accepted <- builder_freeze_plan(list(entry), tempdir(), make_app = FALSE)
     expect_null(accepted$error)
+
+    ## Images in the file itself: H5 and no analyses do not help, and the
+    ## Review step says so instead of naming settings to change.
+    entry$h5ad_oversize_blockers <- "tissue images"
+    unbuildable <- builder_freeze_plan(
+      list(entry),
+      tempdir(),
+      make_app = FALSE
+    )
+    expect_identical(unbuildable$error_code, "h5ad_too_large_for_builder")
+    expect_match(
+      unbuildable$error,
+      "brings tissue images, so the Builder cannot build it",
+      fixed = TRUE
+    )
   })
 })

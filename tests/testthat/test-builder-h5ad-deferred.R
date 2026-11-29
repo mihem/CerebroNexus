@@ -173,3 +173,38 @@ test_that("a matrix beyond a dgCMatrix is refused before the file is read", {
     fixed = TRUE
   )
 })
+
+test_that("a spatial matrix beyond a dgCMatrix is called unbuildable, not misconfigured", {
+  shell <- read_quietly(
+    anndata_test_fixture("small_spatial.h5ad"),
+    metadata_only = TRUE
+  )$object
+  expect_false(is.null(deferred_of(shell)))
+  ## The images come with the file: no setting takes them away, and the
+  ## stream refuses any dataset that has them.
+  expect_identical(
+    runtime$.builder_deferred_stream_blockers(shell),
+    "tissue images"
+  )
+  item <- list(
+    expression_backend = "h5",
+    analyses = list(),
+    layer = "counts"
+  )
+  expect_null(runtime$.builder_build_deferred_h5ad_stream(shell, item))
+
+  huge <- shell
+  huge@misc$.cerebro_deferred_h5ad$stored_values[] <- 3e9
+  expect_error(
+    runtime$.builder_build_hydrate_deferred(huge),
+    "The file itself brings tissue images, so the Builder cannot build it.",
+    fixed = TRUE
+  )
+
+  ## A dataset without them still gets the settings to change.
+  plain <- read_quietly(
+    anndata_test_fixture("small_csr.h5ad"),
+    metadata_only = TRUE
+  )$object
+  expect_length(runtime$.builder_deferred_stream_blockers(plain), 0L)
+})

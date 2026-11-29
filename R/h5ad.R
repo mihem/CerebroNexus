@@ -72,6 +72,20 @@
   )
 }
 
+#' The same, for a file that also brings `blockers` (tissue images, a spatial
+#' projection, Trekker data) that only a full read can build: no setting makes
+#' such a file buildable in the Builder.
+#' @keywords internal
+#' @noRd
+.h5adUnbuildableAdvice <- function(values, blockers) {
+  paste0(
+    .h5adOversizeAdvice(values),
+    " The file itself brings ",
+    paste(blockers, collapse = " and "),
+    ", so the Builder cannot build it."
+  )
+}
+
 #' Read a dataset relative to the context's root (plain file, or one modality).
 #' @keywords internal
 #' @noRd

@@ -14,6 +14,8 @@ builder_build_source_runtime <- function(local = parent.frame()) {
     "spatial.R",
     "profile.R",
     "inspect.R",
+    ## as the app and the worker do: build.R calls its deferred-h5ad helpers
+    "adapters.R",
     "analysis.R",
     "extras.R",
     "state.R",

@@ -541,6 +541,21 @@ builder_dataset_group_colors <- function(object, groups) {
   }
 }
 
+## What a dataset brings by itself that only a full read of its matrices can
+## build (its spatial sections hold expression), whatever the settings: a
+## metadata-only h5ad with any of these is never streamed
+## (.builder_build_deferred_h5ad_stream()). Empty when there is nothing.
+.builder_deferred_stream_blockers <- function(object) {
+  field <- function(read) tryCatch(read(), error = function(error) NULL)
+  c(
+    if (length(field(function() object@images))) "tissue images",
+    if (any(tolower(names(field(function() object@reductions))) == "spatial")) {
+      "a spatial projection"
+    },
+    if (!is.null(field(function() object@misc$trekker))) "Trekker data"
+  )
+}
+
 .builder_deferred_matrix_bytes <- function(object) {
   deferred <- tryCatch(
     object@misc$.cerebro_deferred_h5ad,
@@ -2189,7 +2204,12 @@ builder_open_snapshot <- function(snapshot) {
           oversize <- .builder_deferred_oversize_values(inspected$object)
         )
       ) {
-        list(oversize_values = oversize)
+        list(
+          oversize_values = oversize,
+          oversize_blockers = .builder_deferred_stream_blockers(
+            inspected$object
+          )
+        )
       }
     ),
     snapshot = snapshot,

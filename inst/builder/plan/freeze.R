@@ -533,6 +533,23 @@ builder_freeze_plan <- function(
     if (!length(values) || is.na(values[[1L]]) || values[[1L]] <= 0) {
       next
     }
+    ## Images, a spatial projection or Trekker data in the file itself: the
+    ## stream never takes such a dataset, whatever the settings say.
+    blockers <- as.character(
+      entries[[index]]$h5ad_oversize_blockers %||% character()
+    )
+    if (length(blockers)) {
+      return(builder_plan_error(
+        paste0(
+          "Dataset ",
+          dataset_order[[index]],
+          ": ",
+          CerebroNexus:::.h5adUnbuildableAdvice(values[[1L]], blockers)
+        ),
+        "h5ad_too_large_for_builder",
+        list(dataset_id = dataset_order[[index]])
+      ))
+    }
     alignments <- .builder_plan_partition_alignments(
       entries[[index]]$settings$images %||% list()
     )

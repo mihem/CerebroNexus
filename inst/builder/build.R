@@ -1833,10 +1833,8 @@ builder_verify_crb <- function(
       !isTRUE(getOption("cerebro.builder.h5ad_streaming", TRUE)) ||
       !identical(item$expression_backend, "h5") ||
       length(item$analyses %||% list()) ||
-      length(object@images) ||
-      !is.null(tryCatch(object@misc$trekker, error = function(error) NULL)) ||
+      length(.builder_deferred_stream_blockers(object)) ||
       isTRUE(item$has_trekker) ||
-      any(tolower(names(object@reductions)) == "spatial") ||
       !.builder_build_deferred_h5ad_unchanged(deferred)
   ) {
     return(NULL)
@@ -1861,12 +1859,21 @@ builder_verify_crb <- function(
   deferred <- .builder_build_deferred_h5ad(object)
   reload <- "Add the file again before building."
   ## Before anything is read: a matrix beyond a dgCMatrix cannot be.
-  stored <- suppressWarnings(as.numeric(deferred$stored_values))
-  stored <- stored[!is.na(stored)]
-  if (length(stored) && max(stored) > .Machine$integer.max) {
+  stored <- .builder_deferred_oversize_values(object)
+  if (!is.null(stored)) {
+    blockers <- .builder_deferred_stream_blockers(object)
     stop(
-      .builder_build_runtime_function(".h5adOversizeAdvice")(max(stored)),
-      " Change those settings and build again.",
+      if (length(blockers)) {
+        .builder_build_runtime_function(".h5adUnbuildableAdvice")(
+          stored,
+          blockers
+        )
+      } else {
+        paste0(
+          .builder_build_runtime_function(".h5adOversizeAdvice")(stored),
+          " Change those settings and build again."
+        )
+      },
       call. = FALSE
     )
   }
