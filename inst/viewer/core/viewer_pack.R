@@ -585,11 +585,11 @@ viewerPackSpatialFrame <- function(pack, name) {
 }
 
 ## The point size the Pack's builder recommended for a section in a panel of
-## 300 x 250 pixels (.viewerPackSpatialPointSize() in R/viewer_pack.R). A data
-## set without a Pack (under 100,000 cells by default), or with a Pack older
-## than the suggestion, gets the same rule from the section's `coordinates`
-## (or a function returning them), counted once per section. NULL when
-## neither gives a size.
+## 300 x 250 pixels (.viewerPackSpatialPointSize() in core/runtime_shared.R).
+## A data set without a Pack (under 100,000 cells by default), or with a Pack
+## older than the suggestion, gets the same rule from the section's
+## `coordinates` (or a function returning them), counted once per section.
+## NULL when neither gives a size.
 .viewer_spatial_point_size_cache <- new.env(parent = emptyenv())
 viewerPackSpatialPointSize <- function(pack, name, coordinates = NULL) {
   frame <- viewerPackSpatialFrame(pack, name)
