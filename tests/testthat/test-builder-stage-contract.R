@@ -856,6 +856,7 @@ test_that("the palettes on offer are the five of the Builder", {
 
 test_that("the default palette is the Viewer's own default colour set", {
   viewer <- new.env(parent = baseenv())
+  sys.source(viewer_test_path("core", "runtime_shared.R"), viewer)
   exprs <- parse(system.file("viewer/color_setup.R", package = "CerebroNexus"))
   for (expr in exprs) {
     is_set <- is.call(expr) &&
@@ -890,7 +891,9 @@ test_that("the default palette is the Viewer's own default colour set", {
 
 test_that("a palette is extended past its colours, not stretched", {
   lab_gap <- function(colors) {
-    lab <- CerebroNexus:::.cerebroSrgbToLab(t(grDevices::col2rgb(colors)))
+    lab <- CerebroNexus:::.runtimeShared()$.cerebroSrgbToLab(t(grDevices::col2rgb(
+      colors
+    )))
     distance <- as.matrix(stats::dist(lab))
     diag(distance) <- Inf
     min(distance)

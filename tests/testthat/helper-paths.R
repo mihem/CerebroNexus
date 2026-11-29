@@ -25,6 +25,7 @@ viewer_runtime_env <- function(
   root = viewer_test_path()
 ) {
   for (file in c(
+    "core/runtime_shared.R",
     "plotting_functions.R",
     "core/viewer_pack.R",
     "core/crb_contract.R",

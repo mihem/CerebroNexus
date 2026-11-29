@@ -1,5 +1,18 @@
 VIEWER_PACK_SCHEMA_VERSION <- 1L
 
+## A helper of core/runtime_shared.R: the copy the Viewer loaded beside this
+## file, else the package's (this file sourced alone, as in a background
+## process), else NULL.
+viewerRuntimeShared <- function(name) {
+  if (exists(name, mode = "function")) {
+    return(get(name, mode = "function"))
+  }
+  if (requireNamespace("CerebroNexus", quietly = TRUE)) {
+    return(utils::getFromNamespace(name, "CerebroNexus"))
+  }
+  NULL
+}
+
 ## TRUE for an open Viewer Pack whose rows are the canonical cell order.
 viewerPackCanonical <- function(pack) {
   is.list(pack) && isTRUE(pack$canonical_order)
@@ -265,11 +278,8 @@ viewerPackReadAsset <- function(pack, path) {
   if (is.null(asset)) {
     return(NULL)
   }
-  nthreads <- if (requireNamespace("CerebroNexus", quietly = TRUE)) {
-    CerebroNexus:::.cerebroReadThreads()
-  } else {
-    1L
-  }
+  read_threads <- viewerRuntimeShared(".cerebroReadThreads")
+  nthreads <- if (is.function(read_threads)) read_threads() else 1L
   value <- tryCatch(
     qs2::qs_read(asset$file, nthreads = nthreads),
     error = function(error) NULL
@@ -596,10 +606,12 @@ viewerPackSpatialPointSize <- function(pack, name, coordinates = NULL) {
   key <- paste(name, NROW(coordinates))
   cache <- .viewer_spatial_point_size_cache
   if (!exists(key, envir = cache, inherits = FALSE)) {
-    size <- tryCatch(
-      CerebroNexus:::.viewerPackSpatialPointSize(coordinates),
-      error = function(error) NA_real_
-    )
+    suggest <- viewerRuntimeShared(".viewerPackSpatialPointSize")
+    size <- if (is.function(suggest)) {
+      tryCatch(suggest(coordinates), error = function(error) NA_real_)
+    } else {
+      NA_real_
+    }
     assign(key, if (length(size) == 1L && is.finite(size)) size, envir = cache)
   }
   get(key, envir = cache, inherits = FALSE)

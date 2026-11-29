@@ -1040,32 +1040,6 @@
   read(file, nthreads = 1L)
 }
 
-.cerebroReadThreads <- function(
-  requested = qs2::qopt("nthreads"),
-  cores = parallel::detectCores(),
-  limit = Sys.getenv("_R_CHECK_LIMIT_CORES_", "")
-) {
-  threads <- suppressWarnings(as.integer(requested))
-  if (length(threads) != 1L || is.na(threads) || threads < 1L) {
-    threads <- 1L
-  }
-  ## When the user has not set qopt("nthreads") (its default is one), read on
-  ## up to eight threads: a 1.3 million cell CRB takes ~3 s on one thread and
-  ## under a second on eight (the decompression is parallel, the R object is
-  ## built the same either way).
-  if (threads == 1L) {
-    threads <- 8L
-  }
-  cores <- suppressWarnings(as.integer(cores))
-  if (length(cores) == 1L && !is.na(cores) && cores >= 1L) {
-    threads <- min(threads, cores)
-  }
-  if (nzchar(limit) && !identical(toupper(limit), "FALSE")) {
-    threads <- min(threads, 2L)
-  }
-  threads
-}
-
 .spatialMoleculeSidecarName <- function(file) {
   paste0(tools::file_path_sans_ext(basename(file)), ".spatial")
 }
