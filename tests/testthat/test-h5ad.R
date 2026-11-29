@@ -274,8 +274,6 @@ h5ad_variant <- function(kind) {
 test_that("a converted metadata-only read matches the full conversion", {
   paths <- list(
     with_counts = fixture("small_csr.h5ad"),
-    ## a CSC X does not matter while the counts layer is CSR
-    csc_x = fixture("small_csc.h5ad"),
     x_only = h5ad_variant("x_only"),
     x_counts = h5ad_variant("x_counts")
   )
@@ -328,6 +326,12 @@ test_that("a converted metadata-only read matches the full conversion", {
 test_that("layouts a metadata-only read cannot stand in for are refused", {
   expect_error(
     read_h5ad(fixture("small_dense.h5ad"), .metadata_only = TRUE),
+    class = "cerebro_h5ad_metadata_ineligible"
+  )
+  ## Beside a counts layer, X is the data layer when it is log-normalised, which
+  ## only a CSR X can be sampled for: a CSC X is read in full.
+  expect_error(
+    read_h5ad(fixture("small_csc.h5ad"), .metadata_only = TRUE),
     class = "cerebro_h5ad_metadata_ineligible"
   )
   ## An h5ad with no assays is ineligible rather than failing with a subscript error.

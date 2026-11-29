@@ -130,7 +130,12 @@ convertSCEToSeurat <- function(
     ## scanpy keeps the log-normalised values in X and the counts in a layer
     x <- fetch("X")
     head <- if (length(x@x) > 100000L) x@x[seq_len(100000L)] else x@x
-    if (length(head) && all(head >= 0) && !all(head == round(head))) {
+    log_normalised <- if (is.logical(deferred$x_is_data)) {
+      isTRUE(deferred$x_is_data)
+    } else {
+      length(head) && all(head >= 0) && !all(head == round(head))
+    }
+    if (log_normalised) {
       data <- x
     }
   }

@@ -1213,8 +1213,14 @@ readH5adAsSCE <- function(
   ## convertSCEToSeurat(): counts and logcounts by name, else the first assay
   ## is counts when its first 100,000 stored values are whole numbers.
   x_is_counts <- NULL
+  x_is_data <- NULL
   counts_assay <- if ("counts" %in% assay_names) "counts"
   data_assay <- if ("logcounts" %in% assay_names) "logcounts"
+  ## counts but no logcounts: a log-normalised X beside them is the data layer
+  if (!is.null(counts_assay) && is.null(data_assay) && "X" %in% assay_names) {
+    x_is_data <- .h5adFirstValuesLogNormalised(csr_source("X"), n_genes)
+    if (x_is_data) data_assay <- "X"
+  }
   if (is.null(counts_assay) && is.null(data_assay)) {
     first <- assay_names[[1L]]
     x_is_counts <- .h5adFirstValuesWhole(csr_source(first), n_genes)
@@ -1271,6 +1277,7 @@ readH5adAsSCE <- function(
   }
   list(
     x_is_counts = x_is_counts,
+    x_is_data = x_is_data,
     cell_totals = cell_totals,
     totals_from_counts = !is.null(counts_assay),
     stored_values = stored_values,
@@ -1288,8 +1295,26 @@ readH5adAsSCE <- function(
 #' @keywords internal
 #' @noRd
 .h5adFirstValuesWhole <- function(source, n_genes, n = 100000L) {
+  sample <- .h5adFirstValues(source, n_genes, n)
+  length(sample) > 0L && all(sample == round(sample))
+}
+
+#' Whether a log-normalised `X` sits beside a `counts` layer: its first 100,000
+#' values (as above) are not negative and not all whole numbers, the rule
+#' convertSCEToSeurat() applies to the assay it has read.
+#' @keywords internal
+#' @noRd
+.h5adFirstValuesLogNormalised <- function(source, n_genes, n = 100000L) {
+  sample <- .h5adFirstValues(source, n_genes, n)
+  length(sample) > 0L && all(sample >= 0) && !all(sample == round(sample))
+}
+
+#' The first `n` values a dgCMatrix built from this CSR source would store.
+#' @keywords internal
+#' @noRd
+.h5adFirstValues <- function(source, n_genes, n = 100000L) {
   if (!source$nnz) {
-    return(FALSE)
+    return(numeric())
   }
   rows <- min(source$n_obs, findInterval(n, source$indptr) + 1L)
   block <- .h5adStreamReadBlock(source, 0, rows)
@@ -1300,8 +1325,7 @@ readH5adAsSCE <- function(
     dims = c(n_genes, rows)
   )
   values <- built@x
-  sample <- if (length(values) > n) values[seq_len(n)] else values
-  length(sample) > 0L && all(sample == round(sample))
+  if (length(values) > n) values[seq_len(n)] else values
 }
 
 #' How the genes run inside the cells of a CSR block (`gene`: 0-based gene of

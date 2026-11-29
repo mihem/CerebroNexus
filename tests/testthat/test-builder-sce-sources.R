@@ -663,10 +663,11 @@ test_that("a streamed expression file builds the same CRB as a full import", {
     where = asNamespace("CerebroNexus")
   ))
   shell <- build_with(0, "h5ad_streamed")
-  ## The shell's expression file was written from the h5ad's counts layer.
-  expect_identical(seen$paths, "layers/counts")
+  ## The shell's expression file was written from the h5ad's X, the
+  ## log-normalised values that are the data layer beside the counts layer.
+  expect_identical(seen$paths, "X")
   full <- build_with(Inf, "h5ad_full_h5")
-  expect_identical(seen$paths, "layers/counts")
+  expect_identical(seen$paths, "X")
 
   expect_identical(shell$backend, "h5")
   expect_identical(full$backend, "h5")
