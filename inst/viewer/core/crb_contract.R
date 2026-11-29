@@ -484,3 +484,76 @@
   }
   c(.runtimeNaturalSort(body), if (missing) "N/A")
 }
+
+## ---- Sidecar readers (shared by package and standalone exported Apps) ---- ##
+## A thin CRB keeps its immune repertoire and spatial molecules in sidecar files
+## beside it (qs2 or RDS), checked against the MD5 recorded in the descriptor.
+## Exported standalone Apps run without CerebroNexus installed, so these readers
+## live here and use base R, tools and qs2 only.
+
+## The object in `path` after checking that it exists and has the MD5 `md5`:
+## a qs2 file by its magic number, an RDS file otherwise. `missing` and
+## `mismatch` are the error messages.
+.readSidecarFile <- function(path, md5, missing, mismatch) {
+  if (!file.exists(path) || dir.exists(path)) {
+    stop(missing, call. = FALSE)
+  }
+  if (!identical(unname(tools::md5sum(path)), md5)) {
+    stop(mismatch, call. = FALSE)
+  }
+  connection <- file(path, open = "rb")
+  magic <- readBin(connection, "raw", n = 4L)
+  close(connection)
+  if (identical(magic, as.raw(c(0x0b, 0x0e, 0x0a, 0xc1)))) {
+    qs2::qs_read(path)
+  } else {
+    readRDS(path)
+  }
+}
+
+## The repertoire (a list of samples) of the sidecar `path`, with its cell
+## indices as they are stored (integers into the `n_cells` cells of the data
+## set, for a sample whose "cerebro_cell_index_column" names its barcode
+## column), each checked: one per row, none missing or out of range.
+.readRepertoireSidecar <- function(path, md5, n_cells) {
+  repertoire <- .readSidecarFile(
+    path,
+    md5,
+    "The immune repertoire sidecar is missing.",
+    "The immune repertoire sidecar checksum does not match."
+  )
+  if (!is.list(repertoire)) {
+    stop("The immune repertoire sidecar is invalid.", call. = FALSE)
+  }
+  for (sample in repertoire) {
+    column <- attr(sample, "cerebro_cell_index_column", exact = TRUE)
+    if (is.null(column)) {
+      next
+    }
+    index <- sample[[column]]
+    if (
+      !identical(column, "barcode") ||
+        !is.integer(index) ||
+        length(index) != NROW(sample) ||
+        anyNA(index) ||
+        any(index < 1L | index > n_cells)
+    ) {
+      stop(
+        "The thin CRB stores an invalid repertoire cell index.",
+        call. = FALSE
+      )
+    }
+  }
+  repertoire
+}
+
+## .readRepertoireSidecar() as a function that needs nothing of this namespace,
+## for another R process (its environment holds .readSidecarFile() only).
+.readRepertoireSidecarFunction <- function() {
+  scope <- new.env(parent = baseenv())
+  scope$.readSidecarFile <- .readSidecarFile
+  environment(scope$.readSidecarFile) <- scope
+  reader <- .readRepertoireSidecar
+  environment(reader) <- scope
+  reader
+}
