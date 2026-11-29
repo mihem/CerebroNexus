@@ -86,13 +86,16 @@ coordviews_clone_task <- shiny::ExtendedTask$new(function(
   target,
   bundle_file,
   clone_contract_file,
-  viewer_pack_file
+  viewer_pack_file,
+  runtime_shared_file
 ) {
   .viewerMirai(
     {
       started <- proc.time()[["elapsed"]]
       scope <- new.env(parent = globalenv())
       sys.source(clone_contract_file, envir = scope)
+      ## the read-thread rule viewer_pack.R uses, for an App without the package
+      sys.source(runtime_shared_file, envir = scope)
       sys.source(viewer_pack_file, envir = scope)
       sys.source(bundle_file, envir = scope)
       pack <- list(
@@ -125,7 +128,8 @@ coordviews_clone_task <- shiny::ExtendedTask$new(function(
     target = target,
     bundle_file = bundle_file,
     clone_contract_file = clone_contract_file,
-    viewer_pack_file = viewer_pack_file
+    viewer_pack_file = viewer_pack_file,
+    runtime_shared_file = runtime_shared_file
   )
 })
 
@@ -151,7 +155,8 @@ cv_start_clone_task <- function(spec) {
     ),
     file.path(root, "viewer/coordinated_views/bundle.R"),
     file.path(root, "viewer/clone_contract.R"),
-    file.path(root, "viewer/core/viewer_pack.R")
+    file.path(root, "viewer/core/viewer_pack.R"),
+    file.path(root, "viewer/core/runtime_shared.R")
   )
   invisible(TRUE)
 }

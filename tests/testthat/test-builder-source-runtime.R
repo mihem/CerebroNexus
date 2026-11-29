@@ -1,7 +1,7 @@
 ## The Builder's source mode (inst/builder/app_bundle/backend.R) sources
-## R/cerebro_io.R alone and calls a few of its readers. Every package function
-## those readers reach must be defined in that file: one that lives elsewhere
-## in the package is missing there. Under load_all(), as in CI, the package's
+## inst/viewer/core/runtime_shared.R and R/cerebro_io.R alone and calls a few
+## of the readers. Every package function those readers reach must be defined
+## in these two files: one that lives elsewhere in the package is missing there. Under load_all(), as in CI, the package's
 ## internals are on the search path and hide such a gap, so this test resolves
 ## the calls itself instead of running the readers.
 
@@ -10,13 +10,26 @@ skip_on_cran()
 
 test_that("the Builder's source runtime defines what its readers call", {
   source_file <- testthat::test_path("..", "..", "R", "cerebro_io.R")
+  shared_file <- testthat::test_path(
+    "..",
+    "..",
+    "inst",
+    "viewer",
+    "core",
+    "runtime_shared.R"
+  )
   builder_dir <- testthat::test_path("..", "..", "inst", "builder")
   skip_if_not(
-    file.exists(source_file) && dir.exists(builder_dir),
+    file.exists(source_file) &&
+      file.exists(shared_file) &&
+      dir.exists(builder_dir),
     "package sources not available"
   )
 
+  ## As backend.R loads them: the helpers shared with the Viewer, then the
+  ## readers.
   runtime <- new.env(parent = baseenv())
+  sys.source(shared_file, envir = runtime)
   sys.source(source_file, envir = runtime)
 
   builder_code <- unlist(lapply(

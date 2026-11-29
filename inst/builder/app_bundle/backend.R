@@ -289,6 +289,19 @@
         ),
         envir = .builder_app_source_runtime
       )
+      ## The readers of cerebro_io.R call helpers the package shares with the
+      ## Viewer (.cerebroReadThreads()); they live in this file, which needs
+      ## no package.
+      shared_file <- file.path(
+        source_root,
+        "inst",
+        "viewer",
+        "core",
+        "runtime_shared.R"
+      )
+      if (file.exists(shared_file)) {
+        builder_source_utf8(shared_file, envir = .builder_app_source_runtime)
+      }
       builder_source_utf8(runtime_file, envir = .builder_app_source_runtime)
       .builder_app_source_runtime_root <<- source_root
     }
