@@ -926,7 +926,10 @@ builder_viewer_colorset <- function() {
 }
 
 builder_preview_palette <- function(n) {
-  toupper(CerebroNexus:::.cerebroExtendPalette(builder_viewer_colorset(), max(1L, n)))
+  toupper(CerebroNexus:::.cerebroExtendPalette(
+    builder_viewer_colorset(),
+    max(1L, n)
+  ))
 }
 
 

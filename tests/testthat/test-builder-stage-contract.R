@@ -973,11 +973,16 @@ test_that("From the data set keeps its colours and fills the others apart from t
   brought <- c(A = "#111111", C = "#333333", ignored = "#999999")
 
   colors <- builder_level_colors(levels, "dataset", NULL, brought)
-  expect_identical(colors[c("A", "C", "N/A")], c(A = "#111111", C = "#333333", "N/A" = "#898989"))
+  expect_identical(
+    colors[c("A", "C", "N/A")],
+    c(A = "#111111", C = "#333333", "N/A" = "#898989")
+  )
   ## B gets a generated colour, not one the data set already uses
   expect_identical(
     colors[["B"]],
-    toupper(CerebroNexus:::.cerebroExtendPalette(c("#111111", "#333333"), 4L)[[3L]])
+    toupper(CerebroNexus:::.cerebroExtendPalette(c("#111111", "#333333"), 4L)[[
+      3L
+    ]])
   )
   expect_false(colors[["B"]] %in% c("#111111", "#333333"))
   ## a colour picked by hand wins over the data set's
