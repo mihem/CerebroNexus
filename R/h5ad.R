@@ -46,6 +46,46 @@
   list(file = file, path = path, otype = otype, prefix = prefix)
 }
 
+#' A dgCMatrix cannot hold more than 2^31 - 1 stored values.
+#' @keywords internal
+#' @noRd
+.h5adTooManyValues <- function(path) {
+  stop(
+    "`",
+    path,
+    "` has more than 2^31 - 1 non-zero values, beyond a dgCMatrix.",
+    call. = FALSE
+  )
+}
+
+#' What a Builder user can do with an h5ad file of `values` stored values, more
+#' than a dgCMatrix holds: only the streamed Build reads it.
+#' @keywords internal
+#' @noRd
+.h5adOversizeAdvice <- function(values) {
+  paste0(
+    "This h5ad file stores ",
+    format(values, big.mark = ",", scientific = FALSE),
+    " non-zero values, more than the 2^31 - 1 a dgCMatrix can hold. ",
+    "It can only be built with the H5 expression backend, without analyses ",
+    "and without spatial or Trekker data."
+  )
+}
+
+#' The same, for a file that also brings `blockers` (tissue images, a spatial
+#' projection, Trekker data) that only a full read can build: no setting makes
+#' such a file buildable in the Builder.
+#' @keywords internal
+#' @noRd
+.h5adUnbuildableAdvice <- function(values, blockers) {
+  paste0(
+    .h5adOversizeAdvice(values),
+    " The file itself brings ",
+    paste(blockers, collapse = " and "),
+    ", so the Builder cannot build it."
+  )
+}
+
 #' Read a dataset relative to the context's root (plain file, or one modality).
 #' @keywords internal
 #' @noRd
@@ -305,6 +345,24 @@
         call. = FALSE
       )
     }
+    ## The number of stored values is the last column pointer: stop on it
+    ## before `data` (8 bytes a value as doubles) is read.
+    major_length <- if (identical(type, "csr_matrix")) n_obs else n_vars
+    stored <- tryCatch(
+      as.numeric(.h5adRead(
+        ctx,
+        paste0(path, "/indptr"),
+        start = major_length + 1,
+        count = 1,
+        bit64conversion = "double"
+      )),
+      error = function(e) NA_real_
+    )
+    if (
+      length(stored) == 1L && !is.na(stored) && stored > .Machine$integer.max
+    ) {
+      .h5adTooManyValues(path)
+    }
     ## rhdf5 returns 1-d arrays; dropping the dim in place avoids copying
     ## hundreds of millions of values the way as.vector() does.
     data <- .h5adRead(ctx, paste0(path, "/data"))
@@ -315,12 +373,7 @@
     indptr <- .h5adRead(ctx, paste0(path, "/indptr"))
     dim(indptr) <- NULL
     if (length(data) > .Machine$integer.max) {
-      stop(
-        "`",
-        path,
-        "` has more than 2^31 - 1 non-zero values, beyond a dgCMatrix.",
-        call. = FALSE
-      )
+      .h5adTooManyValues(path)
     }
     indices <- as.integer(indices)
     indptr <- as.integer(indptr)
@@ -772,6 +825,11 @@
 #'   modalities inside a MuData file). Leave \code{NULL}.
 #' @param .stream_x Internal: do not read an X with more than 2^31 - 1
 #'   non-zero values, describe it for streaming (see \code{\link{convertH5adToCerebro}}).
+#' @param .metadata_only Internal: read cells, genes, metadata and embeddings
+#'   but no matrix values; empty matrices stand in for them and what
+#'   \code{convertSCEToSeurat} needs from them is recorded in
+#'   \code{metadata(sce)$.cerebro_deferred_h5ad} (used by the Builder for large
+#'   files). Leave \code{FALSE}.
 #'
 #' @return A \code{SingleCellExperiment} with genes in rows and cells in
 #'   columns. Duplicate gene names are made unique with a message; duplicate
@@ -807,7 +865,8 @@ readH5adAsSCE <- function(
   extra_modalities = NULL,
   verbose = FALSE,
   .root = NULL,
-  .stream_x = FALSE
+  .stream_x = FALSE,
+  .metadata_only = FALSE
 ) {
   .h5adRequire()
   if (!requireNamespace("SingleCellExperiment", quietly = TRUE)) {
@@ -936,17 +995,38 @@ readH5adAsSCE <- function(
   ## A matrix too large for a dgCMatrix is not read (`.stream_x`, set by the h5
   ## route of convertH5adToCerebro()): an empty one stands in for it and its
   ## description goes to the caller, who streams the file.
-  stream <- if (isTRUE(.stream_x) && x_path == "X") {
-    .h5adStreamPlan(ctx, x_path, length(cells), length(genes))
-  }
-  if (!is.null(stream)) {
-    stream$cells <- cells
-    stream$genes <- genes
-    assays[["X"]] <- with_dimnames(methods::new(
+  empty_matrix <- function() {
+    with_dimnames(methods::new(
       "dgCMatrix",
       p = integer(length(cells) + 1L),
       Dim = c(length(genes), length(cells))
     ))
+  }
+  stream <- if (!isTRUE(.metadata_only) && isTRUE(.stream_x) && x_path == "X") {
+    .h5adStreamPlan(ctx, x_path, length(cells), length(genes))
+  }
+  deferred_facts <- NULL
+  if (isTRUE(.metadata_only)) {
+    if (.h5adHas(ctx, x_path)) {
+      assays[["X"]] <- empty_matrix()
+    }
+    if (!isTRUE(use_raw) && .h5adHas(ctx, "layers")) {
+      for (layer in .h5adChildren(ctx, "layers")) {
+        assays[[layer]] <- empty_matrix()
+      }
+    }
+    deferred_facts <- .h5adDeferredFacts(
+      ctx,
+      x_path,
+      names(assays),
+      .h5adAsFrame(obs),
+      length(cells),
+      length(genes)
+    )
+  } else if (!is.null(stream)) {
+    stream$cells <- cells
+    stream$genes <- genes
+    assays[["X"]] <- empty_matrix()
   } else if (.h5adHas(ctx, x_path)) {
     assays[["X"]] <- with_dimnames(.h5adReadMatrix(
       ctx,
@@ -955,7 +1035,9 @@ readH5adAsSCE <- function(
       length(genes)
     ))
   }
-  if (!is.null(stream) && !isTRUE(use_raw) && .h5adHas(ctx, "layers")) {
+  if (isTRUE(.metadata_only)) {
+    ## Already populated placeholder assays above without reading matrix data.
+  } else if (!is.null(stream) && !isTRUE(use_raw) && .h5adHas(ctx, "layers")) {
     message(
       "[INFO] The matrix of `X` has more than 2^31 - 1 non-zero values and is ",
       "streamed; the layers of the file are not read."
@@ -1044,7 +1126,273 @@ readH5adAsSCE <- function(
   if (length(images)) {
     sce@metadata$spatial_images <- images
   }
+  if (isTRUE(.metadata_only)) {
+    info <- file.info(file)
+    S4Vectors::metadata(sce)[[".cerebro_deferred_h5ad"]] <- c(
+      list(
+        file = normalizePath(file, winslash = "/", mustWork = FALSE),
+        assays = names(assays),
+        n_cells = length(cells),
+        n_genes = length(genes),
+        source = list(
+          size = as.double(info$size),
+          modified = as.double(info$mtime)
+        )
+      ),
+      deferred_facts
+    )
+  }
   sce
+}
+
+.readH5adMetadataOnly <- function(file, ...) {
+  readH5adAsSCE(file, ..., .metadata_only = TRUE)
+}
+
+#' What convertSCEToSeurat() would compute from the matrices of a metadata-only
+#' read, taken from the file without holding a matrix: whether `X` is a count
+#' matrix (the same first 100,000 stored values it samples) and, when obs has no
+#' per-cell totals, the total and the number of positive values per cell of the
+#' matrix it would sum. Only HDF5 CSR matrices qualify; anything else raises a
+#' `cerebro_h5ad_metadata_ineligible` condition so the caller reads in full.
+#' @keywords internal
+#' @noRd
+.h5adDeferredFacts <- function(
+  ctx,
+  x_path,
+  assay_names,
+  col_data,
+  n_cells,
+  n_genes
+) {
+  ineligible <- function(reason) {
+    stop(structure(
+      class = c("cerebro_h5ad_metadata_ineligible", "error", "condition"),
+      list(message = reason, call = NULL)
+    ))
+  }
+  if (identical(ctx$kind, "zarr")) {
+    ineligible("A zarr store is read in full.")
+  }
+  path_of <- function(assay) {
+    if (identical(assay, "X")) x_path else paste0("layers/", assay)
+  }
+  csr_source <- function(assay) {
+    path <- path_of(assay)
+    if (!identical(.h5adEncoding(ctx, path), "csr_matrix")) {
+      ineligible(paste0("`", path, "` is not a CSR matrix."))
+    }
+    .h5adStreamSource(ctx$file, path, n_cells, n_genes, prefix = ctx$prefix)
+  }
+  if (!length(assay_names)) {
+    ineligible("The h5ad file has no expression matrix.")
+  }
+  ## convertSCEToSeurat(): counts and logcounts by name, else the first assay
+  ## is counts when its first 100,000 stored values are whole numbers.
+  x_is_counts <- NULL
+  counts_assay <- if ("counts" %in% assay_names) "counts"
+  data_assay <- if ("logcounts" %in% assay_names) "logcounts"
+  if (is.null(counts_assay) && is.null(data_assay)) {
+    first <- assay_names[[1L]]
+    x_is_counts <- .h5adFirstValuesWhole(csr_source(first), n_genes)
+    if (x_is_counts) counts_assay <- first else data_assay <- first
+  }
+  reference <- if (is.null(counts_assay)) data_assay else counts_assay
+  recorded <- vapply(
+    .sceCellTotalCandidates,
+    function(names) {
+      any(vapply(
+        intersect(names, colnames(col_data)),
+        function(name) is.numeric(col_data[[name]]),
+        logical(1)
+      ))
+    },
+    logical(1)
+  )
+  ## With counts, Seurat itself sums them (and obs is not consulted); without,
+  ## the matrix is summed only when obs records no totals.
+  cell_totals <- if (!is.null(counts_assay) || !all(recorded)) {
+    .h5adCellTotals(csr_source(reference), n_genes)
+  }
+  ## Stored values of the matrices that become Seurat layers, for the size
+  ## estimates the empty matrices cannot give.
+  layer_assays <- c(counts_assay, data_assay)
+  encodings <- vapply(
+    stats::setNames(layer_assays, layer_assays),
+    function(assay) .h5adEncoding(ctx, path_of(assay)) %||% "",
+    character(1)
+  )
+  stored_values <- vapply(
+    stats::setNames(layer_assays, layer_assays),
+    function(assay) {
+      enc <- encodings[[assay]]
+      if (enc %in% c("csr_matrix", "csc_matrix")) {
+        major <- if (identical(enc, "csr_matrix")) n_cells else n_genes
+        as.numeric(.h5adRead(
+          ctx,
+          paste0(path_of(assay), "/indptr"),
+          start = major + 1,
+          count = 1,
+          bit64conversion = "double"
+        ))
+      } else {
+        as.numeric(n_cells) * as.numeric(n_genes)
+      }
+    },
+    numeric(1)
+  )
+  csr_path <- function(assay) {
+    if (!is.null(assay) && identical(encodings[[assay]], "csr_matrix")) {
+      path_of(assay)
+    }
+  }
+  list(
+    x_is_counts = x_is_counts,
+    cell_totals = cell_totals,
+    totals_from_counts = !is.null(counts_assay),
+    stored_values = stored_values,
+    ## the CSR file matrix behind each Seurat layer, for streaming its expression
+    layer_sources = list(
+      counts = csr_path(counts_assay),
+      data = csr_path(data_assay)
+    )
+  )
+}
+
+#' The first 100,000 values a dgCMatrix built from this CSR source would store
+#' (its genes x cells columns are the CSR rows, sorted by gene, repeated genes
+#' summed) are all whole numbers.
+#' @keywords internal
+#' @noRd
+.h5adFirstValuesWhole <- function(source, n_genes, n = 100000L) {
+  if (!source$nnz) {
+    return(FALSE)
+  }
+  rows <- min(source$n_obs, findInterval(n, source$indptr) + 1L)
+  block <- .h5adStreamReadBlock(source, 0, rows)
+  built <- Matrix::sparseMatrix(
+    i = block$gene + 1L,
+    j = rep.int(seq_len(rows), diff(block$p)),
+    x = block$value,
+    dims = c(n_genes, rows)
+  )
+  values <- built@x
+  sample <- if (length(values) > n) values[seq_len(n)] else values
+  length(sample) > 0L && all(sample == round(sample))
+}
+
+#' How the genes run inside the cells of a CSR block (`gene`: 0-based gene of
+#' every value, `p`: where each cell starts): 1 when they strictly ascend in
+#' every cell, -1 when they strictly descend in every cell, 0 otherwise. A cell
+#' whose genes run strictly one way names no gene twice; nothing that cheap
+#' can be said of a gene named twice in a row or of cells that go up and down.
+#' @keywords internal
+#' @noRd
+.h5adBlockGeneOrder <- function(gene, p) {
+  n <- length(gene)
+  if (n < 2L) {
+    return(1L)
+  }
+  step <- diff(gene)
+  ## the step from the last gene of a cell to the first of the next says nothing
+  edge <- unique(p[-c(1L, length(p))])
+  edge <- edge[edge >= 1L & edge < n]
+  if (length(edge) == length(step)) {
+    return(1L)
+  }
+  step[edge] <- NA_integer_
+  ## min() and max() go over the steps as they are; range() copies them first
+  if (min(step, na.rm = TRUE) > 0L) {
+    1L
+  } else if (max(step, na.rm = TRUE) < 0L) {
+    -1L
+  } else {
+    0L
+  }
+}
+
+#' Per-cell sum and number of positive values of one CSR block whose cells may
+#' name a gene twice or in any order: the values of a gene named twice in a
+#' cell are added up first, as a dgCMatrix would hold them.
+#' @keywords internal
+#' @noRd
+.h5adBlockTotalsSummed <- function(gene, value, p, n_genes) {
+  n_block <- length(p) - 1L
+  cell <- rep.int(seq_len(n_block), diff(p))
+  key <- (cell - 1) * n_genes + gene
+  value <- as.numeric(rowsum(value, key, reorder = TRUE))
+  first <- !duplicated(key)
+  cell <- cell[first][order(key[first])]
+  sums <- rowsum(value, cell)
+  count <- numeric(n_block)
+  count[as.integer(rownames(sums))] <- sums[, 1L]
+  list(count = count, features = tabulate(cell[value > 0], nbins = n_block))
+}
+
+#' Per-cell sum and number of positive values of a CSR source, read block by
+#' block (as Matrix::colSums() of the genes x cells dgCMatrix would give them).
+#' @keywords internal
+#' @noRd
+.h5adCellTotals <- function(source, n_genes) {
+  count <- numeric(source$n_obs)
+  features <- numeric(source$n_obs)
+  blocks <- .h5adStreamBlocks(source)
+  for (k in seq_along(blocks$from)) {
+    c0 <- blocks$from[[k]]
+    c1 <- blocks$to[[k]]
+    n_block <- as.integer(c1 - c0)
+    block <- .h5adStreamReadBlock(source, c0, c1)
+    gene <- block$gene
+    value <- block$value
+    p <- block$p
+    idx <- c0 + seq_len(n_block)
+    if (!length(value)) {
+      next
+    }
+    ## Genes out of order are not genes named twice. The 10x file of the 1.3
+    ## million mouse brain cells lists the genes of every cell in descending
+    ## order: taking that for repeated genes sent all its 2.6 billion values
+    ## through rowsum() (41 minutes to open the file, 2.4 of them reading it).
+    ## Only a block that may name a gene twice in a cell is added up first.
+    order <- .h5adBlockGeneOrder(gene, p)
+    if (order == 0L) {
+      totals <- .h5adBlockTotalsSummed(gene, value, p, n_genes)
+      count[idx] <- totals$count
+      features[idx] <- totals$features
+      next
+    }
+    if (order < 0L) {
+      ## Read backwards, a block whose genes descend in every cell is one whose
+      ## genes ascend (its cells in reverse): the matrix below is then a valid
+      ## dgCMatrix, and a cell is summed in the order a sorted read sums it.
+      gene <- rev(gene)
+      value <- rev(value)
+      p <- c(0L, cumsum(rev(diff(p))))
+    }
+    ## A block sorted by gene is a valid genes x cells dgCMatrix as it is;
+    ## C-level colSums() matches Matrix::colSums() exactly without R-level
+    ## rowsum(). The matrix stays in this function: a Build reads the file
+    ## again and sorts what it reads (`.h5adReadMatrix()`, the stream's split).
+    mat <- methods::new("dgCMatrix")
+    mat@Dim <- c(as.integer(n_genes), n_block)
+    mat@p <- p
+    mat@i <- gene
+    mat@x <- value
+    block_count <- Matrix::colSums(mat)
+    block_features <- if (!anyNA(value) && all(value > 0)) {
+      as.numeric(diff(p))
+    } else {
+      mat@x <- as.numeric(!is.na(value) & value > 0)
+      Matrix::colSums(mat)
+    }
+    if (order < 0L) {
+      block_count <- rev(block_count)
+      block_features <- rev(block_features)
+    }
+    count[idx] <- block_count
+    features[idx] <- block_features
+  }
+  list(count = count, features = features)
 }
 
 #' Read further modalities of a MuData file as alternative experiments.

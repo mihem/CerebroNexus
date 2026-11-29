@@ -403,6 +403,7 @@ builder_example_adapter <- function(id, object) {
   ## SpatialData source is converted, so the file itself still needs its md5.
   snapshot_reusable <- identical(adapter$type, "file") &&
     isTRUE(adapter$snapshot_reusable) &&
+    !isTRUE(read$converted) &&
     serialization %in% c("rds", "qs2", "qs") &&
     is.null(cache) &&
     !length(.builder_snapshot_layer_contracts(object))
@@ -518,6 +519,53 @@ builder_dataset_group_colors <- function(object, groups) {
     }
   }
   out
+}
+
+## A metadata-only h5ad snapshot holds empty matrices; the backend choice
+## needs the size the matrices will have when the Build reads them (as a
+## dgCMatrix: 12 bytes per stored value and 4 per column).
+## The most stored values a metadata-only h5ad matrix has when that is more than
+## a dgCMatrix holds (2^31 - 1), else NULL: such a file is built only by the
+## stream (see .builder_build_deferred_h5ad_stream()).
+.builder_deferred_oversize_values <- function(object) {
+  deferred <- tryCatch(
+    object@misc$.cerebro_deferred_h5ad,
+    error = function(error) NULL
+  )
+  values <- suppressWarnings(as.numeric(deferred$stored_values))
+  values <- values[!is.na(values)]
+  if (
+    is.list(deferred) && length(values) && max(values) > .Machine$integer.max
+  ) {
+    max(values)
+  }
+}
+
+## What a dataset brings by itself that only a full read of its matrices can
+## build (its spatial sections hold expression), whatever the settings: a
+## metadata-only h5ad with any of these is never streamed
+## (.builder_build_deferred_h5ad_stream()). Empty when there is nothing.
+.builder_deferred_stream_blockers <- function(object) {
+  field <- function(read) tryCatch(read(), error = function(error) NULL)
+  c(
+    if (length(field(function() object@images))) "tissue images",
+    if (any(tolower(names(field(function() object@reductions))) == "spatial")) {
+      "a spatial projection"
+    },
+    if (!is.null(field(function() object@misc$trekker))) "Trekker data"
+  )
+}
+
+.builder_deferred_matrix_bytes <- function(object) {
+  deferred <- tryCatch(
+    object@misc$.cerebro_deferred_h5ad,
+    error = function(error) NULL
+  )
+  values <- suppressWarnings(as.numeric(deferred$stored_values))
+  if (!is.list(deferred) || !length(values) || anyNA(values)) {
+    return(0)
+  }
+  sum(values * 12 + (as.numeric(deferred$n_cells) + 1) * 4)
 }
 
 .builder_adapter_inspect <- function(adapter, progress = NULL) {
@@ -2147,7 +2195,22 @@ builder_open_snapshot <- function(snapshot) {
     source = inspected$source,
     matrix_summary = c(
       inspected$matrix_summary,
-      list(estimated_bytes = snapshot$closure_bytes)
+      list(
+        estimated_bytes = snapshot$closure_bytes +
+          .builder_deferred_matrix_bytes(inspected$object)
+      ),
+      if (
+        !is.null(
+          oversize <- .builder_deferred_oversize_values(inspected$object)
+        )
+      ) {
+        list(
+          oversize_values = oversize,
+          oversize_blockers = .builder_deferred_stream_blockers(
+            inspected$object
+          )
+        )
+      }
     ),
     snapshot = snapshot,
     previous_snapshot = previous_snapshot,

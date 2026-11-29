@@ -591,7 +591,7 @@
   group,
   dimnames,
   level = 1L,
-  budget = getOption("cerebro.h5ad_stream_budget", 2^28),
+  budget = getOption("cerebro.h5ad_stream_budget", 2^26),
   slice = 2^24,
   scratch_dir = dirname(path)
 ) {
