@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,21 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.6" id="cerebronexus-856">CerebroNexus 8.5.6<a class="anchor" aria-label="anchor" href="#cerebronexus-856"></a></h2>
+<ul><li>
+<strong>Faster Builder on large and multi-section datasets.</strong> Switching sections in the alignment workbench no longer recomputes all sections (59 sections, 4.3 million cells: 1.06 s per switch before); the spatial profile matches metadata once across sections and counts each section’s barcodes with one lookup; metadata levels are counted without building a factor first.</li>
+<li>
+<strong>Changing colours no longer rebuilds a CRB</strong> of a dataset without Trekker data within a Builder session; a reused Project artifact refreshes all its colour fields.</li>
+<li>
+<strong>Faster staging and saving.</strong> External images that were already checked are not decoded again (44 EAE images: 2.5 s to 0.4 s), a Project save no longer walks an unchanged backup manifest and checks its records faster (200 datasets: 8.0 s to 4.9 s), and a Build reuses the export’s full Viewer Pack check together with its cached CRB checksum (about 3 s per GB of CRB).</li>
+<li>
+<strong>CRBs are written on up to eight threads</strong>, and both CRB and Viewer Pack writes share the one-thread fallback when qs2 is built without TBB.</li>
+<li>
+<strong>The colour picker and alignment legend render faster</strong> with many groups, and whole counts are no longer shown as “1e+05”.</li>
+<li>
+<strong>Faster release verification.</strong> Checking a release directory fingerprints its entries in one batch while keeping the same safety checks.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.5" id="cerebronexus-855">CerebroNexus 8.5.5<a class="anchor" aria-label="anchor" href="#cerebronexus-855"></a></h2>
 <ul><li>

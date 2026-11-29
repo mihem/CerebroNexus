@@ -33,6 +33,6 @@ crb <- file.path(dir, "example.crb")
 buildViewerPack(crb, viewer_binary = "always")
 pack <- readViewerPack(crb)
 names(pack)
-#> [1] "valid"    "reason"   "manifest" "path"    
+#> [1] "valid"    "reason"   "manifest" "path"     "crb_md5" 
 unlink(dir, recursive = TRUE)
 ```
