@@ -1134,9 +1134,8 @@ Cerebro <- R6::R6Class(
             call. = FALSE
           )
         }
-        ## The package's reader (cerebro_io.R), which the Viewer's encoding
-        ## job uses too. A sidecar backend is set by readCerebro(), so the
-        ## namespace is loaded whenever this runs.
+        ## Shared reader (inst/viewer/core/crb_contract.R), loaded by both the
+        ## package and exported standalone Apps.
         repertoire <- .readRepertoireSidecar(
           file.path(backend$root, backend$file),
           backend$md5,
@@ -1968,9 +1967,8 @@ Cerebro <- R6::R6Class(
     },
 
     ## Read a qs2 or RDS sidecar after checking that it exists and matches its
-    ## MD5 checksum; `missing` and `mismatch` are the error messages. The
-    ## package's reader (.readSidecarFile(), cerebro_io.R): a sidecar backend
-    ## is set by readCerebro(), so the namespace is loaded whenever this runs.
+    ## MD5 checksum; `missing` and `mismatch` are the error messages. Shared in
+    ## inst/viewer/core/crb_contract.R for both the package and standalone Apps.
     readSidecar = function(path, md5, missing, mismatch) {
       .readSidecarFile(path, md5, missing, mismatch)
     }

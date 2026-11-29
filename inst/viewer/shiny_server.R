@@ -22,6 +22,15 @@ viewerSource(cerebro_root_path("viewer/plotting_functions.R"), environment())
 viewerSource(cerebro_root_path("viewer/color_config.R"), environment())
 viewerSource(cerebro_root_path("viewer/core/viewer_pack.R"), environment())
 viewerSource(cerebro_root_path("viewer/core/crb_contract.R"), environment())
+## Without CerebroNexus installed, deserialized Cerebro R6 methods fall back to
+## .GlobalEnv for their enclosing namespace; expose the shared sidecar readers
+## there when shiny_server.R is sourced into a local app environment.
+if (
+  !identical(environment(), globalenv()) && !isNamespaceLoaded("CerebroNexus")
+) {
+  assign(".readSidecarFile", .readSidecarFile, envir = globalenv())
+  assign(".readRepertoireSidecar", .readRepertoireSidecar, envir = globalenv())
+}
 ## launchCerebro() has loaded this file already, before the App started, and
 ## the URL prefixes it gave out then are in its state: not a second time.
 if (!exists("viewerFirstViewPublishKept", mode = "function")) {
