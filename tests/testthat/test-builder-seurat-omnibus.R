@@ -252,7 +252,27 @@ test_that("complete fixture regenerates with stable semantic content", {
     lapply(current@reductions, SeuratObject::Embeddings),
     lapply(regenerated@reductions, SeuratObject::Embeddings)
   )
-  expect_equal(current@misc, regenerated@misc)
+  # A saved ggplot keeps the internals of the S7 and ggplot2 that made it
+  # (S7 1.0.0 added `_S7_class` attributes), so compare what the plots draw.
+  without_plots <- function(misc) {
+    misc$extra_material$plots <- NULL
+    misc
+  }
+  plot_content <- function(plot) {
+    list(
+      data = lapply(seq_along(plot$layers), ggplot2::layer_data, plot = plot),
+      labels = ggplot2::get_labs(plot)
+    )
+  }
+  expect_equal(without_plots(current@misc), without_plots(regenerated@misc))
+  expect_identical(
+    names(current@misc$extra_material$plots),
+    names(regenerated@misc$extra_material$plots)
+  )
+  expect_equal(
+    lapply(current@misc$extra_material$plots, plot_content),
+    lapply(regenerated@misc$extra_material$plots, plot_content)
+  )
   for (fov in SeuratObject::Images(current)) {
     expect_equal(
       SeuratObject::GetTissueCoordinates(current[[fov]]),
