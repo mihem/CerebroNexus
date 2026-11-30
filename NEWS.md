@@ -1,3 +1,21 @@
+# CerebroNexus 8.5.11
+
+- **`getMarkerGenes()` marks many more cell-surface genes.** The
+  `on_cell_surface` column (with `organism = "hg"` or `"mm"`) came from the
+  genes annotated to the Gene Ontology term "cell surface" (GO:0009986), which
+  misses about half of the common surface markers: CD79A, CD19, CD3E, CD8A,
+  FCGR3A, CTLA4, CD274 and others were marked `FALSE`, and C1QA, C1QC and MBP
+  `TRUE`. The lists now come from UniProt: genes whose reviewed protein is in
+  the cell membrane or has an extracellular domain, and crosses the membrane
+  or is GPI-anchored. Each species' list also gets the orthologs of the other
+  species' list, from the human-mouse ortholog table of MGI (The Jackson
+  Laboratory), because UniProt annotates mouse proteins less fully. Of 173
+  common human surface markers, 170 are now marked (before: 94), and of 422
+  human CD molecules and immune receptors 405 (before: 182); mouse is similar.
+  The lists grow from 683 to 3,548 human and from 668 to 3,948 mouse genes and
+  still ship with the package (`data-raw/build_cell_surface_genes.R`).
+  Existing data keep their column until their marker genes are computed again.
+
 # CerebroNexus 8.5.10
 
 - **`getMarkerGenes()` marks cell-surface genes again, without internet

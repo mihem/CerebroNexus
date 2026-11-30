@@ -60,11 +60,35 @@ test_that("getMarkerGenes marks cell-surface genes without network access", {
   expect_type(markers$on_cell_surface, "logical")
   surface <- CerebroNexus:::cell_surface_genes$hg
   expect_identical(markers$on_cell_surface, markers$gene %in% surface)
-  ## Well-known cell-surface genes are on the list, for both organisms (only
-  ## genes annotated to GO:0009986 itself, not to its child terms).
-  expect_true(all(c("CD14", "CD44", "PTPRC", "ITGAM", "CD40") %in% surface))
+  expect_true(any(markers$on_cell_surface))
+  expect_false(all(markers$on_cell_surface))
+})
+
+test_that("the shipped cell-surface lists hold common surface markers only", {
+  human <- CerebroNexus:::cell_surface_genes$hg
+  mouse <- CerebroNexus:::cell_surface_genes$mm
+  ## Surface markers that the Gene Ontology list used until 8.5.10 missed
+  ## (CD79A, CD19, CD3E, CD8A, FCGR3A), and mouse genes that come only from the
+  ## human orthologs (Cd3d, Il7r) or exist only in mouse (H2-Aa, Ly6a).
   expect_true(all(
-    c("Cd14", "Cd44", "Ptprc", "Itgam", "Cd40") %in%
-      CerebroNexus:::cell_surface_genes$mm
+    c("CD79A", "CD19", "CD3E", "CD8A", "FCGR3A", "MS4A1", "PTPRC", "CD34") %in%
+      human
   ))
+  expect_true(all(
+    c("Cd79a", "Cd19", "Cd3e", "Cd3d", "Il7r", "Ptprc", "H2-Aa", "Ly6a") %in%
+      mouse
+  ))
+  ## Intracellular and secreted markers are not.
+  expect_false(any(
+    c("ACTB", "GAPDH", "MKI67", "FOXP3", "GFAP", "LYZ", "GZMB", "C1QA") %in%
+      human
+  ))
+  expect_false(any(
+    c("Actb", "Gapdh", "Mki67", "Foxp3", "Gfap", "Lyz2", "Gzmb", "C1qa") %in%
+      mouse
+  ))
+  expect_named(
+    CerebroNexus:::cell_surface_genes$source,
+    c("definition", "uniprot_release", "mgi_orthologs", "retrieved")
+  )
 })
