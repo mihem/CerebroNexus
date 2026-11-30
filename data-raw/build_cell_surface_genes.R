@@ -21,7 +21,11 @@
 
 release <- Sys.getenv("ENSEMBL_RELEASE", "115")
 if (!grepl("^[0-9]+$", release)) {
-  stop("ENSEMBL_RELEASE must be a release number such as 115, not '", release, "'.")
+  stop(
+    "ENSEMBL_RELEASE must be a release number such as 115, not '",
+    release,
+    "'."
+  )
 }
 release <- as.integer(release)
 host <- Sys.getenv(
@@ -58,8 +62,11 @@ cell_surface_genes <- list(
   )
 )
 message(
-  "human: ", length(cell_surface_genes$hg),
-  " genes | mouse: ", length(cell_surface_genes$mm), " genes"
+  "human: ",
+  length(cell_surface_genes$hg),
+  " genes | mouse: ",
+  length(cell_surface_genes$mm),
+  " genes"
 )
 
 ## R/sysdata.rda holds all internal data of the package: keep any other
