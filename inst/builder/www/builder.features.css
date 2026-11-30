@@ -30,6 +30,11 @@
   min-width: 0;
 }
 .spatial-alignment-sidebar-fixed .form-group { margin-bottom: 0; }
+/* Sample, FOV and ROI each keep a gap to the field above. */
+.spatial-alignment-sidebar-fixed .form-group + .form-group,
+.spatial-alignment-sidebar-fixed .shiny-panel-conditional > .form-group {
+  margin-top: var(--space-2);
+}
 .builder-spatial-scene-inventory {
   max-height: 18rem;
   margin-top: var(--space-2);
@@ -103,10 +108,42 @@
   animation: spatial-coordinate-settings-expand var(--duration-normal) var(--ease) both;
 }
 .spatial-coordinate-settings-body > .form-group { margin-bottom: 0; }
-.spatial-image-storage { margin: 0; padding: 0; border: 0; min-width: 0; }
+/* A card like Coordinate settings and Image settings beside it: the same
+   border, background and title, and room inside for the radio buttons. */
+.spatial-image-storage {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  min-width: 0;
+}
 .spatial-image-storage .form-group { margin-bottom: 0; }
-.spatial-image-storage .control-label { margin-bottom: var(--space-1); }
-.spatial-image-storage .radio { margin: 0 0 var(--space-1); }
+.spatial-image-storage .control-label {
+  display: block;
+  margin: 0 0 var(--space-3);
+  color: var(--c-text);
+  font-size: var(--builder-type-body);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* The radio sits in the flow next to its text: Bootstrap's negative offset
+   would put it outside the narrow, scrolling side panel. */
+.spatial-image-storage .radio { margin: 0 0 var(--space-2); }
+.spatial-image-storage .radio label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-left: 0;
+}
+.spatial-image-storage .radio input[type="radio"] {
+  position: static;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--builder-action);
+}
+.spatial-image-storage .shiny-options-group { padding-top: var(--space-1); }
 .spatial-image-storage-choice { display: grid; gap: 1px; }
 .spatial-image-storage-choice strong {
   font-size: var(--builder-type-small);
@@ -163,7 +200,9 @@
   font-size: var(--builder-type-caption);
   font-weight: 600;
   line-height: 1.2;
-  white-space: nowrap;
+  /* A longer label ("Cells shown (%)") wraps inside its column instead of
+     running under the slider's minimum. */
+  overflow-wrap: anywhere;
 }
 .spatial-coordinate-control .form-group { margin: 0; }
 .spatial-coordinate-control-slider { min-width: 0; }

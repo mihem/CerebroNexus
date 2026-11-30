@@ -36,6 +36,15 @@
   `data-raw/build_builder_real_fixtures.R` downloads the public 10x files
   and rebuilds them (`data-raw/builder_fixtures.md`).
 
+- **Tidier Builder layout.** In Viewer appearance, each page's own on/off
+  settings (Spatial outlines, pseudotime trend lines) join the checkbox row,
+  notes use the small hint style across the full width, and the two
+  subheadings look like headings. Spatial alignment shows "Store images" as a
+  card like Image settings, with its radio buttons no longer cut off; "Cells
+  shown (%)" no longer runs under its slider, and Sample and FOV have a gap.
+  The demonstration Builder no longer offers to add tables under Extra
+  material.
+
 # CerebroNexus 8.5.13
 
 - **Selection works on a touch screen.** The Viewer's projection panels started

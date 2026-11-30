@@ -1079,10 +1079,13 @@ builder_enhance_stage_ui <- function(
             "builder-viewer-card builder-viewer-extra-material"
           ),
           "Extra material",
-          p(
-            class = "enhance-attachment-description",
-            "Add CSV, TSV or Excel tables. Selected sheets are included at build time."
-          ),
+          ## An examples-only Builder adds no table, so it only says why.
+          if (!isTRUE(examples_only)) {
+            p(
+              class = "enhance-attachment-description",
+              "Add CSV, TSV or Excel tables. Selected sheets are included at build time."
+            )
+          },
           ## An examples-only Builder takes no uploaded table (see access.R).
           if (isTRUE(examples_only)) {
             p(
