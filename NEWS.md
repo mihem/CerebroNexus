@@ -6,10 +6,18 @@
   scroll, so only a tap (one cell) could select. The drags now run on pointer
   events: a mouse, a pen and a finger share one path, one finger at a time. A
   second finger or a cancelled gesture drops the drag without selecting, and a
-  tap that wobbles by a few pixels is still a tap. The plot sets
-  `touch-action: pinch-zoom`, so one finger runs the chosen tool and two
-  fingers still pinch-zoom the page; the page scrolls from anywhere outside the
-  plot, and from a thumbnail of an enlarged view. Mouse behaviour is unchanged.
+  tap that wobbles by a few pixels is still a tap. Once a tool is chosen the
+  plot sets `touch-action: pinch-zoom`, so one finger runs the tool and two
+  fingers still pinch-zoom the page. Mouse behaviour is unchanged.
+- **On a phone or small screen the plot toolbar is one button, and a finger
+  scrolls the page until a tool is chosen.** The hover column of icons covered
+  much of a small plot. Up to 768 px wide, or on a touch screen, each panel
+  shows a single Tools button; it opens a panel made for a finger: labelled,
+  larger targets for Scroll, Box, Lasso, Pan, Rotate, Zoom in and out, Reset,
+  Clear and Save PNG. Scroll is the default, so a swipe down the page that
+  starts on a plot scrolls it instead of drawing a lasso; a tap still picks a
+  cell. Choosing a tool gives one-finger drags to the plot. Desktop screens
+  keep the hover toolbar and drag by default.
 
 # CerebroNexus 8.5.12
 

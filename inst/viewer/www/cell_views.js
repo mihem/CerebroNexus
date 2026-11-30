@@ -134,6 +134,56 @@
   // Context lenses stay present and coordinated while the primary grows.
   var focusPanel = null;
   var selectMode = 'lasso';     // drag-select mode: 'lasso' (freeform) or 'box'
+  // A small or touch screen scrolls the page under a finger on a plot until a
+  // tool is chosen (touchDrag): the toolbar there is one button that opens the
+  // tools, and a swipe down the page must not draw a lasso.
+  var compactScreen = window.matchMedia
+    ? window.matchMedia('(max-width: 768px), (pointer: coarse)') : null;
+  var touchDrag = !(compactScreen && compactScreen.matches);
+  var touchDragChosen = false;  // the user picked; a resize no longer decides
+  function isCompact() { return !!(compactScreen && compactScreen.matches); }
+  function markTouchDrag() {
+    var root = document.documentElement;
+    if (root) root.classList.toggle('cv-touch-drag', touchDrag);
+  }
+  function applyTouchDrag() {
+    markTouchDrag();
+    syncModeButtons();
+  }
+  function setTouchDrag(on) {
+    touchDrag = !!on; touchDragChosen = true; applyTouchDrag();
+  }
+  function closeToolbars(except) {
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar.cv-bar-open'),
+      function (bar) {
+        if (bar === except) return;
+        bar.classList.remove('cv-bar-open');
+        var toggle = bar.querySelector('.cv-bar-toggle');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+      });
+  }
+  function toggleToolbar(bar) {
+    var open = !bar.classList.contains('cv-bar-open');
+    closeToolbars(open ? bar : null);
+    bar.classList.toggle('cv-bar-open', open);
+    var toggle = bar.querySelector('.cv-bar-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (compactScreen) {
+    var onCompactChange = function () {
+      if (!touchDragChosen) touchDrag = !compactScreen.matches;
+      if (!compactScreen.matches) closeToolbars(null);
+      applyTouchDrag();
+    };
+    if (compactScreen.addEventListener) compactScreen.addEventListener('change', onCompactChange);
+    else if (compactScreen.addListener) compactScreen.addListener(onCompactChange);
+  }
+  markTouchDrag();
+  // A press anywhere but the open toolbar puts it away.
+  document.addEventListener('pointerdown', function (e) {
+    var bar = e.target && e.target.closest && e.target.closest('.cv-panebar');
+    closeToolbars(bar);
+  }, true);
   // Trekker controls brought into Linked views (only when D.trekker is present):
   var dissolvePct = 0;          // % of least-confident nuclei to dissolve
   var dissolveThresh = null;    // conf value below which cells are hidden
@@ -1435,7 +1485,7 @@
     } else if (!flat && (selectMode === 'box' || selectMode === 'lasso')) {
       selectMode = 'orbit'; syncModeButtons();
     }
-    syncCursors();
+    syncModeButtons();
   }
   // Size one panel to the rectangle assigned by resizeAll. Below 420px it is
   // narrow, which shrinks the minimap.
@@ -4191,12 +4241,17 @@
   }
   // Sync the active drag-mode highlight (box vs lasso) across every toolbar.
   function syncModeButtons() {
+    // Where a finger scrolls until a tool is chosen, no tool is the active one.
+    var toolsOn = touchDrag;
     ['box', 'lasso', 'pan', 'orbit'].forEach(function (m) {
       var btns = document.querySelectorAll('.cv-tbtn[data-act="' + m + '"]');
       Array.prototype.forEach.call(btns, function (b) {
-        b.classList.toggle('is-on', selectMode === m);
+        b.classList.toggle('is-on', toolsOn && selectMode === m);
       });
     });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.cv-tbtn[data-act="scroll"]'),
+      function (b) { b.classList.toggle('is-on', !toolsOn); });
     syncCursors();
   }
   // Step-zoom a panel about its current view centre. factor<1 zooms in, >1 out;
@@ -6855,12 +6910,19 @@
     };
     brushTarget.addEventListener('pointerdown', function (e) {
       if (!e.isPrimary) {
-        if (e.pointerType === 'touch') abortGesture();
+        if (e.pointerType === 'touch') { p.tap = null; abortGesture(); }
         return;
       }
       if (interactionIsStatic() || isFocusThumbnail(p)) return;
       if (e.target.closest && e.target.closest('button, select, input, a, .cv-tip')) return;
       clearTransientHover();
+      // Until a tool is chosen a finger scrolls the page (the canvas leaves it
+      // to the browser): a tap still picks the cell under it, and a swipe, which
+      // the browser takes over with pointercancel, picks nothing.
+      if (e.pointerType === 'touch' && !touchDrag) {
+        p.tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
       requestSingleAux();
       // A rotatable panel NAVIGATES; it does not select. Selection here is done
       // on screen coordinates, and once the cloud has depth those stop being a
@@ -6992,6 +7054,7 @@
       }
     });
     window.addEventListener('pointercancel', function (e) {
+      if (p.tap && e.pointerId === p.tap.id) p.tap = null;
       if (gestureActive() && e.pointerId === p.pointerId) abortGesture();
     });
     // Zooming is a toolbar action only. Wheel-zoom made the panels hostile to
@@ -6999,6 +7062,13 @@
     // it instead, and on a trackpad the two gestures are the same one. The wheel
     // is therefore left to the page.
     window.addEventListener('pointerup', function (e) {
+      if (p.tap && e.pointerId === p.tap.id) {
+        var tap = p.tap; p.tap = null;
+        if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= TAP_SLOP) {
+          var tapAt = pos(e); pickCell(p, nearest(p, tapAt[0], tapAt[1]));
+        }
+        return;
+      }
       if (!gestureActive() || e.pointerId !== p.pointerId) return;
       p.pointerId = null;
       settleDragFrame();
@@ -15664,11 +15734,19 @@
       var tb = t.closest('.cv-tbtn');
       if (tb) {
         var act = tb.getAttribute('data-act'), key = tb.getAttribute('data-panel');
-        if (interactionIsStatic() && act !== 'png') return;
+        if (interactionIsStatic() && act !== 'png' && act !== 'bar') return;
         var pp = null;
         panels.forEach(function (p) { if (p.key === key) pp = p; });
+        var toolbar = tb.closest('.cv-panebar');
+        if (act === 'bar') { if (toolbar) toggleToolbar(toolbar); return; }
+        // The opened tools close once one has been used, except the zoom steps,
+        // which are pressed in a row.
+        if (act !== 'zin' && act !== 'zout') closeToolbars(null);
+        if (act === 'scroll') { setTouchDrag(false); return; }
         if (act === 'box' || act === 'lasso' || act === 'pan' || act === 'orbit') {
-          selectMode = act; syncModeButtons(); return;
+          selectMode = act;
+          if (isCompact() || !touchDrag) setTouchDrag(true); else syncModeButtons();
+          return;
         }
         if (act === 'trekker-info') { openTrekkerInsights('qc', true); return; }
         if (act === 'clear') { clearSelection(); return; }

@@ -449,9 +449,12 @@
   .cv-panebar, .cv-tip, .cv-mini, .cv-moran-badge
 ) { display: none !important; }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-focus-label { display: none; }
-/* A thumbnail only enlarges its panel and starts no gesture, so the page keeps
-   scrolling under a finger resting on it. */
-.coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context canvas {
+/* One finger drags the chosen tool (lasso, box, pan, rotate) instead of
+   scrolling the page; two fingers still pinch-zoom it. A thumbnail of an
+   enlarged view only enlarges its panel and starts no gesture, so the page
+   keeps scrolling under a finger resting on it. */
+html.cv-touch-drag .coordviews-page canvas { touch-action: pinch-zoom; }
+html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context canvas {
   touch-action: auto;
 }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-pane-head .cv-focus-btn {
@@ -640,7 +643,7 @@
 }
 .coordviews-page .cv-linked-hover .form-group,
 .coordviews-page .cv-linked-hover .checkbox { margin: 0; }
-.coordviews-page.cv-static-performance .cv-panebar .cv-tbtn:not([data-act="png"]) {
+.coordviews-page.cv-static-performance .cv-panebar .cv-tbtn:not([data-act="png"]):not([data-act="bar"]) {
   display: none !important;
 }
 .coordviews-page .cv-pane.cv-pane-static { cursor: default; }
@@ -668,6 +671,58 @@
   }
   .coordviews-page .cv-tbtn::after { display: none; }
 }
+/* Tools on a small or touch screen: one button over the plot; it opens a panel
+   made for a finger (labelled targets), not the desktop's hover column. */
+.coordviews-page .cv-bar-toggle,
+.coordviews-page .cv-scroll-btn { display: none; }
+.coordviews-page .cv-bar-items,
+.coordviews-page .cv-bar-group { display: contents; }
+@media (max-width: 768px), (pointer: coarse) {
+  .coordviews-page .cv-panebar {
+    top: 6px; bottom: auto; right: 6px; display: block;
+    width: 40px; height: 40px; opacity: 1;
+  }
+  .coordviews-page .cv-panebar .cv-bar-toggle {
+    display: inline-flex; position: absolute; top: 0; right: 0;
+    width: 40px; height: 40px; font-size: 16px;
+    pointer-events: auto; opacity: .92;
+  }
+  .coordviews-page .cv-panebar.cv-bar-open .cv-bar-toggle { opacity: 1; }
+  .coordviews-page .cv-panebar .cv-bar-items { display: none; }
+  .coordviews-page .cv-panebar.cv-bar-open .cv-bar-items {
+    display: flex; flex-direction: column; gap: 8px;
+    position: absolute; top: 46px; right: 0; z-index: 5;
+    width: min(246px, calc(100vw - 32px)); padding: 8px;
+    max-height: min(70vh, 420px); overflow-y: auto;
+    border: 1px solid var(--c-border); border-radius: 10px;
+    background: var(--c-surface); box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+    pointer-events: auto;
+  }
+  .coordviews-page .cv-panebar .cv-bar-group {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  }
+  .coordviews-page .cv-panebar .cv-bar-group::before {
+    content: attr(data-heading); grid-column: 1 / -1;
+    font-size: 10.5px; font-weight: 650; letter-spacing: .02em;
+    text-transform: uppercase; color: var(--c-text-2);
+  }
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn {
+    width: auto; height: 52px; flex-direction: column; gap: 4px;
+    font-size: 16px; pointer-events: auto;
+  }
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:disabled { pointer-events: none; }
+  .coordviews-page .cv-panebar .cv-scroll-btn { display: inline-flex; }
+  /* The tooltip's text is the label: printed under the icon, not floated. */
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn::after,
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:hover::after,
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:focus-visible::after {
+    content: attr(data-label); display: block; position: static;
+    padding: 0; background: none; color: inherit; box-shadow: none;
+    font-size: 11px; font-weight: 600; line-height: 1;
+    opacity: 1; transform: none; transition: none;
+  }
+  .coordviews-page.cv-static-performance .cv-panebar .cv-bar-modes { display: none; }
+}
 /* The wrapper gives the minimap a stable positioning anchor. */
 .coordviews-page .cv-canvas-wrap {
   position: relative; margin: auto 0; align-self: center;
@@ -679,10 +734,10 @@
   /* JS fits the canvas inside its panel without distorting spatial geometry. */
   display: block; background: var(--c-surface);
   border-radius: 6px; cursor: crosshair;
-  /* One finger drags the selected tool (lasso, box, pan, rotate) instead of
-     scrolling the page; two fingers still pinch-zoom it. The page scrolls from
-     anywhere outside the plot. */
-  touch-action: pinch-zoom;
+  /* The page scrolls under a finger on the plot. Once a tool is chosen
+     (html.cv-touch-drag, below) one finger runs it instead and two fingers still
+     pinch-zoom the page. */
+  touch-action: auto;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   /* Display size follows the renderer immediately, keeping pointer geometry
      aligned while layout changes. Never tween the scientific canvas. */

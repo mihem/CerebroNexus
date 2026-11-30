@@ -21,66 +21,109 @@
 ## on a 350ms delay. `aria-label` then carries the accessible name that `title`
 ## used to provide — these buttons have no text of their own.
 cv_panebar <- function(panel) {
-  tbtn <- function(act, tip, ic, active = FALSE) {
+  ## `label` is the short caption a small screen prints under the icon (there
+  ## is no hover there, so the tooltip cannot name a tool).
+  tbtn <- function(act, tip, ic, label, active = FALSE, class = NULL) {
     tags$button(
       type = "button",
-      class = if (active) "cv-tbtn is-on" else "cv-tbtn",
+      class = paste(c("cv-tbtn", class, if (active) "is-on"), collapse = " "),
       `data-act` = act,
       `data-panel` = panel,
       `data-tip` = tip,
+      `data-label` = label,
+      `aria-label` = tip,
+      icon(ic)
+    )
+  }
+  ## Hidden-until-needed buttons: JS shows them when they apply.
+  hidden_btn <- function(act, cls, tip, label, ic) {
+    tags$button(
+      type = "button",
+      class = paste("cv-tbtn", cls),
+      `data-act` = act,
+      `data-panel` = panel,
+      style = "display:none",
+      `data-tip` = tip,
+      `data-label` = label,
       `aria-label` = tip,
       icon(ic)
     )
   }
   div(
     class = "cv-panebar",
-    tbtn("box", "Box select", "vector-square"),
-    tbtn("lasso", "Lasso select", "draw-polygon", active = TRUE),
-    ## Pan is its own mode (and is also reachable from any mode via middle-drag
-    ## or shift-drag) — without it a zoomed panel can only be reset, never moved.
-    tbtn("pan", "Pan · or shift-drag", "up-down-left-right"),
-    ## Only meaningful for a 3-D embedding, so JS reveals it on the panels whose
-    ## space carries a third dimension and leaves it hidden everywhere else.
+    ## Small and touch screens show only this button; it opens the tools as a
+    ## panel made for a finger (labelled, large targets). Desktop hides it and
+    ## keeps the hover bar, so the groups below are `display: contents` there.
     tags$button(
       type = "button",
-      class = "cv-tbtn cv-orbit-btn",
-      `data-act` = "orbit",
+      class = "cv-tbtn cv-bar-toggle",
+      `data-act` = "bar",
       `data-panel` = panel,
-      style = "display:none",
-      `data-tip` = "Rotate · 3-D embedding",
-      `aria-label` = "Rotate the 3-D embedding",
-      icon("cube")
+      `data-tip` = "Tools",
+      `aria-label` = "Tools",
+      `aria-expanded` = "false",
+      icon("sliders")
     ),
-    tbtn("zin", "Zoom in", "search-plus"),
-    tbtn("zout", "Zoom out", "search-minus"),
-    ## Zoom THIS panel to the selection. The top bar's button does the expression
-    ## panel only; getting in close on the tissue or the clonal layout needs a
-    ## per-panel one. JS reveals it while a selection exists.
-    tags$button(
-      type = "button",
-      class = "cv-tbtn cv-zsel-btn",
-      `data-act` = "zsel",
-      `data-panel` = panel,
-      style = "display:none",
-      `data-tip` = "Zoom this panel to the selection",
-      `aria-label` = "Zoom this panel to the selection",
-      icon("crop-simple")
-    ),
-    ## A house, not the four-corner "expand" glyph that was here: that one reads
-    ## as fullscreen everywhere else. This is the same mark plotly puts on its
-    ## "Reset axes" button, which is where these users are coming from.
-    tbtn("reset", "Reset view", "house"),
-    tags$button(
-      type = "button",
-      class = "cv-tbtn cv-clear-btn",
-      `data-act` = "clear",
-      `data-panel` = panel,
-      style = "display:none",
-      `data-tip` = "Clear selection",
-      `aria-label` = "Clear selection",
-      icon("eraser")
-    ),
-    tbtn("png", "Download PNG", "download")
+    div(
+      class = "cv-bar-items",
+      div(
+        class = "cv-bar-group cv-bar-modes",
+        `data-heading` = "One-finger drag",
+        ## Small screens only: a finger drag over the plot scrolls the page
+        ## until a tool below is chosen.
+        tbtn(
+          "scroll",
+          "Scroll the page with one finger",
+          "arrows-up-down",
+          "Scroll",
+          active = TRUE,
+          class = "cv-scroll-btn"
+        ),
+        tbtn("box", "Box select", "vector-square", "Box"),
+        tbtn("lasso", "Lasso select", "draw-polygon", "Lasso", active = TRUE),
+        ## Pan is its own mode (and is also reachable from any mode via
+        ## middle-drag or shift-drag) — without it a zoomed panel can only be
+        ## reset, never moved.
+        tbtn("pan", "Pan · or shift-drag", "up-down-left-right", "Pan"),
+        ## Only meaningful for a 3-D embedding, so JS reveals it on the panels
+        ## whose space carries a third dimension and leaves it hidden elsewhere.
+        hidden_btn(
+          "orbit",
+          "cv-orbit-btn",
+          "Rotate · 3-D embedding",
+          "Rotate",
+          "cube"
+        )
+      ),
+      div(
+        class = "cv-bar-group cv-bar-actions",
+        `data-heading` = "View",
+        tbtn("zin", "Zoom in", "search-plus", "Zoom in"),
+        tbtn("zout", "Zoom out", "search-minus", "Zoom out"),
+        ## Zoom THIS panel to the selection. The top bar's button does the
+        ## expression panel only; getting in close on the tissue or the clonal
+        ## layout needs a per-panel one. JS reveals it while a selection exists.
+        hidden_btn(
+          "zsel",
+          "cv-zsel-btn",
+          "Zoom this panel to the selection",
+          "To selection",
+          "crop-simple"
+        ),
+        ## A house, not the four-corner "expand" glyph that was here: that one
+        ## reads as fullscreen everywhere else. This is the same mark plotly
+        ## puts on its "Reset axes" button, which is where these users come from.
+        tbtn("reset", "Reset view", "house", "Reset"),
+        hidden_btn(
+          "clear",
+          "cv-clear-btn",
+          "Clear selection",
+          "Clear",
+          "eraser"
+        ),
+        tbtn("png", "Download PNG", "download", "Save PNG")
+      )
+    )
   )
 }
 

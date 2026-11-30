@@ -879,6 +879,21 @@ window.viewerScenarios = {
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3,isPrimary:true,pointerType:'touch',
       clientX:flat.getBoundingClientRect().left+220,clientY:flat.getBoundingClientRect().top+130}));await t.settle();
     t.check(turned()!==spin,'A touch drag rotates a 3-D panel');
+    // Until a tool is chosen a finger scrolls the page: the plot leaves the drag
+    // to the browser, a swipe selects nothing, and a tap still picks a cell.
+    tool('scroll');await t.settle();
+    t.equal(getComputedStyle(canvas).touchAction,'auto','The page scrolls under a finger on the plot');
+    t.check(document.querySelector('[data-panel="A"][data-act="scroll"]').classList.contains('is-on'),'Scroll is the active tool');
+    t.check(!document.querySelector('[data-panel="A"][data-act="lasso"]').classList.contains('is-on'),'No selection tool is active');
+    const before=selected();
+    await drag([[.1,.1],[.3,.3],[.6,.6]],'pointercancel');
+    await drag([[.1,.1],[.3,.3],[.6,.6]]);
+    t.equal(selected(),before,'A swipe over the plot selects nothing');
+    const at0=t.arcs('cv-cv-a')[0].args;
+    fire('pointerdown',at0[0]/rect().width,at0[1]/rect().height);fire('pointerup',at0[0]/rect().width,at0[1]/rect().height);await t.settle();
+    t.check(document.getElementById('cv-tip-a').innerHTML.length>0,'A tap still picks the cell under it');
+    tool('lasso');await t.settle();
+    t.equal(getComputedStyle(canvas).touchAction,'pinch-zoom','Choosing a tool gives the finger to the plot');
     return true;
   },
   async gpu() {
