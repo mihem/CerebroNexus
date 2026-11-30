@@ -446,9 +446,17 @@
   pointer-events: none;
 }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context :is(
-  .cv-panebar, .cv-tip, .cv-mini, .cv-moran-badge
+  .cv-panebar, .cv-head-toggle, .cv-tip, .cv-mini, .cv-moran-badge
 ) { display: none !important; }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-focus-label { display: none; }
+/* One finger drags the chosen tool (lasso, box, pan, rotate) instead of
+   scrolling the page; two fingers still pinch-zoom it. A thumbnail of an
+   enlarged view only enlarges its panel and starts no gesture, so the page
+   keeps scrolling under a finger resting on it. */
+html.cv-touch-drag .coordviews-page canvas { touch-action: pinch-zoom; }
+html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context canvas {
+  touch-action: auto;
+}
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-pane-head .cv-focus-btn {
   flex: none;
   width: 24px;
@@ -635,7 +643,7 @@
 }
 .coordviews-page .cv-linked-hover .form-group,
 .coordviews-page .cv-linked-hover .checkbox { margin: 0; }
-.coordviews-page.cv-static-performance .cv-panebar .cv-tbtn:not([data-act="png"]) {
+.coordviews-page.cv-static-performance .cv-panebar .cv-tbtn:not([data-act="png"]):not([data-act="bar"]) {
   display: none !important;
 }
 .coordviews-page .cv-pane.cv-pane-static { cursor: default; }
@@ -663,6 +671,73 @@
   }
   .coordviews-page .cv-tbtn::after { display: none; }
 }
+/* Tools on a small or touch screen: one button over the plot; it opens a small
+   panel made for a finger (four labelled targets a row), not the desktop's
+   hover column. A finger scrolls the page until a tool is chosen; the panel's
+   position is set by JS (placeToolbar) to wherever it fits on screen. */
+.coordviews-page .cv-bar-toggle { display: none; }
+.coordviews-page .cv-head-toggle { display: none; }
+.coordviews-page .cv-bar-items,
+.coordviews-page .cv-bar-group { display: contents; }
+@media (max-width: 768px), (pointer: coarse) {
+  .coordviews-page .cv-panebar {
+    top: 4px; bottom: auto; right: 0; display: block;
+    width: 28px; height: 28px; opacity: 1;
+  }
+  .coordviews-page .cv-panebar .cv-bar-toggle {
+    display: inline-flex; position: absolute; top: 0; right: 0;
+    width: 28px; height: 28px; font-size: 12px;
+    pointer-events: auto; opacity: .92;
+  }
+  .coordviews-page .cv-panebar.cv-bar-open .cv-bar-toggle { opacity: 1; }
+  /* Floating over the plot, the button can be dragged out of the way. */
+  .coordviews-page .cv-panebar .cv-bar-toggle { touch-action: none; cursor: grab; }
+  .coordviews-page .cv-panebar.cv-bar-dragging .cv-bar-toggle { cursor: grabbing; }
+  /* In the header (the title leaves room): beside Enlarge, fixed. */
+  .coordviews-page .cv-pane.cv-bar-in-head .cv-pane-head .cv-head-toggle {
+    display: inline-flex; flex: none; width: 28px; height: 28px; font-size: 12px;
+    pointer-events: auto;
+  }
+  .coordviews-page .cv-pane.cv-bar-in-head .cv-panebar .cv-bar-toggle { display: none; }
+  .coordviews-page .cv-panebar .cv-bar-items { display: none; }
+  .coordviews-page .cv-panebar.cv-bar-open .cv-bar-items {
+    display: flex; flex-direction: column; gap: 2px;
+    position: absolute; top: 0; left: 0; z-index: 5;
+    box-sizing: border-box; width: min(160px, calc(100vw - 16px)); padding: 4px;
+    overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid var(--c-border); border-radius: 10px;
+    background: var(--c-surface); box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    pointer-events: auto;
+  }
+  .coordviews-page .cv-panebar .cv-bar-group {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
+  }
+  .coordviews-page .cv-panebar .cv-bar-group + .cv-bar-group {
+    padding-top: 2px; border-top: 1px solid var(--c-border);
+  }
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn {
+    width: auto; height: 32px; flex-direction: column; gap: 1px;
+    font-size: 12px; pointer-events: auto;
+  }
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:disabled { pointer-events: none; }
+  /* The tooltip's text is the label: printed under the icon, not floated. */
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn::after,
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:hover::after,
+  .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:focus-visible::after {
+    content: attr(data-label); display: block; position: static;
+    padding: 0; background: none; color: inherit; box-shadow: none;
+    font-size: 8px; font-weight: 600; line-height: 1; white-space: nowrap;
+    opacity: 1; transform: none; transition: none;
+  }
+  .coordviews-page.cv-static-performance .cv-panebar .cv-bar-modes { display: none; }
+  /* Enlarge and Restore are icons here, the size of the Tools button. */
+  .coordviews-page .cv-pane-head .cv-focus-btn {
+    min-width: 0; width: 28px; height: 28px; padding: 0; gap: 0; font-size: 12px;
+  }
+  .coordviews-page .cv-pane-head .cv-focus-label { display: none; }
+  .coordviews-page .cv-pane-head { gap: 6px; margin-bottom: 4px; }
+  .coordviews-page .cv-pane-head .cv-ptitle { font-size: 12px; }
+}
 /* The wrapper gives the minimap a stable positioning anchor. */
 .coordviews-page .cv-canvas-wrap {
   position: relative; margin: auto 0; align-self: center;
@@ -674,6 +749,11 @@
   /* JS fits the canvas inside its panel without distorting spatial geometry. */
   display: block; background: var(--c-surface);
   border-radius: 6px; cursor: crosshair;
+  /* The page scrolls under a finger on the plot. Once a tool is chosen
+     (html.cv-touch-drag, below) one finger runs it instead and two fingers still
+     pinch-zoom the page. */
+  touch-action: auto;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   /* Display size follows the renderer immediately, keeping pointer geometry
      aligned while layout changes. Never tween the scientific canvas. */
   transition: none;
@@ -908,7 +988,15 @@
   overflow-wrap: anywhere; user-select: none; padding: 1px 4px; border-radius: 3px;
 }
 .coordviews-page .cv-lg:hover { background: var(--c-surface-2); }
-.coordviews-page .cv-lg.off { opacity: .5; }
+/* A hidden group: struck through, grey, its dot a hollow ring in its own colour
+   (the mask cuts the middle out of the dot; the colour comes from the dot). */
+.coordviews-page .cv-lg.off { color: var(--c-text-3); text-decoration: line-through; }
+.coordviews-page .cv-lg.off .cv-lg-ct { color: var(--c-text-3); }
+.coordviews-page .cv-lg.off .cv-dot {
+  opacity: .7;
+  -webkit-mask: radial-gradient(circle at center, transparent 2.6px, #000 3px);
+  mask: radial-gradient(circle at center, transparent 2.6px, #000 3px);
+}
 .coordviews-page .cv-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .coordviews-page .cv-evidence-dot {
   width: 9px; height: 9px; border: 1.5px solid #1f2937; border-radius: 50%; flex: none;
@@ -1098,9 +1186,11 @@
   display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 8px;
   min-width: 0; overflow: hidden; white-space: nowrap;
 }
-.coordviews-page .cv-seltext,
-.coordviews-page .cv-selprofile,
-.coordviews-page .cv-selorigin { flex: 0 0 auto; }
+/* The pieces are named by id (the classes are shared with the other pages'
+   status bars), and none may shrink: a squeezed count spilled over the chips. */
+.coordviews-page #cv-seltext,
+.coordviews-page #cv-selprofile,
+.coordviews-page #cv-selorigin { flex: 0 0 auto; white-space: nowrap; }
 .coordviews-page .cv-selcoverage {
   display: inline-flex; align-items: center; flex: 1 1 auto;
   min-width: 0; gap: 6px; overflow-x: auto; overflow-y: hidden;
@@ -1154,6 +1244,12 @@
 }
 .coordviews-page .cv-workspace-overview:hover { background: #fff1e6; }
 
+@media (max-width: 600px) {
+  /* A phone has no room for one line: the count, the profile and the origin
+     wrap, and the coverage chips take a row of their own (they scroll). */
+  .coordviews-page .cv-selcopy { flex-wrap: wrap; overflow: visible; }
+  .coordviews-page #cv-selcoverage { flex: 1 0 100%; }
+}
 @media (max-width: 900px) {
   .coordviews-page .cv-selbar { grid-template-columns: minmax(0, 1fr); }
   .coordviews-page .cv-selactions {

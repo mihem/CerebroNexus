@@ -3089,7 +3089,7 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
     margin-top: 8px;
   }
   .cerebro-selection-composition-head {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) 18px;
   }
   .cerebro-selection-composition-drag {
     display: none;
@@ -3458,8 +3458,11 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
   cursor: pointer;
 }
 .cerebro-chart .cc-legend-item:hover { background: var(--c-surface-2); }
-.cerebro-chart .cc-legend-item.is-hidden { color: var(--c-text-3); }
-.cerebro-chart .cc-legend-item.is-hidden .cc-legend-swatch { opacity: .25; }
+.cerebro-chart .cc-legend-item.is-hidden { color: var(--c-text-3); text-decoration: line-through; }
+.cerebro-chart .cc-legend-item.is-hidden .cc-legend-swatch {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--c-text-3);
+}
 .cerebro-chart .cc-legend-swatch {
   flex: 0 0 auto;
   width: 12px;
@@ -4053,3 +4056,54 @@ body .selectize-dropdown.cerebro-ms-dropdown .selectize-dropdown-content {
   cursor: pointer;
 }
 .cv-point-size .cv-point-size-auto.is-unavailable { opacity: 0.45; cursor: default; }
+
+/* =========================================================================
+   Small screens.
+   ========================================================================= */
+@media (max-width: 600px) {
+  /* Two single choices share a row; a multiple choice, a switch and a button
+     group keep a row of their own. */
+  body .cerebro-viz-toolbar .form-group:not(:has(.selectize-control.multi)):not(:has(select[multiple])):not(:has(> .checkbox)):not(.shiny-input-checkboxgroup):not(.shiny-input-radiogroup),
+  body .coordviews-page .cv-topbar .cv-ctl:not(.cv-multiselect-ctl) {
+    flex: 1 1 140px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  /* A value longer than its half-width field is cut with an ellipsis before
+     the dropdown arrow, not drawn under it. */
+  body .cerebro-viz-toolbar .selectize-control.single .selectize-input > .item {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Fields start at the left and at the top of their row. */
+  body .cerebro-viz-toolbar {
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+  }
+  /* An odd last figure takes the whole row instead of leaving a grey cell. */
+  .dataset-metrics > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* The legend of a chart starts under its export buttons (they float over the
+     chart's top right corner and covered the legend title). */
+  .cerebro-chart .cc-legend { padding-top: 34px; }
+  .cerebro-chart .cc-legend-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  /* The menu button floats over the page; it steps aside while the page is
+     scrolled down (viewer-shell.js) and returns on the way up. */
+  html body.skin-blue .main-header .navbar .sidebar-toggle {
+    transition: transform .2s ease, opacity .2s ease;
+  }
+  html body.skin-blue.cerebro-nav-hidden:not(.sidebar-open) .main-header .navbar .sidebar-toggle {
+    transform: translateY(-64px);
+    opacity: 0;
+    pointer-events: none;
+  }
+}

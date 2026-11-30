@@ -351,9 +351,26 @@
     });
     window.addEventListener("resize", function () {
       if (!isMobile()) body.classList.remove("sidebar-open");
+      if (!isMobile()) body.classList.remove("cerebro-nav-hidden");
       syncSemantics();
     });
     syncSemantics();
+
+    // On a phone the menu button floats over the page: it steps aside while the
+    // page scrolls down and comes back on the way up or near the top.
+    var pageScroller = document.querySelector(".content-wrapper");
+    if (pageScroller) {
+      var lastTop = pageScroller.scrollTop;
+      pageScroller.addEventListener("scroll", function () {
+        var top = pageScroller.scrollTop, delta = top - lastTop;
+        if (!isMobile() || top < 64 || delta < -6) {
+          body.classList.remove("cerebro-nav-hidden");
+        } else if (delta > 6) {
+          body.classList.add("cerebro-nav-hidden");
+        }
+        if (Math.abs(delta) > 6) lastTop = top;
+      }, { passive: true });
+    }
   });
 
   ready(function () {

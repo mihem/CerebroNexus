@@ -43,20 +43,22 @@ cardCell=null;receiveCardMetadata(reply);assert.equal(rendered,1);
 cardCell=1;cardRequest=null;requestCardMetadata();receiveCardMetadata(reply);assert.equal(rendered,1);
 receiveCardMetadata({...sent[1].value,error:'Cell metadata unavailable.'});
 assert.equal(rendered,2);assert.equal(cardMeta.error,'Cell metadata unavailable.');
-// Tap and drag share a canvas without turning page scrolling into a cell pick.
+// Where a finger scrolls the page (touchDrag off), a tap picks the cell under
+// it and a swipe or a cancelled touch picks nothing.
 let picked=[],touchListeners={},mouseListeners={};
 const p={canvas:{addEventListener:(n,fn)=>touchListeners[n]=fn,getBoundingClientRect:()=>({left:0,top:0})}};
 const window={addEventListener:(n,fn)=>mouseListeners[n]=fn};
+let touchDrag=false;
+function isCompact(){return true;}
 function pickCell(p,i){picked.push(i);}
 function clearTransientHover(){}
 function interactionIsStatic(){return false;}
+function isFocusThumbnail(){return false;}
 function nearest(){return 1;}
 eval(extract('  function wireBrush(', '  // ---- build panels from DOM'));
 wireBrush(p);
-touchListeners.pointerdown({pointerType:'touch',pointerId:1,clientX:10,clientY:10});
-touchListeners.pointerup({pointerId:1,clientX:12,clientY:10});assert.deepEqual(picked,[1]);
-touchListeners.pointerdown({pointerType:'touch',pointerId:2,clientX:10,clientY:10});
-touchListeners.pointerup({pointerId:2,clientX:40,clientY:10});assert.deepEqual(picked,[1]);
-touchListeners.pointerdown({pointerType:'touch',pointerId:3,clientX:10,clientY:10});
-touchListeners.pointercancel();touchListeners.pointerup({pointerId:3,clientX:10,clientY:10});assert.deepEqual(picked,[1]);
+const down=(id,x)=>touchListeners.pointerdown({pointerType:'touch',pointerId:id,isPrimary:true,clientX:x,clientY:10,target:{closest:()=>null}});
+down(1,10);mouseListeners.pointerup({pointerId:1,clientX:12,clientY:10});assert.deepEqual(picked,[1]);
+down(2,10);mouseListeners.pointerup({pointerId:2,clientX:40,clientY:10});assert.deepEqual(picked,[1]);
+down(3,10);mouseListeners.pointercancel({pointerId:3});mouseListeners.pointerup({pointerId:3,clientX:10,clientY:10});assert.deepEqual(picked,[1]);
 console.log('PASS cell summaries, stable-ID detail lookup, stale reply rejection, touch tap and scroll separation');

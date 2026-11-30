@@ -444,7 +444,7 @@ window.addEventListener('cerebro:access-denied', function() {
 clearTimers();
 closeWarning(false);
 });
-['mousemove', 'mousedown', 'click', 'scroll', 'keydown'].forEach(function(name) {
+['mousemove', 'mousedown', 'pointerdown', 'click', 'scroll', 'keydown'].forEach(function(name) {
 window.addEventListener(name, resetTimer, { passive: name !== 'keydown' });
 });
 resetTimer();
