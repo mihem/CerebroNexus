@@ -35,10 +35,12 @@ getMarkerGenes(
 - organism:
 
   `'hg'` (human) or `'mm'` (mouse) to add a column `on_cell_surface`
-  that marks marker genes annotated to the Gene Ontology term "cell
-  surface" (GO:0009986), from a list that ships with the package
-  (Ensembl release 115; no internet access needed); defaults to NULL,
-  which leaves the column out.
+  that marks marker genes whose protein sits on the cell surface: in the
+  cell membrane or with an extracellular domain, and crossing the
+  membrane or GPI-anchored (UniProtKB/Swiss-Prot); for mouse also the
+  mouse orthologs (MGI) of the human genes. The lists ship with the
+  package (no internet access needed); defaults to NULL, which leaves
+  the column out.
 
 - groups:
 
@@ -107,8 +109,8 @@ pbmc <- getMarkerGenes(
   test = 'wilcox',
   verbose = TRUE
 )
-#> [15:19:24] No information about genes on cell surface because organism is either not specified or not human/mouse.
-#> [15:19:24] Get marker genes for 2 groups in `sample`...
+#> [16:07:55] No information about genes on cell surface because organism is either not specified or not human/mouse.
+#> [16:07:55] Get marker genes for 2 groups in `sample`...
 #> Calculating cluster pbmc_1
 #> For a (much!) faster implementation of the Wilcoxon Rank Sum Test,
 #> (default method for FindMarkers) please install the presto package
@@ -120,7 +122,7 @@ pbmc <- getMarkerGenes(
 #> efficient implementation (no further action necessary).
 #> This message will be shown once per session
 #> Calculating cluster pbmc_2
-#> [15:19:25] Get marker genes for 2 groups in `seurat_clusters`...
+#> [16:07:55] Get marker genes for 2 groups in `seurat_clusters`...
 #> Calculating cluster 0
 #> Calculating cluster 1
 # }
