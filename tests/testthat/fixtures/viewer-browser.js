@@ -103,8 +103,9 @@ window.viewerTest = (() => {
     const canvas=point.canvas,rect=canvas.getBoundingClientRect();
     const options={clientX:rect.left+point.args[0],clientY:rect.top+point.args[1],bubbles:true,buttons:0};
     canvas.dispatchEvent(new MouseEvent('mousemove',options));await settle();
-    if(pin){canvas.dispatchEvent(new MouseEvent('mousedown',options));
-      window.dispatchEvent(new MouseEvent('mouseup',options));await settle();}
+    if(pin){const press={...options,pointerId:1,isPrimary:true,pointerType:'mouse'};
+      canvas.dispatchEvent(new PointerEvent('pointerdown',press));
+      window.dispatchEvent(new PointerEvent('pointerup',press));await settle();}
     return document.getElementById('cv-tip-a').innerHTML;
   }
   function linked(extra={}) {

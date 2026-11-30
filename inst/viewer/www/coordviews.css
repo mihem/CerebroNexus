@@ -449,6 +449,11 @@
   .cv-panebar, .cv-tip, .cv-mini, .cv-moran-badge
 ) { display: none !important; }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-focus-label { display: none; }
+/* A thumbnail only enlarges its panel and starts no gesture, so the page keeps
+   scrolling under a finger resting on it. */
+.coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context canvas {
+  touch-action: auto;
+}
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-pane-head .cv-focus-btn {
   flex: none;
   width: 24px;
@@ -674,6 +679,11 @@
   /* JS fits the canvas inside its panel without distorting spatial geometry. */
   display: block; background: var(--c-surface);
   border-radius: 6px; cursor: crosshair;
+  /* One finger drags the selected tool (lasso, box, pan, rotate) instead of
+     scrolling the page; two fingers still pinch-zoom it. The page scrolls from
+     anywhere outside the plot. */
+  touch-action: pinch-zoom;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   /* Display size follows the renderer immediately, keeping pointer geometry
      aligned while layout changes. Never tween the scientific canvas. */
   transition: none;

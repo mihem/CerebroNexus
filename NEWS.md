@@ -1,3 +1,16 @@
+# CerebroNexus 8.5.9
+
+- **Selection works on a touch screen.** The Viewer's projection panels started
+  every drag (lasso, box, pan, 3-D rotation) on a mouse event, which a phone
+  does not send while a finger moves, and the page took a one-finger drag for a
+  scroll, so only a tap (one cell) could select. The drags now run on pointer
+  events: a mouse, a pen and a finger share one path, one finger at a time. A
+  second finger or a cancelled gesture drops the drag without selecting, and a
+  tap that wobbles by a few pixels is still a tap. The plot sets
+  `touch-action: pinch-zoom`, so one finger runs the chosen tool and two
+  fingers still pinch-zoom the page; the page scrolls from anywhere outside the
+  plot, and from a thumbnail of an enlarged view. Mouse behaviour is unchanged.
+
 # CerebroNexus 8.5.12
 
 - **The PBMC example data can be rebuilt from the raw 10x files.**

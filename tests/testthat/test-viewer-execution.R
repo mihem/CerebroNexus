@@ -162,6 +162,10 @@ test_that("GPU selection updates agree with full rebuilds and preserve overlays"
   viewer_browser_test("gpu")
 })
 
+test_that("One finger drags the selection tools and a second finger or a cancel drops the drag", {
+  viewer_browser_test("touchDrag")
+})
+
 test_that("Background messages require matching dataset and image identities", {
   viewer_browser_test("backgroundChannel")
 })

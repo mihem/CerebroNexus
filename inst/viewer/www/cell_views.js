@@ -6830,23 +6830,34 @@
       var r = p.canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top];
     };
-    // A tap pins a cell without consuming the touch gesture used to scroll.
-    // Ignore the browser's subsequent compatibility mouse events for that tap.
-    p.canvas.addEventListener('pointerdown', function (e) {
-      if (e.pointerType !== 'touch' || e.isPrimary === false || interactionIsStatic()) return;
-      p.touchStart = {x:e.clientX,y:e.clientY,id:e.pointerId};
-      clearTransientHover();
-    });
-    p.canvas.addEventListener('pointercancel', function () { p.touchStart = null; });
-    p.canvas.addEventListener('pointerup', function (e) {
-      var start = p.touchStart; p.touchStart = null;
-      if (!start || start.id !== e.pointerId) return;
-      p.ignoreMouseUntil = Date.now() + 700;
-      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
-      var point = pos(e); pickCell(p, nearest(p, point[0], point[1]));
-    });
-    brushTarget.addEventListener('mousedown', function (e) {
-      if (Date.now() < (p.ignoreMouseUntil || 0)) return;
+    // Drags run on pointer events, so a mouse, a pen and a finger share one
+    // path. One pointer owns a gesture at a time (`p.pointerId`). A second
+    // finger is the page's pinch-zoom (the canvas allows it through
+    // `touch-action: pinch-zoom`), so it drops the gesture rather than joining
+    // it, and so does `pointercancel`. A finger wobbles more than a mouse: a
+    // touch only counts as moved past TAP_SLOP, so a tap still picks one cell.
+    var TAP_SLOP = 8;
+    var gestureActive = function () { return p.drag || p.panning || p.orbiting; };
+    var abortGesture = function () {
+      if (!gestureActive()) return;
+      if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
+      dragProjects = false;
+      var moved = p.moved, from = p.gestureFrom || {};
+      var orbited = p.orbiting, panned = p.panning;
+      p.drag = false; p.panning = false; p.orbiting = false;
+      p.moved = false; p.pointerId = null; p.lasso = null;
+      p.canvas.classList.remove('cv-grabbing');
+      if (!moved) { drawHoverOverlay(p); return; }
+      // Nothing was committed: put the view back as it was.
+      if (orbited) { p.rot = from.rot; p.miniBg = null; project(p); drawAll(); }
+      else if (panned) { p.view = from.view; project(p); drawPanel(p); syncGridView(p); }
+      else drawHoverOverlay(p);
+    };
+    brushTarget.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary) {
+        if (e.pointerType === 'touch') abortGesture();
+        return;
+      }
       if (interactionIsStatic() || isFocusThumbnail(p)) return;
       if (e.target.closest && e.target.closest('button, select, input, a, .cv-tip')) return;
       clearTransientHover();
@@ -6869,8 +6880,11 @@
         e.button,
         e.shiftKey
       );
+      // A new press starts over, whatever a lost release left behind.
+      abortGesture();
+      p.pointerId = e.pointerId; p.pointerType = e.pointerType;
+      p.gestureFrom = { view: p.view, rot: p.rot };
       if (dragKind === 'orbit') {
-        e.preventDefault();
         p.orbiting = true; p.orbitFrom = pos(e);
         p.moved = false;
         p.orbitBase = p.rot ? { rx: p.rot.rx, ry: p.rot.ry } : { rx: 0, ry: 0 };
@@ -6882,7 +6896,6 @@
       // mode lands here too when the panel is FLAT — there is nothing to turn,
       // and panning is the nearest useful reading of the same drag.
       if (dragKind === 'pan') {
-        e.preventDefault();
         p.panning = true; p.panFrom = pos(e);
         p.moved = false;
         p.panView = p.view
@@ -6895,8 +6908,13 @@
       // panel's) or comes up empty (the selection goes); a click keeps it.
       p.drag = true; p.moved = false; p.start = pos(e); p.lasso = [p.start];
     });
-    // A drag updates its state on every mousemove but draws at most once per
-    // frame; mouseup takes over (and drops) a frame still waiting.
+    // The compatibility mouse events follow `pointerdown` for a mouse; keep a
+    // pan or orbit drag from selecting the page's text.
+    brushTarget.addEventListener('mousedown', function (e) {
+      if (p.orbiting || p.panning) e.preventDefault();
+    });
+    // A drag updates its state on every pointermove but draws at most once per
+    // frame; the release takes over (and drops) a frame still waiting.
     var dragFrame = 0, dragProjects = false;
     var drawDragFrame = function (projects) {
       dragProjects = dragProjects || projects;
@@ -6919,7 +6937,13 @@
       cancelAnimationFrame(dragFrame); dragFrame = 0;
       if (dragProjects) { dragProjects = false; project(p); }
     };
-    window.addEventListener('mousemove', function (e) {
+    window.addEventListener('pointermove', function (e) {
+      if (!gestureActive() || e.pointerId !== p.pointerId) return;
+      if (p.pointerType === 'touch' && !p.moved) {
+        var from = p.orbiting ? p.orbitFrom : p.panning ? p.panFrom : p.start;
+        var at = pos(e);
+        if (Math.hypot(at[0] - from[0], at[1] - from[1]) <= TAP_SLOP) return;
+      }
       if (p.orbiting) {
         var oq = pos(e), RAD = 0.009;   // radians per pixel dragged
         if (Math.hypot(oq[0] - p.orbitFrom[0], oq[1] - p.orbitFrom[1]) > 4) p.moved = true;
@@ -6954,7 +6978,7 @@
       var q = pos(e);
       if (selectMode === 'box') {
         // rectangle from the drag origin to the cursor; inPoly treats it as a
-        // 4-point polygon, so mouseup selection is unchanged.
+        // 4-point polygon, so the release selects as it does for a lasso.
         var a = p.start;
         if (Math.abs(q[0] - a[0]) + Math.abs(q[1] - a[1]) > 3) {
           p.lasso = [[a[0], a[1]], [q[0], a[1]], [q[0], q[1]], [a[0], q[1]]];
@@ -6967,11 +6991,16 @@
         }
       }
     });
+    window.addEventListener('pointercancel', function (e) {
+      if (gestureActive() && e.pointerId === p.pointerId) abortGesture();
+    });
     // Zooming is a toolbar action only. Wheel-zoom made the panels hostile to
     // scroll past: a page scroll that happened to cross a panel silently rescaled
     // it instead, and on a trackpad the two gestures are the same one. The wheel
     // is therefore left to the page.
-    window.addEventListener('mouseup', function (e) {
+    window.addEventListener('pointerup', function (e) {
+      if (!gestureActive() || e.pointerId !== p.pointerId) return;
+      p.pointerId = null;
       settleDragFrame();
       if (p.orbiting) {
         p.orbiting = false;
@@ -7064,7 +7093,7 @@
   // Pane-level gestures: any press in a spatial pane makes its section the
   // active one; its title (click) or plot (double-click) focuses the panel.
   function wirePane(p) {
-    p.pane.addEventListener('mousedown', function () {
+    p.pane.addEventListener('pointerdown', function () {
       if (isSpatialSpace(spaceById[p.spaceId])) activateSpatial(p.spaceId);
     });
     p.pane.addEventListener('click', function (e) {

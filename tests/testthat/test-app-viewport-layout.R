@@ -41,11 +41,11 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     app$run_js(paste0(
       "(() => {const pane=document.querySelector('#shiny-tab-overview ",
       ".cv-pane:not(.cv-hidden)');const r=pane.querySelector('canvas:not(.cv-mini)')",
-      ".getBoundingClientRect();const at=(f,b)=>({bubbles:true,button:0,buttons:b,",
-      "clientX:r.left+r.width*f,clientY:r.top+r.height*f});",
-      "pane.dispatchEvent(new MouseEvent('mousedown',at(.08,0)));",
-      "window.dispatchEvent(new MouseEvent('mousemove',at(.92,1)));",
-      "window.dispatchEvent(new MouseEvent('mouseup',at(.92,0)));})()"
+      ".getBoundingClientRect();const at=(f,b)=>({bubbles:true,button:0,buttons:b,pointerId:1,isPrimary:true,",
+      "pointerType:'mouse',clientX:r.left+r.width*f,clientY:r.top+r.height*f});",
+      "pane.dispatchEvent(new PointerEvent('pointerdown',at(.08,0)));",
+      "window.dispatchEvent(new PointerEvent('pointermove',at(.92,1)));",
+      "window.dispatchEvent(new PointerEvent('pointerup',at(.92,0)));})()"
     ))
     app$wait_for_js(
       paste0(
@@ -1124,10 +1124,10 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   app$run_js(paste0(
     "(() => {const pane=document.querySelector('#shiny-tab-overview ",
     ".cv-pane:not(.cv-hidden)');const r=pane.querySelector('canvas:not(.cv-mini)')",
-    ".getBoundingClientRect();const at={bubbles:true,button:0,",
-    "clientX:r.left+r.width/2,clientY:r.top+r.height/2};",
-    "pane.dispatchEvent(new MouseEvent('mousedown',at));",
-    "window.dispatchEvent(new MouseEvent('mouseup',at));})()"
+    ".getBoundingClientRect();const at={bubbles:true,button:0,pointerId:1,isPrimary:true,",
+    "pointerType:'mouse',clientX:r.left+r.width/2,clientY:r.top+r.height/2};",
+    "pane.dispatchEvent(new PointerEvent('pointerdown',at));",
+    "window.dispatchEvent(new PointerEvent('pointerup',at));})()"
   ))
   selected_projection <- download_view_config(projection_share)
   expect_identical(selected_projection$schema, "cerebronexus-specialist-view")

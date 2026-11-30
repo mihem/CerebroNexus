@@ -826,6 +826,61 @@ window.viewerScenarios = {
     t.equal(t.arcs().length,n-1,'GPU failure falls back to valid CPU points');
     return true;
   },
+  async touchDrag() {
+    const t=viewerTest;t.dataset();
+    const n=100,cells=Array.from({length:n},(_,i)=>'c'+i);
+    const x=Array.from({length:n},(_,i)=>i%10),y=Array.from({length:n},(_,i)=>Math.floor(i/10));
+    const z=Array.from({length:n},(_,i)=>(i*7)%10);
+    t.linked({n,cells,groups:{cluster:{levels:['A','B'],values:cells.map((_,i)=>i%2),colors:['#ff0000','#0000ff']}},
+      projections:{UMAP:{x,y},TSNE:{x,y,z,axes:['a','b','c']}},spaces:[{id:'expression',x,y}],
+      initial_projections:['UMAP','TSNE']});
+    for(let i=0;i<4;i++)await t.settle();
+    const canvas=document.getElementById('cv-cv-a'),rect=()=>canvas.getBoundingClientRect();
+    t.equal(getComputedStyle(canvas).touchAction,'pinch-zoom','The plot leaves only pinch-zoom to the page');
+    const touch=(type,fx,fy,id=1,primary=true)=>new PointerEvent(type,{bubbles:true,cancelable:true,button:0,
+      buttons:type==='pointerdown'||type==='pointermove'?1:0,pointerId:id,isPrimary:primary,pointerType:'touch',
+      clientX:rect().left+rect().width*fx,clientY:rect().top+rect().height*fy});
+    const fire=(type,fx,fy,id,primary)=>(type==='pointerdown'?canvas:window).dispatchEvent(touch(type,fx,fy,id,primary));
+    const drag=async(path,end='pointerup')=>{fire('pointerdown',...path[0]);for(const p of path.slice(1))fire('pointermove',...p);
+      if(end)fire(end,...path.at(-1));await t.settle();};
+    const selected=()=>cerebroLinkedViewsState.summary().selectedCellBarcodes.slice().sort().join();
+    const tool=(act,panel='A')=>{document.querySelector('[data-panel="'+panel+'"][data-act="'+act+'"]').click();};
+    t.equal(selected(),'','Nothing is selected to begin with');
+    // One finger drags the box tool.
+    tool('box');await drag([[.1,.1],[.3,.3],[.55,.55]]);
+    const boxed=selected();t.check(boxed&&boxed.split(',').length<n,'A touch drag draws a box selection');
+    // ... and the lasso.
+    tool('lasso');await drag([[.5,.5],[.9,.5],[.9,.9],[.5,.9],[.5,.5]]);
+    const lassoed=selected();t.check(lassoed&&lassoed!==boxed,'A touch drag draws a lasso selection');
+    // A second finger is the page's pinch-zoom: the drag is dropped, not finished.
+    await drag([[.1,.1],[.3,.3],[.6,.6]],null);
+    fire('pointerdown',.2,.2,2,false);fire('pointerup',.6,.6,1);fire('pointerup',.2,.2,2,false);await t.settle();
+    t.equal(selected(),lassoed,'A second finger drops the drag without selecting');
+    // So does the browser taking the gesture over.
+    await drag([[.1,.1],[.3,.3],[.6,.6]],'pointercancel');fire('pointerup',.6,.6);await t.settle();
+    t.equal(selected(),lassoed,'pointercancel drops the drag without selecting');
+    // A tap wobbles; it is a pick, not a drag.
+    await drag([[.3,.3],[.303,.302]]);
+    t.equal(selected(),lassoed,'A tap that wobbles starts no selection');
+    // Pan moves the view with one finger and a cancel puts it back.
+    const first=()=>JSON.stringify(t.arcs('cv-cv-a').slice(0,3).map(a=>a.args.slice(0,2)));
+    document.querySelector('[data-panel="A"][data-act="zin"]').click();await t.settle();
+    tool('pan');const home=first();
+    await drag([[.5,.5],[.4,.5],[.3,.5]]);const panned=first();t.check(panned!==home,'A touch drag pans the view');
+    await drag([[.5,.5],[.4,.5],[.3,.5]],'pointercancel');await t.settle();
+    t.equal(first(),panned,'A cancelled pan leaves the view where it was');
+    // A 3-D panel turns with one finger.
+    const flat=document.getElementById('cv-cv-b'),turned=()=>JSON.stringify(t.arcs('cv-cv-b').slice(0,3).map(a=>a.args.slice(0,2)));
+    const spin=turned();
+    flat.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,buttons:1,pointerId:3,isPrimary:true,pointerType:'touch',
+      clientX:flat.getBoundingClientRect().left+100,clientY:flat.getBoundingClientRect().top+100}));
+    window.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,buttons:1,pointerId:3,isPrimary:true,pointerType:'touch',
+      clientX:flat.getBoundingClientRect().left+220,clientY:flat.getBoundingClientRect().top+130}));
+    window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3,isPrimary:true,pointerType:'touch',
+      clientX:flat.getBoundingClientRect().left+220,clientY:flat.getBoundingClientRect().top+130}));await t.settle();
+    t.check(turned()!==spin,'A touch drag rotates a 3-D panel');
+    return true;
+  },
   async gpu() {
     const t=viewerTest;t.dataset();const n=20000;
     const cells=Array.from({length:n},(_,i)=>'c'+i),x=Float32Array.from({length:n},(_,i)=>i/n),y=Float32Array.from(x,v=>1-v);
@@ -837,9 +892,9 @@ window.viewerScenarios = {
     // than reactivating a saved primary view.
     document.querySelector('[data-panel="A"][data-act="box"]').click();
     const canvas=document.getElementById('cv-cv-a'),bounds=canvas.getBoundingClientRect(),r=original.rect;
-    const event=(type,fraction)=>new MouseEvent(type,{bubbles:true,button:0,buttons:type==='mouseup'?0:1,
+    const event=(type,fraction)=>new PointerEvent(type,{bubbles:true,button:0,buttons:type==='pointerup'?0:1,pointerId:1,isPrimary:true,pointerType:'mouse',
       clientX:bounds.left+r.x+r.width*fraction,clientY:bounds.top+r.y+r.height*fraction});
-    canvas.dispatchEvent(event('mousedown',.2));window.dispatchEvent(event('mousemove',.4));window.dispatchEvent(event('mouseup',.4));
+    canvas.dispatchEvent(event('pointerdown',.2));window.dispatchEvent(event('pointermove',.4));window.dispatchEvent(event('pointerup',.4));
     await t.settle();const brushed=t.uploads.at(-1),selection=cerebroCellViews.captureState('expression_projection').cells;
     t.check(selection.length>1000&&selection.length<6000,'Brush selects the expected region');
     t.check(brushed.positionSource===original.positionSource,'Selection-only update reuses position buffer');
