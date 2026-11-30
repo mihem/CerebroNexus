@@ -133,8 +133,15 @@ uniprot_release <- header_value(uniprot_url(9606), "X-UniProt-Release")
 mgi_date <- header_value(mgi_url, "Last-Modified")
 human <- surface_genes_uniprot(9606)
 mouse <- surface_genes_uniprot(10090)
-message("UniProt ", uniprot_release, ": ", length(human), " human, ",
-  length(mouse), " mouse genes")
+message(
+  "UniProt ",
+  uniprot_release,
+  ": ",
+  length(human),
+  " human, ",
+  length(mouse),
+  " mouse genes"
+)
 
 ## MGI ortholog table: one row per gene, genes of one ortholog class share
 ## "DB Class Key".
@@ -186,27 +193,111 @@ message(
 ## its format or annotation; look at it before saving.
 must_have <- list(
   hg = c(
-    "CD79A", "CD79B", "CD19", "MS4A1", "CD3E", "CD3D", "CD4", "CD8A", "CD14",
-    "FCGR3A", "PTPRC", "CD34", "CD7", "IL2RA", "IL7R", "KLRD1", "NCAM1",
-    "PECAM1", "EPCAM", "AQP4", "P2RY12", "TREM2", "HLA-DRA"
+    "CD79A",
+    "CD79B",
+    "CD19",
+    "MS4A1",
+    "CD3E",
+    "CD3D",
+    "CD4",
+    "CD8A",
+    "CD14",
+    "FCGR3A",
+    "PTPRC",
+    "CD34",
+    "CD7",
+    "IL2RA",
+    "IL7R",
+    "KLRD1",
+    "NCAM1",
+    "PECAM1",
+    "EPCAM",
+    "AQP4",
+    "P2RY12",
+    "TREM2",
+    "HLA-DRA"
   ),
   mm = c(
-    "Cd79a", "Cd79b", "Cd19", "Ms4a1", "Cd3e", "Cd3d", "Cd4", "Cd8a", "Cd14",
-    "Fcgr3", "Ptprc", "Cd34", "Il2ra", "Il7r", "Klrd1", "Ncam1", "Pecam1",
-    "Epcam", "Aqp4", "P2ry12", "Trem2", "H2-Aa", "Ly6a", "Adgre1", "Fasl",
-    "Fcer2a", "Siglech", "Il4ra"
+    "Cd79a",
+    "Cd79b",
+    "Cd19",
+    "Ms4a1",
+    "Cd3e",
+    "Cd3d",
+    "Cd4",
+    "Cd8a",
+    "Cd14",
+    "Fcgr3",
+    "Ptprc",
+    "Cd34",
+    "Il2ra",
+    "Il7r",
+    "Klrd1",
+    "Ncam1",
+    "Pecam1",
+    "Epcam",
+    "Aqp4",
+    "P2ry12",
+    "Trem2",
+    "H2-Aa",
+    "Ly6a",
+    "Adgre1",
+    "Fasl",
+    "Fcer2a",
+    "Siglech",
+    "Il4ra"
   )
 )
 must_not <- list(
   hg = c(
-    "ACTB", "GAPDH", "VIM", "MKI67", "TOP2A", "FOXP3", "GATA3", "PAX5", "SPI1",
-    "GFAP", "LYZ", "S100A8", "GZMB", "CCL5", "IL1B", "APOE", "C1QA", "MBP",
-    "RPL13", "COL1A1", "LILRA3", "LAIR2", "PSG1", "FOLR3"
+    "ACTB",
+    "GAPDH",
+    "VIM",
+    "MKI67",
+    "TOP2A",
+    "FOXP3",
+    "GATA3",
+    "PAX5",
+    "SPI1",
+    "GFAP",
+    "LYZ",
+    "S100A8",
+    "GZMB",
+    "CCL5",
+    "IL1B",
+    "APOE",
+    "C1QA",
+    "MBP",
+    "RPL13",
+    "COL1A1",
+    "LILRA3",
+    "LAIR2",
+    "PSG1",
+    "FOLR3"
   ),
   mm = c(
-    "Actb", "Gapdh", "Vim", "Mki67", "Top2a", "Foxp3", "Gata3", "Pax5", "Spi1",
-    "Gfap", "Lyz2", "S100a8", "Gzmb", "Ccl5", "Il1b", "Apoe", "C1qa", "Mbp",
-    "Rpl13", "Col1a1", "Psg22", "Ceacam10"
+    "Actb",
+    "Gapdh",
+    "Vim",
+    "Mki67",
+    "Top2a",
+    "Foxp3",
+    "Gata3",
+    "Pax5",
+    "Spi1",
+    "Gfap",
+    "Lyz2",
+    "S100a8",
+    "Gzmb",
+    "Ccl5",
+    "Il1b",
+    "Apoe",
+    "C1qa",
+    "Mbp",
+    "Rpl13",
+    "Col1a1",
+    "Psg22",
+    "Ceacam10"
   )
 )
 for (organism in c("hg", "mm")) {

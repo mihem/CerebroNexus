@@ -83,15 +83,33 @@ test_that("the shipped cell-surface lists hold common surface markers only", {
   ## share an ortholog group with a surface gene of the other species.
   expect_false(any(
     c(
-      "ACTB", "GAPDH", "MKI67", "FOXP3", "GFAP", "LYZ", "GZMB", "C1QA",
-      "LILRA3", "LAIR2", "PSG1", "FOLR3"
+      "ACTB",
+      "GAPDH",
+      "MKI67",
+      "FOXP3",
+      "GFAP",
+      "LYZ",
+      "GZMB",
+      "C1QA",
+      "LILRA3",
+      "LAIR2",
+      "PSG1",
+      "FOLR3"
     ) %in%
       human
   ))
   expect_false(any(
     c(
-      "Actb", "Gapdh", "Mki67", "Foxp3", "Gfap", "Lyz2", "Gzmb", "C1qa",
-      "Psg22", "Ceacam10"
+      "Actb",
+      "Gapdh",
+      "Mki67",
+      "Foxp3",
+      "Gfap",
+      "Lyz2",
+      "Gzmb",
+      "C1qa",
+      "Psg22",
+      "Ceacam10"
     ) %in%
       mouse
   ))
