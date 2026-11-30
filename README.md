@@ -49,7 +49,7 @@ install.packages(c(
 install.packages("BiocManager")
 BiocManager::install(c(
   "SingleCellExperiment", "HDF5Array", "rhdf5", "anndataR",
-  "scRepertoire", "GSVA", "qvalue", "biomaRt"
+  "scRepertoire", "GSVA", "qvalue"
 ))
 ```
 
@@ -91,4 +91,4 @@ No Python is needed to read AnnData or SpatialData; see the vignette
 
 ## License
 
-MIT, see [LICENSE.md](https://github.com/mihem/CerebroNexus/blob/master/LICENSE.md). 
+MIT, see [LICENSE.md](https://www.mheming.com/CerebroNexus/LICENSE.html). 

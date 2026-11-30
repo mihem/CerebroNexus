@@ -21,7 +21,7 @@ This directory reproducibly rebuilds every demo `.crb` shipped in `inst/extdata/
 
 ## Demo gene budget
 
-The active builders call `save_demo_crb()` from `demo_gene_panel.R` before publishing their final artifacts. It caps embedded expression at **100 genes**; smaller panels are kept whole. Available neural, stromal and immune markers, the Trekker picker/myelination genes and its upstream Moran genes are kept first. The genes that the analysis tables name come next, the most variable first, but only until the 100-gene budget is used. Remaining places, if any, are filled by variance of the stored normalized expression, with deterministic input-order ties. The analysis tables themselves are not cut, so they name many genes that are not in the matrix: in `example.crb` only 89 of 1,911 marker genes, 32 of 182 most-expressed genes and 45 of 721 enriched-pathway genes are among the 100. `shrink_demos.R` applies the same cap to the shipped files in place. This is a demo policy, not a biological feature-selection method or a filter applied to users' data.
+The active builders call `save_demo_crb()` from `demo_gene_panel.R` before publishing their final artifacts. It caps embedded expression at **100 genes**; smaller panels are kept whole. Available neural, stromal and immune markers, the Trekker picker/myelination genes and its upstream Moran genes are kept first. The genes that the analysis tables name come next, the most variable first, but only until the 100-gene budget is used. Remaining places, if any, are filled by variance of the stored normalized expression, with deterministic input-order ties. The analysis tables themselves are not cut, so they name many genes that are not in the matrix: in `example.crb` only 81 of 539 marker genes, 34 of 157 most-expressed genes and 78 of 464 enriched-pathway genes are among the 100. `shrink_demos.R` applies the same cap to the shipped files in place. This is a demo policy, not a biological feature-selection method or a filter applied to users' data.
 
 Filtering happens after analysis. Retained values, sparse representation, cell identity/order, metadata (including full-input nUMI/nGene), groups, coordinates, trajectories, receptor/HLA data and images are preserved. Spatial expression is subset by the same genes without changing its cell order. Panel provenance is stored in `parameters$demo_gene_panel`.
 
@@ -48,7 +48,6 @@ History: the 2026-10-12 artifacts were derived this way from master `4d74a839`, 
 
 | CRB | Cells (kept) | Genes before → after | Before MiB | After MiB |
 |---|---:|---:|---:|---:|
-| demo_full_tcr_bcr.crb | 1000 | 967 → 100 | 1.04 | 0.46 |
 | demo_hla_tcr_dextramer.crb | 2000 | 2000 → 100 | 9.03 | 0.64 |
 | demo_spatial_merfish.crb | 1000 | 241 → 100 | 1.82 | 1.04 |
 | demo_spatial_slideseq.crb | 3000 | 2000 → 100 | 1.48 | 0.45 |
@@ -56,9 +55,9 @@ History: the 2026-10-12 artifacts were derived this way from master `4d74a839`, 
 | demo_spatial_xenium.crb | 2000 | 248 → 100 | 2.72 | 0.70 |
 | demo_spatial.crb | 500 (of the Xenium demo) | 100 | — | 0.21 |
 | demo_trekker.crb | 1000 | 21374 → 100 | 6.79 | 0.91 |
-| example.crb | 1000 | 967 → 100 | 1.03 | 0.44 |
+| example.crb | 1000 | 1003 → 100 | 1.03 | 0.46 |
 
-Total: **30.26 → 5.51 MiB** (the "Before" column is the build before any gene cap; master, with the 1,500-gene cap, was 21.22 MiB). This includes both gene selection and build-time compression; it is not a load-time speedup claim. The three Xenium background images are recompressed without loss (3.5 → 1.8 MiB). Git history size is not reduced.
+Total: **30.26 → 5.51 MiB**, measured when the cap was introduced and including `demo_full_tcr_bcr.crb` (1.04 → 0.46 MiB), which was merged into `example.crb` in 8.5.9 (the "Before" column is the build before any gene cap; master, with the 1,500-gene cap, was 21.22 MiB). This includes both gene selection and build-time compression; it is not a load-time speedup claim. The three Xenium background images are recompressed without loss (3.5 → 1.8 MiB). Git history size is not reduced.
 
 The shipped files were then cut in place to a random subset of their cells (1,000 to 3,000 each) with `subsample_demos.R` and to the gene panel above with `shrink_demos.R`, because their large sources are not rebuilt for this. Cells, expression, metadata, projections, spatial entries, the Trekker per-nucleus vectors and the repertoire were subset together, and group levels left without cells were dropped. The subset size, seed and input cell count of each file are stored in its `parameters$demo_cell_subsample`, and the panel in `parameters$demo_gene_panel`.
 
@@ -79,13 +78,13 @@ This is artifact/data-integrity and existing automated UI coverage, not a new Wi
 
 | Family | Datasets | Build script | Runs | Notes |
 |--------|----------|--------------|------|-------|
-| Immune repertoire | 3 PBMC subsets (TCR/BCR by lineage) | `build_ir_demos.R` | download-then-run (needs the VDJ CSVs first — see acquire in `DATASETS.md`) | [`immune_repertoire.md`](immune_repertoire.md) |
+| Immune repertoire | `example.crb` (shipped) and 2 optional PBMC subsets (each cell keeps its own TCR/BCR) | `build_pbmc10k_example.R` → `build_trajectory_demo.R`; subsets: `build_ir_demos.R` | download-then-run (needs the three 10x `sc5p_v2_hs_PBMC_10k` files first — see acquire in `DATASETS.md`) | [`immune_repertoire.md`](immune_repertoire.md) |
 | Spatial | Visium · Slide-seq v2 · MERFISH · Xenium | `build_spatial_demos.R` | self-contained (all sources fetched automatically — R packages for Visium/Slide-seq/MERFISH, auto-`download.file` for Xenium) | [`spatial.md`](spatial.md) |
-| Trajectory | monocle2 pseudotime, carried inside `demo_full_tcr_bcr.crb` | `build_trajectory_demo.R` | self-contained (input is the already-built IR demo `.crb`; needs `monocle`) | [`trajectory.md`](trajectory.md) |
+| Trajectory | monocle2 pseudotime, carried inside `example.crb` | `build_trajectory_demo.R` | self-contained (input is the full-size `example.crb`; needs `monocle`) | [`trajectory.md`](trajectory.md) |
 | HLA & TCR motifs | synthetic fixture · real bulk TCRβ + real genotypes · real antigen-selected single cells | `build_hla_tcr_demo.R` · `build_hla_tcr_bulk_demo.R` · `build_hla_tcr_dextramer_demo.R` | self-contained (the two real ones download their sources on first run: ~349 MB from Zenodo, ~1.6 GB from 10x) | [`hla.md`](hla.md) |
 | Trekker | Trekker spatial mapping, `demo_trekker.crb` | `build_trekker_demo.R` | download-then-run (needs `magick` + `base64enc` at build time) | [`trekker.md`](trekker.md) |
 
-**Verification (2026-07-07):** `build_spatial_demos.R` reproduces the four spatial objects at full size (`set.seed(42)` makes it deterministic). The shipped spatial `.crb` are additionally cut to a random subset of cells and to 100 genes (see [Demo gene budget](#demo-gene-budget)), which `subsample_demos.R` and `shrink_demos.R` reproduce. The builder is **fully self-contained** — the network-sourced demo (Xenium) auto-downloads its raw data on first run via `download.file`, so `Rscript data-raw/build_spatial_demos.R` runs the whole link → `.crb` pipeline from one command. The download is skipped when the file is already present (verified: Xenium skipped its 3.5 GB download when the outs bundle was already unzipped). The three package-sourced builds (Visium, Slide-seq, MERFISH) pull from SeuratData/Bioconductor. `build_ir_demos.R` is still a two-step build: its download URLs are live and its dependencies (`scRepertoire`, `example.crb`) are present, but the VDJ CSVs it consumes are intentionally not committed, so run the acquire `curl` step first.
+**Verification (2026-07-07):** `build_spatial_demos.R` reproduces the four spatial objects at full size (`set.seed(42)` makes it deterministic). The shipped spatial `.crb` are additionally cut to a random subset of cells and to 100 genes (see [Demo gene budget](#demo-gene-budget)), which `subsample_demos.R` and `shrink_demos.R` reproduce. The builder is **fully self-contained** — the network-sourced demo (Xenium) auto-downloads its raw data on first run via `download.file`, so `Rscript data-raw/build_spatial_demos.R` runs the whole link → `.crb` pipeline from one command. The download is skipped when the file is already present (verified: Xenium skipped its 3.5 GB download when the outs bundle was already unzipped). The three package-sourced builds (Visium, Slide-seq, MERFISH) pull from SeuratData/Bioconductor. The PBMC builds are still download-then-run: `build_pbmc10k_example.R` reads the three 10x files, which are intentionally not committed, so run the acquire `curl` step first; `build_ir_demos.R` then needs only the full-size `example.crb` it writes.
 
 ## Directory layout
 
@@ -97,7 +96,7 @@ Only the scripts and the `.md` files are tracked. Every sub-directory here is a 
 | `DATASETS.md` | yes | — | the provenance registry: source, citation, licence, acquire command, sampling — one entry per shipped `.crb` |
 | `*.md` (`spatial`, `immune_repertoire`, `trajectory`, `hla`, `trekker`) | yes | — | per-family design and rebuild notes: what to download, what each step does, and the code that does it. They link back to `DATASETS.md` rather than repeat it |
 | `large-demo/` | yes | `run-demo.R` | the scripts that download, convert and register the two large demo data sets (not shipped in `inst/extdata/examples/`). Their downloads go to the user cache directory, not into this tree; see [`large-demo/README.md`](large-demo/README.md) |
-| `vdj_10x/` | **no** (cache) | `build_ir_demos.R` | 10x PBMC VDJ contig CSVs (`pbmc3_t_contig.csv`, `pbmc3_b_contig.csv`) for the immune-repertoire demos |
+| `pbmc10k_10x/` | **no** (cache, ~32 MB) | `build_pbmc10k_example.R` | the 10x `sc5p_v2_hs_PBMC_10k` raw files (filtered matrix `.h5`, T and B `filtered_contig_annotations.csv`) for `example.crb` and the immune-repertoire demos |
 | `vdj_10x_dextramer/` | **no** (cache, ~2.7 GB) | `build_hla_tcr_dextramer_demo.R` | the 10x dextramer cohort: per-donor contig annotations, binarized dextramer matrices and expression matrices, plus a local copy of the paper's supplementary PDF (table S1 = the donor genotypes; the publisher's file is never committed — the URL is in [`hla.md`](hla.md#32-download)) |
 | `pubtcrs/` | **no** (cache, ~349 MB) | `build_hla_tcr_bulk_demo.R` | the Emerson/DeWitt cohort archive from Zenodo, plus a cached occurrence scan |
 | `xenium/` | **no** (cache, ~3.5 GB) | `build_spatial_demos.R` | the Xenium outs bundle (auto-downloaded on first run) |

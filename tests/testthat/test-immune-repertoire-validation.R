@@ -281,15 +281,15 @@ test_that("merged legacy slots reject one barcode assigned to two samples", {
 
 test_that("the bundled TCR/BCR demo passes the check", {
   crb_path <- system.file(
-    "extdata/examples/demo_full_tcr_bcr.crb",
+    "extdata/examples/example.crb",
     package = "CerebroNexus"
   )
   if (!nzchar(crb_path)) {
     crb_path <- testthat::test_path(
-      "../../inst/extdata/examples/demo_full_tcr_bcr.crb"
+      "../../inst/extdata/examples/example.crb"
     )
   }
-  skip_if_not(file.exists(crb_path), "demo_full_tcr_bcr.crb not available")
+  skip_if_not(file.exists(crb_path), "example.crb not available")
 
   repertoire <- readCerebro(crb_path)$getImmuneRepertoire()
   skip_if(length(repertoire) == 0, "demo carries no immune repertoire")

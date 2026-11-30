@@ -3429,6 +3429,10 @@ observe({
       ## The colours the data set brought, per grouping variable (level ->
       ## "#RRGGBB"); the "From the data set" palette starts from them.
       dataset_colors = value$dataset_colors %||% list(),
+      ## Stored values of an h5ad matrix beyond what a dgCMatrix holds, else NULL.
+      h5ad_oversize_values = value$matrix_summary$oversize_values,
+      ## What the file brings that keeps such a matrix from being streamed.
+      h5ad_oversize_blockers = value$matrix_summary$oversize_blockers,
       settings = settings
     )
     if (length(entry$dataset_colors)) {

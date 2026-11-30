@@ -198,10 +198,7 @@ builder_planned_viewer_packs <- function(items) {
 )
 
 .builder_app_spatial_path_digest <- function(bytes) {
-  path <- tempfile("cerebro-builder-spatial-path-")
-  on.exit(unlink(path), add = TRUE)
-  writeBin(bytes, path)
-  unname(tools::md5sum(path))
+  unname(digest::digest(bytes, algo = "md5", serialize = FALSE))
 }
 
 .builder_app_spatial_path_field <- function(value) {
@@ -941,7 +938,6 @@ builder_planned_viewer_packs <- function(items) {
 }
 
 .builder_app_demo_data <- c(
-  "extdata/examples/demo_full_tcr_bcr.crb" = "158785eaba63ce40d2287e7fe604919c",
   "extdata/examples/demo_hla_tcr_dextramer.crb" = "e5e962959b1e0349483aafa88ca48aca",
   "extdata/examples/demo_spatial_merfish.crb" = "b0c01e44b6d91e3681819ec1535d1585",
   "extdata/examples/demo_spatial_slideseq.crb" = "c93472444c76588e6a68c3d082f79a02",
@@ -949,7 +945,7 @@ builder_planned_viewer_packs <- function(items) {
   "extdata/examples/demo_spatial_xenium.crb" = "48400923c2ae408858f32c65bef13e19",
   "extdata/examples/demo_spatial.crb" = "6d3cd9772e844317dd438831c689c303",
   "extdata/examples/demo_trekker.crb" = "e1dc3ab3ba79a03b638ee7b5b7985f1d",
-  "extdata/examples/example.crb" = "73edd91dea8cdc2f52f1b0d52246de8e",
+  "extdata/examples/example.crb" = "632148b2958a93897adc650efbf2391b",
   "extdata/examples/pbmc_SCE.rds" = "7b388677c44186cc8a6c13036065e1cb",
   "extdata/examples/pbmc_seurat.rds" = "7c0515903aa08f9aead17f190e4d328e"
 )

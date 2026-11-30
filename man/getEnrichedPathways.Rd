@@ -7,9 +7,10 @@
 getEnrichedPathways(
   object,
   marker_genes_input = "cerebro_seurat",
-  databases = c("GO_Biological_Process_2018", "GO_Cellular_Component_2018",
-    "GO_Molecular_Function_2018", "KEGG_2016", "WikiPathways_2016", "Reactome_2016",
-    "Panther_2016", "Human_Gene_Atlas", "Mouse_Gene_Atlas"),
+  databases = c("GO_Biological_Process_2026", "GO_Cellular_Component_2026",
+    "GO_Molecular_Function_2026", "KEGG_2026", "Reactome_Pathways_2024",
+    "WikiPathways_2024_Human", "MSigDB_Hallmark_2020", "Human_Gene_Atlas",
+    "Mouse_Gene_Atlas"),
   adj_p_cutoff = 0.05,
   max_terms = 100,
   URL_API = "https://maayanlab.cloud/Enrichr"
@@ -24,8 +25,12 @@ used as input. This could be the "name" parameter used in
 \code{\link{getMarkerGenes}}. Enriched pathways will be calculated for
 every group level of every grouping variable. Defaults to "cerebro_seurat".}
 
-\item{databases}{Which databases to query. Use enrichR::listEnrichrDbs() to
-check what databases are available.}
+\item{databases}{Which Enrichr libraries to query. The defaults are the
+newest GO, KEGG, Reactome, WikiPathways and MSigDB Hallmark libraries plus
+the human and mouse gene atlases. WikiPathways is the human library; for
+mouse data, \code{'WikiPathways_2024_Mouse'} can be given instead. See
+\url{https://maayanlab.cloud/Enrichr/#libraries} or
+\code{enrichR::listEnrichrDbs()} for the available libraries.}
 
 \item{adj_p_cutoff}{Cut-off for adjusted p-value of enriched pathways;
 defaults to 0.05,}
@@ -52,7 +57,7 @@ if (interactive()) {
   pbmc <- getEnrichedPathways(
     object = pbmc,
     marker_genes_input = 'cerebro_seurat',
-    databases = c('GO_Biological_Process_2018'),
+    databases = c('GO_Biological_Process_2026'),
     adj_p_cutoff = 0.01,
     max_terms = 100,
     URL_API = 'https://maayanlab.cloud/Enrichr'

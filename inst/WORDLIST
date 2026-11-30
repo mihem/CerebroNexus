@@ -22,6 +22,7 @@ CSC
 CSR
 CTaa
 CTgene
+CTLA
 CTnt
 CTstrict
 Cerebro
@@ -47,12 +48,14 @@ EnrichR
 Enrichr
 Ensembl
 Excitatory
+FCGR
 FGXG
 FOV
 FOVs
 FindAllMarkers
 Fredoka
 GENCODE
+GPI
 GSE
 GSVA
 GiB
@@ -82,7 +85,9 @@ Jawaid
 Licence
 Lifecycle
 Louvain
+MBP
 MERFISH
+MGI
 MHC
 MKI
 MSigDB
@@ -102,6 +107,8 @@ OME
 Oligo
 Oligodendrocyte
 OpenSSL
+ortholog
+orthologs
 PAGA
 PBMC
 PID
@@ -111,6 +118,8 @@ Plotly
 Plp
 Pre
 Preflight
+Prot
+Psg
 Pseudotime
 PsychAD
 README
@@ -155,6 +164,8 @@ UI
 UMAP
 UMI
 UMIs
+UniProt
+UniProtKB
 UX
 Uncomment
 Unpositioned
@@ -198,7 +209,6 @@ behaviour
 binarized
 bioRxiv
 bioinformatics
-biomaRt
 blosclz
 bpcells
 broadinstitute

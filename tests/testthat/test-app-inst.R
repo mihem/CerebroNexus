@@ -748,8 +748,8 @@ test_that("{shinytest2} recording: marker_genes", {
   activate_tab(app, "markerGenes")
   app$wait_for_idle(timeout = 10000)
 
-  ## select seurat_clusters (only group with actual marker genes)
-  app$set_inputs(marker_genes_selected_table = "seurat_clusters", wait_ = FALSE)
+  ## select cell_type (the only group with marker genes)
+  app$set_inputs(marker_genes_selected_table = "cell_type", wait_ = FALSE)
   app$wait_for_idle(timeout = 10000)
 
   ## table renders — marker gene results render asynchronously, so the output can
@@ -799,7 +799,7 @@ test_that("{shinytest2} recording: marker_genes", {
     )$input,
     list(
       marker_genes_selected_method = "cerebro_seurat",
-      marker_genes_selected_table = "seurat_clusters",
+      marker_genes_selected_table = "cell_type",
       marker_genes_table_filter_switch = FALSE
     )
   )

@@ -134,7 +134,7 @@ test_that("Opening a Trajectory view reports the cells the trajectory kept", {
     viewer_app_test_path(),
     "extdata",
     "examples",
-    "demo_full_tcr_bcr.crb"
+    "example.crb"
   ))
   method <- crb$getMethodsForTrajectories()[[1L]]
   name <- crb$getNamesOfTrajectories(method)[[1L]]

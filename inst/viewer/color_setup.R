@@ -61,6 +61,8 @@ default_colorset_base <- c(colorset_dutch, colorset_spanish)
 ## others (the Builder's "Cerebro default" is the same, so an App it builds
 ## draws a Group as the Viewer does). Stretching the base with colorRampPalette
 ## squeezed in-between shades and moved every level's colour when one was added.
+## The generator is .cerebroExtendPalette() of core/runtime_shared.R, which
+## shiny_server.R loads before this file: an exported App has no package.
 cerebro_group_colors <- function(n) {
   n <- max(0L, as.integer(n))
   if (n == 0L) {
@@ -69,7 +71,7 @@ cerebro_group_colors <- function(n) {
   if (n <= length(default_colorset_base)) {
     return(default_colorset_base[seq_len(n)])
   }
-  CerebroNexus:::.cerebroExtendPalette(default_colorset_base, n)
+  .cerebroExtendPalette(default_colorset_base, n)
 }
 
 # Cell-cycle phases: the original vibrant four-colour set.

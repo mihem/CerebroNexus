@@ -93,6 +93,7 @@ demo_gene_panel <- function(object, max_genes = 100L) {
     "TRAC",
     "TRBC2",
     "IL7R",
+    "MAL",
     "CCR7",
     "FOXP3",
     "IL2RA",

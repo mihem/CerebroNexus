@@ -61,7 +61,6 @@ rix(
     "writexl", # Builder tables (Suggests)
     # runtime dependencies (DESCRIPTION Imports)
     "base64enc",
-    "biomaRt",
     "colourpicker",
     "dplyr",
     "DT",

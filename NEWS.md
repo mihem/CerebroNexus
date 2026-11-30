@@ -1,4 +1,4 @@
-# CerebroNexus 8.5.8
+# CerebroNexus 8.5.14
 
 - **An examples-only Builder for public demonstrations (#272).**
   `launchCerebroBuilder(examples_only = TRUE)` starts a Builder in which
@@ -15,6 +15,195 @@
   import runs (`CerebroNexus.builder.examples_only_idle_minutes`). Shiny's
   upload limit trusts the size a page declares, so a public demonstration
   should also limit request sizes in the proxy in front of it.
+
+# CerebroNexus 8.5.13
+
+- **Selection works on a touch screen.** The Viewer's projection panels started
+  every drag (lasso, box, pan, 3-D rotation) on a mouse event, which a phone
+  does not send while a finger moves, and the page took a one-finger drag for a
+  scroll, so only a tap (one cell) could select. The drags now run on pointer
+  events: a mouse, a pen and a finger share one path, one finger at a time. A
+  second finger or a cancelled gesture drops the drag without selecting, and a
+  tap that wobbles by a few pixels is still a tap. Once a tool is chosen the
+  plot sets `touch-action: pinch-zoom`, so one finger runs the tool and two
+  fingers still pinch-zoom the page. Mouse behaviour is unchanged.
+- **On a phone, a tablet or a small window the plot toolbar is one button, and
+  a finger scrolls the page.** The hover column of icons covered much of a small
+  plot, and a touch screen has no hover. Up to 768 px wide, or when the main
+  pointer is a finger (a phone or a tablet, in any orientation), each panel
+  shows a single Tools button that opens a small panel of labelled tools (Box,
+  Lasso, Pan, Rotate, Zoom in and out, Focus, Reset, Clear, Save). The panel opens
+  where it fits on screen: under the button, or over it near the bottom. The
+  button sits in the plot's header, right of Enlarge, while the title leaves
+  room for it; a title too long for that sends it over the plot's top right
+  corner, where it can be dragged out of the way of the data.
+  A swipe that starts on a plot scrolls the page, so it no longer draws a
+  lasso; a tap still picks a cell. Choosing Box or Lasso lets one drag draw it
+  and then returns to scrolling; Pan and Rotate stay on until chosen again.
+  Desktop screens keep the hover toolbar and drag by default.
+- **A hidden legend group is struck through.** Clicking a group in a legend
+  greyed it a little; it now also gets a line through its name and count, and
+  its dot becomes a ring in the group's own colour. The same on the summary
+  charts' legends, on every screen.
+- **On a phone the plots sit two to a row, so Enlarge means something.** In a
+  workspace narrower than 560 px panels may be as small as 130 px and Auto
+  puts two in a row, an overview of every panel at a glance. Enlarge gives one
+  the full width and a near-square plot, the others become thumbnails, and
+  Restore brings them back; before, a single column made Enlarge change only
+  the height. On a small screen Enlarge and Restore are icons, and the Tools
+  button and its panel are smaller still (28 px buttons, a 160 px panel), the floating Tools button lines up
+  with Enlarge, and the axis titles of a small plot are shortened to fit
+  instead of running into each other.
+- **Pages fit a phone.** The active-cohort bar no longer runs its count over
+  the chips (the count was squeezed to a few pixels) and wraps instead; the
+  menu button steps aside while the page is scrolled down and comes back on the
+  way up, instead of covering the content; two single-choice fields share a row
+  in the toolbars (Projection and Colour by, Method and Grouping variable, ...),
+  so the plot starts higher; a chart's legend starts under its export buttons;
+  the composition card's collapse button stays on its title row; and an odd last
+  figure on Data info fills its row.
+
+# CerebroNexus 8.5.12
+
+- **The PBMC example data can be rebuilt from the raw 10x files.**
+  `example.crb` and `demo_full_tcr_bcr.crb` were made by a script that was never
+  committed, so neither could be reproduced, and the receptors of the full demo
+  were drawn at random from a different donor (`vdj_v1_hs_pbmc3`). The example
+  now comes from the one 10x dataset `sc5p_v2_hs_PBMC_10k`, whose TCR and BCR
+  libraries were sequenced from the same cells as the gene expression: every
+  cell carries its own receptor. `data-raw/build_pbmc10k_example.R` builds the
+  full-size `example.crb` from the three raw files, with every threshold and
+  seed written in the script and stored in `parameters$build_pbmc10k`. Cells
+  whose cell type differs from the rest of their cluster (B cells inside the
+  monocyte cluster, for example) are dropped as likely doublets. The cells
+  differ from those of the earlier files, whose selection was not recorded. The
+  donor is one healthy person, so clones are almost all singletons and the
+  clonal-expansion plots show little expansion. The data set opens coloured by
+  cell type instead of Seurat cluster, and its marker genes, Enrichr pathways
+  and gene-set scores are computed per cell type.
+
+- **One PBMC example instead of two.** With both files built from the same
+  cells, `demo_full_tcr_bcr.crb` differed from `example.crb` only by its random
+  1,000 cells and its B-cell trajectory, so the trajectory now lives in
+  `example.crb` and `demo_full_tcr_bcr.crb` is removed (the installed package
+  is about 470 KB smaller). The bundled app's "PBMC - Full (T+B)" opens
+  `example.crb`. Code that loads `extdata/examples/demo_full_tcr_bcr.crb`
+  should load `extdata/examples/example.crb`. The trajectory now starts at the
+  most naive B cells: `data-raw/build_trajectory_demo.R` chooses that root and
+  stops if pseudotime does not run from naive to memory-like cells, where
+  before monocle picked the start and a rebuild could reverse it.
+
+# CerebroNexus 8.5.11
+
+- **`getMarkerGenes()` marks many more cell-surface genes.** The
+  `on_cell_surface` column (with `organism = "hg"` or `"mm"`) came from the
+  genes annotated to the Gene Ontology term "cell surface" (GO:0009986), which
+  misses about half of the common surface markers: CD79A, CD19, CD3E, CD8A,
+  FCGR3A, CTLA4, CD274 and others were marked `FALSE`, and C1QA, C1QC and MBP
+  `TRUE`. The lists now come from UniProt: genes whose reviewed protein is in
+  the cell membrane or has an extracellular domain, and crosses the membrane
+  or is GPI-anchored. UniProt annotates mouse proteins less fully, so the
+  mouse list also gets the mouse orthologs of the human list, from the
+  human-mouse ortholog table of MGI (The Jackson Laboratory), except those
+  whose own UniProt entry places them outside the membrane (e.g. the secreted
+  Psg22). Of 173 common human surface markers, 170 are now marked (before:
+  94), and of 422 human CD molecules and immune receptors 398 (before: 182);
+  mouse is similar. The lists grow from 683 to 3,461 human and from 668 to
+  3,946 mouse genes and still ship with the package
+  (`data-raw/build_cell_surface_genes.R`).
+  Existing data keep their column until their marker genes are computed again.
+
+# CerebroNexus 8.5.10
+
+- **`getMarkerGenes()` marks cell-surface genes again, without internet
+  access.** With `organism = "hg"` or `"mm"` it asked Ensembl BioMart for the
+  genes of the Gene Ontology term "cell surface" (GO:0009986) on every call.
+  Ensembl retired BioMart on its main site in 2026, and the address now
+  redirects to an archive that often does not answer, so each call (and each
+  Builder build of human or mouse data) waited through three timeouts and the
+  `on_cell_surface` column was left out of the marker tables. The two lists
+  (683 human, 668 mouse genes) now ship with the package, taken once from
+  Ensembl release 115 by `data-raw/build_cell_surface_genes.R`. `biomaRt` is no
+  longer a suggested package.
+
+# CerebroNexus 8.5.9
+
+- **`getEnrichedPathways()` queries current Enrichr libraries by default.** The
+  defaults were GO 2018, KEGG, WikiPathways, Reactome and Panther 2016;
+  Enrichr no longer lists the 2018 GO libraries or Reactome 2016. They are now
+  `GO_Biological_Process_2026`, `GO_Cellular_Component_2026`,
+  `GO_Molecular_Function_2026`, `KEGG_2026`, `Reactome_Pathways_2024`,
+  `WikiPathways_2024_Human` and `MSigDB_Hallmark_2020`, plus
+  `Human_Gene_Atlas` and `Mouse_Gene_Atlas` as before. Panther has no newer
+  library and is dropped. For mouse data, pass `WikiPathways_2024_Mouse` in
+  `databases`. The old libraries can still be passed by name.
+
+# CerebroNexus 8.5.8
+
+- **An exported App without CerebroNexus installed draws a Group with more
+  than 40 levels.** Since 8.5.4 the Viewer got the colours past its 40 from
+  the package's palette generator, so in an App where the package is not
+  installed (an App exported by `createShinyApp()`, or `inst/` copied to a
+  Shiny Server) every page that colours such a Group stopped with "there is
+  no package called 'CerebroNexus'". The generator, the number of threads a
+  CRB is read on and the point size suggested for a spatial section are now
+  defined once in `inst/viewer/core/runtime_shared.R`, which the package and
+  the Viewer both load, so such an App also reads Viewer Packs on several
+  threads and sizes the points of a section without a Pack as the package
+  does.
+
+# CerebroNexus 8.5.7
+
+- **The Builder opens large h5ad files without loading their matrices.** A file
+  of at least 1 GiB (`options(cerebro.builder.h5ad_metadata_only_bytes)`) is
+  inspected from its metadata, embeddings and per-cell totals, read block by
+  block. The Allen MERFISH atlas (4.3 million cells) is opened with 5.9 GB
+  instead of 28.2 GB. Genes that descend inside every cell, as a 10x file
+  lists them, are no longer taken for genes named twice: the 1.3 million
+  mouse brain cells (2.6 billion values) open in 4 minutes instead of 27.
+- **Large h5ad files are built without holding their matrix.** With the H5
+  backend, no analyses and no spatial data, the expression file is written
+  from the h5ad block by block; the CRB is the same as from a full read. A
+  COVID-19 atlas of 1.46 million cells and 2.3 billion values, too large to
+  read at all before, is imported in 8.5 minutes and built in 8.7 minutes
+  with 5.7 GB. Other Builds read the file in full first. The genes are
+  collected in ranges of 2^26 values (`cerebro.h5ad_stream_budget`, 2^28
+  before), so the file is being written sooner and a worker process holds
+  less: the Allen MERFISH matrix (613 million values) is written about 30 s
+  sooner.
+- **A file of more than 2^31 - 1 values says what it needs, before the Build.**
+  Such an h5ad file opens, but only the streamed Build can read it. When the
+  settings ask for more (the embedded backend, analyses, spatial or Trekker
+  data), the Review step names what to change, and a Build that gets that far
+  refuses before it reads the file, instead of failing at the end with a
+  dgCMatrix error. A full read of such a matrix stops on its last column
+  pointer, not after loading its values (18 GB for 2.3 billion values).
+- **The Builder starts about 5 s sooner**: its server code is byte-compiled
+  when the package is installed.
+- A SingleCellExperiment saved as .rds or .qs2 is no longer reused as its own
+  snapshot, which could fail to reopen.
+
+# CerebroNexus 8.5.6
+
+- **Faster Builder on large and multi-section datasets.** Switching sections
+  in the alignment workbench no longer recomputes all sections (59 sections,
+  4.3 million cells: 1.06 s per switch before); the spatial profile matches
+  metadata once across sections and counts each section's barcodes with one
+  lookup; metadata levels are counted without building a factor first.
+- **Changing colours no longer rebuilds a CRB** of a dataset without Trekker
+  data within a Builder session; a reused Project artifact refreshes all its
+  colour fields.
+- **Faster staging and saving.** External images that were already checked
+  are not decoded again (44 EAE images: 2.5 s to 0.4 s), a Project save no
+  longer walks an unchanged backup manifest and checks its records faster
+  (200 datasets: 8.0 s to 4.9 s), and a Build reuses the export's full Viewer
+  Pack check together with its cached CRB checksum (about 3 s per GB of CRB).
+- **CRBs are written on up to eight threads**, and both CRB and Viewer Pack
+  writes share the one-thread fallback when qs2 is built without TBB.
+- **The colour picker and alignment legend render faster** with many groups,
+  and whole counts are no longer shown as "1e+05".
+- **Faster release verification.** Checking a release directory fingerprints
+  its entries in one batch while keeping the same safety checks.
 
 # CerebroNexus 8.5.5
 

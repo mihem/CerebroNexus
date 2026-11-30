@@ -74,6 +74,23 @@ viewer_browser_test <- function(scenario) {
   skip_if_no_chrome()
   browser <- chromote::ChromoteSession$new()
   on.exit(browser$close(), add = TRUE)
+  ## A phone-sized screen, so the small-screen styles and queries apply.
+  phone <- scenario %in% c("compactScreen", "narrowMouse")
+  if (phone) {
+    browser$Emulation$setDeviceMetricsOverride(
+      width = 600,
+      height = 800,
+      deviceScaleFactor = 1,
+      mobile = FALSE
+    )
+  }
+  ## A finger is the main pointer (a phone); a narrow window with a mouse is not.
+  if (identical(scenario, "compactScreen")) {
+    browser$Emulation$setTouchEmulationEnabled(
+      enabled = TRUE,
+      maxTouchPoints = 1
+    )
+  }
   evaluate <- function(code) {
     result <- browser$Runtime$evaluate(
       expression = code,
@@ -105,7 +122,10 @@ viewer_browser_test <- function(scenario) {
     jsonlite::toJSON(
       paste(
         css,
-        ".coordviews-page{width:1000px}.cv-panes{height:500px}.cerebro-cell-view-host{display:none}"
+        sprintf(
+          ".coordviews-page{width:%dpx}.cv-panes{height:500px}.cerebro-cell-view-host{display:none}",
+          if (phone) 520L else 1000L
+        )
       ),
       auto_unbox = TRUE
     )

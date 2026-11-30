@@ -41,11 +41,11 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     app$run_js(paste0(
       "(() => {const pane=document.querySelector('#shiny-tab-overview ",
       ".cv-pane:not(.cv-hidden)');const r=pane.querySelector('canvas:not(.cv-mini)')",
-      ".getBoundingClientRect();const at=(f,b)=>({bubbles:true,button:0,buttons:b,",
-      "clientX:r.left+r.width*f,clientY:r.top+r.height*f});",
-      "pane.dispatchEvent(new MouseEvent('mousedown',at(.08,0)));",
-      "window.dispatchEvent(new MouseEvent('mousemove',at(.92,1)));",
-      "window.dispatchEvent(new MouseEvent('mouseup',at(.92,0)));})()"
+      ".getBoundingClientRect();const at=(f,b)=>({bubbles:true,button:0,buttons:b,pointerId:1,isPrimary:true,",
+      "pointerType:'mouse',clientX:r.left+r.width*f,clientY:r.top+r.height*f});",
+      "pane.dispatchEvent(new PointerEvent('pointerdown',at(.08,0)));",
+      "window.dispatchEvent(new PointerEvent('pointermove',at(.92,1)));",
+      "window.dispatchEvent(new PointerEvent('pointerup',at(.92,0)));})()"
     ))
     app$wait_for_js(
       paste0(
@@ -201,7 +201,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
       format(
         ncol(
           readCerebro(system.file(
-            "extdata/examples/demo_full_tcr_bcr.crb",
+            "extdata/examples/example.crb",
             package = "CerebroNexus"
           ))$expression
         ),
@@ -228,6 +228,34 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   ))
   expect_true(linked_actions$shareBefore)
   expect_true(linked_actions$settingsRightmost)
+  ## On a phone the active-cohort bar wraps: the count, the profile and the
+  ## origin must not be squeezed into each other (the count once shrank to a
+  ## few pixels and its text ran over the chips), and nothing sticks out.
+  app$get_chromote_session()$set_viewport_size(width = 390, height = 800)
+  app$wait_for_js("window.innerWidth === 390", timeout = 10000)
+  phone_status <- app$get_js(paste0(
+    "(() => {",
+    "const bar=document.getElementById('cv-selbar');",
+    "const parts=['cv-seltext','cv-selprofile','cv-selorigin'].map(id=>document.getElementById(id))",
+    ".filter(el=>el.getClientRects().length&&el.textContent.trim());",
+    "const rects=parts.map(el=>el.getBoundingClientRect());",
+    "let overlap=false;",
+    "for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){",
+    "const a=rects[i],b=rects[j];",
+    "if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&",
+    "Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)overlap=true;}",
+    "const br=bar.getBoundingClientRect();",
+    "return {overlap,count:parts.length,",
+    "textFits:parts.every(el=>el.scrollWidth<=el.clientWidth+1),",
+    "inside:rects.every(r=>r.right<=br.right+1&&r.left>=br.left-1)};",
+    "})()"
+  ))
+  expect_gte(phone_status$count, 2L)
+  expect_false(phone_status$overlap)
+  expect_true(phone_status$textFits)
+  expect_true(phone_status$inside)
+  app$get_chromote_session()$set_viewport_size(width = 1200, height = 800)
+  app$wait_for_js("window.innerWidth === 1200", timeout = 10000)
   selected_linked <- download_view_config("#cv-config-open")
   expect_gt(length(selected_linked$selection$cells), 0L)
 
@@ -301,9 +329,10 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   expect_length(cleared_linked$selection$cells, 0L)
   expect_null(cleared_linked$selection$geometry)
   expect_identical(cleared_linked$dataset, selected_linked$dataset)
-  ## Touch users cannot reveal a hover-only toolbar. Coarse-pointer media must
-  ## keep the controls visible and provide practical tap targets. A short canvas
-  ## must still contain the 44px buttons.
+  ## Touch users cannot reveal a hover-only toolbar, and a screen this small has
+  ## no room for the desktop column: the toolbar is one button that opens a
+  ## panel of labelled finger-sized tools. A finger on the plot scrolls the page
+  ## until a tool is chosen.
   app$get_chromote_session()$set_viewport_size(width = 1200, height = 500)
   app$wait_for_js(
     "window.innerWidth === 1200 && window.innerHeight === 500",
@@ -314,43 +343,82 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     maxTouchPoints = 1
   )
   app$wait_for_js(
-    "getComputedStyle(document.querySelector('.cv-panebar')).opacity === '1'",
+    paste0(
+      "Array.from(document.querySelectorAll('.cv-pane:not(.cv-hidden) .cv-bar-toggle'))",
+      ".some(b => b.getClientRects().length > 0) && ",
+      "!document.documentElement.classList.contains('cv-touch-drag')"
+    ),
     timeout = 5000
   )
   touch_toolbar <- app$get_js(paste0(
     "(() => {",
     "const bar=document.querySelector('.cv-pane:not(.cv-hidden) .cv-panebar');",
-    "const wrap=bar.parentElement;",
-    "const button=bar.querySelector('.cv-tbtn');",
-    "const bs=getComputedStyle(bar), ts=getComputedStyle(button);",
-    "const br=bar.getBoundingClientRect(), wr=wrap.getBoundingClientRect();",
-    "const buttons=Array.from(bar.querySelectorAll('.cv-tbtn'))",
-    ".filter(b=>b.getClientRects().length);",
-    "const bottoms=buttons.map(b=>b.getBoundingClientRect().bottom);",
-    "const lefts=buttons.map(b=>b.getBoundingClientRect().left);",
-    "const reset=bar.querySelector('.cv-tbtn[data-act=\"reset\"]');",
-    "return {opacity:bs.opacity,pointerEvents:bs.pointerEvents,",
-    "buttonPointerEvents:ts.pointerEvents,bottom:br.bottom,wrapBottom:wr.bottom,",
-    "wrapLeft:wr.left,resetDisabled:reset.disabled,",
-    "resetPointerEvents:getComputedStyle(reset).pointerEvents,",
-    "buttonsBottom:Math.max(...bottoms),buttonsLeft:Math.min(...lefts),",
-    "width:parseFloat(ts.width),height:parseFloat(ts.height)};",
+    "const pane=bar.closest('.cv-pane');",
+    "const toggle=Array.from(pane.querySelectorAll('.cv-bar-toggle'))",
+    ".find(b=>b.getClientRects().length);",
+    "const items=bar.querySelector('.cv-bar-items');",
+    "const canvas=bar.parentElement.querySelector('canvas');",
+    "const tr=toggle.getBoundingClientRect(), wr=pane.getBoundingClientRect();",
+    "return {opacity:getComputedStyle(bar).opacity,",
+    "togglePointer:getComputedStyle(toggle).pointerEvents,",
+    "toggleWidth:tr.width,toggleHeight:tr.height,",
+    "toggleRight:tr.right,toggleTop:tr.top,wrapRight:wr.right,wrapTop:wr.top,",
+    "itemsShown:getComputedStyle(items).display!=='none',",
+    "lassoOn:bar.querySelector('[data-act=\"lasso\"]').classList.contains('is-on'),",
+    "touchAction:getComputedStyle(canvas).touchAction};",
     "})()"
   ))
   expect_identical(touch_toolbar$opacity, "1")
-  ## The bar is click-through; only its buttons take pointer events, so a short
-  ## canvas can wrap the column without an invisible block over the plot.
-  expect_identical(touch_toolbar$pointerEvents, "none")
-  expect_identical(touch_toolbar$buttonPointerEvents, "auto")
-  expect_lte(touch_toolbar$bottom, touch_toolbar$wrapBottom + 1)
-  ## The bar stops above the 84px minimap corner (bottom: 100px).
-  expect_lte(touch_toolbar$buttonsBottom, touch_toolbar$wrapBottom - 90)
-  expect_gte(touch_toolbar$buttonsLeft, touch_toolbar$wrapLeft - 1)
-  ## A disabled button stays click-through whatever the hover or touch rules say.
-  expect_true(touch_toolbar$resetDisabled)
-  expect_identical(touch_toolbar$resetPointerEvents, "none")
-  expect_gte(touch_toolbar$width, 36)
-  expect_gte(touch_toolbar$height, 36)
+  expect_identical(touch_toolbar$togglePointer, "auto")
+  expect_gte(touch_toolbar$toggleWidth, 26)
+  expect_gte(touch_toolbar$toggleHeight, 26)
+  expect_lte(touch_toolbar$toggleRight, touch_toolbar$wrapRight + 1)
+  expect_gte(touch_toolbar$toggleTop, touch_toolbar$wrapTop - 1)
+  expect_false(touch_toolbar$itemsShown)
+  expect_false(touch_toolbar$lassoOn)
+  expect_identical(touch_toolbar$touchAction, "auto")
+  app$run_js(
+    "document.querySelector('.cv-pane:not(.cv-hidden) .cv-bar-toggle').click()"
+  )
+  opened_toolbar <- app$get_js(paste0(
+    "(() => {",
+    "const bar=document.querySelector('.cv-pane:not(.cv-hidden) .cv-panebar');",
+    "const items=bar.querySelector('.cv-bar-items');",
+    "const buttons=Array.from(items.querySelectorAll('.cv-tbtn'))",
+    ".filter(b=>b.getClientRects().length);",
+    "const label=b=>getComputedStyle(b,'::after').content;",
+    "return {shown:getComputedStyle(items).display!=='none',",
+    "expanded:bar.querySelector('.cv-bar-toggle').getAttribute('aria-expanded'),",
+    "acts:buttons.map(b=>b.dataset.act),",
+    "minHeight:Math.min(...buttons.map(b=>b.getBoundingClientRect().height)),",
+    "labels:buttons.map(label),",
+    "pointer:getComputedStyle(buttons[0]).pointerEvents};",
+    "})()"
+  ))
+  expect_true(opened_toolbar$shown)
+  expect_identical(opened_toolbar$expanded, "true")
+  expect_true(all(
+    c("box", "lasso", "pan", "zin", "zout", "reset", "png") %in%
+      unlist(opened_toolbar$acts)
+  ))
+  expect_gte(opened_toolbar$minHeight, 30)
+  expect_true(all(grepl("^\"[A-Za-z]", unlist(opened_toolbar$labels))))
+  expect_identical(opened_toolbar$pointer, "auto")
+  ## Choosing a tool closes the panel and hands the finger to the plot.
+  app$run_js(
+    "document.querySelector('.cv-pane:not(.cv-hidden) .cv-bar-items [data-act=\"lasso\"]').click()"
+  )
+  chosen_tool <- app$get_js(paste0(
+    "(() => {",
+    "const bar=document.querySelector('.cv-pane:not(.cv-hidden) .cv-panebar');",
+    "const canvas=bar.parentElement.querySelector('canvas');",
+    "return {open:bar.classList.contains('cv-bar-open'),",
+    "lassoOn:bar.querySelector('[data-act=\"lasso\"]').classList.contains('is-on'),",
+    "touchAction:getComputedStyle(canvas).touchAction};})()"
+  ))
+  expect_false(chosen_tool$open)
+  expect_true(chosen_tool$lassoOn)
+  expect_identical(chosen_tool$touchAction, "pinch-zoom")
   app$get_chromote_session()$Emulation$setTouchEmulationEnabled(enabled = FALSE)
   app$get_chromote_session()$set_viewport_size(width = 1619, height = 950)
   app$wait_for_js(
@@ -625,6 +693,16 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "document.querySelector('.cv-pane:not(.cv-hidden) canvas:not(.cv-mini)')",
     ".getBoundingClientRect().width"
   )
+  ## The canvas still follows the shell's width transition: read it once two
+  ## polls agree.
+  app$wait_for_js(
+    paste0(
+      "(() => {const w=",
+      canvas_width,
+      ";const same=window.__wideWidth===w;window.__wideWidth=w;return same;})()"
+    ),
+    timeout = 10000
+  )
   wide_width <- app$get_js(canvas_width)
   app$run_js(paste0(
     "const square = document.getElementById('cv-square-plots');",
@@ -803,7 +881,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
 
   app$click(selector = 'a[href="#shiny-tab-overview"]')
   app$wait_for_js(
-    "document.getElementById('overview_projection_point_color')?.value === 'seurat_clusters'",
+    "document.getElementById('overview_projection_point_color')?.value === 'cell_type'",
     timeout = 30000
   )
   expect_identical(projection_cells(), kept_projection)
@@ -1124,10 +1202,10 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   app$run_js(paste0(
     "(() => {const pane=document.querySelector('#shiny-tab-overview ",
     ".cv-pane:not(.cv-hidden)');const r=pane.querySelector('canvas:not(.cv-mini)')",
-    ".getBoundingClientRect();const at={bubbles:true,button:0,",
-    "clientX:r.left+r.width/2,clientY:r.top+r.height/2};",
-    "pane.dispatchEvent(new MouseEvent('mousedown',at));",
-    "window.dispatchEvent(new MouseEvent('mouseup',at));})()"
+    ".getBoundingClientRect();const at={bubbles:true,button:0,pointerId:1,isPrimary:true,",
+    "pointerType:'mouse',clientX:r.left+r.width/2,clientY:r.top+r.height/2};",
+    "pane.dispatchEvent(new PointerEvent('pointerdown',at));",
+    "window.dispatchEvent(new PointerEvent('pointerup',at));})()"
   ))
   selected_projection <- download_view_config(projection_share)
   expect_identical(selected_projection$schema, "cerebronexus-specialist-view")

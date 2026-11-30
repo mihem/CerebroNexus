@@ -7,9 +7,13 @@
 #'
 #' @param object Seurat object.
 #' @param assay Assay to pull transcripts counts from; defaults to 'RNA'.
-#' @param organism Organism information for pulling info about presence of
-#' marker genes of cell surface; can be omitted if already saved in Seurat
-#' object; defaults to NULL.
+#' @param organism \code{'hg'} (human) or \code{'mm'} (mouse) to add a column
+#' \code{on_cell_surface} that marks marker genes whose protein sits on the
+#' cell surface: in the cell membrane or with an extracellular domain, and
+#' crossing the membrane or GPI-anchored (UniProtKB/Swiss-Prot); for mouse
+#' also the mouse orthologs (MGI) of the human genes. The lists ship with the
+#' package (no internet access needed); defaults to NULL, which leaves the
+#' column out.
 #' @param groups Grouping variables (columns) in object@meta.data for which
 #' marker genes should be calculated.
 #' @param name Name of list that should be used to store the results in
@@ -34,8 +38,8 @@
 #' ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
 #' pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
 #'   package = "CerebroNexus"))
-#' ## organism = NULL skips the online lookup of cell surface genes; use
-#' ## organism = 'hg' or 'mm' to annotate them (needs internet access).
+#' ## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
+#' ## organism = NULL leaves it out.
 #' pbmc <- getMarkerGenes(
 #'   object = pbmc,
 #'   assay = 'RNA',
@@ -84,7 +88,10 @@ getMarkerGenes <- function(
   }
 
   ##--------------------------------------------------------------------------##
-  ## Get list of genes in cell surface through gene ontology term GO:0009986.
+  ## Genes whose protein sits on the cell surface. The lists for human and
+  ## mouse ship with the package (R/sysdata.rda, made by
+  ## data-raw/build_cell_surface_genes.R from UniProt, for mouse plus MGI
+  ## orthologs).
   ##--------------------------------------------------------------------------##
 
   ## check if organism is among compatible ones
@@ -96,54 +103,9 @@ getMarkerGenes <- function(
       'either not specified or not human/mouse.'
     )
 
-    ## ... biomaRt (Suggests) is missing -> skip the annotation
-  } else if (!requireNamespace('biomaRt', quietly = TRUE)) {
-    .logStep(
-      'No information about genes on cell surface because the biomaRt ',
-      'package is not installed. Install it with ',
-      'BiocManager::install("biomaRt").'
-    )
-
     ## ... organism is either "hg" or "mm" -> compatible
   } else {
-    ## check which organism it is
-    ## ... organism is human
-    if (organism == 'hg' || organism == 'human') {
-      temp_attributes <- 'hgnc_symbol'
-      temp_dataset <- 'hsapiens_gene_ensembl'
-
-      ## ... organism is mouse
-    } else if (organism == 'mm' || organism == 'mouse') {
-      temp_attributes <- 'external_gene_name'
-      temp_dataset <- 'mmusculus_gene_ensembl'
-    }
-
-    ## try up to 3 times to retrieve genes in "cell surface" GO term
-    for (attempt in seq_len(3L)) {
-      try(
-        {
-          genes_on_cell_surface <- biomaRt::getBM(
-            attributes = temp_attributes,
-            filters = 'go',
-            values = 'GO:0009986',
-            mart = biomaRt::useMart('ensembl', dataset = temp_dataset)
-          )[, 1]
-        },
-        silent = TRUE
-      )
-      if (exists('genes_on_cell_surface', inherits = FALSE)) {
-        break
-      }
-    }
-
-    ## if genes could not be retrieved, show log message
-    if (!exists('genes_on_cell_surface', inherits = FALSE)) {
-      .logStep(
-        'Genes in GO term "cell surface" (GO:0009986) could not be ',
-        'retrieved, possibly due to the server not being reachable at the ',
-        'moment.'
-      )
-    }
+    genes_on_cell_surface <- cell_surface_genes[[organism]]
   }
 
   ##--------------------------------------------------------------------------##

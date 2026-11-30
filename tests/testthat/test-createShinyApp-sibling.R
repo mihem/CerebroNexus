@@ -3380,6 +3380,7 @@ test_that("the App lists the immune repertoire of every kind of CRB", {
     args = list(
       app = normalizePath(app),
       files = c(
+        "core/runtime_shared.R",
         "plotting_functions.R",
         "core/viewer_pack.R",
         "core/crb_contract.R",

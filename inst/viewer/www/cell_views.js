@@ -134,6 +134,196 @@
   // Context lenses stay present and coordinated while the primary grows.
   var focusPanel = null;
   var selectMode = 'lasso';     // drag-select mode: 'lasso' (freeform) or 'box'
+  // A small or touch screen scrolls the page under a finger on a plot, always
+  // (touchDrag is false): the toolbar there is one button that opens the tools,
+  // and a swipe down the page must not draw a lasso. Choosing a tool arms one-
+  // finger drags (touchDrag); a box or lasso that has been drawn puts the page
+  // back to scrolling, and pan or rotate stay armed until chosen again.
+  var compactScreen = window.matchMedia
+    ? window.matchMedia('(max-width: 768px), (pointer: coarse)') : null;
+  var touchDrag = !(compactScreen && compactScreen.matches);
+  function isCompact() { return !!(compactScreen && compactScreen.matches); }
+  // Only a finger scrolls the page under a plot. A mouse in a narrow window
+  // (which still gets the compact toolbar) drags as it always did, so there the
+  // chosen tool stays highlighted.
+  var coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+  function isCoarse() { return !!(coarsePointer && coarsePointer.matches); }
+  function markTouchDrag() {
+    var root = document.documentElement;
+    if (root) root.classList.toggle('cv-touch-drag', touchDrag);
+  }
+  function setTouchDrag(on) {
+    touchDrag = !!on;
+    markTouchDrag();
+    syncModeButtons();
+  }
+  function closeToolbars(except) {
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar.cv-bar-open'),
+      function (bar) {
+        if (bar === except) return;
+        bar.classList.remove('cv-bar-open');
+        setToolbarExpanded(bar, false);
+      });
+  }
+  // The Tools button is in the pane's header or over its plot (barToggle()).
+  function paneOf(bar) { return bar.closest('.cv-pane'); }
+  function setToolbarExpanded(bar, open) {
+    var pane = paneOf(bar);
+    Array.prototype.forEach.call((pane || bar).querySelectorAll('.cv-bar-toggle'),
+      function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+  }
+  function barToggle(bar) {
+    var pane = paneOf(bar);
+    var all = (pane || bar).querySelectorAll('.cv-bar-toggle');
+    for (var i = 0; i < all.length; i++) if (all[i].getClientRects().length) return all[i];
+    return bar.querySelector('.cv-bar-toggle');
+  }
+  // Place the opened tools where they fit: under the button when the screen has
+  // room below, over it when it does not, flush with the button's right edge
+  // unless that runs off the left. Measured on every opening, against what the
+  // screen shows now (the visual viewport, so a pinch-zoomed page counts).
+  function placeToolbar(bar) {
+    var panel = bar.querySelector('.cv-bar-items');
+    var toggle = barToggle(bar);
+    if (!panel || !toggle) return;
+    panel.style.left = panel.style.top = panel.style.maxHeight = '';
+    var vv = window.visualViewport, M = 8, GAP = 6;
+    var x0 = vv ? vv.offsetLeft : 0, y0 = vv ? vv.offsetTop : 0;
+    var x1 = x0 + (vv ? vv.width : window.innerWidth);
+    var y1 = y0 + (vv ? vv.height : window.innerHeight);
+    var t = toggle.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    var w = panel.offsetWidth, h = panel.offsetHeight;
+    var left = t.right - w;
+    if (left < x0 + M) left = t.left;
+    left = Math.max(x0 + M, Math.min(left, x1 - M - w));
+    var below = y1 - M - (t.bottom + GAP), above = t.top - GAP - (y0 + M);
+    var top;
+    if (h <= below) top = t.bottom + GAP;
+    else if (h <= above) top = t.top - GAP - h;
+    else if (below >= above) { top = t.bottom + GAP; panel.style.maxHeight = Math.max(80, below) + 'px'; }
+    else { top = t.top - GAP - Math.min(h, above); panel.style.maxHeight = Math.max(80, above) + 'px'; }
+    panel.style.left = (left - b.left) + 'px';
+    panel.style.top = (top - b.top) + 'px';
+  }
+  var toolbarOpenedAt = 0;   // a scroll the opening itself causes must not close it
+  function toggleToolbar(bar) {
+    var open = !bar.classList.contains('cv-bar-open');
+    closeToolbars(open ? bar : null);
+    bar.classList.toggle('cv-bar-open', open);
+    setToolbarExpanded(bar, open);
+    if (open) { placeToolbar(bar); toolbarOpenedAt = Date.now(); }
+  }
+  function placeOpenToolbars() {
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar.cv-bar-open'), placeToolbar);
+  }
+  // ---- where the Tools button sits ------------------------------------------
+  // In the pane's header, right of Enlarge, while the title still fits whole
+  // there (the button is then fixed). Otherwise it floats over the plot's top
+  // right corner, and there it can be dragged out of the way of the data.
+  function fitBarToggle(pane) {
+    var head = pane && pane.querySelector('.cv-pane-head');
+    var title = head && head.querySelector('.cv-ptitle');
+    if (!title) return;
+    if (!isCompact()) { pane.classList.remove('cv-bar-in-head'); return; }
+    var was = pane.classList.contains('cv-bar-in-head');
+    pane.classList.add('cv-bar-in-head');
+    var fits = title.scrollWidth <= title.clientWidth + 1;
+    if (!fits) pane.classList.remove('cv-bar-in-head');
+    if (was !== fits) {
+      var bar = pane.querySelector('.cv-panebar');
+      if (bar && bar.classList.contains('cv-bar-open')) placeToolbar(bar);
+    }
+  }
+  var fitFrame = 0;
+  function fitBarToggles() {
+    if (fitFrame) return;
+    fitFrame = requestAnimationFrame(function () {
+      fitFrame = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('.cv-pane'), fitBarToggle);
+    });
+  }
+  var headObserver = null, observedHeads = typeof WeakSet === 'function' ? new WeakSet() : null;
+  function observeBarHeads() {
+    if (!window.ResizeObserver || !observedHeads) return;
+    if (!headObserver) headObserver = new ResizeObserver(fitBarToggles);
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-pane-head'), function (head) {
+      if (observedHeads.has(head)) return;
+      observedHeads.add(head);
+      headObserver.observe(head);
+      var title = head.querySelector('.cv-ptitle');
+      if (title) headObserver.observe(title);
+    });
+    fitBarToggles();
+  }
+  // Dragging the floating button. A drag ends in a click, which is not a tap.
+  document.addEventListener('pointerdown', function (e) {
+    var toggle = e.target && e.target.closest && e.target.closest('.cv-panebar .cv-bar-toggle');
+    if (!toggle || !isCompact() || !e.isPrimary) return;
+    var bar = toggle.closest('.cv-panebar'), wrap = bar.parentElement;
+    if (!wrap) return;
+    var start = {
+      x: e.clientX, y: e.clientY, id: e.pointerId, moved: false,
+      top: bar.offsetTop, right: wrap.clientWidth - bar.offsetLeft - bar.offsetWidth
+    };
+    function move(ev) {
+      if (ev.pointerId !== start.id) return;
+      var dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+      if (!start.moved && Math.hypot(dx, dy) < 6) return;
+      if (!start.moved) { start.moved = true; closeToolbars(null); bar.classList.add('cv-bar-dragging'); }
+      bar._cvDragged = true;
+      var top = Math.max(0, Math.min(start.top + dy, wrap.clientHeight - bar.offsetHeight));
+      var right = Math.max(0, Math.min(start.right - dx, wrap.clientWidth - bar.offsetWidth));
+      bar.style.top = top + 'px'; bar.style.right = right + 'px';
+    }
+    function end(ev) {
+      if (ev.pointerId !== start.id) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      bar.classList.remove('cv-bar-dragging');
+      if (start.moved) setTimeout(function () { bar._cvDragged = false; }, 60);
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  });
+  function keepBarsInside() {
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar'), function (bar) {
+      var wrap = bar.parentElement;
+      if (!wrap || !bar.style.top) return;
+      bar.style.top = Math.max(0, Math.min(parseFloat(bar.style.top), wrap.clientHeight - bar.offsetHeight)) + 'px';
+      bar.style.right = Math.max(0, Math.min(parseFloat(bar.style.right) || 0, wrap.clientWidth - bar.offsetWidth)) + 'px';
+    });
+  }
+  if (compactScreen) {
+    var onCompactChange = function () {
+      touchDrag = !compactScreen.matches;
+      if (!compactScreen.matches) closeToolbars(null);
+      markTouchDrag(); syncModeButtons(); fitBarToggles();
+    };
+    if (compactScreen.addEventListener) compactScreen.addEventListener('change', onCompactChange);
+    else if (compactScreen.addListener) compactScreen.addListener(onCompactChange);
+  }
+  markTouchDrag();
+  // A press anywhere but the open toolbar puts it away, and so does scrolling
+  // the page (the button moves, the opened tools would be left behind).
+  document.addEventListener('pointerdown', function (e) {
+    var target = e.target && e.target.closest ? e.target : null;
+    var bar = target && target.closest('.cv-panebar');
+    // The header's button belongs to the bar of its own pane.
+    if (!bar && target && target.closest('.cv-head-toggle')) {
+      var headPane = target.closest('.cv-pane');
+      bar = headPane && headPane.querySelector('.cv-panebar');
+    }
+    closeToolbars(bar);
+  }, true);
+  document.addEventListener('scroll', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.cv-bar-items')) return;
+    if (Date.now() - toolbarOpenedAt < 300) return;
+    closeToolbars(null);
+  }, { capture: true, passive: true });
+  window.addEventListener('resize', function () { keepBarsInside(); placeOpenToolbars(); fitBarToggles(); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', placeOpenToolbars);
   // Trekker controls brought into Linked views (only when D.trekker is present):
   var dissolvePct = 0;          // % of least-confident nuclei to dissolve
   var dissolveThresh = null;    // conf value below which cells are hidden
@@ -1435,7 +1625,8 @@
     } else if (!flat && (selectMode === 'box' || selectMode === 'lasso')) {
       selectMode = 'orbit'; syncModeButtons();
     }
-    syncCursors();
+    syncModeButtons();
+    observeBarHeads();
   }
   // Size one panel to the rectangle assigned by resizeAll. Below 420px it is
   // narrow, which shrinks the minimap.
@@ -1818,6 +2009,18 @@
   // Draw a labelled L-shaped frame for an abstract space (the clone panel).
   // Geometric spaces (umap, spatial) carry no _axisSpec and stay axis-free, so
   // their coordinates read as "layout, not measurement" — the usual convention.
+  // An axis title that fits the length of its axis: whole, else without its
+  // parenthetical, else cut with an ellipsis, else none. On a small plot the
+  // full titles ran into each other at the corner.
+  function fitAxisLabel(c, text, maxW) {
+    if (c.measureText(text).width <= maxW) return text;
+    var short = text.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim() || text;
+    if (c.measureText(short).width <= maxW) return short;
+    while (short.length > 1 && c.measureText(short + '…').width > maxW) {
+      short = short.slice(0, -1);
+    }
+    return short.length > 1 ? short + '…' : '';
+  }
   function drawAxes(p) {
     var sp = spaceById[p.spaceId], spec = sp && sp._axisSpec;
     if (!spec || p._SX == null || p._SY == null) return;
@@ -1850,12 +2053,12 @@
     c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
     // x-axis label under the bottom edge
     c.fillStyle = '#6b7280'; c.textAlign = 'center'; c.textBaseline = 'top';
-    c.fillText(spec.xlab, (x0 + x1) / 2, yb + 9);
+    c.fillText(fitAxisLabel(c, spec.xlab, x1 - x0), (x0 + x1) / 2, yb + 9);
     // y-axis label rotated up the left edge
     c.save();
     c.translate(x0 - 14, (yt + yb) / 2); c.rotate(-Math.PI / 2);
     c.textAlign = 'center'; c.textBaseline = 'bottom';
-    c.fillText(spec.ylab, 0, 0);
+    c.fillText(fitAxisLabel(c, spec.ylab, yb - yt), 0, 0);
     c.restore();
     c.restore();
   }
@@ -4191,12 +4394,17 @@
   }
   // Sync the active drag-mode highlight (box vs lasso) across every toolbar.
   function syncModeButtons() {
+    // Where a finger scrolls until a tool is chosen, no tool is the active one;
+    // the Tools button shows when one is armed.
     ['box', 'lasso', 'pan', 'orbit'].forEach(function (m) {
       var btns = document.querySelectorAll('.cv-tbtn[data-act="' + m + '"]');
       Array.prototype.forEach.call(btns, function (b) {
-        b.classList.toggle('is-on', selectMode === m);
+        b.classList.toggle('is-on', (touchDrag || !isCoarse()) && selectMode === m);
       });
     });
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.cv-tbtn[data-act="bar"]'),
+      function (b) { b.classList.toggle('is-on', touchDrag && isCompact()); });
     syncCursors();
   }
   // Step-zoom a panel about its current view centre. factor<1 zooms in, >1 out;
@@ -6830,26 +7038,44 @@
       var r = p.canvas.getBoundingClientRect();
       return [e.clientX - r.left, e.clientY - r.top];
     };
-    // A tap pins a cell without consuming the touch gesture used to scroll.
-    // Ignore the browser's subsequent compatibility mouse events for that tap.
-    p.canvas.addEventListener('pointerdown', function (e) {
-      if (e.pointerType !== 'touch' || e.isPrimary === false || interactionIsStatic()) return;
-      p.touchStart = {x:e.clientX,y:e.clientY,id:e.pointerId};
-      clearTransientHover();
-    });
-    p.canvas.addEventListener('pointercancel', function () { p.touchStart = null; });
-    p.canvas.addEventListener('pointerup', function (e) {
-      var start = p.touchStart; p.touchStart = null;
-      if (!start || start.id !== e.pointerId) return;
-      p.ignoreMouseUntil = Date.now() + 700;
-      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
-      var point = pos(e); pickCell(p, nearest(p, point[0], point[1]));
-    });
-    brushTarget.addEventListener('mousedown', function (e) {
-      if (Date.now() < (p.ignoreMouseUntil || 0)) return;
+    // Drags run on pointer events, so a mouse, a pen and a finger share one
+    // path. One pointer owns a gesture at a time (`p.pointerId`). A second
+    // finger is the page's pinch-zoom (the canvas allows it through
+    // `touch-action: pinch-zoom`), so it drops the gesture rather than joining
+    // it, and so does `pointercancel`. A finger wobbles more than a mouse: a
+    // touch only counts as moved past TAP_SLOP, so a tap still picks one cell.
+    var TAP_SLOP = 8;
+    var gestureActive = function () { return p.drag || p.panning || p.orbiting; };
+    var abortGesture = function () {
+      if (!gestureActive()) return;
+      if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
+      dragProjects = false;
+      var moved = p.moved, from = p.gestureFrom || {};
+      var orbited = p.orbiting, panned = p.panning;
+      p.drag = false; p.panning = false; p.orbiting = false;
+      p.moved = false; p.pointerId = null; p.lasso = null;
+      p.canvas.classList.remove('cv-grabbing');
+      if (!moved) { drawHoverOverlay(p); return; }
+      // Nothing was committed: put the view back as it was.
+      if (orbited) { p.rot = from.rot; p.miniBg = null; project(p); drawAll(); }
+      else if (panned) { p.view = from.view; project(p); drawPanel(p); syncGridView(p); }
+      else drawHoverOverlay(p);
+    };
+    brushTarget.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary) {
+        if (e.pointerType === 'touch') { p.tap = null; abortGesture(); }
+        return;
+      }
       if (interactionIsStatic() || isFocusThumbnail(p)) return;
       if (e.target.closest && e.target.closest('button, select, input, a, .cv-tip')) return;
       clearTransientHover();
+      // Until a tool is chosen a finger scrolls the page (the canvas leaves it
+      // to the browser): a tap still picks the cell under it, and a swipe, which
+      // the browser takes over with pointercancel, picks nothing.
+      if (e.pointerType === 'touch' && !touchDrag) {
+        p.tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
       requestSingleAux();
       // A rotatable panel NAVIGATES; it does not select. Selection here is done
       // on screen coordinates, and once the cloud has depth those stop being a
@@ -6869,8 +7095,11 @@
         e.button,
         e.shiftKey
       );
+      // A new press starts over, whatever a lost release left behind.
+      abortGesture();
+      p.pointerId = e.pointerId; p.pointerType = e.pointerType;
+      p.gestureFrom = { view: p.view, rot: p.rot };
       if (dragKind === 'orbit') {
-        e.preventDefault();
         p.orbiting = true; p.orbitFrom = pos(e);
         p.moved = false;
         p.orbitBase = p.rot ? { rx: p.rot.rx, ry: p.rot.ry } : { rx: 0, ry: 0 };
@@ -6882,7 +7111,6 @@
       // mode lands here too when the panel is FLAT — there is nothing to turn,
       // and panning is the nearest useful reading of the same drag.
       if (dragKind === 'pan') {
-        e.preventDefault();
         p.panning = true; p.panFrom = pos(e);
         p.moved = false;
         p.panView = p.view
@@ -6895,8 +7123,13 @@
       // panel's) or comes up empty (the selection goes); a click keeps it.
       p.drag = true; p.moved = false; p.start = pos(e); p.lasso = [p.start];
     });
-    // A drag updates its state on every mousemove but draws at most once per
-    // frame; mouseup takes over (and drops) a frame still waiting.
+    // The compatibility mouse events follow `pointerdown` for a mouse; keep a
+    // pan or orbit drag from selecting the page's text.
+    brushTarget.addEventListener('mousedown', function (e) {
+      if (p.orbiting || p.panning) e.preventDefault();
+    });
+    // A drag updates its state on every pointermove but draws at most once per
+    // frame; the release takes over (and drops) a frame still waiting.
     var dragFrame = 0, dragProjects = false;
     var drawDragFrame = function (projects) {
       dragProjects = dragProjects || projects;
@@ -6919,7 +7152,13 @@
       cancelAnimationFrame(dragFrame); dragFrame = 0;
       if (dragProjects) { dragProjects = false; project(p); }
     };
-    window.addEventListener('mousemove', function (e) {
+    window.addEventListener('pointermove', function (e) {
+      if (!gestureActive() || e.pointerId !== p.pointerId) return;
+      if (p.pointerType === 'touch' && !p.moved) {
+        var from = p.orbiting ? p.orbitFrom : p.panning ? p.panFrom : p.start;
+        var at = pos(e);
+        if (Math.hypot(at[0] - from[0], at[1] - from[1]) <= TAP_SLOP) return;
+      }
       if (p.orbiting) {
         var oq = pos(e), RAD = 0.009;   // radians per pixel dragged
         if (Math.hypot(oq[0] - p.orbitFrom[0], oq[1] - p.orbitFrom[1]) > 4) p.moved = true;
@@ -6954,7 +7193,7 @@
       var q = pos(e);
       if (selectMode === 'box') {
         // rectangle from the drag origin to the cursor; inPoly treats it as a
-        // 4-point polygon, so mouseup selection is unchanged.
+        // 4-point polygon, so the release selects as it does for a lasso.
         var a = p.start;
         if (Math.abs(q[0] - a[0]) + Math.abs(q[1] - a[1]) > 3) {
           p.lasso = [[a[0], a[1]], [q[0], a[1]], [q[0], q[1]], [a[0], q[1]]];
@@ -6967,11 +7206,24 @@
         }
       }
     });
+    window.addEventListener('pointercancel', function (e) {
+      if (p.tap && e.pointerId === p.tap.id) p.tap = null;
+      if (gestureActive() && e.pointerId === p.pointerId) abortGesture();
+    });
     // Zooming is a toolbar action only. Wheel-zoom made the panels hostile to
     // scroll past: a page scroll that happened to cross a panel silently rescaled
     // it instead, and on a trackpad the two gestures are the same one. The wheel
     // is therefore left to the page.
-    window.addEventListener('mouseup', function (e) {
+    window.addEventListener('pointerup', function (e) {
+      if (p.tap && e.pointerId === p.tap.id) {
+        var tap = p.tap; p.tap = null;
+        if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= TAP_SLOP) {
+          var tapAt = pos(e); pickCell(p, nearest(p, tapAt[0], tapAt[1]));
+        }
+        return;
+      }
+      if (!gestureActive() || e.pointerId !== p.pointerId) return;
+      p.pointerId = null;
       settleDragFrame();
       if (p.orbiting) {
         p.orbiting = false;
@@ -6990,6 +7242,8 @@
       }
       if (!p.drag) return;
       p.drag = false;
+      // A box or lasso drawn with a finger is a one-off: the page scrolls again.
+      var drawnByFinger = p.pointerType === 'touch' && p.moved && isCompact();
       if (!D || !p.ok) { p.lasso = null; drawHoverOverlay(p); return; }  // not projected yet
       if (p.moved && p.lasso && p.lasso.length > 2) {
         ensureScreenProjection(p);
@@ -7021,6 +7275,7 @@
       // selection draws nothing, so clear the dragged outline here as well.
       p.lasso = null;
       drawHoverOverlay(p);
+      if (drawnByFinger) setTouchDrag(false);
     });
   }
 
@@ -7064,7 +7319,7 @@
   // Pane-level gestures: any press in a spatial pane makes its section the
   // active one; its title (click) or plot (double-click) focuses the panel.
   function wirePane(p) {
-    p.pane.addEventListener('mousedown', function () {
+    p.pane.addEventListener('pointerdown', function () {
       if (isSpatialSpace(spaceById[p.spaceId])) activateSpatial(p.spaceId);
     });
     p.pane.addEventListener('click', function (e) {
@@ -9029,6 +9284,11 @@
   // page scrolls rather than shrinking the panels further. Thumbnails of an
   // enlarged view are not panels (FOCUS_THUMB_MIN).
   var PANEL_MIN_SIDE = 250;
+  // On a phone (a workspace narrower than PHONE_GRID_WIDTH) panels may be as
+  // small as PHONE_MIN_SIDE, and Auto puts two in a row: an overview of every
+  // panel at a glance, each one made big by Enlarge. At 250 only one fits in a
+  // row, and Enlarge would change nothing but the height.
+  var PHONE_GRID_WIDTH = 560, PHONE_MIN_SIDE = 130;
   // Width a classic scrollbar will take from `host` once it shows. Overlay
   // scrollbars (and one already showing, which clientWidth excludes) reserve 0.
   // The probe forces a layout, and the width only changes with the zoom level
@@ -9587,10 +9847,13 @@
     // count and choose the one that maximises a balanced cell. If there are so
     // many panels that the result would be unreadable, retain the 250px floor
     // and let the workspace scroll instead of reducing plots to thumbnails.
-    var minSide = PANEL_MIN_SIDE;
+    var phoneGrid = usableW < PHONE_GRID_WIDTH;
+    var minSide = phoneGrid ? PHONE_MIN_SIDE : PANEL_MIN_SIDE;
+    var askedCols = gridColumnsChoice(k) ||
+      (phoneGrid && !focusPanel && k > 1 ? 2 : null);
     var overview = !focusPanel
       ? bestOverviewGrid(k, usableW, Math.max(1, availH), chromeX, overhead, gap,
-        minSide, gridColumnsChoice(k))
+        minSide, askedCols)
       : null;
     var availableCols = Math.max(1,
       Math.floor((usableW + gap) / (minSide + chromeX + gap)));
@@ -9603,7 +9866,7 @@
     var gridPack = !focusPanel && k > 1
       ? sectionGridPacking(k, usableW, Math.max(1, availH), chromeX, overhead, gap,
         sectionGridActive() ? sectionGridAspect() : panelsAspect(vis),
-        gridColumnsChoice(k), !sectionGridActive(), minSide, keepPlotsSquare)
+        askedCols, !sectionGridActive(), minSide, keepPlotsSquare)
       : null;
     if (gridPack) cols = gridPack.cols;
     var single = cols === 1;
@@ -9615,7 +9878,7 @@
     var colW = Math.floor(rowW / cols);
     var colExtra = rowW - colW * cols;
     var side = focusPanel
-      ? Math.max(PANEL_MIN_SIDE, Math.floor(colW - chromeX))
+      ? Math.max(minSide, Math.floor(colW - chromeX))
       : Math.max(minSide, overview ? overview.side : 0);
     if (single && side + chromeX > usableW) {
       side = Math.max(150, usableW - chromeX);
@@ -9644,7 +9907,7 @@
       );
       if (availH > 0) {
         if (focusPanel) {
-          focusSide = Math.min(focusSide, Math.max(PANEL_MIN_SIDE, availH - overhead));
+          focusSide = Math.min(focusSide, Math.max(minSide, availH - overhead));
           // Focus hierarchy wins over one-viewport packing. When the controls
           // and cohort bar leave little height, squeezing the primary below its
           // context reverses the meaning of the layout; let the page scroll.
@@ -9665,7 +9928,11 @@
         focusAspect = sectionGridActive() ? sectionGridAspect()
           : (panelsAspect(vis.filter(function (p) { return p.key === focusPanel; }))[0] || 1);
       }
-      focusPack = focusGridPacking(k - 1, usableW, availH, chromeX, overhead, gap, focusAspect);
+      // A phone's panels sit far down a page that scrolls: fitting the enlarged
+      // one to what is left of the window would flatten it, so it gets the
+      // height of a near-square plot instead.
+      var packH = phoneGrid ? Math.max(availH, Math.round(usableW * 1.6)) : availH;
+      focusPack = focusGridPacking(k - 1, usableW, packH, chromeX, overhead, gap, focusAspect);
     }
     applyFocusGrid(panes, vis, focusPanel, focusPack, chromeX, overhead, gap);
     // Explicit tracks consume all available width. In the default fluid mode,
@@ -15635,11 +15902,28 @@
       var tb = t.closest('.cv-tbtn');
       if (tb) {
         var act = tb.getAttribute('data-act'), key = tb.getAttribute('data-panel');
-        if (interactionIsStatic() && act !== 'png') return;
+        if (interactionIsStatic() && act !== 'png' && act !== 'bar') return;
         var pp = null;
         panels.forEach(function (p) { if (p.key === key) pp = p; });
+        var toolbar = tb.closest('.cv-panebar');
+        if (act === 'bar') {
+          var barPane = tb.closest('.cv-pane');
+          toolbar = toolbar || (barPane && barPane.querySelector('.cv-panebar'));
+          // A drag of the floating button ends in a click: not a tap.
+          if (toolbar && toolbar._cvDragged) { toolbar._cvDragged = false; return; }
+          if (toolbar) toggleToolbar(toolbar);
+          return;
+        }
+        // The opened tools close once one has been used, except the zoom steps,
+        // which are pressed in a row.
+        if (act !== 'zin' && act !== 'zout') closeToolbars(null);
         if (act === 'box' || act === 'lasso' || act === 'pan' || act === 'orbit') {
-          selectMode = act; syncModeButtons(); return;
+          // Where a finger scrolls by default, the armed tool is a switch:
+          // choosing it again puts the page back to scrolling.
+          if (isCoarse() && touchDrag && selectMode === act) { setTouchDrag(false); return; }
+          selectMode = act;
+          if (isCompact() || !touchDrag) setTouchDrag(true); else syncModeButtons();
+          return;
         }
         if (act === 'trekker-info') { openTrekkerInsights('qc', true); return; }
         if (act === 'clear') { clearSelection(); return; }

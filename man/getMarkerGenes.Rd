@@ -24,9 +24,13 @@ getMarkerGenes(
 
 \item{assay}{Assay to pull transcripts counts from; defaults to 'RNA'.}
 
-\item{organism}{Organism information for pulling info about presence of
-marker genes of cell surface; can be omitted if already saved in Seurat
-object; defaults to NULL.}
+\item{organism}{\code{'hg'} (human) or \code{'mm'} (mouse) to add a column
+\code{on_cell_surface} that marks marker genes whose protein sits on the
+cell surface: in the cell membrane or with an extracellular domain, and
+crossing the membrane or GPI-anchored (UniProtKB/Swiss-Prot); for mouse
+also the mouse orthologs (MGI) of the human genes. The lists ship with the
+package (no internet access needed); defaults to NULL, which leaves the
+column out.}
 
 \item{groups}{Grouping variables (columns) in object@meta.data for which
 marker genes should be calculated.}
@@ -65,8 +69,8 @@ the meta data of the provided Seurat object.
 ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
 pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
   package = "CerebroNexus"))
-## organism = NULL skips the online lookup of cell surface genes; use
-## organism = 'hg' or 'mm' to annotate them (needs internet access).
+## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
+## organism = NULL leaves it out.
 pbmc <- getMarkerGenes(
   object = pbmc,
   assay = 'RNA',

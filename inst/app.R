@@ -17,18 +17,18 @@ Cerebro.options <- list(
   ## Keep the source demo runnable directly from inst/ without requiring an
   ## installed CerebroNexus package. Exported apps receive this value in
   ## cerebro_config.rds when createShinyApp() builds them.
-  "cerebro_version" = "8.5.8",
+  "cerebro_version" = "8.5.14",
   ## This bundled app ships several distinct demo data sets so the sidebar
   ## "Select dataset:" switcher is visible out of the box: switching changes
   ## the UMAP, the cell-type composition, and the conditional tabs (Immune
   ## Repertoire / Trajectory on the PBMC set, Spatial on the spatial sets).
   ## They are embedded-backend .crb files, so no h5 matrix is configured. The
-  ## PBMC set (Full, T+B) is listed first and loaded by default
+  ## PBMC set (example.crb) is listed first and loaded by default
   ## (crb_pick_smallest_file = FALSE); it carries TCR + BCR and a monocle2
   ## B-cell trajectory, so it surfaces both the Immune Repertoire and Trajectory
   ## tabs (dynamically inserted by insertConditionalTab).
   "crb_file_to_load" = c(
-    "PBMC - Full (T+B)" = "extdata/examples/demo_full_tcr_bcr.crb",
+    "PBMC - Full (T+B)" = "extdata/examples/example.crb",
     ## REAL public spatial data, one per technology (down-sampled). The bracketed
     ## label states the platform. All four flow through the same platform-
     ## agnostic .getSpatialData extraction, spanning spot / bead / in-situ-imaging

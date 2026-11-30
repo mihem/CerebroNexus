@@ -162,7 +162,6 @@ targets <- c(
   demo_spatial_xenium = 2000L,
   demo_spatial_visium = 1000L,
   example = 1000L,
-  demo_full_tcr_bcr = 1000L,
   demo_spatial_slideseq = 3000L
 )
 for (i in seq_along(targets)) {
