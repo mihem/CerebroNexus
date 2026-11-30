@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,13 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.15" id="cerebronexus-8515">CerebroNexus 8.5.15<a class="anchor" aria-label="anchor" href="#cerebronexus-8515"></a></h2>
+<ul><li>
+<strong>A hung test shard fails after 30 minutes instead of six hours.</strong> Twice in CI (PR <a href="https://github.com/mihem/CerebroNexus/issues/314" class="external-link">#314</a> shard 1, PR <a href="https://github.com/mihem/CerebroNexus/issues/302" class="external-link">#302</a> shard 3) every test file finished and the R process then never exited, with Chrome and R processes still running. The test step now has a 30-minute limit (a shard takes 8-15 minutes). When a test process or parallel worker ends, the tests kill every process they started and left running, and the generated-App tests stop their shared App server and browser when their file ends, not when the worker ends. Tests only; the package is unchanged.</li>
+<li>
+<strong>A Builder worker test no longer fails now and then.</strong> “A quarantine ends once the lost processes are gone” searched for its sleeper process right after starting it; on a busy machine the search could run before the sleeper’s environment held the marker, find nothing, and leave it running. The test now waits until the sleeper can be found.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.14" id="cerebronexus-8514">CerebroNexus 8.5.14<a class="anchor" aria-label="anchor" href="#cerebronexus-8514"></a></h2>
 <ul><li><p><strong>An examples-only Builder for public demonstrations (<a href="https://github.com/mihem/CerebroNexus/issues/272" class="external-link">#272</a>).</strong> <code>launchCerebroBuilder(examples_only = TRUE)</code> starts a Builder in which visitors can only load the bundled examples, configure and build them, and download the result as a <code>.zip</code> file; a server that runs the Builder’s app directly sets the option <code>CerebroNexus.builder.examples_only</code> instead. The page offers no upload, server folder, Project or <strong>Open App</strong>, and the server refuses such requests too. Each session builds into its own temporary folder, keeps only its latest build there, and removes the folder when it ends. One R process serves at most 4 sessions at a time and tells further visitors to try again later (<code>CerebroNexus.builder.examples_only_max_sessions</code>), and it closes a session that has had no click, key press or scroll for 15 minutes while no build or import runs (<code>CerebroNexus.builder.examples_only_idle_minutes</code>). Shiny’s upload limit trusts the size a page declares, so a public demonstration should also limit request sizes in the proxy in front of it. The docs now also advise running the demonstration in its own container with resource limits and its port on <code>127.0.0.1</code> only. A page that sends the hidden “build again” request still gets the cleanup of earlier builds first, and a test fails when a file input is added to the Builder without being refused in this mode.</p></li>
