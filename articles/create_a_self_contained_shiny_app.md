@@ -194,7 +194,7 @@ conditional tabs all change as you switch:
 createShinyApp(
   result_dir = file.path(tempdir(), "cerebro_app_multi"),
   cerebro_data = c(
-    "PBMC - Full (T+B)"                = system.file("extdata/examples/demo_full_tcr_bcr.crb",   package = "CerebroNexus"),
+    "PBMC - Full (T+B)"                = system.file("extdata/examples/example.crb",              package = "CerebroNexus"),
     "Mouse brain (Visium)"             = system.file("extdata/examples/demo_spatial_visium.crb",  package = "CerebroNexus"),
     "Mouse hippocampus (Slide-seq v2)" = system.file("extdata/examples/demo_spatial_slideseq.crb", package = "CerebroNexus"),
     "Mouse ileum (MERFISH)"            = system.file("extdata/examples/demo_spatial_merfish.crb", package = "CerebroNexus"),
@@ -223,8 +223,9 @@ composition, and the conditional tabs (*Immune Repertoire* /
 *Trajectory* / *Spatial*), which appear only for the data sets that
 carry that content.
 
-The PBMC demo is derived from the public 10x Genomics `vdj_v1_hs_pbmc3`
-dataset and the spatial demos from public reference sections; see
+The PBMC demo is derived from the public 10x Genomics
+`sc5p_v2_hs_PBMC_10k` dataset (gene expression and TCR/BCR of the same
+cells) and the spatial demos from public reference sections; see
 `data-raw/README.md` in the package source for the full, reproducible
 builds.
 

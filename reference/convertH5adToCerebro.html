@@ -19,7 +19,7 @@ so every option of that route applies here too."><meta property="og:image" conte
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.11</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -260,31 +260,31 @@ embedding exists, as on the other routes. Receptor chains written by scirpy
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata/examples/example.crb"</span>, package <span class="op">=</span> <span class="st">"CerebroNexus"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  <span class="va">h5ad</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); enriched pathways; extra material.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.</span>
 <span class="r-in"><span><span class="fu">convertH5adToCerebro</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  h5ad_file <span class="op">=</span> <span class="va">h5ad</span>,</span></span>
 <span class="r-in"><span>  result_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"output"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  groups <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"seurat_clusters"</span>, <span class="st">"sample"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  expression_matrix_mode <span class="op">=</span> <span class="st">"h5"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:40] Calculating most expressed genes and mean expression for each group...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:40] Processing group: seurat_clusters</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:40] Processing group: sample</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:40] Most expressed genes and mean expression calculation completed.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Initializing Cerebro object...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4231-54004446/RtmpEWzfqQ/output/.crb-stage-10c414921936/cerebro_file10c4147f9e99.h5</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Collecting available meta data...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Extracting all meta data columns...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Extracting dimensional reductions...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Will export the following dimensional reductions: UMAP</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Extracting tables of most expressed genes...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Extracting tables of mean expression...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Extracting marker genes table...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] No trajectories to extract...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Overview of Cerebro object:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Calculating most expressed genes and mean expression for each group...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Processing group: seurat_clusters</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Processing group: sample</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Most expressed genes and mean expression calculation completed.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Initializing Cerebro object...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4226-1778025713/RtmpJeFl1E/output/.crb-stage-10bf3c0a1420/cerebro_file10bf7f314027.h5</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Collecting available meta data...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Extracting all meta data columns...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Extracting dimensional reductions...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Will export the following dimensional reductions: UMAP</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Extracting tables of most expressed genes...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Extracting tables of mean expression...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Extracting marker genes table...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Overview of Cerebro object:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> class: Cerebro</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.11</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: file10c4147f9e99</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.12</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: file10bf7f314027</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> organism: Human</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of analysis: </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of export: 2026-11-30</span>
@@ -296,16 +296,17 @@ embedding exists, as on the other routes. Receptor chains written by scirpy
 <span class="r-msg co"><span class="r-pr">#&gt;</span> trees (0): </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> most expressed genes: seurat_clusters, sample</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> marker genes:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_seurat (1): seurat_clusters</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_seurat (1): cell_type</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> enriched pathways:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> trajectories:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   - pseudotime (1): monocle2_B_cell_maturation_pseudotime</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> extra material:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Immune repertoire:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> HLA typing: none</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Spatial data:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Saving Cerebro object to: /tmp/nix-shell-4231-54004446/RtmpEWzfqQ/output/cerebro_file10c4147f9e99.crb</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:23:41] Done!</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Successfully exported: cerebro_file10c4147f9e99.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Saving Cerebro object to: /tmp/nix-shell-4226-1778025713/RtmpJeFl1E/output/cerebro_file10bf7f314027.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [16:37:04] Done!</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Successfully exported: cerebro_file10bf7f314027.crb</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

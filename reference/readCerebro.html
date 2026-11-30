@@ -23,7 +23,7 @@ convertCerebro(); historical checksum retries are not performed here."><meta pro
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.11</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -122,11 +122,11 @@ Thin H5-backed CRBs require schema 5. Convert schema-3/4 files once with
 <span class="r-in"><span><span class="va">cerebro</span> <span class="op">&lt;-</span> <span class="fu">readCerebro</span><span class="op">(</span><span class="va">crb</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cerebro</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> class: Cerebro</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 1.7.3</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.12</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: pbmc5p_v2_hs</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> organism: hg</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of analysis: </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> date of export: 2026-06-25</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> date of export: 2026-11-30</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> number of cells: 1,000</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> number of genes: 100</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> grouping variables (3): sample, seurat_clusters, cell_type</span>
@@ -135,11 +135,12 @@ Thin H5-backed CRBs require schema 5. Convert schema-3/4 files once with
 <span class="r-msg co"><span class="r-pr">#&gt;</span> trees (0): </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> most expressed genes: sample, seurat_clusters, cell_type</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> marker genes:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_seurat (1): seurat_clusters</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_seurat (1): cell_type</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> enriched pathways:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_seurat_enrichr (1): seurat_clusters, </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_GSVA (1): seurat_clusters</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_seurat_enrichr (1): cell_type, </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   - cerebro_GSVA (1): cell_type</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> trajectories:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   - monocle2 (1): B_cell_maturation</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> extra material:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   - tables (1): cluster_cell_counts</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Immune repertoire:sample_1, sample_2, sample_3</span>

@@ -37,11 +37,11 @@ crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
 cerebro <- readCerebro(crb)
 cerebro
 #> class: Cerebro
-#> exporter package version: 1.7.3
+#> exporter package version: 8.5.12
 #> experiment name: pbmc5p_v2_hs
 #> organism: hg
 #> date of analysis: 
-#> date of export: 2026-06-25
+#> date of export: 2026-11-30
 #> number of cells: 1,000
 #> number of genes: 100
 #> grouping variables (3): sample, seurat_clusters, cell_type
@@ -50,11 +50,12 @@ cerebro
 #> trees (0): 
 #> most expressed genes: sample, seurat_clusters, cell_type
 #> marker genes:
-#>   - cerebro_seurat (1): seurat_clusters
+#>   - cerebro_seurat (1): cell_type
 #> enriched pathways:
-#>   - cerebro_seurat_enrichr (1): seurat_clusters, 
-#>   - cerebro_GSVA (1): seurat_clusters
+#>   - cerebro_seurat_enrichr (1): cell_type, 
+#>   - cerebro_GSVA (1): cell_type
 #> trajectories:
+#>   - monocle2 (1): B_cell_maturation
 #> extra material:
 #>   - tables (1): cluster_cell_counts
 #> Immune repertoire:sample_1, sample_2, sample_3

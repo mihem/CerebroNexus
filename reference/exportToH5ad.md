@@ -97,7 +97,7 @@ temporary file and moved into place only when complete.
 crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
 h5ad <- tempfile(fileext = ".h5ad")
 exportToH5ad(crb, h5ad)
-#> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); enriched pathways; extra material.
+#> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.
 # then, in Python: adata = anndata.read_h5ad("example.h5ad")
 # }
 ```

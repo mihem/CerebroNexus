@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.11</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,11 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.12" id="cerebronexus-8512">CerebroNexus 8.5.12<a class="anchor" aria-label="anchor" href="#cerebronexus-8512"></a></h2>
+<ul><li><p><strong>The PBMC example data can be rebuilt from the raw 10x files.</strong> <code>example.crb</code> and <code>demo_full_tcr_bcr.crb</code> were made by a script that was never committed, so neither could be reproduced, and the receptors of the full demo were drawn at random from a different donor (<code>vdj_v1_hs_pbmc3</code>). The example now comes from the one 10x dataset <code>sc5p_v2_hs_PBMC_10k</code>, whose TCR and BCR libraries were sequenced from the same cells as the gene expression: every cell carries its own receptor. <code>data-raw/build_pbmc10k_example.R</code> builds the full-size <code>example.crb</code> from the three raw files, with every threshold and seed written in the script and stored in <code>parameters$build_pbmc10k</code>. Cells whose cell type differs from the rest of their cluster (B cells inside the monocyte cluster, for example) are dropped as likely doublets. The cells differ from those of the earlier files, whose selection was not recorded. The donor is one healthy person, so clones are almost all singletons and the clonal-expansion plots show little expansion. The data set opens coloured by cell type instead of Seurat cluster, and its marker genes, Enrichr pathways and gene-set scores are computed per cell type.</p></li>
+<li><p><strong>One PBMC example instead of two.</strong> With both files built from the same cells, <code>demo_full_tcr_bcr.crb</code> differed from <code>example.crb</code> only by its random 1,000 cells and its B-cell trajectory, so the trajectory now lives in <code>example.crb</code> and <code>demo_full_tcr_bcr.crb</code> is removed (the installed package is about 470 KB smaller). The bundled app’s “PBMC - Full (T+B)” opens <code>example.crb</code>. Code that loads <code>extdata/examples/demo_full_tcr_bcr.crb</code> should load <code>extdata/examples/example.crb</code>. The trajectory now starts at the most naive B cells: <code>data-raw/build_trajectory_demo.R</code> chooses that root and stops if pseudotime does not run from naive to memory-like cells, where before monocle picked the start and a rebuild could reverse it.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.11" id="cerebronexus-8511">CerebroNexus 8.5.11<a class="anchor" aria-label="anchor" href="#cerebronexus-8511"></a></h2>
 <ul><li>
