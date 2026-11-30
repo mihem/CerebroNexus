@@ -228,6 +228,34 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   ))
   expect_true(linked_actions$shareBefore)
   expect_true(linked_actions$settingsRightmost)
+  ## On a phone the active-cohort bar wraps: the count, the profile and the
+  ## origin must not be squeezed into each other (the count once shrank to a
+  ## few pixels and its text ran over the chips), and nothing sticks out.
+  app$get_chromote_session()$set_viewport_size(width = 390, height = 800)
+  app$wait_for_js("window.innerWidth === 390", timeout = 10000)
+  phone_status <- app$get_js(paste0(
+    "(() => {",
+    "const bar=document.getElementById('cv-selbar');",
+    "const parts=['cv-seltext','cv-selprofile','cv-selorigin'].map(id=>document.getElementById(id))",
+    ".filter(el=>el.getClientRects().length&&el.textContent.trim());",
+    "const rects=parts.map(el=>el.getBoundingClientRect());",
+    "let overlap=false;",
+    "for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){",
+    "const a=rects[i],b=rects[j];",
+    "if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&",
+    "Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)overlap=true;}",
+    "const br=bar.getBoundingClientRect();",
+    "return {overlap,count:parts.length,",
+    "textFits:parts.every(el=>el.scrollWidth<=el.clientWidth+1),",
+    "inside:rects.every(r=>r.right<=br.right+1&&r.left>=br.left-1)};",
+    "})()"
+  ))
+  expect_gte(phone_status$count, 2L)
+  expect_false(phone_status$overlap)
+  expect_true(phone_status$textFits)
+  expect_true(phone_status$inside)
+  app$get_chromote_session()$set_viewport_size(width = 1200, height = 800)
+  app$wait_for_js("window.innerWidth === 1200", timeout = 10000)
   selected_linked <- download_view_config("#cv-config-open")
   expect_gt(length(selected_linked$selection$cells), 0L)
 

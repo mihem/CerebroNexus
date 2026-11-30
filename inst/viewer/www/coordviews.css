@@ -1161,9 +1161,11 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 8px;
   min-width: 0; overflow: hidden; white-space: nowrap;
 }
-.coordviews-page .cv-seltext,
-.coordviews-page .cv-selprofile,
-.coordviews-page .cv-selorigin { flex: 0 0 auto; }
+/* The pieces are named by id (the classes are shared with the other pages'
+   status bars), and none may shrink: a squeezed count spilled over the chips. */
+.coordviews-page #cv-seltext,
+.coordviews-page #cv-selprofile,
+.coordviews-page #cv-selorigin { flex: 0 0 auto; white-space: nowrap; }
 .coordviews-page .cv-selcoverage {
   display: inline-flex; align-items: center; flex: 1 1 auto;
   min-width: 0; gap: 6px; overflow-x: auto; overflow-y: hidden;
@@ -1217,6 +1219,12 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 .coordviews-page .cv-workspace-overview:hover { background: #fff1e6; }
 
+@media (max-width: 600px) {
+  /* A phone has no room for one line: the count, the profile and the origin
+     wrap, and the coverage chips take a row of their own (they scroll). */
+  .coordviews-page .cv-selcopy { flex-wrap: wrap; overflow: visible; }
+  .coordviews-page #cv-selcoverage { flex: 1 0 100%; }
+}
 @media (max-width: 900px) {
   .coordviews-page .cv-selbar { grid-template-columns: minmax(0, 1fr); }
   .coordviews-page .cv-selactions {

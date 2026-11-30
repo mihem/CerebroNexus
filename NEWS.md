@@ -19,6 +19,14 @@
   lasso; a tap still picks a cell. Choosing Box or Lasso lets one drag draw it
   and then returns to scrolling; Pan and Rotate stay on until chosen again.
   Desktop screens keep the hover toolbar and drag by default.
+- **Pages fit a phone.** The active-cohort bar no longer runs its count over
+  the chips (the count was squeezed to a few pixels) and wraps instead; the
+  menu button steps aside while the page is scrolled down and comes back on the
+  way up, instead of covering the content; two single-choice fields share a row
+  in the toolbars (Projection and Colour by, Method and Grouping variable, ...),
+  so the plot starts higher; a chart's legend starts under its export buttons;
+  the composition card's collapse button stays on its title row; and an odd last
+  figure on Data info fills its row.
 
 # CerebroNexus 8.5.12
 
