@@ -9,12 +9,12 @@
 # From the package root:
 #   Rscript data-raw/build_demo_spatial.R
 devtools::load_all(".", quiet = TRUE)
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 
 ## The subsetting helpers of subsample_demos.R, without running its loop over
 ## the shipped files.
 local({
-  exprs <- parse("data-raw/subsample_demos.R", keep.source = FALSE)
+  exprs <- parse("data-raw/bundled/subsample.R", keep.source = FALSE)
   for (expr in exprs) {
     is_function <- is.call(expr) &&
       identical(expr[[1L]], as.name("<-")) &&

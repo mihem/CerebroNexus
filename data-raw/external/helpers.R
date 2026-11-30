@@ -1,0 +1,533 @@
+## Shared helpers for CerebroNexus demo data scripts (data-raw/external/).
+##
+## Directory layout under `<data_dir>/<dataset>/`:
+##   source/            Official downloaded files (never modified)
+##   builder/           Standard input object for Builder UI or CLI
+##   viewer/h5/         Viewer .crb + .h5 sidecar (+ optional companion assets)
+##   viewer/embedded/   Viewer .crb with embedded expression (+ optional assets)
+##
+## Data root resolution order:
+##   1. Explicit `data_dir` argument
+##   2. CEREBRO_DATA_DIR environment variable
+##   3. CEREBRO_LARGE_CACHE environment variable (legacy alias)
+##   4. tools::R_user_dir("CerebroNexus", "cache")/large-examples
+
+demo_data_dir <- function(data_dir = NULL) {
+  if (is.null(data_dir)) {
+    for (var in c("CEREBRO_DATA_DIR", "CEREBRO_LARGE_CACHE")) {
+      val <- Sys.getenv(var, "")
+      if (nzchar(val)) {
+        data_dir <- val
+        break
+      }
+    }
+  }
+  if (!is.null(data_dir)) {
+    if (
+      !is.character(data_dir) ||
+        length(data_dir) != 1L ||
+        is.na(data_dir) ||
+        !nzchar(data_dir)
+    ) {
+      stop("data_dir must be a single non-empty path.", call. = FALSE)
+    }
+    return(data_dir)
+  }
+  file.path(tools::R_user_dir("CerebroNexus", "cache"), "large-examples")
+}
+
+demo_dataset_dir <- function(id, data_dir = NULL) {
+  file.path(demo_data_dir(data_dir), id)
+}
+
+demo_source_dir <- function(id, data_dir = NULL) {
+  file.path(demo_dataset_dir(id, data_dir), "source")
+}
+
+demo_builder_dir <- function(id, data_dir = NULL) {
+  file.path(demo_dataset_dir(id, data_dir), "builder")
+}
+
+demo_viewer_dir <- function(
+  id,
+  backend = c("h5", "embedded"),
+  data_dir = NULL
+) {
+  file.path(demo_dataset_dir(id, data_dir), "viewer", match.arg(backend))
+}
+
+demo_check_backend <- function(backend, supported, label) {
+  backend <- match.arg(backend, c("h5", "embedded"))
+  if (!backend %in% supported) {
+    stop(
+      label,
+      " supports viewer backend ",
+      paste(sprintf('"%s"', supported), collapse = " or "),
+      ' only, not "',
+      backend,
+      '".',
+      call. = FALSE
+    )
+  }
+  backend
+}
+
+demo_stage_ready <- function(paths, overwrite = FALSE) {
+  if (isTRUE(overwrite) || !length(paths)) {
+    return(FALSE)
+  }
+  all(vapply(
+    paths,
+    function(p) {
+      if (dir.exists(p)) {
+        length(list.files(p, all.files = FALSE)) > 0L
+      } else {
+        file.exists(p) && isTRUE(file.size(p) > 0)
+      }
+    },
+    logical(1)
+  ))
+}
+
+demo_require_packages <- function(packages, label) {
+  missing <- packages[
+    !vapply(packages, requireNamespace, logical(1), quietly = TRUE)
+  ]
+  if (length(missing)) {
+    stop(
+      label,
+      " requires package(s): ",
+      paste(missing, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
+}
+
+demo_file_checksum <- function(path, spec) {
+  if (!is.null(spec$sha256)) {
+    tool <- Sys.which("sha256sum")
+    args <- shQuote(path)
+    if (!nzchar(tool)) {
+      tool <- Sys.which("shasum")
+      args <- c("-a", "256", shQuote(path))
+    }
+    if (!nzchar(tool)) {
+      return(NULL)
+    }
+    output <- system2(tool, args, stdout = TRUE, stderr = TRUE)
+    status <- attr(output, "status")
+    if (!is.null(status) && status != 0L) {
+      stop("Could not checksum ", basename(path), ".", call. = FALSE)
+    }
+    return(list(
+      observed = tolower(strsplit(output[[1L]], "[[:space:]]+")[[1L]][[1L]]),
+      expected = tolower(spec$sha256)
+    ))
+  }
+  if (!is.null(spec$md5)) {
+    return(list(
+      observed = unname(tools::md5sum(path)),
+      expected = tolower(spec$md5)
+    ))
+  }
+  NULL
+}
+
+demo_validate_file <- function(path, spec, checksum = FALSE) {
+  if (!file.exists(path) || dir.exists(path)) {
+    return(FALSE)
+  }
+  size <- unname(file.info(path)$size)
+  if (!is.finite(size) || size <= 0) {
+    return(FALSE)
+  }
+  if (!is.null(spec$size) && size != spec$size) {
+    return(FALSE)
+  }
+  if (isTRUE(checksum)) {
+    sums <- demo_file_checksum(path, spec)
+    if (!is.null(sums) && !identical(sums$observed, sums$expected)) {
+      stop("Checksum mismatch for ", basename(path), ".", call. = FALSE)
+    }
+  }
+  TRUE
+}
+
+## Downloads `spec$url` to `destination` unless already valid. Resumable via curl.
+demo_download_file <- function(spec, destination, overwrite = FALSE) {
+  if (!isTRUE(overwrite) && demo_validate_file(destination, spec)) {
+    return(destination)
+  }
+  dir.create(dirname(destination), recursive = TRUE, showWarnings = FALSE)
+  partial <- paste0(destination, ".part")
+  if (file.exists(destination)) {
+    unlink(destination, force = TRUE)
+  }
+
+  curl <- Sys.which("curl")
+  if (nzchar(curl)) {
+    status <- system2(
+      curl,
+      c(
+        "-fL",
+        "--retry",
+        "8",
+        "--retry-delay",
+        "5",
+        "--continue-at",
+        "-",
+        "-o",
+        shQuote(partial),
+        shQuote(spec$url)
+      )
+    )
+    if (!identical(status, 0L)) {
+      stop("Download failed for ", basename(destination), ".", call. = FALSE)
+    }
+  } else {
+    if (file.exists(partial)) {
+      unlink(partial, force = TRUE)
+    }
+    old_options <- options(timeout = max(getOption("timeout"), 86400))
+    on.exit(options(old_options), add = TRUE)
+    utils::download.file(spec$url, partial, mode = "wb", method = "libcurl")
+  }
+
+  if (!demo_validate_file(partial, spec, checksum = TRUE)) {
+    stop(
+      "Downloaded file is incomplete: ",
+      basename(destination),
+      call. = FALSE
+    )
+  }
+  if (!file.rename(partial, destination)) {
+    stop("Could not publish ", basename(destination), ".", call. = FALSE)
+  }
+  destination
+}
+
+## Hard-links `from` to `to` (falls back to copy when cross-device).
+demo_place_file <- function(from, to, overwrite = FALSE) {
+  if (
+    !isTRUE(overwrite) &&
+      file.exists(to) &&
+      identical(file.size(to), file.size(from))
+  ) {
+    return(to)
+  }
+  dir.create(dirname(to), recursive = TRUE, showWarnings = FALSE)
+  unlink(to, force = TRUE)
+  if (!suppressWarnings(file.link(from, to)) && !file.copy(from, to)) {
+    stop("Could not place ", basename(to), ".", call. = FALSE)
+  }
+  to
+}
+
+## Atomically swaps `stage` into `target`, preserving an existing `target` on failure.
+demo_publish_dir <- function(stage, target, label = basename(target)) {
+  parent <- dirname(target)
+  dir.create(parent, recursive = TRUE, showWarnings = FALSE)
+  backup <- NULL
+  if (dir.exists(target)) {
+    backup <- tempfile(paste0(basename(target), "-previous-"), parent)
+    if (!file.rename(target, backup)) {
+      stop("Cannot preserve previous ", label, " directory.", call. = FALSE)
+    }
+  }
+  if (!file.rename(stage, target)) {
+    if (!is.null(backup)) {
+      file.rename(backup, target)
+    }
+    stop(
+      "Cannot publish ",
+      label,
+      "; previous directory preserved.",
+      call. = FALSE
+    )
+  }
+  if (!is.null(backup)) {
+    unlink(backup, recursive = TRUE)
+  }
+  invisible(target)
+}
+
+## Validates cell and feature names before writing a Builder input object.
+demo_check_builder_names <- function(
+  cells,
+  features,
+  label = "Builder input"
+) {
+  for (kind in c("cell", "feature")) {
+    vals <- if (kind == "cell") cells else features
+    blank <- is.na(vals) | !nzchar(vals)
+    if (any(blank)) {
+      stop(label, " has ", sum(blank), " blank ", kind, " names.", call. = FALSE)
+    }
+    if (anyDuplicated(vals)) {
+      dups <- unique(vals[duplicated(vals)])
+      stop(
+        label,
+        " has ",
+        length(dups),
+        " duplicate ",
+        kind,
+        " names (e.g. ",
+        paste(utils::head(dups, 4L), collapse = ", "),
+        ").",
+        call. = FALSE
+      )
+    }
+  }
+  invisible(TRUE)
+}
+
+## Standard log1p(counts / colSum * scale) normalisation for sparse dgCMatrix.
+demo_log_normalize <- function(counts, scale = 1e4) {
+  totals <- Matrix::colSums(counts)
+  totals[totals == 0] <- 1
+  lengths <- diff(counts@p)
+  counts@x <- log1p(counts@x / rep(totals, lengths) * scale)
+  counts
+}
+
+## Builds or validates the Viewer Pack next to a prepared .crb file.
+demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) {
+  if (!isTRUE(overwrite)) {
+    checked <- CerebroNexus::validateViewerPack(crb_path, full = TRUE)
+    if (isTRUE(checked$valid)) {
+      chains <- as.character(checked$manifest$hla_chains)
+      first_frames <- file.path("hla_tcr", paste0(chains, ".first.v3.qs2"))
+      if (
+        (!length(chains) ||
+          all(first_frames %in% checked$manifest$assets$path)) &&
+          !CerebroNexus:::.viewerPackImmuneOutdated(checked$manifest)
+      ) {
+        return(invisible(checked$path))
+      }
+    }
+  }
+  message("Building Viewer Pack for ", basename(crb_path))
+  CerebroNexus::buildViewerPack(
+    crb_path,
+    viewer_binary = "always",
+    overwrite = TRUE
+  )
+}
+
+## Minimal streaming .h5ad writer for datasets exceeding 2^31 - 1 non-zero values
+## (or merging many files directly to CSR without Python). Used only when
+## official R/Python in-memory objects cannot hold the full sparse matrix.
+.demo_h5ad_attrs <- function(file, path, attrs, group = TRUE) {
+  handle <- rhdf5::H5Fopen(file)
+  on.exit(rhdf5::H5Fclose(handle), add = TRUE)
+  loc <- if (group) rhdf5::H5Gopen(handle, path) else rhdf5::H5Dopen(handle, path)
+  on.exit(
+    if (group) rhdf5::H5Gclose(loc) else rhdf5::H5Dclose(loc),
+    add = TRUE,
+    after = FALSE
+  )
+  for (nm in names(attrs)) {
+    val <- attrs[[nm]]
+    rhdf5::h5writeAttribute(
+      val,
+      loc,
+      nm,
+      asScalar = length(val) == 1L && !is.numeric(val)
+    )
+  }
+}
+
+.demo_h5ad_create_array <- function(file, name, n, type) {
+  rhdf5::h5createDataset(
+    file,
+    name,
+    dims = n,
+    H5type = type,
+    chunk = max(1, min(n, 2^20)),
+    level = 1L
+  )
+}
+
+.demo_h5ad_write_frame <- function(file, group, index, columns = list()) {
+  rhdf5::h5write(as.character(index), file, paste0(group, "/_index"))
+  .demo_h5ad_attrs(
+    file,
+    paste0(group, "/_index"),
+    list("encoding-type" = "string-array", "encoding-version" = "0.2.0"),
+    group = FALSE
+  )
+  for (nm in names(columns)) {
+    val <- columns[[nm]]
+    path <- paste0(group, "/", nm)
+    if (is.character(val)) val <- factor(val)
+    if (is.factor(val)) {
+      rhdf5::h5createGroup(file, path)
+      codes <- as.integer(val) - 1L
+      codes[is.na(codes)] <- -1L
+      .demo_h5ad_create_array(file, paste0(path, "/codes"), length(codes), "H5T_STD_I32LE")
+      rhdf5::h5write(codes, file, paste0(path, "/codes"))
+      rhdf5::h5write(levels(val), file, paste0(path, "/categories"))
+      .demo_h5ad_attrs(
+        file,
+        path,
+        list(
+          "encoding-type" = "categorical",
+          "encoding-version" = "0.2.0",
+          ordered = 0L
+        )
+      )
+    } else {
+      rhdf5::h5write(as.numeric(val), file, path)
+      .demo_h5ad_attrs(
+        file,
+        path,
+        list("encoding-type" = "array", "encoding-version" = "0.2.0"),
+        group = FALSE
+      )
+    }
+  }
+  attrs <- list(
+    "encoding-type" = "dataframe",
+    "encoding-version" = "0.2.0",
+    "_index" = "_index"
+  )
+  if (length(columns)) attrs[["column-order"]] <- names(columns)
+  .demo_h5ad_attrs(file, group, attrs)
+}
+
+demo_write_h5ad <- function(
+  path,
+  x,
+  obs_index,
+  obs,
+  var_index,
+  obsm = list(),
+  colors = list(),
+  block = 2e5
+) {
+  demo_require_packages("rhdf5", "h5ad writer")
+  demo_check_builder_names(obs_index, var_index, basename(path))
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  stage <- paste0(path, ".part")
+  unlink(stage)
+  on.exit(
+    {
+      rhdf5::h5closeAll()
+      unlink(stage)
+    },
+    add = TRUE
+  )
+  rhdf5::h5createFile(stage)
+  for (g in c("X", "obs", "var", "obsm", "obsp", "uns", "layers", "varm", "varp")) {
+    rhdf5::h5createGroup(stage, g)
+  }
+
+  if (inherits(x, "dgCMatrix")) {
+    n <- length(x@x)
+    .demo_h5ad_create_array(stage, "X/data", n, "H5T_IEEE_F32LE")
+    .demo_h5ad_create_array(stage, "X/indices", n, "H5T_STD_I32LE")
+    .demo_h5ad_create_array(stage, "X/indptr", length(x@p), "H5T_STD_I64LE")
+    slice <- 2^24
+    for (start in seq(1, max(n, 1), by = slice)) {
+      end <- min(start + slice - 1, n)
+      if (end < start) next
+      count <- end - start + 1
+      rhdf5::h5write(x@x[start:end], stage, "X/data", start = start, count = count)
+      rhdf5::h5write(x@i[start:end], stage, "X/indices", start = start, count = count)
+    }
+    rhdf5::h5write(as.numeric(x@p), stage, "X/indptr")
+    shape <- c(ncol(x), nrow(x))
+  } else {
+    listing <- rhdf5::h5ls(x$from, recursive = TRUE, all = TRUE)
+    dtype_of <- function(nm) {
+      row <- listing[
+        paste0(listing$group, "/", listing$name) == paste0("/", x$group, "/", nm),
+        ,
+        drop = FALSE
+      ]
+      row$dtype[[1L]]
+    }
+    ptr <- as.numeric(rhdf5::h5read(
+      x$from,
+      paste0(x$group, "/indptr"),
+      bit64conversion = "double"
+    ))
+    keep <- x$keep
+    stopifnot(!is.unsorted(keep), all(keep >= 1L & keep <= length(ptr) - 1L))
+    lens <- diff(ptr)[keep]
+    n <- sum(lens)
+    .demo_h5ad_create_array(stage, "X/data", n, dtype_of("data"))
+    .demo_h5ad_create_array(stage, "X/indices", n, dtype_of("indices"))
+    .demo_h5ad_create_array(stage, "X/indptr", length(keep) + 1L, "H5T_STD_I64LE")
+    written <- 0
+    for (first in seq(1L, max(length(keep), 1L), by = block)) {
+      rows <- keep[first:min(first + block - 1L, length(keep))]
+      span <- c(ptr[[rows[[1L]]]] + 1, ptr[[rows[[length(rows)]] + 1L]])
+      if (span[[2L]] < span[[1L]]) next
+      count <- span[[2L]] - span[[1L]] + 1
+      pos <- sequence(diff(ptr)[rows], from = ptr[rows] - span[[1L]] + 2)
+      if (length(pos)) {
+        for (arr in c("data", "indices")) {
+          vals <- as.vector(rhdf5::h5read(
+            x$from,
+            paste0(x$group, "/", arr),
+            start = span[[1L]],
+            count = count
+          ))[pos]
+          rhdf5::h5write(
+            vals,
+            stage,
+            paste0("X/", arr),
+            start = written + 1,
+            count = length(pos)
+          )
+        }
+        written <- written + length(pos)
+      }
+    }
+    rhdf5::h5write(c(0, cumsum(lens)), stage, "X/indptr")
+    shape <- c(length(keep), length(var_index))
+  }
+
+  stopifnot(identical(as.integer(shape), c(length(obs_index), length(var_index))))
+  .demo_h5ad_attrs(
+    stage,
+    "X",
+    list(
+      "encoding-type" = "csr_matrix",
+      "encoding-version" = "0.1.0",
+      shape = as.integer(shape)
+    )
+  )
+  .demo_h5ad_write_frame(stage, "obs", obs_index, as.list(obs))
+  .demo_h5ad_write_frame(stage, "var", var_index)
+  for (nm in names(obsm)) {
+    rhdf5::h5write(t(as.matrix(obsm[[nm]])), stage, paste0("obsm/", nm))
+    .demo_h5ad_attrs(
+      stage,
+      paste0("obsm/", nm),
+      list("encoding-type" = "array", "encoding-version" = "0.2.0"),
+      group = FALSE
+    )
+  }
+  for (nm in names(colors)) {
+    lvls <- levels(if (is.factor(obs[[nm]])) obs[[nm]] else factor(obs[[nm]]))
+    cols <- unname(colors[[nm]][lvls])
+    cols[is.na(cols)] <- "#BFBFBF"
+    rhdf5::h5write(cols, stage, paste0("uns/", nm, "_colors"))
+  }
+  for (g in c("obsm", "obsp", "uns", "layers", "varm", "varp")) {
+    .demo_h5ad_attrs(
+      stage,
+      g,
+      list("encoding-type" = "dict", "encoding-version" = "0.1.0")
+    )
+  }
+  rhdf5::h5closeAll()
+  if (!file.rename(stage, path)) {
+    stop("Could not publish ", basename(path), ".", call. = FALSE)
+  }
+  invisible(path)
+}

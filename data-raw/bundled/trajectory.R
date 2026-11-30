@@ -29,7 +29,7 @@ crb_path <- Sys.getenv(
   "EXAMPLE_CRB",
   "inst/extdata/examples/example.crb"
 )
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 
 message("Reading ", crb_path)
 crb <- readCerebro(crb_path)

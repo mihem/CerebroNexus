@@ -1,0 +1,245 @@
+## Kukanja et al. 2024 (Cell 187:1990) spatial spinal cord demos:
+##   eae  mouse EAE spinal cord (in situ sequencing, 44 sections, 239 genes)
+##   ms   human MS spinal cord (Xenium, 6 sections, 266 genes)
+##
+## Pipeline:
+##   source/  -> Zenodo .h5ad.zip archive
+##   builder/ -> Unpacked official .h5ad (ready for Builder UI or CLI)
+##   viewer/  -> h5/ via CerebroNexus::convertH5adToCerebro() + DAPI section pictures
+
+.kukanja_base_url <- "https://zenodo.org/records/8037425/files/"
+
+.kukanja_specs <- function() {
+  list(
+    eae = list(
+      archive = "EAE_rev_ingest_only_new_v4_with_images_tmap.h5ad.zip",
+      h5ad = "EAE_rev_ingest_only_new_v4_with_images_tmap.h5ad",
+      size = 567853835,
+      md5 = "2df533e6be0347839ffc074039242311",
+      experiment = "Kukanja et al. 2024, mouse EAE spinal cord (ISS)",
+      organism = "Mus musculus",
+      groups = c(
+        "sample_id",
+        "condition",
+        "time",
+        "region",
+        "SEX",
+        "compartment",
+        "Annotation 1 (broad)",
+        "Annotation 3 (medium with DA)",
+        "Annotation 4 (high)",
+        "DA"
+      ),
+      main_group = "Annotation 3 (medium with DA)",
+      image_by = "sample_id",
+      pixels = "spatial_hires",
+      um_per_pixel = NULL
+    ),
+    ms = list(
+      archive = "MS_xenium_data_v5_with_images_tmap.h5ad.zip",
+      h5ad = "MS_xenium_data_v5_with_images_tmap.h5ad",
+      size = 511633139,
+      md5 = "da79033e5a4113184d471debe143e09f",
+      experiment = "Kukanja et al. 2024, human MS spinal cord (Xenium)",
+      organism = "Homo sapiens",
+      groups = c(
+        "sample_id",
+        "type_spec",
+        "sex",
+        "compartment_2",
+        "Level1",
+        "Level2",
+        "Level3"
+      ),
+      main_group = "Level2",
+      image_by = "library_id",
+      pixels = "spatial",
+      um_per_pixel = 0.2125
+    )
+  )
+}
+
+download_kukanja <- function(
+  set = c("eae", "ms"),
+  data_dir = NULL,
+  overwrite = FALSE
+) {
+  set <- match.arg(set)
+  spec <- .kukanja_specs()[[set]]
+  dest <- file.path(demo_source_dir(set, data_dir), spec$archive)
+  demo_download_file(
+    list(
+      url = paste0(.kukanja_base_url, spec$archive),
+      size = spec$size,
+      md5 = spec$md5
+    ),
+    dest,
+    overwrite = overwrite
+  )
+}
+
+prepare_builder_kukanja <- function(
+  set = c("eae", "ms"),
+  data_dir = NULL,
+  overwrite = FALSE
+) {
+  set <- match.arg(set)
+  spec <- .kukanja_specs()[[set]]
+  builder_dir <- demo_builder_dir(set, data_dir)
+  out_h5ad <- file.path(builder_dir, spec$h5ad)
+  if (demo_stage_ready(out_h5ad, overwrite = overwrite)) {
+    return(out_h5ad)
+  }
+  archive <- download_kukanja(set, data_dir = data_dir)
+  stage <- tempfile("kukanja-builder-", dirname(builder_dir))
+  dir.create(stage, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(stage, recursive = TRUE), add = TRUE)
+  message("Extracting ", basename(archive), " -> builder/ ...")
+  utils::unzip(archive, files = spec$h5ad, exdir = stage)
+  extracted <- file.path(stage, spec$h5ad)
+  if (!file.exists(extracted)) {
+    stop("Archive ", basename(archive), " does not contain ", spec$h5ad, ".", call. = FALSE)
+  }
+  demo_publish_dir(stage, builder_dir, paste("Kukanja", set, "builder"))
+  out_h5ad
+}
+
+.kukanja_read_obs <- function(h5ad, column) {
+  path <- paste0("obs/", column)
+  fid <- rhdf5::H5Fopen(h5ad, flags = "H5F_ACC_RDONLY")
+  on.exit(rhdf5::H5Fclose(fid), add = TRUE)
+  if (!rhdf5::H5Lexists(fid, path)) {
+    return(NULL)
+  }
+  obj <- rhdf5::H5Oopen(fid, path)
+  type <- as.character(rhdf5::H5Iget_type(obj))
+  rhdf5::H5Oclose(obj)
+  if (identical(type, "H5I_GROUP")) {
+    codes <- as.vector(rhdf5::h5read(h5ad, paste0(path, "/codes")))
+    cats <- as.character(as.vector(rhdf5::h5read(h5ad, paste0(path, "/categories"))))
+    return(cats[ifelse(codes < 0L, NA_integer_, codes + 1L)])
+  }
+  as.character(as.vector(rhdf5::h5read(h5ad, path)))
+}
+
+.kukanja_read_obsm <- function(h5ad, name) {
+  vals <- rhdf5::h5read(h5ad, paste0("obsm/", name))
+  t(vals[1:2, , drop = FALSE])
+}
+
+.kukanja_resample_section_picture <- function(picture, pixels, viewer_xy) {
+  design <- cbind(pixels, 1)
+  fit <- qr.solve(design, viewer_xy)
+  extent <- max(apply(viewer_xy, 2L, function(v) diff(range(v))))
+  if (!all(is.finite(fit)) || max(abs(design %*% fit - viewer_xy)) > 0.01 * extent) {
+    return(NULL)
+  }
+  linear <- fit[1:2, , drop = FALSE]
+  shift <- fit[3L, ]
+  unit <- sqrt(abs(det(linear)))
+  margin <- 0.04 * extent
+  xr <- range(viewer_xy[, 1L]) + c(-margin, margin)
+  yr <- range(viewer_xy[, 2L]) + c(-margin, margin)
+  w <- min(2500L, max(1L, as.integer(ceiling(diff(xr) / unit))))
+  h <- min(2500L, max(1L, as.integer(ceiling(diff(yr) / unit))))
+  x <- xr[[1L]] + (seq_len(w) - 0.5) * (diff(xr) / w)
+  y <- yr[[2L]] - (seq_len(h) - 0.5) * (diff(yr) / h)
+  gx <- rep(x, each = h)
+  gy <- rep(y, times = w)
+  src <- cbind(gx - shift[[1L]], gy - shift[[2L]]) %*% solve(linear)
+  col_idx <- floor(src[, 1L]) + 1
+  row_idx <- floor(src[, 2L]) + 1
+  inside <- col_idx >= 1 & col_idx <= nrow(picture) & row_idx >= 1 & row_idx <= ncol(picture)
+  vals <- numeric(length(gx))
+  vals[inside] <- picture[cbind(col_idx[inside], row_idx[inside])]
+  shown <- vals[inside & vals > 0]
+  lim <- if (length(shown)) stats::quantile(shown, c(0.01, 0.995), names = FALSE) else c(0, 1)
+  grey <- pmin(1, pmax(0, (vals - lim[[1L]]) / max(diff(lim), 1)))
+  img <- array(0, dim = c(h, w, 2L))
+  img[, , 1L] <- matrix(grey, nrow = h)
+  img[, , 2L] <- matrix(as.numeric(inside), nrow = h)
+  list(
+    image = img,
+    bounds = c(xmin = xr[[1L]], xmax = xr[[2L]], ymin = yr[[1L]], ymax = yr[[2L]])
+  )
+}
+
+.kukanja_write_pictures <- function(h5ad, spec, out_dir) {
+  if (!requireNamespace("png", quietly = TRUE) || !requireNamespace("rhdf5", quietly = TRUE)) {
+    return(invisible(NULL))
+  }
+  slides <- .kukanja_read_obs(h5ad, spec$image_by)
+  sections <- .kukanja_read_obs(h5ad, "sample_id")
+  if (is.null(slides) || is.null(sections)) {
+    return(invisible(NULL))
+  }
+  pixels_all <- tryCatch(.kukanja_read_obsm(h5ad, spec$pixels), error = function(e) NULL)
+  xy_all <- tryCatch(.kukanja_read_obsm(h5ad, "xy_loc"), error = function(e) NULL)
+  if (is.null(pixels_all) || is.null(xy_all)) {
+    return(invisible(NULL))
+  }
+  viewer_all <- cbind(xy_all[, 1L], -xy_all[, 2L])
+  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  manifest <- list()
+  for (sec in unique(sections)) {
+    rows <- which(sections == sec)
+    slide <- names(sort(table(slides[rows]), decreasing = TRUE))[[1L]]
+    base <- paste0("uns/spatial/", slide)
+    pic <- tryCatch(rhdf5::h5read(h5ad, paste0(base, "/images/hires")), error = function(e) NULL)
+    if (length(dim(pic)) != 2L) next
+    storage.mode(pic) <- "double"
+    px <- pixels_all[rows, , drop = FALSE]
+    if (!is.null(spec$um_per_pixel)) {
+      sf <- as.numeric(rhdf5::h5read(h5ad, paste0(base, "/scalefactors/tissue_hires_scalef")))
+      px <- px / spec$um_per_pixel * sf
+    }
+    cut <- .kukanja_resample_section_picture(pic, px, viewer_all[rows, , drop = FALSE])
+    if (is.null(cut)) next
+    fname <- paste0(gsub("[^A-Za-z0-9_.-]", "_", sec), ".png")
+    png::writePNG(cut$image, file.path(out_dir, fname))
+    manifest[[sec]] <- list(DAPI = list(path = fname, bounds = cut$bounds))
+  }
+  if (length(manifest)) {
+    saveRDS(manifest, file.path(out_dir, "pictures.rds"))
+  }
+  invisible(manifest)
+}
+
+prepare_viewer_kukanja <- function(
+  set = c("eae", "ms"),
+  data_dir = NULL,
+  backend = "h5",
+  overwrite = FALSE
+) {
+  set <- match.arg(set)
+  spec <- .kukanja_specs()[[set]]
+  demo_check_backend(backend, "h5", paste("Kukanja", set))
+  viewer_dir <- demo_viewer_dir(set, backend, data_dir)
+  stem <- paste0("cerebro_", tools::file_path_sans_ext(spec$h5ad))
+  crb <- file.path(viewer_dir, paste0(stem, ".crb"))
+  h5 <- file.path(viewer_dir, paste0(stem, ".h5"))
+  if (demo_stage_ready(c(crb, h5), overwrite = overwrite)) {
+    return(crb)
+  }
+  h5ad <- prepare_builder_kukanja(set, data_dir = data_dir, overwrite = FALSE)
+  stage <- tempfile("kukanja-viewer-", dirname(viewer_dir))
+  dir.create(stage, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(stage, recursive = TRUE), add = TRUE)
+
+  message("Converting Kukanja ", set, " builder h5ad -> viewer/h5 ...")
+  out_crb <- CerebroNexus::convertH5adToCerebro(
+    h5ad_file = h5ad,
+    result_dir = stage,
+    groups = spec$groups,
+    main_group = spec$main_group,
+    experiment_name = spec$experiment,
+    organism = spec$organism,
+    expression_matrix_mode = "h5",
+    spatial_split_by = "sample_id",
+    verbose = TRUE
+  )
+  .kukanja_write_pictures(h5ad, spec, sub("[.]crb$", ".pictures", out_crb))
+  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  demo_publish_dir(stage, viewer_dir, paste("Kukanja", set, "viewer"))
+  file.path(viewer_dir, basename(out_crb))
+}

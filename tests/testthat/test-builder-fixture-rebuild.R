@@ -2,7 +2,7 @@
 skip_on_cran()
 
 test_that("the Trekker Builder fixture rebuilds offline with stable content and images", {
-  script <- test_path("../../data-raw/build_builder_spatial_fixtures.R")
+  script <- test_path("../../data-raw/fixtures/builder_spatial.R")
   skip_if_not(file.exists(script), "Regeneration scripts are repository-only")
   for (package in c(
     "Seurat",
@@ -80,9 +80,9 @@ test_that("the Trekker Builder fixture rebuilds offline with stable content and 
 ## inputs (a 28 MB matrix and a 10 MB image archive, 10x Genomics, CC BY 4.0)
 ## are not committed, so this rebuild runs only when
 ## CEREBRO_VISIUM_BREAST_DIR names a directory holding the two published
-## files (see data-raw/builder_fixtures.md).
+## files (see data-raw/fixtures/README.md).
 test_that("the Visium Builder fixture rebuilds from the 10x files", {
-  script <- test_path("../../data-raw/build_builder_visium_fixture.R")
+  script <- test_path("../../data-raw/fixtures/builder_visium.R")
   skip_if_not(file.exists(script), "Regeneration scripts are repository-only")
   source_dir <- Sys.getenv("CEREBRO_VISIUM_BREAST_DIR")
   skip_if_not(nzchar(source_dir), "CEREBRO_VISIUM_BREAST_DIR is not set")

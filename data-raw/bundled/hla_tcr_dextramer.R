@@ -108,7 +108,7 @@ suppressPackageStartupMessages({
   library(scRepertoire)
 })
 devtools::load_all(".", quiet = TRUE)
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 
 set.seed(20260721)
 
