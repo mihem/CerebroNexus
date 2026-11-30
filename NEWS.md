@@ -8,6 +8,11 @@
   and left running, and the generated-App tests stop their shared App server
   and browser when their file ends, not when the worker ends. Tests only; the
   package is unchanged.
+- **A Builder worker test no longer fails now and then.** "A quarantine ends
+  once the lost processes are gone" searched for its sleeper process right
+  after starting it; on a busy machine the search could run before the
+  sleeper's environment held the marker, find nothing, and leave it running.
+  The test now waits until the sleeper can be found.
 
 # CerebroNexus 8.5.14
 
