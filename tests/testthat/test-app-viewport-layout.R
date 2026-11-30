@@ -344,8 +344,8 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   )
   app$wait_for_js(
     paste0(
-      "getComputedStyle(document.querySelector('.cv-panebar .cv-bar-toggle'))",
-      ".display !== 'none' && ",
+      "Array.from(document.querySelectorAll('.cv-pane:not(.cv-hidden) .cv-bar-toggle'))",
+      ".some(b => b.getClientRects().length > 0) && ",
       "!document.documentElement.classList.contains('cv-touch-drag')"
     ),
     timeout = 5000
@@ -353,10 +353,12 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   touch_toolbar <- app$get_js(paste0(
     "(() => {",
     "const bar=document.querySelector('.cv-pane:not(.cv-hidden) .cv-panebar');",
-    "const toggle=bar.querySelector('.cv-bar-toggle');",
+    "const pane=bar.closest('.cv-pane');",
+    "const toggle=Array.from(pane.querySelectorAll('.cv-bar-toggle'))",
+    ".find(b=>b.getClientRects().length);",
     "const items=bar.querySelector('.cv-bar-items');",
     "const canvas=bar.parentElement.querySelector('canvas');",
-    "const tr=toggle.getBoundingClientRect(), wr=bar.parentElement.getBoundingClientRect();",
+    "const tr=toggle.getBoundingClientRect(), wr=pane.getBoundingClientRect();",
     "return {opacity:getComputedStyle(bar).opacity,",
     "togglePointer:getComputedStyle(toggle).pointerEvents,",
     "toggleWidth:tr.width,toggleHeight:tr.height,",

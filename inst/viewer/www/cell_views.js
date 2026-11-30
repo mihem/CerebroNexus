@@ -157,9 +157,21 @@
       function (bar) {
         if (bar === except) return;
         bar.classList.remove('cv-bar-open');
-        var toggle = bar.querySelector('.cv-bar-toggle');
-        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        setToolbarExpanded(bar, false);
       });
+  }
+  // The Tools button is in the pane's header or over its plot (barToggle()).
+  function paneOf(bar) { return bar.closest('.cv-pane'); }
+  function setToolbarExpanded(bar, open) {
+    var pane = paneOf(bar);
+    Array.prototype.forEach.call((pane || bar).querySelectorAll('.cv-bar-toggle'),
+      function (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+  }
+  function barToggle(bar) {
+    var pane = paneOf(bar);
+    var all = (pane || bar).querySelectorAll('.cv-bar-toggle');
+    for (var i = 0; i < all.length; i++) if (all[i].getClientRects().length) return all[i];
+    return bar.querySelector('.cv-bar-toggle');
   }
   // Place the opened tools where they fit: under the button when the screen has
   // room below, over it when it does not, flush with the button's right edge
@@ -167,7 +179,7 @@
   // screen shows now (the visual viewport, so a pinch-zoomed page counts).
   function placeToolbar(bar) {
     var panel = bar.querySelector('.cv-bar-items');
-    var toggle = bar.querySelector('.cv-bar-toggle');
+    var toggle = barToggle(bar);
     if (!panel || !toggle) return;
     panel.style.left = panel.style.top = panel.style.maxHeight = '';
     var vv = window.visualViewport, M = 8, GAP = 6;
@@ -193,18 +205,96 @@
     var open = !bar.classList.contains('cv-bar-open');
     closeToolbars(open ? bar : null);
     bar.classList.toggle('cv-bar-open', open);
-    var toggle = bar.querySelector('.cv-bar-toggle');
-    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    setToolbarExpanded(bar, open);
     if (open) { placeToolbar(bar); toolbarOpenedAt = Date.now(); }
   }
   function placeOpenToolbars() {
     Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar.cv-bar-open'), placeToolbar);
   }
+  // ---- where the Tools button sits ------------------------------------------
+  // In the pane's header, right of Enlarge, while the title still fits whole
+  // there (the button is then fixed). Otherwise it floats over the plot's top
+  // right corner, and there it can be dragged out of the way of the data.
+  function fitBarToggle(pane) {
+    var head = pane && pane.querySelector('.cv-pane-head');
+    var title = head && head.querySelector('.cv-ptitle');
+    if (!title) return;
+    if (!isCompact()) { pane.classList.remove('cv-bar-in-head'); return; }
+    var was = pane.classList.contains('cv-bar-in-head');
+    pane.classList.add('cv-bar-in-head');
+    var fits = title.scrollWidth <= title.clientWidth + 1;
+    if (!fits) pane.classList.remove('cv-bar-in-head');
+    if (was !== fits) {
+      var bar = pane.querySelector('.cv-panebar');
+      if (bar && bar.classList.contains('cv-bar-open')) placeToolbar(bar);
+    }
+  }
+  var fitFrame = 0;
+  function fitBarToggles() {
+    if (fitFrame) return;
+    fitFrame = requestAnimationFrame(function () {
+      fitFrame = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('.cv-pane'), fitBarToggle);
+    });
+  }
+  var headObserver = null, observedHeads = typeof WeakSet === 'function' ? new WeakSet() : null;
+  function observeBarHeads() {
+    if (!window.ResizeObserver || !observedHeads) return;
+    if (!headObserver) headObserver = new ResizeObserver(fitBarToggles);
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-pane-head'), function (head) {
+      if (observedHeads.has(head)) return;
+      observedHeads.add(head);
+      headObserver.observe(head);
+      var title = head.querySelector('.cv-ptitle');
+      if (title) headObserver.observe(title);
+    });
+    fitBarToggles();
+  }
+  // Dragging the floating button. A drag ends in a click, which is not a tap.
+  document.addEventListener('pointerdown', function (e) {
+    var toggle = e.target && e.target.closest && e.target.closest('.cv-panebar .cv-bar-toggle');
+    if (!toggle || !isCompact() || !e.isPrimary) return;
+    var bar = toggle.closest('.cv-panebar'), wrap = bar.parentElement;
+    if (!wrap) return;
+    var start = {
+      x: e.clientX, y: e.clientY, id: e.pointerId, moved: false,
+      top: bar.offsetTop, right: wrap.clientWidth - bar.offsetLeft - bar.offsetWidth
+    };
+    function move(ev) {
+      if (ev.pointerId !== start.id) return;
+      var dx = ev.clientX - start.x, dy = ev.clientY - start.y;
+      if (!start.moved && Math.hypot(dx, dy) < 6) return;
+      if (!start.moved) { start.moved = true; closeToolbars(null); bar.classList.add('cv-bar-dragging'); }
+      bar._cvDragged = true;
+      var top = Math.max(0, Math.min(start.top + dy, wrap.clientHeight - bar.offsetHeight));
+      var right = Math.max(0, Math.min(start.right - dx, wrap.clientWidth - bar.offsetWidth));
+      bar.style.top = top + 'px'; bar.style.right = right + 'px';
+    }
+    function end(ev) {
+      if (ev.pointerId !== start.id) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      bar.classList.remove('cv-bar-dragging');
+      if (start.moved) setTimeout(function () { bar._cvDragged = false; }, 60);
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  });
+  function keepBarsInside() {
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar'), function (bar) {
+      var wrap = bar.parentElement;
+      if (!wrap || !bar.style.top) return;
+      bar.style.top = Math.max(0, Math.min(parseFloat(bar.style.top), wrap.clientHeight - bar.offsetHeight)) + 'px';
+      bar.style.right = Math.max(0, Math.min(parseFloat(bar.style.right) || 0, wrap.clientWidth - bar.offsetWidth)) + 'px';
+    });
+  }
   if (compactScreen) {
     var onCompactChange = function () {
       touchDrag = !compactScreen.matches;
       if (!compactScreen.matches) closeToolbars(null);
-      markTouchDrag(); syncModeButtons();
+      markTouchDrag(); syncModeButtons(); fitBarToggles();
     };
     if (compactScreen.addEventListener) compactScreen.addEventListener('change', onCompactChange);
     else if (compactScreen.addListener) compactScreen.addListener(onCompactChange);
@@ -213,7 +303,13 @@
   // A press anywhere but the open toolbar puts it away, and so does scrolling
   // the page (the button moves, the opened tools would be left behind).
   document.addEventListener('pointerdown', function (e) {
-    var bar = e.target && e.target.closest && e.target.closest('.cv-panebar');
+    var target = e.target && e.target.closest ? e.target : null;
+    var bar = target && target.closest('.cv-panebar');
+    // The header's button belongs to the bar of its own pane.
+    if (!bar && target && target.closest('.cv-head-toggle')) {
+      var headPane = target.closest('.cv-pane');
+      bar = headPane && headPane.querySelector('.cv-panebar');
+    }
     closeToolbars(bar);
   }, true);
   document.addEventListener('scroll', function (e) {
@@ -221,7 +317,7 @@
     if (Date.now() - toolbarOpenedAt < 300) return;
     closeToolbars(null);
   }, { capture: true, passive: true });
-  window.addEventListener('resize', placeOpenToolbars);
+  window.addEventListener('resize', function () { keepBarsInside(); placeOpenToolbars(); fitBarToggles(); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', placeOpenToolbars);
   // Trekker controls brought into Linked views (only when D.trekker is present):
   var dissolvePct = 0;          // % of least-confident nuclei to dissolve
@@ -1525,6 +1621,7 @@
       selectMode = 'orbit'; syncModeButtons();
     }
     syncModeButtons();
+    observeBarHeads();
   }
   // Size one panel to the rectangle assigned by resizeAll. Below 420px it is
   // narrow, which shrinks the minimap.
@@ -15780,7 +15877,14 @@
         var pp = null;
         panels.forEach(function (p) { if (p.key === key) pp = p; });
         var toolbar = tb.closest('.cv-panebar');
-        if (act === 'bar') { if (toolbar) toggleToolbar(toolbar); return; }
+        if (act === 'bar') {
+          var barPane = tb.closest('.cv-pane');
+          toolbar = toolbar || (barPane && barPane.querySelector('.cv-panebar'));
+          // A drag of the floating button ends in a click: not a tap.
+          if (toolbar && toolbar._cvDragged) { toolbar._cvDragged = false; return; }
+          if (toolbar) toggleToolbar(toolbar);
+          return;
+        }
         // The opened tools close once one has been used, except the zoom steps,
         // which are pressed in a row.
         if (act !== 'zin' && act !== 'zout') closeToolbars(null);

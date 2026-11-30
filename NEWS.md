@@ -14,7 +14,10 @@
   Up to 768 px wide, or on a touch screen, each panel shows a single Tools
   button that opens a small panel of labelled, finger-sized tools (Box, Lasso,
   Pan, Rotate, Zoom in and out, Focus, Reset, Clear, Save). The panel opens
-  where it fits on screen: under the button, or over it near the bottom.
+  where it fits on screen: under the button, or over it near the bottom. The
+  button sits in the plot's header, right of Enlarge, while the title leaves
+  room for it; a title too long for that sends it over the plot's top right
+  corner, where it can be dragged out of the way of the data.
   A swipe that starts on a plot scrolls the page, so it no longer draws a
   lasso; a tap still picks a cell. Choosing Box or Lasso lets one drag draw it
   and then returns to scrolling; Pan and Rotate stay on until chosen again.

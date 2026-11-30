@@ -155,6 +155,18 @@ cv_pane <- function(key) {
         `aria-pressed` = "false",
         icon("expand"),
         tags$span(class = "cv-focus-label", "Enlarge")
+      ),
+      ## Small screens: the Tools button sits here, right of Enlarge, while the
+      ## title leaves room for it; otherwise JS hides it and the button floats
+      ## over the plot instead (and can be dragged out of the way).
+      tags$button(
+        type = "button",
+        class = "cv-tbtn cv-bar-toggle cv-head-toggle",
+        `data-act` = "bar",
+        `data-panel` = key,
+        `aria-label` = "Tools",
+        `aria-expanded` = "false",
+        icon("sliders")
       )
     ),
     ## The canvas gets a positioned wrapper so the minimap can sit at the

@@ -900,14 +900,43 @@ window.viewerScenarios = {
       if(end)fire(end,...path.at(-1));await t.settle();};
     const selected=()=>cerebroLinkedViewsState.summary().selectedCellBarcodes.slice().sort().join();
     const button=act=>document.querySelector('[data-panel="A"][data-act="'+act+'"]');
-    const bar=button('bar'),barEl=bar.closest('.cv-panebar'),panel=barEl.querySelector('.cv-bar-items');
+    const pane=canvas.closest('.cv-pane'),barEl=pane.querySelector('.cv-panebar'),panel=barEl.querySelector('.cv-bar-items');
+    const headBtn=pane.querySelector('.cv-head-toggle'),floatBtn=barEl.querySelector('.cv-bar-toggle');
+    const tg=()=>[headBtn,floatBtn].find(b=>b.getClientRects().length);
     const action=act=>button(act).click();
     const scrolls=()=>getComputedStyle(canvas).touchAction==='auto';
     const lasso=[[.5,.5],[.9,.5],[.9,.9],[.5,.9],[.5,.5]];
     t.check(scrolls(),'The page scrolls under a finger on the plot by default');
     t.check(!button('scroll'),'There is no Scroll button: scrolling is the default');
-    t.check(!bar.classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'No tool is armed');
-    t.check(getComputedStyle(bar).display!=='none'&&getComputedStyle(bar).width==='40px','One button stands for the toolbar');
+    t.check(!tg().classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'No tool is armed');
+    t.check(tg()&&tg().getBoundingClientRect().width>=36,'One button stands for the toolbar');
+    // A short title leaves room: the button sits in the header, right of Enlarge, and stays put.
+    const focus=pane.querySelector('.cv-focus-btn');
+    t.check(pane.classList.contains('cv-bar-in-head')&&getComputedStyle(floatBtn).display==='none','A short title puts the button in the header');
+    t.check(headBtn.getBoundingClientRect().left>=focus.getBoundingClientRect().right-1,'It sits right of Enlarge');
+    t.check(headBtn.getBoundingClientRect().bottom<=canvas.getBoundingClientRect().top,'It does not cover the plot');
+    const before=barEl.style.top;
+    headBtn.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:9,isPrimary:true,pointerType:'touch',clientX:50,clientY:50}));
+    window.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:9,isPrimary:true,pointerType:'touch',clientX:120,clientY:140}));
+    window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:9,isPrimary:true,pointerType:'touch',clientX:120,clientY:140}));
+    t.check(barEl.style.top===before,'The header button does not move');
+    // A long title does not: the button goes over the plot, where it can be dragged away.
+    const title=document.getElementById('cv-title-a'),shortTitle=title.textContent;
+    title.textContent='A very long title that cannot share the header with two buttons '.repeat(2);await t.settle();
+    t.check(!pane.classList.contains('cv-bar-in-head')&&floatBtn.getClientRects().length>0,'A long title moves the button over the plot');
+    const at=floatBtn.getBoundingClientRect();
+    floatBtn.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:8,isPrimary:true,pointerType:'touch',clientX:at.left+10,clientY:at.top+10}));
+    window.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:8,isPrimary:true,pointerType:'touch',clientX:at.left-70,clientY:at.top+70}));
+    window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:8,isPrimary:true,pointerType:'touch',clientX:at.left-70,clientY:at.top+70}));
+    const moved=floatBtn.getBoundingClientRect();
+    t.check(Math.abs(moved.left-(at.left-80))<3&&Math.abs(moved.top-(at.top+60))<3,'The floating button follows a drag');
+    floatBtn.click();await t.settle();
+    t.check(!barEl.classList.contains('cv-bar-open'),'A drag is not a tap');
+    floatBtn.click();await t.settle();
+    t.check(barEl.classList.contains('cv-bar-open'),'A tap opens the tools');
+    floatBtn.click();await t.settle();
+    title.textContent=shortTitle;await t.settle();
+    t.check(pane.classList.contains('cv-bar-in-head'),'A short title brings the button back to the header');
     t.check(getComputedStyle(panel).display==='none','The tools start closed');
     await drag([[.1,.1],[.3,.3],[.6,.6]]);
     t.equal(selected(),'','A swipe over the plot selects nothing');
@@ -917,18 +946,18 @@ window.viewerScenarios = {
     // The panel opens inside the screen, under its button here.
     const inScreen=el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;};
     document.body.style.paddingBottom='2000px';
-    const scrollTo=gap=>{window.scrollTo(0,bar.getBoundingClientRect().top+scrollY-gap);return t.settle();};
+    const scrollTo=gap=>{window.scrollTo(0,tg().getBoundingClientRect().top+scrollY-gap);return t.settle();};
     await scrollTo(120);
-    bar.click();
-    t.check(getComputedStyle(panel).display!=='none'&&bar.getAttribute('aria-expanded')==='true','The button opens the tools');
+    tg().click();
+    t.check(getComputedStyle(panel).display!=='none'&&tg().getAttribute('aria-expanded')==='true','The button opens the tools');
     t.check(inScreen(panel),'The opened tools fit on screen');
-    t.check(panel.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom,'They open under the button when there is room');
+    t.check(panel.getBoundingClientRect().top>=tg().getBoundingClientRect().bottom,'They open under the button when there is room');
     t.check(panel.getBoundingClientRect().width<=216,'The panel is small');
     t.check(Array.from(panel.querySelectorAll('.cv-tbtn')).filter(b=>b.getClientRects().length).every(b=>b.getBoundingClientRect().height>=44),'Its targets suit a finger');
     // Choosing a tool closes it and arms one-finger drags.
     action('lasso');await t.settle();
     t.check(!barEl.classList.contains('cv-bar-open'),'Choosing a tool closes the panel');
-    t.check(!scrolls()&&bar.classList.contains('is-on')&&button('lasso').classList.contains('is-on'),'The lasso is armed');
+    t.check(!scrolls()&&tg().classList.contains('is-on')&&button('lasso').classList.contains('is-on'),'The lasso is armed');
     await drag([[.1,.1],[.4,.2],[.5,.5]],'pointercancel');fire('pointerup',.5,.5);await t.settle();
     t.check(!scrolls(),'A cancelled drag leaves the tool armed');
     await drag([[.3,.3],[.303,.302]]);
@@ -936,7 +965,7 @@ window.viewerScenarios = {
     // A drawn lasso is one-off: the page scrolls again.
     await drag(lasso);
     const lassoed=selected();t.check(lassoed!=='','The lasso selects');
-    t.check(scrolls()&&!bar.classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'The page scrolls again after a lasso');
+    t.check(scrolls()&&!tg().classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'The page scrolls again after a lasso');
     action('box');await t.settle();
     t.check(!scrolls(),'The box is armed');
     await drag([[.1,.1],[.3,.3],[.55,.55]]);
@@ -949,12 +978,12 @@ window.viewerScenarios = {
     await drag([[.5,.5],[.4,.5],[.3,.5]]);
     t.check(view()!==home,'A finger drag pans');
     t.check(!scrolls(),'Pan stays armed after a drag');
-    bar.click();action('pan');await t.settle();
+    tg().click();action('pan');await t.settle();
     t.check(scrolls()&&!barEl.classList.contains('cv-bar-open'),'Choosing the armed tool again returns to scrolling');
     // Near the bottom of the screen the panel opens above its button.
     await scrollTo(innerHeight-60);
-    bar.click();
-    const box=bar.getBoundingClientRect(),opened=panel.getBoundingClientRect();
+    tg().click();
+    const box=tg().getBoundingClientRect(),opened=panel.getBoundingClientRect();
     t.check(inScreen(panel),'The panel stays on screen near the bottom');
     t.check(opened.bottom<=box.top,'It opens above its button when there is no room below');
     return true;

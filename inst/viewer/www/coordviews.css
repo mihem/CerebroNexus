@@ -446,7 +446,7 @@
   pointer-events: none;
 }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context :is(
-  .cv-panebar, .cv-tip, .cv-mini, .cv-moran-badge
+  .cv-panebar, .cv-head-toggle, .cv-tip, .cv-mini, .cv-moran-badge
 ) { display: none !important; }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-focus-label { display: none; }
 /* One finger drags the chosen tool (lasso, box, pan, rotate) instead of
@@ -676,6 +676,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
    hover column. A finger scrolls the page until a tool is chosen; the panel's
    position is set by JS (placeToolbar) to wherever it fits on screen. */
 .coordviews-page .cv-bar-toggle { display: none; }
+.coordviews-page .cv-head-toggle { display: none; }
 .coordviews-page .cv-bar-items,
 .coordviews-page .cv-bar-group { display: contents; }
 @media (max-width: 768px), (pointer: coarse) {
@@ -689,6 +690,15 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
     pointer-events: auto; opacity: .92;
   }
   .coordviews-page .cv-panebar.cv-bar-open .cv-bar-toggle { opacity: 1; }
+  /* Floating over the plot, the button can be dragged out of the way. */
+  .coordviews-page .cv-panebar .cv-bar-toggle { touch-action: none; cursor: grab; }
+  .coordviews-page .cv-panebar.cv-bar-dragging .cv-bar-toggle { cursor: grabbing; }
+  /* In the header (the title leaves room): beside Enlarge, fixed. */
+  .coordviews-page .cv-pane.cv-bar-in-head .cv-pane-head .cv-head-toggle {
+    display: inline-flex; flex: none; width: 36px; height: 36px; font-size: 15px;
+    pointer-events: auto;
+  }
+  .coordviews-page .cv-pane.cv-bar-in-head .cv-panebar .cv-bar-toggle { display: none; }
   .coordviews-page .cv-panebar .cv-bar-items { display: none; }
   .coordviews-page .cv-panebar.cv-bar-open .cv-bar-items {
     display: flex; flex-direction: column; gap: 4px;
@@ -720,6 +730,12 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
     opacity: 1; transform: none; transition: none;
   }
   .coordviews-page.cv-static-performance .cv-panebar .cv-bar-modes { display: none; }
+}
+@media (pointer: coarse) {
+  /* As tall as the Enlarge button beside it. */
+  .coordviews-page .cv-pane.cv-bar-in-head .cv-pane-head .cv-head-toggle {
+    width: 44px; height: 44px;
+  }
 }
 /* The wrapper gives the minimap a stable positioning anchor. */
 .coordviews-page .cv-canvas-wrap {
