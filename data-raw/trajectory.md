@@ -25,7 +25,7 @@ The trajectory demo is **not a separate `.crb`**. A monocle2 pseudotime trajecto
 
 | Carried in | Method | Trajectory name | Cells | Stored fields |
 |---|---|---|---|---|
-| `example.crb` | monocle2 `DDRTree` | `B_cell_maturation` | 588 B cells shipped (847 built) | `DR_1`, `DR_2`, `pseudotime`, `state` + tree edges |
+| `example.crb` | monocle2 `DDRTree` | `B_cell_maturation` | 578 B cells shipped (812 built) | `DR_1`, `DR_2`, `pseudotime`, `state` + tree edges |
 
 Consequence worth noting: this script **overwrites its own input**. Rebuilding `example.crb` with `build_pbmc10k_example.R` ([`immune_repertoire.md`](immune_repertoire.md)) drops the trajectory, so the builds run in order: `example.crb` first, trajectory second, the in-place cuts last. Until 8.5.9 the trajectory lived in a separate `demo_full_tcr_bcr.crb`, which was merged into `example.crb`.
 
@@ -132,7 +132,7 @@ cds <- orderCells(cds, root_state = root_state)
 stopifnot(cor(pData(cds)$Pseudotime, naive_score, method = "spearman") < 0)
 ```
 
-In the 2026-11-30 build the states scored 1.09, 0.52 and −1.05, so state 1 is the root, and the Spearman correlation is −0.72.
+The tree is fitted with 60 points (`ncenter = 60L` in `reduceDimension()`): the default, about 120 for 800 cells, split the uniform naive B cells into several short arms around the root, and 40 gave no branch at all. In the 2026-11-30 build DDRTree found 3 states: the naive state 3 (642 of the 812 B cells, score 1.37) is the root, and the tree forks at the end into the memory-like states 1 and 2. The Spearman correlation is −0.72.
 
 ## 2.5 Step 4 — extract coordinates and tree edges
 

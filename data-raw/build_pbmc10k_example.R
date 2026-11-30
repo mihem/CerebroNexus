@@ -258,11 +258,74 @@ print(table(md[keep, "cell_type"]))
 
 ## ---- 5. Analyse the kept cells --------------------------------------------
 message("[5/7] Normalising, clustering and embedding the kept cells ...")
+## Normalise, find variable genes, PCA and clusters; used twice below.
+cluster_kept <- function(object) {
+  object <- NormalizeData(object, verbose = FALSE)
+  object <- FindVariableFeatures(
+    object,
+    nfeatures = build_params$n_variable_genes,
+    verbose = FALSE
+  )
+  object <- ScaleData(object, verbose = FALSE)
+  object <- RunPCA(
+    object,
+    npcs = build_params$n_pcs,
+    seed.use = build_params$seed_umap,
+    verbose = FALSE
+  )
+  object <- FindNeighbors(
+    object,
+    dims = 1:build_params$n_pcs,
+    verbose = FALSE
+  )
+  FindClusters(
+    object,
+    resolution = build_params$cluster_resolution,
+    random.seed = build_params$seed_umap,
+    verbose = FALSE
+  )
+}
+## The cell type whose cells are the majority of each cell's cluster.
+cluster_majority <- function(object) {
+  majority <- tapply(
+    as.character(object$cell_type),
+    object$seurat_clusters,
+    function(types) names(which.max(table(types)))
+  )
+  unname(majority[as.character(object$seurat_clusters)])
+}
+
 seurat <- CreateSeuratObject(counts[, keep], min.cells = 3, min.features = 0)
 seurat$cell_type <- factor(
   md[colnames(seurat), "cell_type"],
   levels = kept_types
 )
+
+## Likely doublets: once the kept cells are clustered on their own, a cell whose
+## type differs from the majority of its cluster (for example a B cell with a
+## BCR inside the monocyte cluster, expressing LYZ) is a B cell + monocyte or
+## B cell + NK droplet. Left in, such cells form their own branch at the end of
+## the B-cell trajectory. They are dropped before the analysis that ships.
+first_pass <- cluster_kept(seurat)
+mixed <- colnames(first_pass)[
+  as.character(first_pass$cell_type) != cluster_majority(first_pass)
+]
+message(sprintf(
+  "  dropping %d cells whose type differs from their cluster (likely doublets)",
+  length(mixed)
+))
+print(table(
+  type = first_pass$cell_type[mixed],
+  cluster = first_pass$seurat_clusters[mixed]
+))
+keep <- setdiff(keep, mixed)
+seurat <- CreateSeuratObject(counts[, keep], min.cells = 3, min.features = 0)
+seurat$cell_type <- factor(
+  md[colnames(seurat), "cell_type"],
+  levels = kept_types
+)
+rm(first_pass)
+
 set.seed(build_params$seed_samples)
 sample_id <- sample(
   rep_len(
@@ -272,26 +335,11 @@ sample_id <- sample(
 )
 seurat$sample <- factor(sample_id)
 seurat$orig.ident <- as.character(seurat$sample)
-seurat <- NormalizeData(seurat, verbose = FALSE)
-seurat <- FindVariableFeatures(
-  seurat,
-  nfeatures = build_params$n_variable_genes,
-  verbose = FALSE
-)
-seurat <- ScaleData(seurat, verbose = FALSE)
-seurat <- RunPCA(
-  seurat,
-  npcs = build_params$n_pcs,
-  seed.use = build_params$seed_umap,
-  verbose = FALSE
-)
-seurat <- FindNeighbors(seurat, dims = 1:build_params$n_pcs, verbose = FALSE)
-seurat <- FindClusters(
-  seurat,
-  resolution = build_params$cluster_resolution,
-  random.seed = build_params$seed_umap,
-  verbose = FALSE
-)
+seurat <- cluster_kept(seurat)
+message(sprintf(
+  "  after dropping them, %d cells still differ from their cluster",
+  sum(as.character(seurat$cell_type) != cluster_majority(seurat))
+))
 seurat <- RunUMAP(
   seurat,
   dims = 1:build_params$n_pcs,

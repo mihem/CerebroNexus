@@ -89,7 +89,11 @@ cds <- reduceDimension(
   max_components = 2,
   reduction_method = "DDRTree",
   norm_method = "none",
-  pseudo_expr = 0
+  pseudo_expr = 0,
+  ## 60 tree points: the default (about 120 for 800 cells) splits the uniform
+  ## naive B cells into several short arms around the root; 60 gives one start
+  ## and one fork towards the memory-like cells (40 gives no branch at all).
+  ncenter = 60L
 )
 
 # --- Compatibility shims: monocle2 2.38.0 vs. installed igraph 2.2.1 -------

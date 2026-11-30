@@ -25,7 +25,7 @@ Every command is meant to be copy-pasted and run from the package root.
 
 | File | Dropdown label | Cells | Repertoire | shipped? |
 |---|---|---|---|---|
-| `example.crb` | PBMC - Full (T+B) | all (T + B + Mono), 1,000 shipped (1,447 built) | TCR **and** BCR | **yes** |
+| `example.crb` | PBMC - Full (T+B) | all (T + B + Mono), 1,000 shipped (1,411 built) | TCR **and** BCR | **yes** |
 | `demo_healthy_t.crb` | PBMC - Healthy (T/NK) | T + Mono | TCR only | optional |
 | `demo_bcell_rich.crb` | PBMC - B-cell rich | B + 25 % of T | BCR only | optional |
 
@@ -98,7 +98,7 @@ SRC_CRB=/tmp/example.crb OUT_HEALTHY=/tmp/h.crb OUT_BCELL=/tmp/b.crb \
 
 1. **Receptors.** `loadContigs()` + `combineTCR()` / `combineBCR(threshold = 0.85)` (scRepertoire) turn each contig file into one row per cell. `combineBCR` clusters BCR sequences by nucleotide similarity, since B-cell receptors hypermutate and exact matching would split one clone; TCRs do not mutate, so `combineTCR` matches exactly. Cells with both a TCR and a BCR are doublet-like and dropped.
 2. **Cell types.** All 10,548 cells are normalised and clustered; each cluster is named after the canonical marker set (T / B / monocyte / NK) with the highest mean module score. NK cells are not kept.
-3. **Cells kept** (after QC: ≥ 200 genes, < 10 % mitochondrial): T cells with a TCR in a T-cell cluster (random 500, seed 20261130); all B cells with a BCR in a B-cell cluster (847); monocytes with no contig at all (random 100). A receptor whose lineage disagrees with the cluster (a TCR in a monocyte cluster) drops the cell.
+3. **Cells kept** (after QC: ≥ 200 genes, < 10 % mitochondrial): T cells with a TCR in a T-cell cluster (random 500, seed 20261130); all B cells with a BCR in a B-cell cluster; monocytes with no contig at all (random 100). A receptor whose lineage disagrees with the cluster (a TCR in a monocyte cluster) drops the cell. These 1,447 cells are clustered on their own once, and the 36 whose cell type differs from the majority of their cluster (35 B cells in the monocyte or NK-like cluster, 1 monocyte) are dropped as likely doublets, leaving 1,411 (812 B, 500 T, 99 monocytes).
 4. **Analysis of the kept cells.** Re-normalised, 1,000 variable genes, PCA, clusters (resolution 0.6), UMAP, percent mitochondrial / ribosomal, most expressed genes (per sample, cluster and cell type), marker genes, Enrichr pathways and GSVA (per cell type). The object keeps the variable genes plus the marker genes used for naming the cells.
 5. **Receptors attached** with `addImmuneRepertoire()` per sample, then `exportFromSeurat()`.
 
@@ -178,8 +178,8 @@ bcr_on_b <- all(grepl("B cell", ct_of[grepl("IGH|IGK|IGL", ir_df$CTgene)]))
 Output (before the in-place cuts):
 
 ```
-  demo_healthy_t.crb     | ... | cells=600  | types=Monocytes/T cells         | IR=TCR     | TCR-on-T=TRUE BCR-on-B=TRUE
-  demo_bcell_rich.crb    | ... | cells=972  | types=B cells/T cells           | IR=BCR     | TCR-on-T=TRUE BCR-on-B=TRUE
+  demo_healthy_t.crb     | ... | cells=599  | types=Monocytes/T cells         | IR=TCR     | TCR-on-T=TRUE BCR-on-B=TRUE
+  demo_bcell_rich.crb    | ... | cells=937  | types=B cells/T cells           | IR=BCR     | TCR-on-T=TRUE BCR-on-B=TRUE
 ```
 
 ---

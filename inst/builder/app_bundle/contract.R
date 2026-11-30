@@ -945,7 +945,7 @@ builder_planned_viewer_packs <- function(items) {
   "extdata/examples/demo_spatial_xenium.crb" = "48400923c2ae408858f32c65bef13e19",
   "extdata/examples/demo_spatial.crb" = "6d3cd9772e844317dd438831c689c303",
   "extdata/examples/demo_trekker.crb" = "e1dc3ab3ba79a03b638ee7b5b7985f1d",
-  "extdata/examples/example.crb" = "222378d37636a28e6ff8672039797bab",
+  "extdata/examples/example.crb" = "3559fb2acf7b0e08054f4b6966b951e9",
   "extdata/examples/pbmc_SCE.rds" = "7b388677c44186cc8a6c13036065e1cb",
   "extdata/examples/pbmc_seurat.rds" = "7c0515903aa08f9aead17f190e4d328e"
 )
