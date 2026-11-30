@@ -30,8 +30,10 @@
   writes them). The Xenium and PBMC cells are those of the Viewer demos "Mouse
   brain (Xenium)" and "PBMC - Full (T+B)". Together the new files are about
   2.6 MB; like the Trekker and Visium examples they are not in the package and
-  are downloaded the first time, now from the release tag recorded for each
-  file. `data-raw/build_builder_real_fixtures.R` downloads the public 10x files
+  are downloaded the first time. Demo files now download from the release of
+  the installed version, so no tag is written down any more, and the cache
+  keeps a file across updates while its MD5 sum matches.
+  `data-raw/build_builder_real_fixtures.R` downloads the public 10x files
   and rebuilds them (`data-raw/builder_fixtures.md`).
 
 # CerebroNexus 8.5.13
