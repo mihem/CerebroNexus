@@ -212,7 +212,7 @@ Built by `data-raw/build_ir_demos.R` (see [`immune_repertoire.md`](immune_repert
 - **embedded image**: none (n/a for immune repertoire)
 - **license**: CC BY 4.0, as stated on the 10x Genomics dataset page (copyright 10x Genomics). Attribution: 10x Genomics, *Human PBMC from a Healthy Donor, 10k cells (v2)*.
 - **build**: `data-raw/build_pbmc10k_example.R` → `data-raw/build_ir_demos.R` (also carries the monocle2 trajectory — see the Trajectory section) → `data-raw/subsample_demos.R` → `data-raw/shrink_demos.R`
-- **output**: `inst/extdata/examples/demo_full_tcr_bcr.crb` (~540 KiB)
+- **output**: `inst/extdata/examples/demo_full_tcr_bcr.crb` (~470 KiB)
 - **used by**: the bundled app `inst/app.R` (default data set); `vignettes/articles/create_a_self_contained_shiny_app.Rmd`; the Builder bundle checksum list `inst/builder/app_bundle/contract.R`; tests `test-app-immune_repertoire.R`, `test-app-share-single-view.R`, `test-app-trajectory.R`, `test-app-viewport-layout.R`, `test-builder-content-tables.R`, `test-cerebro-io.R`, `test-coordinated-views.R`, `test-demo-gene-panel.R`, `test-gene-dataset-transition.R`, `test-h5ad-export.R`, `test-immune-repertoire-validation.R`, `test-trajectory.R`. Not used in any `R/` example or `man/` page.
 
 > `build_ir_demos.R` can also emit two narrower subsets — `demo_healthy_t.crb` (T + Mono, TCR only) and `demo_bcell_rich.crb` (B + few T, BCR only) — as a multi-sample switcher demo. They are **not shipped** by default; the Full set is their superset.
@@ -394,7 +394,7 @@ The files below are what the package's own examples, tests and vignettes read. `
 - **embedded image**: none (n/a)
 - **license**: CC BY 4.0, as stated on the 10x Genomics dataset page (copyright 10x Genomics). Attribution: 10x Genomics, *Human PBMC from a Healthy Donor, 10k cells (v2)*.
 - **build**: `data-raw/build_pbmc10k_example.R` (full-size file), then the in-place cuts `data-raw/subsample_demos.R` and `data-raw/shrink_demos.R`. The file name predates this data: until `0e255d0d2` it held cerebroApp's original example (Roman Hillje, 2020), which no longer ships.
-- **output**: `inst/extdata/examples/example.crb` (~520 KiB)
+- **output**: `inst/extdata/examples/example.crb` (~450 KiB)
 - **used by**: roxygen docs/examples in `R/cerebro_io.R`, `R/convertH5adToCerebro.R`, `R/createShinyApp.R`, `R/exportToH5ad.R`, `R/h5ad.R`, `R/viewer_pack.R` (and their `man/` pages); `inst/viewer/shiny_server.R`; `inst/builder/app_bundle/contract.R`; vignettes `create_a_self_contained_shiny_app`, `immune_repertoire_analysis`, `million_cell_crb_artifacts`; tests `test-app-immune_repertoire.R`, `test-app-inst.R`, `test-cerebro-io.R`, `test-coordinated-views.R`, `test-demo-gene-panel.R`, `test-enriched_pathways.R`, `test-extra_material.R`, `test-immune_repertoire.R`, `test-most_expressed_genes.R`, `test-r-functions.R`. Also the input of `data-raw/build_ir_demos.R` (its full-size form, before the cuts).
 
 ### pbmc_seurat.rds

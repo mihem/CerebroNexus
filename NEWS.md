@@ -13,7 +13,9 @@
   `data-raw/build_ir_demos.R` restricts it to each demo and no longer assigns
   clonotypes. The cells differ from those of the earlier files, whose selection
   was not recorded. The donor is one healthy person, so clones are almost all
-  singletons and the clonal-expansion plots show little expansion.
+  singletons and the clonal-expansion plots show little expansion. Both open
+  coloured by cell type instead of Seurat cluster, and their marker genes,
+  Enrichr pathways and gene-set scores are computed per cell type.
 
 # CerebroNexus 8.5.8
 

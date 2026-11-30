@@ -309,7 +309,7 @@ seurat <- getMarkerGenes(
   seurat,
   assay = "RNA",
   organism = "hg",
-  groups = "seurat_clusters",
+  groups = "cell_type",
   name = "cerebro_seurat",
   only_pos = TRUE
 )
@@ -328,7 +328,7 @@ seurat <- performGeneSetEnrichmentAnalysis(
     "extdata/example_gene_set.gmt",
     package = "CerebroNexus"
   ),
-  groups = "seurat_clusters"
+  groups = "cell_type"
 )
 
 ## Keep the variable genes plus the marker genes that name the cell types; the
@@ -369,7 +369,7 @@ exportFromSeurat(
   experiment_name = "pbmc5p_v2_hs",
   organism = "hg",
   groups = c("sample", "seurat_clusters", "cell_type"),
-  main_group = "seurat_clusters",
+  main_group = "cell_type",
   nUMI = "nCount_RNA",
   nGene = "nFeature_RNA",
   add_all_meta_data = TRUE,
