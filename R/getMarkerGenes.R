@@ -10,8 +10,8 @@
 #' @param organism \code{'hg'} (human) or \code{'mm'} (mouse) to add a column
 #' \code{on_cell_surface} that marks marker genes whose protein sits on the
 #' cell surface: in the cell membrane or with an extracellular domain, and
-#' crossing the membrane or GPI-anchored (UniProtKB/Swiss-Prot), plus the
-#' orthologs of such genes in the other species (MGI). The lists ship with the
+#' crossing the membrane or GPI-anchored (UniProtKB/Swiss-Prot); for mouse
+#' also the mouse orthologs (MGI) of the human genes. The lists ship with the
 #' package (no internet access needed); defaults to NULL, which leaves the
 #' column out.
 #' @param groups Grouping variables (columns) in object@meta.data for which
@@ -90,7 +90,8 @@ getMarkerGenes <- function(
   ##--------------------------------------------------------------------------##
   ## Genes whose protein sits on the cell surface. The lists for human and
   ## mouse ship with the package (R/sysdata.rda, made by
-  ## data-raw/build_cell_surface_genes.R from UniProt and MGI orthologs).
+  ## data-raw/build_cell_surface_genes.R from UniProt, for mouse plus MGI
+  ## orthologs).
   ##--------------------------------------------------------------------------##
 
   ## check if organism is among compatible ones

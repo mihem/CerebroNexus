@@ -7,13 +7,15 @@
   FCGR3A, CTLA4, CD274 and others were marked `FALSE`, and C1QA, C1QC and MBP
   `TRUE`. The lists now come from UniProt: genes whose reviewed protein is in
   the cell membrane or has an extracellular domain, and crosses the membrane
-  or is GPI-anchored. Each species' list also gets the orthologs of the other
-  species' list, from the human-mouse ortholog table of MGI (The Jackson
-  Laboratory), because UniProt annotates mouse proteins less fully. Of 173
-  common human surface markers, 170 are now marked (before: 94), and of 422
-  human CD molecules and immune receptors 405 (before: 182); mouse is similar.
-  The lists grow from 683 to 3,548 human and from 668 to 3,948 mouse genes and
-  still ship with the package (`data-raw/build_cell_surface_genes.R`).
+  or is GPI-anchored. UniProt annotates mouse proteins less fully, so the
+  mouse list also gets the mouse orthologs of the human list, from the
+  human-mouse ortholog table of MGI (The Jackson Laboratory), except those
+  whose own UniProt entry places them outside the membrane (e.g. the secreted
+  Psg22). Of 173 common human surface markers, 170 are now marked (before:
+  94), and of 422 human CD molecules and immune receptors 398 (before: 182);
+  mouse is similar. The lists grow from 683 to 3,461 human and from 668 to
+  3,946 mouse genes and still ship with the package
+  (`data-raw/build_cell_surface_genes.R`).
   Existing data keep their column until their marker genes are computed again.
 
 # CerebroNexus 8.5.10

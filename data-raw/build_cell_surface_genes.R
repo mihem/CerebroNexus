@@ -16,10 +16,16 @@
 #' The "Extracellular" part matters: UniProt locates CD34, CD7, IL2RA and MET
 #' only in "Membrane", not "Cell membrane".
 #'
-#' UniProt annotates human proteins more fully than mouse ones (Cd3d, Il7r or
-#' the H2 genes are missing for mouse), so each list also gets the orthologs
-#' of the other species' list, from the human-mouse ortholog table of the
-#' Mouse Genome Informatics database (MGI, The Jackson Laboratory).
+#' UniProt annotates mouse proteins less fully than human ones (Fasl, Fcer2a,
+#' Siglech or Il4ra are missing for mouse), so the mouse list also gets the
+#' mouse orthologs of the human list, from the human-mouse ortholog table of
+#' the Mouse Genome Informatics database (MGI, The Jackson Laboratory). An
+#' ortholog group can hold several mouse genes for one human gene, and some of
+#' them are secreted (e.g. Psg22, Ceacam10), so an ortholog is left out if its
+#' own Swiss-Prot entry gives a location that mentions neither a membrane nor
+#' the cell surface. The human list gets no orthologs: the mouse ones added
+#' almost nothing there, but brought in secreted human paralogs (LILRA3,
+#' LAIR2, the PSG genes).
 #'
 #' Until 8.5.10 the lists were the genes annotated to the Gene Ontology term
 #' "cell surface" (GO:0009986), from Ensembl BioMart. That term misses about
@@ -86,6 +92,43 @@ surface_genes_uniprot <- function(taxon) {
   sort(unique(genes[nzchar(genes)]))
 }
 
+## Genes whose reviewed proteins all have a location that mentions neither a
+## membrane nor the cell surface (e.g. "Secreted"). Genes without any location
+## are not included: nothing is known against them.
+genes_off_membrane <- function(taxon) {
+  url <- paste0(
+    "https://rest.uniprot.org/uniprotkb/stream?format=tsv",
+    "&fields=accession,gene_primary,cc_subcellular_location",
+    "&query=",
+    utils::URLencode(
+      paste0("(organism_id:", taxon, ") AND (reviewed:true)"),
+      reserved = TRUE
+    )
+  )
+  table <- utils::read.delim(
+    download(url),
+    colClasses = "character",
+    quote = "",
+    na.strings = character()
+  )
+  stopifnot(
+    identical(
+      colnames(table),
+      c("Entry", "Gene.Names..primary.", "Subcellular.location..CC.")
+    )
+  )
+  table <- table[nzchar(table$Gene.Names..primary.), ]
+  location <- tapply(
+    table$Subcellular.location..CC.,
+    table$Gene.Names..primary.,
+    paste,
+    collapse = " "
+  )
+  off <- nzchar(location) &
+    !grepl("membrane|cell surface", location, ignore.case = TRUE)
+  sort(names(location)[off])
+}
+
 uniprot_release <- header_value(uniprot_url(9606), "X-UniProt-Release")
 mgi_date <- header_value(mgi_url, "Last-Modified")
 human <- surface_genes_uniprot(9606)
@@ -113,18 +156,17 @@ orthologs <- merge(
 to_mouse <- function(genes) {
   orthologs$Symbol.mouse[orthologs$Symbol.human %in% genes]
 }
-to_human <- function(genes) {
-  orthologs$Symbol.human[orthologs$Symbol.mouse %in% genes]
-}
+mouse_orthologs <- setdiff(to_mouse(human), genes_off_membrane(10090))
 
 cell_surface_genes <- list(
-  hg = sort(unique(c(human, to_human(mouse)))),
-  mm = sort(unique(c(mouse, to_mouse(human)))),
+  hg = human,
+  mm = sort(unique(c(mouse, mouse_orthologs))),
   source = list(
     definition = paste(
       "UniProtKB/Swiss-Prot proteins in the cell membrane or with an",
-      "extracellular domain that cross the membrane or are GPI-anchored,",
-      "plus MGI orthologs of the other species' list"
+      "extracellular domain that cross the membrane or are GPI-anchored;",
+      "for mouse also the MGI mouse orthologs of the human list, except",
+      "those whose own Swiss-Prot location excludes the membrane"
     ),
     uniprot_release = uniprot_release,
     mgi_orthologs = paste0(basename(mgi_url), " (", mgi_date, ")"),
@@ -132,7 +174,7 @@ cell_surface_genes <- list(
   )
 )
 message(
-  "with orthologs: ",
+  "with mouse orthologs: ",
   length(cell_surface_genes$hg),
   " human, ",
   length(cell_surface_genes$mm),
@@ -151,19 +193,20 @@ must_have <- list(
   mm = c(
     "Cd79a", "Cd79b", "Cd19", "Ms4a1", "Cd3e", "Cd3d", "Cd4", "Cd8a", "Cd14",
     "Fcgr3", "Ptprc", "Cd34", "Il2ra", "Il7r", "Klrd1", "Ncam1", "Pecam1",
-    "Epcam", "Aqp4", "P2ry12", "Trem2", "H2-Aa", "Ly6a", "Adgre1"
+    "Epcam", "Aqp4", "P2ry12", "Trem2", "H2-Aa", "Ly6a", "Adgre1", "Fasl",
+    "Fcer2a", "Siglech", "Il4ra"
   )
 )
 must_not <- list(
   hg = c(
     "ACTB", "GAPDH", "VIM", "MKI67", "TOP2A", "FOXP3", "GATA3", "PAX5", "SPI1",
     "GFAP", "LYZ", "S100A8", "GZMB", "CCL5", "IL1B", "APOE", "C1QA", "MBP",
-    "RPL13", "COL1A1"
+    "RPL13", "COL1A1", "LILRA3", "LAIR2", "PSG1", "FOLR3"
   ),
   mm = c(
     "Actb", "Gapdh", "Vim", "Mki67", "Top2a", "Foxp3", "Gata3", "Pax5", "Spi1",
     "Gfap", "Lyz2", "S100a8", "Gzmb", "Ccl5", "Il1b", "Apoe", "C1qa", "Mbp",
-    "Rpl13", "Col1a1"
+    "Rpl13", "Col1a1", "Psg22", "Ceacam10"
   )
 )
 for (organism in c("hg", "mm")) {
