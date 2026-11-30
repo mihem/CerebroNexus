@@ -15,8 +15,19 @@
 #'
 #' Needs biomaRt (Bioconductor) and internet access, only to run this script:
 #'   Rscript data-raw/build_cell_surface_genes.R
+#' Another release: ENSEMBL_RELEASE=116 Rscript data-raw/build_cell_surface_genes.R
+#' (ENSEMBL_ARCHIVE overrides the host, which defaults to e<release>.ensembl.org).
+#' The roxygen of getMarkerGenes() and NEWS name the release; update them too.
 
-host <- Sys.getenv("ENSEMBL_ARCHIVE", "https://e115.ensembl.org")
+release <- Sys.getenv("ENSEMBL_RELEASE", "115")
+if (!grepl("^[0-9]+$", release)) {
+  stop("ENSEMBL_RELEASE must be a release number such as 115, not '", release, "'.")
+}
+release <- as.integer(release)
+host <- Sys.getenv(
+  "ENSEMBL_ARCHIVE",
+  sprintf("https://e%d.ensembl.org", release)
+)
 go_term <- "GO:0009986"
 
 fetch <- function(dataset, attribute) {
@@ -41,7 +52,7 @@ cell_surface_genes <- list(
   mm = fetch("mmusculus_gene_ensembl", "external_gene_name"),
   source = list(
     go_term = go_term,
-    ensembl_release = 115L,
+    ensembl_release = release,
     host = host,
     retrieved = format(Sys.Date())
   )
@@ -51,9 +62,18 @@ message(
   " genes | mouse: ", length(cell_surface_genes$mm), " genes"
 )
 
+## R/sysdata.rda holds all internal data of the package: keep any other
+## objects in it and replace only cell_surface_genes.
+sysdata_file <- "R/sysdata.rda"
+sysdata <- new.env(parent = emptyenv())
+if (file.exists(sysdata_file)) {
+  load(sysdata_file, envir = sysdata)
+}
+assign("cell_surface_genes", cell_surface_genes, envir = sysdata)
 save(
-  cell_surface_genes,
-  file = "R/sysdata.rda",
+  list = sort(ls(sysdata, all.names = TRUE)),
+  envir = sysdata,
+  file = sysdata_file,
   compress = "xz",
   version = 2
 )
