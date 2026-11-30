@@ -3,19 +3,28 @@
 - **The PBMC example data can be rebuilt from the raw 10x files.**
   `example.crb` and `demo_full_tcr_bcr.crb` were made by a script that was never
   committed, so neither could be reproduced, and the receptors of the full demo
-  were drawn at random from a different donor (`vdj_v1_hs_pbmc3`). Both now come
-  from the one 10x dataset `sc5p_v2_hs_PBMC_10k`, whose TCR and BCR libraries
-  were sequenced from the same cells as the gene expression: every cell carries
-  its own receptor (the 630 cells that both shipped files share have the same
-  CDR3 in both). `data-raw/build_pbmc10k_example.R` builds the full-size
-  `example.crb` from the three raw files, with every threshold and seed written
-  in the script and stored in `parameters$build_pbmc10k`;
-  `data-raw/build_ir_demos.R` restricts it to each demo and no longer assigns
-  clonotypes. The cells differ from those of the earlier files, whose selection
-  was not recorded. The donor is one healthy person, so clones are almost all
-  singletons and the clonal-expansion plots show little expansion. Both open
-  coloured by cell type instead of Seurat cluster, and their marker genes,
-  Enrichr pathways and gene-set scores are computed per cell type.
+  were drawn at random from a different donor (`vdj_v1_hs_pbmc3`). The example
+  now comes from the one 10x dataset `sc5p_v2_hs_PBMC_10k`, whose TCR and BCR
+  libraries were sequenced from the same cells as the gene expression: every
+  cell carries its own receptor. `data-raw/build_pbmc10k_example.R` builds the
+  full-size `example.crb` from the three raw files, with every threshold and
+  seed written in the script and stored in `parameters$build_pbmc10k`. The cells
+  differ from those of the earlier files, whose selection was not recorded. The
+  donor is one healthy person, so clones are almost all singletons and the
+  clonal-expansion plots show little expansion. The data set opens coloured by
+  cell type instead of Seurat cluster, and its marker genes, Enrichr pathways
+  and gene-set scores are computed per cell type.
+
+- **One PBMC example instead of two.** With both files built from the same
+  cells, `demo_full_tcr_bcr.crb` differed from `example.crb` only by its random
+  1,000 cells and its B-cell trajectory, so the trajectory now lives in
+  `example.crb` and `demo_full_tcr_bcr.crb` is removed (the installed package
+  is about 470 KB smaller). The bundled app's "PBMC - Full (T+B)" opens
+  `example.crb`. Code that loads `extdata/examples/demo_full_tcr_bcr.crb`
+  should load `extdata/examples/example.crb`. The trajectory now starts at the
+  most naive B cells: `data-raw/build_trajectory_demo.R` chooses that root and
+  stops if pseudotime does not run from naive to memory-like cells, where
+  before monocle picked the start and a rebuild could reverse it.
 
 # CerebroNexus 8.5.8
 

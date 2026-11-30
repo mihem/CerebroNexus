@@ -1,7 +1,7 @@
 # test-app-trajectory.R — shinytest2 integration tests for trajectory module
 #
 # The bundled app's default landing set ("PBMC - Full (T+B)" ->
-# demo_full_tcr_bcr.crb) carries the monocle2 B-cell trajectory, so the
+# example.crb) carries the monocle2 B-cell trajectory, so the
 # Trajectory tab is present from the start.
 
 skip_if_not_installed("shinytest2")

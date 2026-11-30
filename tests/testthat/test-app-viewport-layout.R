@@ -201,7 +201,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
       format(
         ncol(
           readCerebro(system.file(
-            "extdata/examples/demo_full_tcr_bcr.crb",
+            "extdata/examples/example.crb",
             package = "CerebroNexus"
           ))$expression
         ),

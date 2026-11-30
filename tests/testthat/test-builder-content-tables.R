@@ -610,7 +610,7 @@ test_that("the repository monocle2 example satisfies the same contract", {
   file <- builder_table_inst_path(
     "extdata",
     "examples",
-    "demo_full_tcr_bcr.crb"
+    "example.crb"
   )
   skip_if_not(file.exists(file))
   cerebro <- qs2::qs_read(file)

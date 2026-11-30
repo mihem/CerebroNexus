@@ -196,26 +196,12 @@ Public data (mouse embryo / brain) lives at the STOmics MOSTA portal.
 
 ## Immune repertoire
 
-Built from a cell subset of `example.crb`; every cell keeps its own receptor, measured on the same cell.
-Built by `data-raw/build_ir_demos.R` (see [`immune_repertoire.md`](immune_repertoire.md)).
+The shipped PBMC data set with TCR + BCR is `example.crb` itself; its entry is under [Package examples and test fixtures](#examplecrb). Every cell keeps its own receptor, measured on the same cell.
 
-### demo_full_tcr_bcr.crb
-- **type**: immune_repertoire
-- **technology**: 10x Chromium 5' V(D)J (scRNA-seq + TCR/BCR)
-- **dropdown label**: `PBMC - Full (T+B)`
-- **organism / tissue**: human (hg) / PBMC, healthy donor
-- **source**: one 10x Genomics public dataset, `sc5p_v2_hs_PBMC_10k` — cells, expression, metadata, projections, analyses **and the clonotypes** come from it, via `example.crb` (see the `example.crb` entry below). The TCR/BCR libraries were sequenced from the same cells as the gene expression, so each cell carries its own receptor.
-- **acquire**: the three files of `example.crb` (see its entry below); nothing else is downloaded.
-- **object type**: `Cerebro`, built from a cell subset of the full-size `example.crb` (T + B + Mono, 1,447 cells: 847 B, 500 T, 100 monocytes). The shipped file keeps a random 1,000 of them (928 repertoire rows: 343 TCR, 585 BCR).
-- **sampling**: the cells are those of `example.crb`; the receptors are the ones stored there, restricted to the cells kept. Nothing is assigned or drawn: `data-raw/build_ir_demos.R` checks that every receptor row equals the one `example.crb` holds for that cell. Monocytes carry no receptor (a lineage without one). Measured on the shipped files: the 630 barcodes that carry a receptor in both `example.crb` and this demo have the same `CTaa` in both. Because the receptors are real and the donor is healthy, clones are almost all singletons (0.1% of the shipped CDR3 strings are repeats), so clonal-expansion plots show little expansion. Final cut: `parameters$demo_cell_subsample` (1,000 of 1,447 cells, seed 20261027). `example.crb` was cut independently (seed 20261026), so the two shipped files share 678 cells.
-- **cell-type field**: existing `cell_type` from `example.crb`
-- **embedded image**: none (n/a for immune repertoire)
-- **license**: CC BY 4.0, as stated on the 10x Genomics dataset page (copyright 10x Genomics). Attribution: 10x Genomics, *Human PBMC from a Healthy Donor, 10k cells (v2)*.
-- **build**: `data-raw/build_pbmc10k_example.R` → `data-raw/build_ir_demos.R` (also carries the monocle2 trajectory — see the Trajectory section) → `data-raw/subsample_demos.R` → `data-raw/shrink_demos.R`
-- **output**: `inst/extdata/examples/demo_full_tcr_bcr.crb` (~470 KiB)
-- **used by**: the bundled app `inst/app.R` (default data set); `vignettes/articles/create_a_self_contained_shiny_app.Rmd`; the Builder bundle checksum list `inst/builder/app_bundle/contract.R`; tests `test-app-immune_repertoire.R`, `test-app-share-single-view.R`, `test-app-trajectory.R`, `test-app-viewport-layout.R`, `test-builder-content-tables.R`, `test-cerebro-io.R`, `test-coordinated-views.R`, `test-demo-gene-panel.R`, `test-gene-dataset-transition.R`, `test-h5ad-export.R`, `test-immune-repertoire-validation.R`, `test-trajectory.R`. Not used in any `R/` example or `man/` page.
+### demo_full_tcr_bcr.crb — REMOVED in 8.5.9, merged into `example.crb`
+> Until 8.5.9 a second PBMC file shipped, built from a cell subset of the full-size `example.crb` and cut to a different random 1,000 cells. Once both came from `sc5p_v2_hs_PBMC_10k` with each cell's own receptor, the only differences left were that draw and the monocle2 trajectory, so the trajectory moved into `example.crb` and the file was removed. The bundled app's `PBMC - Full (T+B)` now opens `example.crb`.
 
-> `build_ir_demos.R` can also emit two narrower subsets — `demo_healthy_t.crb` (T + Mono, TCR only) and `demo_bcell_rich.crb` (B + few T, BCR only) — as a multi-sample switcher demo. They are **not shipped** by default; the Full set is their superset.
+> `data-raw/build_ir_demos.R` (see [`immune_repertoire.md`](immune_repertoire.md)) can still emit two narrower subsets of the full-size `example.crb` — `demo_healthy_t.crb` (T + Mono, TCR only) and `demo_bcell_rich.crb` (B + few T, BCR only) — as a multi-sample switcher demo. They are **not shipped**.
 
 ### demo_hla_tcr_synthetic.crb  — REMOVED 2026-07-21, no longer shipped
 > Removed from `inst/extdata/examples/`: CerebroNexus is a single-cell application and this fixture was fabricated end to end. It existed only because real repertoires were thought too sparse to draw a network; `demo_hla_tcr_dextramer.crb` disproves that on measured sequences. The build script is kept and still runs — `data-raw/` is `.Rbuildignore`d, so it adds nothing to the installed package. Entry retained for provenance.
@@ -224,7 +210,7 @@ Built by `data-raw/build_ir_demos.R` (see [`immune_repertoire.md`](immune_repert
 - **technology**: none — **fully synthetic**; simulates a 5' V(D)J + scRNA-seq cohort, measures nothing
 - **dropdown label**: `HLA & TCR - SYNTHETIC fixture (fabricated, not measurement)`
 - **organism / tissue**: human gene symbols / notional PBMC T-cell cohort. No organism was sampled.
-- **source**: **no source — every value is fabricated** by `data-raw/build_hla_tcr_demo.R`. Reused as vocabulary only, not as measurement: gene symbols (from `demo_full_tcr_bcr.crb`, so the Gene expression tab is searchable), IMGT V/J gene names, and European HLA allele frequency ranges.
+- **source**: **no source — every value is fabricated** by `data-raw/build_hla_tcr_demo.R`. Reused as vocabulary only, not as measurement: gene symbols (from `example.crb`, `demo_full_tcr_bcr.crb` before 8.5.9, so the Gene expression tab is searchable), IMGT V/J gene names, and European HLA allele frequency ranges.
 - **acquire**: none — no download; the generator is self-contained.
 - **object type**: `Cerebro`, built from the current generator (`hla_typing` slot + methods present).
 - **sampling**: **30 donors × 167 cells = 5,010 cells**, `set.seed(20260715)`. Composition: CD8 T 2,000 / CD4 T 1,750 / Treg 500 / B 500 / Monocytes 260; only T cells carry a receptor (TRB in 95%, TRA in 90%). Measured with the package's own motif core: **TRB 2,913 unique CDR3 → 440 nodes in 20 motifs (sizes 5–64, diameter 3–6)**; TRA 3,330 → 184 nodes in 10 motifs. ~1,200 genes.
@@ -312,24 +298,24 @@ Built by `data-raw/build_ir_demos.R` (see [`immune_repertoire.md`](immune_repert
 ## Trajectory
 
 The trajectory demo is not a separate `.crb`: the monocle2 pseudotime trajectory is
-carried **inside** the immune-repertoire demo `demo_full_tcr_bcr.crb`, computed on its
-B-cell subset, so one dataset demonstrates TCR + BCR + trajectory.
+carried **inside** `example.crb`, computed on its B cells, so one data set demonstrates
+TCR + BCR + trajectory.
 Built by `data-raw/build_trajectory_demo.R` (see [`trajectory.md`](trajectory.md)).
 
-### demo_full_tcr_bcr.crb (trajectory slot)
+### example.crb (trajectory slot)
 - **type**: trajectory
 - **technology**: monocle2 `DDRTree` pseudotime (`monocle2 / B_cell_maturation`)
-- **dropdown label**: same as the IR demo — `PBMC - Full (T+B)` (the Trajectory tab appears when trajectory data is present)
+- **dropdown label**: same as the PBMC data set — `PBMC - Full (T+B)` (the Trajectory tab appears when trajectory data is present)
 - **organism / tissue**: human (hg) / PBMC B cells, healthy donor
-- **source**: derived entirely from `demo_full_tcr_bcr.crb` itself — no new download. The trajectory was computed on the 847 B cells of the full build; the shipped file keeps the 585 of them left after the random cell cut.
-- **acquire**: none (input is the already-built IR demo `.crb`)
+- **source**: derived entirely from `example.crb` itself — no new download. The trajectory was computed on the 847 B cells of the full-size file; the shipped file keeps the 588 of them left after the random cell cut.
+- **acquire**: none (input is the full-size `example.crb` that `data-raw/build_pbmc10k_example.R` writes)
 - **object type**: `monocle` `CellDataSet`, ordered by `DDRTree`; stored via `Cerebro$addTrajectory("monocle2", "B_cell_maturation", trajectory)`.
-- **sampling**: `set.seed(42)`; all B cells of the demo (847 in the full build, 585 in the shipped file); ordering filter on high-variance genes. The stored `meta` has `DR_1`, `DR_2`, `pseudotime`, `state`.
+- **sampling**: `set.seed(42)`; all B cells (847 in the full-size file, 588 in the shipped file); ordering filter on the 500 most variable of the file's genes. Rooted at the DDRTree state with the highest naive-B score (mean of `TCL1A`, `IGHD`, `FCER2`, `IL4R` minus mean of `CD27`, `TNFRSF13B`, `AIM2`, `CRIP1`, each over those among the genes the file holds at that point); the script stops unless pseudotime then falls with that score (Spearman −0.72 in the 2026-11-30 build), so pseudotime runs from naive to memory-like B cells. The stored `meta` has `DR_1`, `DR_2`, `pseudotime`, `state`.
 - **cell-type field**: `state` (monocle2 DDRTree state) / continuous `pseudotime`
 - **embedded image**: none (n/a for trajectory)
-- **license**: CC BY 4.0 (inherited from the IR demo; see there)
+- **license**: CC BY 4.0 (inherited from `example.crb`; see there)
 - **build**: `data-raw/build_trajectory_demo.R` (needs `monocle` from Bioconductor; build-time-only, not a runtime dependency)
-- **output**: no new file — overwrites the trajectory slot inside `inst/extdata/examples/demo_full_tcr_bcr.crb`
+- **output**: no new file — writes the trajectory slot inside the full-size `inst/extdata/examples/example.crb`, before the cuts
 
 **Honest scope**: these are peripheral-blood B cells, not a bone-marrow developmental lineage — the trajectory is **illustrative** of the pseudotime feature, not a biological claim about B-cell ontogeny.
 
@@ -372,12 +358,12 @@ download → extract → subsample → build walk-through).
 
 ## Package examples and test fixtures
 
-The files below are what the package's own examples, tests and vignettes read. `example.crb` has a build script (`data-raw/build_pbmc10k_example.R`); `pbmc_seurat.rds` has none in `data-raw/`, so its entry records what the git history and the file itself show, and says so where something was never written down. `demo_full_tcr_bcr.crb` is recorded under [Immune repertoire](#immune-repertoire). `demo_spatial.crb` is recorded under [Spatial](#spatial).
+The files below are what the package's own examples, tests and vignettes read. `example.crb` has a build script (`data-raw/build_pbmc10k_example.R`); `pbmc_seurat.rds` has none in `data-raw/`, so its entry records what the git history and the file itself show, and says so where something was never written down. Its trajectory is recorded under [Trajectory](#trajectory). `demo_spatial.crb` is recorded under [Spatial](#spatial).
 
 ### example.crb
 - **type**: immune_repertoire (scRNA-seq + paired TCR/BCR)
 - **technology**: 10x Chromium Single Cell 5' v2 (gene expression + TCR + BCR enriched libraries from the same cells)
-- **dropdown label**: none (not in the bundled app's switcher); its `experiment_name` is `pbmc5p_v2_hs`
+- **dropdown label**: `PBMC - Full (T+B)` (the bundled app's default data set); its `experiment_name` is `pbmc5p_v2_hs`
 - **organism / tissue**: human (hg) / PBMC, one healthy donor
 - **source**: 10x Genomics public dataset `sc5p_v2_hs_PBMC_10k`, *Human PBMC from a Healthy Donor, 10k cells (v2)* (healthy male donor, cells from AllCells; Cell Ranger 5.0.0 release, published 2020): <https://www.10xgenomics.com/datasets/human-pbmc-from-a-healthy-donor-10-k-cells-v-2-2-standard-5-0-0>. The receptors are the cells' own: the TCR/BCR rows are joined to the expression by cell barcode from the same experiment.
 - **acquire**: three files from the Cell Ranger 5.0.0 release (about 32 MB together):
@@ -393,9 +379,9 @@ The files below are what the package's own examples, tests and vignettes read. `
 - **cell-type field**: `cell_type` (`B cells`, `T cells`, `Monocytes`); also `seurat_clusters`
 - **embedded image**: none (n/a)
 - **license**: CC BY 4.0, as stated on the 10x Genomics dataset page (copyright 10x Genomics). Attribution: 10x Genomics, *Human PBMC from a Healthy Donor, 10k cells (v2)*.
-- **build**: `data-raw/build_pbmc10k_example.R` (full-size file), then the in-place cuts `data-raw/subsample_demos.R` and `data-raw/shrink_demos.R`. The file name predates this data: until `0e255d0d2` it held cerebroApp's original example (Roman Hillje, 2020), which no longer ships.
-- **output**: `inst/extdata/examples/example.crb` (~450 KiB)
-- **used by**: roxygen docs/examples in `R/cerebro_io.R`, `R/convertH5adToCerebro.R`, `R/createShinyApp.R`, `R/exportToH5ad.R`, `R/h5ad.R`, `R/viewer_pack.R` (and their `man/` pages); `inst/viewer/shiny_server.R`; `inst/builder/app_bundle/contract.R`; vignettes `create_a_self_contained_shiny_app`, `immune_repertoire_analysis`, `million_cell_crb_artifacts`; tests `test-app-immune_repertoire.R`, `test-app-inst.R`, `test-cerebro-io.R`, `test-coordinated-views.R`, `test-demo-gene-panel.R`, `test-enriched_pathways.R`, `test-extra_material.R`, `test-immune_repertoire.R`, `test-most_expressed_genes.R`, `test-r-functions.R`. Also the input of `data-raw/build_ir_demos.R` (its full-size form, before the cuts).
+- **build**: `data-raw/build_pbmc10k_example.R` (full-size file), `data-raw/build_trajectory_demo.R` (adds the B-cell trajectory), then the in-place cuts `data-raw/subsample_demos.R` and `data-raw/shrink_demos.R`. The file name predates this data: until `0e255d0d2` it held cerebroApp's original example (Roman Hillje, 2020), which no longer ships.
+- **output**: `inst/extdata/examples/example.crb` (~470 KiB)
+- **used by**: roxygen docs/examples in `R/cerebro_io.R`, `R/convertH5adToCerebro.R`, `R/createShinyApp.R`, `R/exportToH5ad.R`, `R/h5ad.R`, `R/viewer_pack.R` (and their `man/` pages); the bundled app `inst/app.R` (default data set); `inst/viewer/shiny_server.R`; `inst/builder/app_bundle/contract.R`; vignettes `create_a_self_contained_shiny_app`, `immune_repertoire_analysis`, `million_cell_crb_artifacts`; tests `test-app-immune_repertoire.R`, `test-app-inst.R`, `test-app-share-single-view.R`, `test-app-trajectory.R`, `test-app-viewport-layout.R`, `test-builder-content-tables.R`, `test-cerebro-io.R`, `test-coordinated-views.R`, `test-demo-gene-panel.R`, `test-enriched_pathways.R`, `test-extra_material.R`, `test-gene-dataset-transition.R`, `test-h5ad-export.R`, `test-immune-repertoire-validation.R`, `test-immune_repertoire.R`, `test-most_expressed_genes.R`, `test-r-functions.R`, `test-trajectory.R`. Also the input of `data-raw/build_ir_demos.R` (its full-size form, before the cuts).
 
 ### pbmc_seurat.rds
 - **type**: example input object (scRNA-seq; not a `.crb`)

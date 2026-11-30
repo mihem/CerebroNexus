@@ -556,7 +556,7 @@ test_that("grouped Clonal UMAP panels brush their own cells and share them", {
   panels <- app$get_js(paste0(visible_boxes, ".length"))
   groups <- readCerebro(
     system.file(
-      "extdata/examples/demo_full_tcr_bcr.crb",
+      "extdata/examples/example.crb",
       package = "CerebroNexus"
     )
   )

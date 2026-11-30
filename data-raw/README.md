@@ -48,7 +48,6 @@ History: the 2026-10-12 artifacts were derived this way from master `4d74a839`, 
 
 | CRB | Cells (kept) | Genes before → after | Before MiB | After MiB |
 |---|---:|---:|---:|---:|
-| demo_full_tcr_bcr.crb | 1000 | 967 → 100 | 1.04 | 0.46 |
 | demo_hla_tcr_dextramer.crb | 2000 | 2000 → 100 | 9.03 | 0.64 |
 | demo_spatial_merfish.crb | 1000 | 241 → 100 | 1.82 | 1.04 |
 | demo_spatial_slideseq.crb | 3000 | 2000 → 100 | 1.48 | 0.45 |
@@ -56,9 +55,9 @@ History: the 2026-10-12 artifacts were derived this way from master `4d74a839`, 
 | demo_spatial_xenium.crb | 2000 | 248 → 100 | 2.72 | 0.70 |
 | demo_spatial.crb | 500 (of the Xenium demo) | 100 | — | 0.21 |
 | demo_trekker.crb | 1000 | 21374 → 100 | 6.79 | 0.91 |
-| example.crb | 1000 | 967 → 100 | 1.03 | 0.44 |
+| example.crb | 1000 | 1003 → 100 | 1.03 | 0.46 |
 
-Total: **30.26 → 5.51 MiB** (the "Before" column is the build before any gene cap; master, with the 1,500-gene cap, was 21.22 MiB). This includes both gene selection and build-time compression; it is not a load-time speedup claim. The three Xenium background images are recompressed without loss (3.5 → 1.8 MiB). Git history size is not reduced.
+Total: **30.26 → 5.51 MiB**, measured when the cap was introduced and including `demo_full_tcr_bcr.crb` (1.04 → 0.46 MiB), which was merged into `example.crb` in 8.5.9 (the "Before" column is the build before any gene cap; master, with the 1,500-gene cap, was 21.22 MiB). This includes both gene selection and build-time compression; it is not a load-time speedup claim. The three Xenium background images are recompressed without loss (3.5 → 1.8 MiB). Git history size is not reduced.
 
 The shipped files were then cut in place to a random subset of their cells (1,000 to 3,000 each) with `subsample_demos.R` and to the gene panel above with `shrink_demos.R`, because their large sources are not rebuilt for this. Cells, expression, metadata, projections, spatial entries, the Trekker per-nucleus vectors and the repertoire were subset together, and group levels left without cells were dropped. The subset size, seed and input cell count of each file are stored in its `parameters$demo_cell_subsample`, and the panel in `parameters$demo_gene_panel`.
 
@@ -79,9 +78,9 @@ This is artifact/data-integrity and existing automated UI coverage, not a new Wi
 
 | Family | Datasets | Build script | Runs | Notes |
 |--------|----------|--------------|------|-------|
-| Immune repertoire | `example.crb` and 3 PBMC subsets (each cell keeps its own TCR/BCR) | `build_pbmc10k_example.R` → `build_ir_demos.R` | download-then-run (needs the three 10x `sc5p_v2_hs_PBMC_10k` files first — see acquire in `DATASETS.md`) | [`immune_repertoire.md`](immune_repertoire.md) |
+| Immune repertoire | `example.crb` (shipped) and 2 optional PBMC subsets (each cell keeps its own TCR/BCR) | `build_pbmc10k_example.R` → `build_trajectory_demo.R`; subsets: `build_ir_demos.R` | download-then-run (needs the three 10x `sc5p_v2_hs_PBMC_10k` files first — see acquire in `DATASETS.md`) | [`immune_repertoire.md`](immune_repertoire.md) |
 | Spatial | Visium · Slide-seq v2 · MERFISH · Xenium | `build_spatial_demos.R` | self-contained (all sources fetched automatically — R packages for Visium/Slide-seq/MERFISH, auto-`download.file` for Xenium) | [`spatial.md`](spatial.md) |
-| Trajectory | monocle2 pseudotime, carried inside `demo_full_tcr_bcr.crb` | `build_trajectory_demo.R` | self-contained (input is the already-built IR demo `.crb`; needs `monocle`) | [`trajectory.md`](trajectory.md) |
+| Trajectory | monocle2 pseudotime, carried inside `example.crb` | `build_trajectory_demo.R` | self-contained (input is the full-size `example.crb`; needs `monocle`) | [`trajectory.md`](trajectory.md) |
 | HLA & TCR motifs | synthetic fixture · real bulk TCRβ + real genotypes · real antigen-selected single cells | `build_hla_tcr_demo.R` · `build_hla_tcr_bulk_demo.R` · `build_hla_tcr_dextramer_demo.R` | self-contained (the two real ones download their sources on first run: ~349 MB from Zenodo, ~1.6 GB from 10x) | [`hla.md`](hla.md) |
 | Trekker | Trekker spatial mapping, `demo_trekker.crb` | `build_trekker_demo.R` | download-then-run (needs `magick` + `base64enc` at build time) | [`trekker.md`](trekker.md) |
 

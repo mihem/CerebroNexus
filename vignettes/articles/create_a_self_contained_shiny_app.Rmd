@@ -169,7 +169,7 @@ as you switch:
 createShinyApp(
   result_dir = file.path(tempdir(), "cerebro_app_multi"),
   cerebro_data = c(
-    "PBMC - Full (T+B)"                = system.file("extdata/examples/demo_full_tcr_bcr.crb",   package = "CerebroNexus"),
+    "PBMC - Full (T+B)"                = system.file("extdata/examples/example.crb",              package = "CerebroNexus"),
     "Mouse brain (Visium)"             = system.file("extdata/examples/demo_spatial_visium.crb",  package = "CerebroNexus"),
     "Mouse hippocampus (Slide-seq v2)" = system.file("extdata/examples/demo_spatial_slideseq.crb", package = "CerebroNexus"),
     "Mouse ileum (MERFISH)"            = system.file("extdata/examples/demo_spatial_merfish.crb", package = "CerebroNexus"),

@@ -16,7 +16,7 @@ Every command is meant to be copy-pasted and run from the package root.
    - [3.5 Step 3 — the receptors of the kept cells](#35-step-3--the-receptors-of-the-kept-cells)
    - [3.6 Step 4 — the per-sample list](#36-step-4--the-per-sample-list)
    - [3.7 Step 5 — verification](#37-step-5--verification)
-4. [Why these stay three separate files](#4-why-these-stay-three-separate-files)
+4. [One shipped file](#4-one-shipped-file)
 5. [Try it](#5-try-it)
 
 ---
@@ -25,12 +25,12 @@ Every command is meant to be copy-pasted and run from the package root.
 
 | File | Dropdown label | Cells | Repertoire | shipped? |
 |---|---|---|---|---|
-| `demo_full_tcr_bcr.crb` | PBMC - Full (T+B) | all (T + B + Mono), 1,000 shipped (1,447 built) | TCR **and** BCR | **yes** |
+| `example.crb` | PBMC - Full (T+B) | all (T + B + Mono), 1,000 shipped (1,447 built) | TCR **and** BCR | **yes** |
 | `demo_healthy_t.crb` | PBMC - Healthy (T/NK) | T + Mono | TCR only | optional |
 | `demo_bcell_rich.crb` | PBMC - B-cell rich | B + 25 % of T | BCR only | optional |
 
 The shipped file also carries the monocle2 pseudotime trajectory (see [`trajectory.md`](trajectory.md)), so one dataset surfaces the Immune Repertoire **and** Trajectory tabs.
-The two narrower subsets are built by the same script but not shipped by default; they exist for a multi-sample switcher demo.
+The two narrower subsets are built by `build_ir_demos.R` from the full-size `example.crb` and are not shipped; they exist for a multi-sample switcher demo. Until 8.5.9 a separate `demo_full_tcr_bcr.crb` shipped as well; it differed from `example.crb` only by its random 1,000 cells and the trajectory, so the two were merged.
 
 # 2. What is real
 
@@ -78,8 +78,8 @@ Source: 10x Genomics public dataset `sc5p_v2_hs_PBMC_10k` (human PBMC, 5′ gene
 
 ```bash
 Rscript data-raw/build_pbmc10k_example.R   # raw files -> full-size example.crb
-Rscript data-raw/build_ir_demos.R          # example.crb -> demo_full_tcr_bcr.crb (+ 2 optional subsets)
-Rscript data-raw/build_trajectory_demo.R   # adds the monocle2 trajectory (see trajectory.md)
+Rscript data-raw/build_ir_demos.R          # optional: example.crb -> 2 subsets that do not ship
+Rscript data-raw/build_trajectory_demo.R   # adds the monocle2 trajectory to example.crb (see trajectory.md)
 Rscript data-raw/subsample_demos.R         # the in-place cuts that ship
 Rscript data-raw/shrink_demos.R
 ```
@@ -88,7 +88,7 @@ Needs `CerebroNexus` installed, plus `Seurat`, `scRepertoire` (≥ 2.0), `rhdf5`
 
 ```bash
 RAW_DIR=/data/pbmc10k OUT_EXAMPLE=/tmp/example.crb Rscript data-raw/build_pbmc10k_example.R
-SRC_CRB=/tmp/example.crb OUT_FULL=/tmp/full.crb OUT_HEALTHY=/tmp/h.crb OUT_BCELL=/tmp/b.crb \
+SRC_CRB=/tmp/example.crb OUT_HEALTHY=/tmp/h.crb OUT_BCELL=/tmp/b.crb \
   Rscript data-raw/build_ir_demos.R
 ```
 
@@ -141,12 +141,11 @@ own_ir <- function(meta, chain_regex = NULL) {
   rows
 }
 
-full_ir    <- own_ir(full$getMetaData())                          # TCR + BCR
 healthy_ir <- own_ir(healthy$getMetaData(), "TRA|TRB|TRG|TRD")    # TCR only
 bcell_ir   <- own_ir(bcell$getMetaData(),   "IGH|IGK|IGL")        # BCR only
 ```
 
-The narrower subsets keep only one receptor type, which is why they filter on the chain. Nothing is sampled: a cell has the receptor it was measured with.
+Each subset keeps only one receptor type, which is why it filters on the chain. Nothing is sampled: a cell has the receptor it was measured with.
 
 ## 3.6 Step 4 — the per-sample list
 
@@ -159,7 +158,7 @@ split_ir_by_sample <- function(ir_df, meta) {
   samp[is.na(samp)] <- "unknown"
   split(ir_df, factor(samp))
 }
-full$immune_repertoire <- split_ir_by_sample(full_ir, full$getMetaData())
+healthy$immune_repertoire <- split_ir_by_sample(healthy_ir, healthy$getMetaData())
 ```
 
 Each data frame carries exactly the five columns the app's `immune_repertoire/data.R` expects — `barcode`, `CTgene`, `CTnt`, `CTaa`, `CTstrict`. Chain type is **inferred from `CTgene`** (`TRA|TRB|TRG|TRD` → TCR, `IGH|IGK|IGL` → BCR), not stored separately.
@@ -181,20 +180,17 @@ Output (before the in-place cuts):
 ```
   demo_healthy_t.crb     | ... | cells=600  | types=Monocytes/T cells         | IR=TCR     | TCR-on-T=TRUE BCR-on-B=TRUE
   demo_bcell_rich.crb    | ... | cells=972  | types=B cells/T cells           | IR=BCR     | TCR-on-T=TRUE BCR-on-B=TRUE
-  demo_full_tcr_bcr.crb  | ... | cells=1447 | types=B cells/Monocytes/T cells | IR=TCR+BCR | TCR-on-T=TRUE BCR-on-B=TRUE
 ```
 
 ---
 
-# 4. Why these stay three separate files
+# 4. One shipped file
 
-`demo_full_tcr_bcr.crb` / `demo_healthy_t.crb` / `demo_bcell_rich.crb` are deliberately not merged.
-Their whole point is to *differ* — cell composition, UMAP and TCR/BCR content all change when you switch — so the multi-`.crb` switching feature has something to demonstrate.
-A single merged file would remove the only demonstration of that feature.
+Since 8.5.9 the PBMC data set ships once, as `example.crb`, with TCR + BCR and the B-cell trajectory. Until then a second file, `demo_full_tcr_bcr.crb`, shipped next to it. Once both came from `sc5p_v2_hs_PBMC_10k` with each cell's own receptor, they differed only by their random 1,000 cells and by the trajectory, so the trajectory moved into `example.crb` and the second file was removed.
 
-Worth stating because "too many datasets" comes up periodically: the objection is about isolated one-feature datasets, not about this intra-family variation, which exists to exercise dataset switching itself.
+The two subsets `demo_healthy_t.crb` and `demo_bcell_rich.crb` still differ from it on purpose (cell composition, UMAP and TCR/BCR content change when you switch), which is what a multi-`.crb` switching demo needs. They are not shipped because the bundled app already switches between the PBMC set and the spatial sets.
 
-(Recorded from the 2026-07-07 trajectory-demo consolidation, whose other outcome — folding the pseudotime trajectory into `demo_full_tcr_bcr.crb` and deleting the standalone `demo_trajectory.crb` — is in [`trajectory.md`](trajectory.md).)
+(The 2026-07-07 trajectory-demo consolidation, which removed the standalone `demo_trajectory.crb`, is recorded in [`trajectory.md`](trajectory.md).)
 
 # 5. Try it
 
@@ -202,7 +198,7 @@ Worth stating because "too many datasets" comes up periodically: the objection i
 library(CerebroNexus)
 createShinyApp(
   cerebro_data = c(
-    "PBMC - Full (T+B)" = system.file("extdata/examples/demo_full_tcr_bcr.crb",
+    "PBMC - Full (T+B)" = system.file("extdata/examples/example.crb",
                                       package = "CerebroNexus")
   )
 )
