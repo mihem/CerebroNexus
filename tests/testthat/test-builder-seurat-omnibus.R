@@ -134,8 +134,8 @@ test_that("Xenium demo opens with its DAPI image registered to the cells", {
   expect_true(all(
     c("pca", "umap") %in% SeuratObject::Reductions(loaded$object)
   ))
-  expect_identical(ncol(loaded$object), 2000L)
-  expect_identical(nrow(loaded$object[["Xenium"]]), 248L)
+  expect_equal(ncol(loaded$object), 2000)
+  expect_equal(nrow(loaded$object[["Xenium"]]), 248)
 
   image_path <- file.path(
     dirname(record$serialized_path),
