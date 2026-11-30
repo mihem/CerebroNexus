@@ -55,6 +55,14 @@
 #' server that runs several R processes for the app allows that many sessions
 #' in each.
 #'
+#' A public Builder carries more risk than the Viewer, because every visitor
+#' starts builds that use CPU, memory and disk. Run it in its own container or
+#' process with CPU and memory limits, a small temporary folder and no other
+#' data mounted, so heavy use does not slow down other apps on the host. Publish
+#' its port on \code{127.0.0.1} only, so that the proxy (and its request size
+#' limit) cannot be bypassed. Keep one R process per app, which is the default
+#' of Shiny Server, because the session limit applies to each process.
+#'
 #' @param host Address to bind; defaults to \code{127.0.0.1}, i.e. this machine
 #'   only. Any other address (for example \code{0.0.0.0}) gives a warning,
 #'   because other machines could then reach the Builder.

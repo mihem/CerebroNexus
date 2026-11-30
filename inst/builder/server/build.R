@@ -1033,6 +1033,13 @@ retry_confirmed_build <- function() {
 ## A new release directory in the parent folder chosen last time, without
 ## the folder picker.
 observeEvent(input$build_same_folder, {
+  ## The button is hidden in examples-only mode, but a page can still send the
+  ## input. Go through the examples-only start, which clears the earlier
+  ## releases first, instead of building into the private folder as is.
+  if (builder_examples_only()) {
+    start_confirmed_build(select_output = TRUE)
+    return()
+  }
   parent <- isolate(builder_build_last_parent())
   if (
     !builder_has_text(parent %||% "") ||

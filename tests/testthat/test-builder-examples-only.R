@@ -436,6 +436,63 @@ test_that("a new examples-only build removes the releases of the earlier ones", 
   })
 })
 
+test_that("a sent 'build again' input still clears the earlier releases", {
+  skip_if_not_installed("shiny")
+  app_env <- builder_examples_only_app()
+
+  shiny::testServer(app_env$server, {
+    parent <- builder_examples_only_output_parent()
+    old <- file.path(parent, "CerebroNexus_crb_aaaaaa")
+    dir.create(old)
+    writeLines("crb", file.path(old, "PBMC.crb"))
+    ## The state after a finished build: the private folder is the last parent.
+    builder_build_last_parent(parent)
+    session$setInputs(build_same_folder = 1)
+    expect_false(dir.exists(old))
+  })
+})
+
+## Every file input the Builder renders. Shiny has no central hook for uploads:
+## each handler refuses its own, so a new input stays open in the demo until it
+## is added here and to the refusal test below.
+examples_only_upload_inputs <- c(
+  "dataset_files",
+  "enhance-table_files",
+  "enhance-marker_import_files",
+  "enhance-tissue_image_file"
+)
+
+test_that("every file input the Builder can render is in the refusal test", {
+  root <- builder_profile_inst_path("builder")
+  files <- list.files(
+    root,
+    pattern = "[.]R$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
+  expect_gt(length(files), 0L)
+  ## A file input is a `shiny-input-file` tag or a `fileInput()` call.
+  found <- vapply(
+    files,
+    function(file) {
+      lines <- readLines(file, warn = FALSE)
+      lines <- lines[!grepl("^\\s*#", lines)]
+      sum(grepl("shiny-input-file|fileInput\\(", lines))
+    },
+    integer(1L)
+  )
+  expect_identical(
+    sum(found),
+    length(examples_only_upload_inputs),
+    info = paste(
+      "A file input was added or removed under inst/builder:",
+      paste(basename(files)[found > 0L], found[found > 0L], collapse = ", "),
+      "- refuse it in examples-only mode and list it in",
+      "examples_only_upload_inputs."
+    )
+  )
+})
+
 test_that("every file, table, image and picker request is refused on the server", {
   skip_if_not_installed("shiny")
   app_env <- builder_examples_only_app()
@@ -484,10 +541,9 @@ test_that("every file, table, image and picker request is refused on the server"
       ),
       info = "builder_client_import_dispatch"
     )
-    for (upload_input in c(
-      "enhance-table_files",
-      "enhance-marker_import_files",
-      "enhance-tissue_image_file"
+    for (upload_input in setdiff(
+      examples_only_upload_inputs,
+      "dataset_files"
     )) {
       saveRDS(list(), upload)
       value <- stats::setNames(list(uploaded("x.csv")), upload_input)

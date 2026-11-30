@@ -85,10 +85,19 @@ Two options, read when the app starts, keep a demonstration server from
 running out of memory: \code{CerebroNexus.builder.examples_only_max_sessions}
 (default 4) is the number of sessions one R process serves at a time, and a
 visitor beyond it is told the demonstration is busy;
-\code{CerebroNexus.builder.examples_only_idle_minutes} (default 15) closes a
-session that has seen no click, key press or scroll for that long while no
-build or import runs. \code{Inf} turns either limit off. A server that runs
-several R processes for the app allows that many sessions in each.
+\code{CerebroNexus.builder.examples_only_idle_minutes} (default 15, at least
+1) closes a session that has seen no click, key press or scroll for that
+long while no build or import runs. \code{Inf} turns either limit off. A
+server that runs several R processes for the app allows that many sessions
+in each.
+
+A public Builder carries more risk than the Viewer, because every visitor
+starts builds that use CPU, memory and disk. Run it in its own container or
+process with CPU and memory limits, a small temporary folder and no other
+data mounted, so heavy use does not slow down other apps on the host. Publish
+its port on \code{127.0.0.1} only, so that the proxy (and its request size
+limit) cannot be bypassed. Keep one R process per app, which is the default
+of Shiny Server, because the session limit applies to each process.
 }
 
 \examples{

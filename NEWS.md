@@ -14,7 +14,11 @@
   that has had no click, key press or scroll for 15 minutes while no build or
   import runs (`CerebroNexus.builder.examples_only_idle_minutes`). Shiny's
   upload limit trusts the size a page declares, so a public demonstration
-  should also limit request sizes in the proxy in front of it.
+  should also limit request sizes in the proxy in front of it. The docs now also
+  advise running the demonstration in its own container with resource limits and
+  its port on `127.0.0.1` only. A page that sends the hidden "build again"
+  request still gets the cleanup of earlier builds first, and a test fails when
+  a file input is added to the Builder without being refused in this mode.
 
 # CerebroNexus 8.5.13
 
