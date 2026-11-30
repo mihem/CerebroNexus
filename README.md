@@ -49,7 +49,7 @@ install.packages(c(
 install.packages("BiocManager")
 BiocManager::install(c(
   "SingleCellExperiment", "HDF5Array", "rhdf5", "anndataR",
-  "scRepertoire", "GSVA", "qvalue", "biomaRt"
+  "scRepertoire", "GSVA", "qvalue"
 ))
 ```
 

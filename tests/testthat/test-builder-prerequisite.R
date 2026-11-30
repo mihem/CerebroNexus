@@ -260,7 +260,7 @@ test_that("Builder startup preflight excludes deferred feature dependencies", {
     c("callr", "jsonlite", "later", "processx", "ps", "shiny")
   )
   expect_false(any(
-    c("biomaRt", "GSVA", "scRepertoire", "qs2") %in%
+    c("GSVA", "scRepertoire", "qs2") %in%
       requirements
   ))
 
@@ -309,7 +309,7 @@ test_that("Build dependency preflight includes conditional plan requirements", {
       requirements
   ))
   expect_false(any(
-    c("biomaRt", "GSVA", "scRepertoire") %in%
+    c("GSVA", "scRepertoire") %in%
       requirements
   ))
 })
@@ -347,7 +347,7 @@ test_that("Build dependency preflight loads only frozen plan capabilities", {
     )
   )
   expect_false("scRepertoire" %in% loaded)
-  expect_false(any(c("biomaRt", "GSVA") %in% loaded))
+  expect_false("GSVA" %in% loaded)
 })
 
 test_that("dependency preflight reports every load and version failure", {
