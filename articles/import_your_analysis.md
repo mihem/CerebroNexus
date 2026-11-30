@@ -21,7 +21,7 @@ steps, please see:
   Bioconductor](https://bioconductor.org/books/release/OSCA/) for
   SingleCellExperiment
 - [scanpy
-  tutorials](https://scanpy.readthedocs.io/en/latest/tutorials/basics/index.html)
+  tutorials](https://scanpy.readthedocs.io/en/stable/tutorials/index.html)
 
 Importing turns your object into a `.crb` file, which the Viewer opens.
 The Builder does this by pointing and clicking; in R, the `convert*()`
