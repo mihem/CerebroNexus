@@ -2004,6 +2004,18 @@
   // Draw a labelled L-shaped frame for an abstract space (the clone panel).
   // Geometric spaces (umap, spatial) carry no _axisSpec and stay axis-free, so
   // their coordinates read as "layout, not measurement" — the usual convention.
+  // An axis title that fits the length of its axis: whole, else without its
+  // parenthetical, else cut with an ellipsis, else none. On a small plot the
+  // full titles ran into each other at the corner.
+  function fitAxisLabel(c, text, maxW) {
+    if (c.measureText(text).width <= maxW) return text;
+    var short = text.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim() || text;
+    if (c.measureText(short).width <= maxW) return short;
+    while (short.length > 1 && c.measureText(short + '…').width > maxW) {
+      short = short.slice(0, -1);
+    }
+    return short.length > 1 ? short + '…' : '';
+  }
   function drawAxes(p) {
     var sp = spaceById[p.spaceId], spec = sp && sp._axisSpec;
     if (!spec || p._SX == null || p._SY == null) return;
@@ -2036,12 +2048,12 @@
     c.beginPath(); c.moveTo(x0, yt); c.lineTo(x0, yb); c.lineTo(x1, yb); c.stroke();
     // x-axis label under the bottom edge
     c.fillStyle = '#6b7280'; c.textAlign = 'center'; c.textBaseline = 'top';
-    c.fillText(spec.xlab, (x0 + x1) / 2, yb + 9);
+    c.fillText(fitAxisLabel(c, spec.xlab, x1 - x0), (x0 + x1) / 2, yb + 9);
     // y-axis label rotated up the left edge
     c.save();
     c.translate(x0 - 14, (yt + yb) / 2); c.rotate(-Math.PI / 2);
     c.textAlign = 'center'; c.textBaseline = 'bottom';
-    c.fillText(spec.ylab, 0, 0);
+    c.fillText(fitAxisLabel(c, spec.ylab, yb - yt), 0, 0);
     c.restore();
     c.restore();
   }

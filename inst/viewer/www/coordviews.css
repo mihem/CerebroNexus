@@ -681,7 +681,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-bar-group { display: contents; }
 @media (max-width: 768px), (pointer: coarse) {
   .coordviews-page .cv-panebar {
-    top: 6px; bottom: auto; right: 6px; display: block;
+    top: 4px; bottom: auto; right: 0; display: block;
     width: 32px; height: 32px; opacity: 1;
   }
   .coordviews-page .cv-panebar .cv-bar-toggle {

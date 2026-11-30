@@ -943,7 +943,8 @@ window.viewerScenarios = {
     const title=document.getElementById('cv-title-a'),shortTitle=title.textContent;
     title.textContent='A very long title that cannot share the header with two buttons '.repeat(2);await t.settle();
     t.check(!pane.classList.contains('cv-bar-in-head')&&floatBtn.getClientRects().length>0,'A long title moves the button over the plot');
-    const at=floatBtn.getBoundingClientRect();
+    const at=floatBtn.getBoundingClientRect(),enlarge=pane.querySelector('.cv-focus-btn').getBoundingClientRect();
+    t.check(Math.abs(at.right-enlarge.right)<=1&&Math.abs(at.width-enlarge.width)<=1,'The floating button lines up with Enlarge');
     floatBtn.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:8,isPrimary:true,pointerType:'touch',clientX:at.left+10,clientY:at.top+10}));
     window.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:8,isPrimary:true,pointerType:'touch',clientX:at.left-70,clientY:at.top+70}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:8,isPrimary:true,pointerType:'touch',clientX:at.left-70,clientY:at.top+70}));
