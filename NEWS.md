@@ -1,4 +1,4 @@
-# CerebroNexus 8.5.11
+# CerebroNexus 8.5.9
 
 - **`getEnrichedPathways()` queries current Enrichr libraries by default.** The
   defaults were GO 2018, KEGG, WikiPathways, Reactome and Panther 2016;
