@@ -909,7 +909,7 @@ window.viewerScenarios = {
     t.check(scrolls(),'The page scrolls under a finger on the plot by default');
     t.check(!button('scroll'),'There is no Scroll button: scrolling is the default');
     t.check(!tg().classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'No tool is armed');
-    t.check(tg()&&tg().getBoundingClientRect().width>=30&&tg().getBoundingClientRect().width<=34,'One small button stands for the toolbar');
+    t.check(tg()&&tg().getBoundingClientRect().width>=26&&tg().getBoundingClientRect().width<=30,'One small button stands for the toolbar');
     // A phone puts two panels in a row, small, and Enlarge makes one of them big.
     const paneB=document.getElementById('cv-cv-b').closest('.cv-pane');
     t.check(Math.abs(pane.getBoundingClientRect().top-paneB.getBoundingClientRect().top)<2,'Two panels share a row');
@@ -973,7 +973,7 @@ window.viewerScenarios = {
     t.check(inScreen(panel),'The opened tools fit on screen');
     t.check(panel.getBoundingClientRect().top>=tg().getBoundingClientRect().bottom,'They open under the button when there is room');
     t.check(panel.getBoundingClientRect().width<=216,'The panel is small');
-    t.check(Array.from(panel.querySelectorAll('.cv-tbtn')).filter(b=>b.getClientRects().length).every(b=>b.getBoundingClientRect().height>=36&&b.getBoundingClientRect().height<=40),'Its targets are small but usable');
+    t.check(Array.from(panel.querySelectorAll('.cv-tbtn')).filter(b=>b.getClientRects().length).every(b=>b.getBoundingClientRect().height>=30&&b.getBoundingClientRect().height<=34),'Its targets are small but usable');
     // Choosing a tool closes it and arms one-finger drags.
     action('lasso');await t.settle();
     t.check(!barEl.classList.contains('cv-bar-open'),'Choosing a tool closes the panel');

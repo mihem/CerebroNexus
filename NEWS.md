@@ -32,7 +32,7 @@
   the full width and a near-square plot, the others become thumbnails, and
   Restore brings them back; before, a single column made Enlarge change only
   the height. On a small screen Enlarge and Restore are icons, and the Tools
-  button and its panel are one size smaller, the floating Tools button lines up
+  button and its panel are smaller still (28 px buttons, a 160 px panel), the floating Tools button lines up
   with Enlarge, and the axis titles of a small plot are shortened to fit
   instead of running into each other.
 - **Pages fit a phone.** The active-cohort bar no longer runs its count over
