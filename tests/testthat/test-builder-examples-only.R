@@ -711,7 +711,7 @@ test_that("an examples-only Builder in a browser takes no file and downloads its
   )
 
   builder_with_browser_diagnostics(app, "browser-examples-only-build", {
-    app$click(selector = ".example-btn[data-ex=complete_viewer_data]")
+    app$click(selector = ".example-btn[data-ex=example_datasets]")
     app$wait_for_js(
       "document.querySelectorAll('.ds.ds--ready[data-ds]').length === 3",
       timeout = 180000

@@ -116,6 +116,76 @@ test_that("Spatial alignment demo restores the Visium H&E and transform", {
   }
 })
 
+test_that("Xenium demo opens with its DAPI image registered to the cells", {
+  skip_if_builder_examples_missing()
+  skip_if_not_installed("png")
+  builder_omnibus_env$builder_source_utf8(
+    builder_profile_inst_path("builder", "extras.R"),
+    envir = builder_omnibus_env
+  )
+  record <- builder_omnibus_env$builder_example_catalog()$xenium_mouse_brain
+  loaded <- record$make()
+
+  expect_null(loaded$error)
+  expect_identical(record$provenance, "real")
+  expect_match(record$detail, "10x Genomics, CC BY 4.0", fixed = TRUE)
+  expect_s4_class(loaded$object, "Seurat")
+  expect_identical(SeuratObject::Images(loaded$object), "fov")
+  expect_true(all(
+    c("pca", "umap") %in% SeuratObject::Reductions(loaded$object)
+  ))
+  expect_identical(ncol(loaded$object), 2000L)
+  expect_identical(nrow(loaded$object[["Xenium"]]), 248L)
+
+  image_path <- file.path(
+    dirname(record$serialized_path),
+    record$histology_images$xenium_mouse_brain_dapi$path
+  )
+  dapi <- png::readPNG(image_path)
+  if (length(dim(dapi)) == 3L) {
+    dapi <- dapi[,, 1L]
+  }
+  configured <- builder_omnibus_env$builder_example_configure_entry(
+    list(id = record$id, settings = list()),
+    record,
+    loaded$object
+  )
+  image <- configured$settings$images$fov$DAPI
+  ## The cell positions are microns from the top left corner of the image,
+  ## like its pixel rows: the image spans 0 to its size in microns and the
+  ## preset is flip y only.
+  extent <- list(xmin = 0, xmax = 5448.5, ymin = 0, ymax = 3538.55)
+  expect_identical(image$rotation, 0)
+  expect_identical(image$flip_y, TRUE)
+  expect_identical(image$flip_x, FALSE)
+  expect_identical(c(image$dx, image$dy, image$scale), c(0, 0, 1))
+  expect_identical(image$viewport_bounds, extent)
+  ## The pixel size of the picture is the 10x image's, scaled down.
+  expect_equal(
+    ncol(dapi) / nrow(dapi),
+    extent$xmax / extent$ymax,
+    tolerance = 0.01
+  )
+
+  ## The positions really are the image's: nuclei are brighter under the cells
+  ## than under a flipped or shifted registration.
+  cells <- SeuratObject::GetTissueCoordinates(loaded$object[["fov"]])
+  brightness <- function(x, y) {
+    columns <- pmin(pmax(round(x / extent$xmax * ncol(dapi)), 1L), ncol(dapi))
+    rows <- pmin(pmax(round(y / extent$ymax * nrow(dapi)), 1L), nrow(dapi))
+    mean(dapi[cbind(rows, columns)])
+  }
+  registered <- brightness(cells$x, cells$y)
+  expect_gt(registered, 2 * mean(dapi))
+  for (wrong in list(
+    list(extent$xmax - cells$x, cells$y),
+    list(cells$x, extent$ymax - cells$y),
+    list(extent$xmax - cells$x, extent$ymax - cells$y)
+  )) {
+    expect_gt(registered, 1.5 * brightness(wrong[[1L]], wrong[[2L]]))
+  }
+})
+
 test_that("omnibus Trekker payload satisfies the Builder content contract", {
   for (relative in c(
     "viewer/core/spatial_coordinate_contract.R",

@@ -33,11 +33,16 @@ test_that("the Builder example catalog is a stable product contract", {
   skip_if_builder_examples_missing()
   expect_true(exists("builder_example_catalog", mode = "function"))
   catalog <- builder_example_catalog()
+  ## The catalog keeps the synthetic Complete Viewer and Trekker examples for
+  ## the tests; the gallery offers the real data sets only.
   expected_ids <- c(
     "complete_viewer_data",
     "trekker_spatial",
-    "spatial_alignment"
+    "spatial_alignment",
+    "xenium_mouse_brain",
+    "pbmc_tcr_bcr"
   )
+  gallery_ids <- c("spatial_alignment", "xenium_mouse_brain", "pbmc_tcr_bcr")
   expect_identical(names(catalog), expected_ids)
   expect_identical(
     unname(vapply(catalog, `[[`, character(1), "id")),
@@ -85,35 +90,40 @@ test_that("the Builder example catalog is a stable product contract", {
   )))
   expect_identical(
     unname(vapply(builder_examples(), `[[`, character(1), "id")),
-    expected_ids
+    gallery_ids
   )
   labels <- c(
     "Complete Viewer demo",
     "Trekker spatial demo",
-    "Visium breast cancer demo"
+    "Visium breast cancer demo",
+    "Xenium mouse brain demo",
+    "PBMC with TCR and BCR demo"
   )
   expect_identical(unname(vapply(catalog, `[[`, character(1), "label")), labels)
   expect_identical(
     unname(vapply(catalog, `[[`, character(1), "provenance")),
-    c("synthetic", "synthetic", "real")
+    c("synthetic", "synthetic", "real", "real", "real")
   )
   ## The gallery button offers the same examples under the same labels, and
   ## the real dataset's licence requires its attribution where it is offered.
   directory <- builder_example_directory()[[1L]]
   expect_identical(
     vapply(directory$examples, `[[`, character(1), "id"),
-    expected_ids
+    gallery_ids
   )
   expect_identical(
     vapply(directory$examples, `[[`, character(1), "label"),
-    labels
+    labels[3:5]
   )
   expect_match(directory$detail, "10x Genomics, CC BY 4.0", fixed = TRUE)
-  expect_match(
-    catalog$spatial_alignment$detail,
-    "10x Genomics, CC BY 4.0",
-    fixed = TRUE
-  )
+  for (id in gallery_ids) {
+    expect_match(
+      catalog[[id]]$detail,
+      "10x Genomics, CC BY 4.0",
+      fixed = TRUE,
+      info = id
+    )
+  }
 })
 
 test_that("sourced Builder resources stay in the io.R inst tree", {

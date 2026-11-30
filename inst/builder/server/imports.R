@@ -684,9 +684,11 @@ observeEvent(input$builder_import_example, {
     NULL
   }
   example_id <- if (is.list(event) && !is.object(event)) event$example else NULL
+  ## Any example of the catalog loads, not only those the gallery offers: the
+  ## synthetic examples the tests use are in the catalog and not in the gallery.
   ex <- Filter(
     function(e) identical(e$id, example_id),
-    builder_examples()
+    builder_example_catalog()
   )
   if (!builder_has_text(client_id) || !length(ex)) {
     release_client_import(

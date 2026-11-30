@@ -20,6 +20,20 @@
   request still gets the cleanup of earlier builds first, and a test fails when
   a file input is added to the Builder without being refused in this mode.
 
+- **The Builder's example gallery shows real data.** The synthetic Complete
+  Viewer and Trekker examples are gone from the gallery (they stay in the
+  catalog for the tests). **Load example datasets** now loads three real 10x
+  Genomics data sets (CC BY 4.0): the Visium breast cancer crop as before, a
+  Xenium mouse brain section (2,000 cells, 248 genes, read with Seurat's
+  `LoadXenium()`, with its DAPI image aligned) and PBMC with TCR and BCR
+  (1,000 cells, 2,000 variable genes, receptors in the metadata as scRepertoire
+  writes them). The Xenium and PBMC cells are those of the Viewer demos "Mouse
+  brain (Xenium)" and "PBMC - Full (T+B)". Together the new files are about
+  2.6 MB; like the Trekker and Visium examples they are not in the package and
+  are downloaded the first time, now from the release tag recorded for each
+  file. `data-raw/build_builder_real_fixtures.R` downloads the public 10x files
+  and rebuilds them (`data-raw/builder_fixtures.md`).
+
 # CerebroNexus 8.5.13
 
 - **Selection works on a touch screen.** The Viewer's projection panels started

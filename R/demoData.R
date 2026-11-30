@@ -1,12 +1,11 @@
 ## Demo files that are too large for the package tarball. They stay in the
-## GitHub repository and are downloaded on request from a fixed release tag
-## into the user cache. Paths are relative to the installed package root.
+## GitHub repository and are downloaded on request from a release tag into the
+## user cache. Paths are relative to the installed package root. Each file
+## names the tag it is downloaded from (the `tag` column): the first files are
+## at v7.0.0, and a file added later is at the tag of the release that added it,
+## which the release workflow creates when that release is merged.
 .demo_data_tag <- "v7.0.0"
-.demo_data_url <- paste0(
-  "https://raw.githubusercontent.com/mihem/CerebroNexus/",
-  .demo_data_tag,
-  "/inst/"
-)
+.demo_data_url_base <- "https://raw.githubusercontent.com/mihem/CerebroNexus/"
 .demo_data_files <- data.frame(
   path = c(
     "extdata/examples/demo_spatial_visium.crb",
@@ -20,7 +19,10 @@
     "builder/fixtures/trekker_spatial/tissue_03_he.jpg",
     "builder/fixtures/trekker_spatial/tissue_04_he.jpg",
     "builder/fixtures/spatial_alignment/visium_breast_cancer.rds",
-    "builder/fixtures/spatial_alignment/visium_breast_cancer_he.jpg"
+    "builder/fixtures/spatial_alignment/visium_breast_cancer_he.jpg",
+    "builder/fixtures/xenium_mouse_brain/xenium_mouse_brain.rds",
+    "builder/fixtures/xenium_mouse_brain/xenium_mouse_brain_dapi.png",
+    "builder/fixtures/pbmc_tcr_bcr/pbmc_tcr_bcr.rds"
   ),
   size = c(
     759430,
@@ -34,7 +36,10 @@
     176905,
     176367,
     178744,
-    60318
+    60318,
+    684864,
+    778349,
+    1088664
   ),
   md5 = c(
     "d90af44866611f1ed0a8b6bee69fecaf",
@@ -48,8 +53,12 @@
     "1a41735961966a8bb004ba4097f328bc",
     "fa778ec553dcda52a4e3ba0b501ed727",
     "15a538b8c70f1192efaaff77e7c359a3",
-    "106b73c0eb251101e424ea4f585e37b5"
+    "106b73c0eb251101e424ea4f585e37b5",
+    "5402482bec98e676d50426b74af7a98c",
+    "9239a4c88770ca8286c7aa5ee85b2472",
+    "333475a66904eb80b697dd0396695714"
   ),
+  tag = c(rep(.demo_data_tag, 12L), rep("v8.5.14", 3L)),
   stringsAsFactors = FALSE
 )
 
@@ -64,12 +73,14 @@
   "HLA & TCR" = "extdata/examples/demo_hla_tcr_dextramer.crb"
 )
 
-.demoDataCacheRoot <- function() {
-  file.path(
-    tools::R_user_dir("CerebroNexus", "cache"),
-    "demo-data",
-    .demo_data_tag
-  )
+## The release tag a registered file is downloaded from.
+.demoDataTag <- function(path) {
+  tag <- .demo_data_files$tag[.demo_data_files$path == path]
+  if (length(tag)) tag[[1L]] else .demo_data_tag
+}
+
+.demoDataCacheRoot <- function(tag = .demo_data_tag) {
+  file.path(tools::R_user_dir("CerebroNexus", "cache"), "demo-data", tag)
 }
 
 ## Where a demo file is: the installed copy when the package has it (a source
@@ -79,7 +90,7 @@
   if (nzchar(installed)) {
     return(installed)
   }
-  file.path(.demoDataCacheRoot(), path)
+  file.path(.demoDataCacheRoot(.demoDataTag(path)), path)
 }
 
 ## The registered demo files in one directory, e.g. a Builder example.
@@ -103,7 +114,7 @@
       next
     }
     file <- .demo_data_files[.demo_data_files$path == path, ]
-    url <- paste0(.demo_data_url, path)
+    url <- paste0(.demo_data_url_base, file$tag, "/inst/", path)
     if (!quiet) {
       message(
         "Downloading ",
