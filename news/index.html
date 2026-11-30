@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,11 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.9" id="cerebronexus-859">CerebroNexus 8.5.9<a class="anchor" aria-label="anchor" href="#cerebronexus-859"></a></h2>
+<ul><li>
+<strong><code><a href="../reference/getEnrichedPathways.html">getEnrichedPathways()</a></code> queries current Enrichr libraries by default.</strong> The defaults were GO 2018, KEGG, WikiPathways, Reactome and Panther 2016; Enrichr no longer lists the 2018 GO libraries or Reactome 2016. They are now <code>GO_Biological_Process_2026</code>, <code>GO_Cellular_Component_2026</code>, <code>GO_Molecular_Function_2026</code>, <code>KEGG_2026</code>, <code>Reactome_Pathways_2024</code>, <code>WikiPathways_2024_Human</code> and <code>MSigDB_Hallmark_2020</code>, plus <code>Human_Gene_Atlas</code> and <code>Mouse_Gene_Atlas</code> as before. Panther has no newer library and is dropped. For mouse data, pass <code>WikiPathways_2024_Mouse</code> in <code>databases</code>. The old libraries can still be passed by name.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.8" id="cerebronexus-858">CerebroNexus 8.5.8<a class="anchor" aria-label="anchor" href="#cerebronexus-858"></a></h2>
 <ul><li>

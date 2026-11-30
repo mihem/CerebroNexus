@@ -1,5 +1,19 @@
 # Changelog
 
+## CerebroNexus 8.5.9
+
+- **[`getEnrichedPathways()`](https://www.mheming.com/CerebroNexus/reference/getEnrichedPathways.md)
+  queries current Enrichr libraries by default.** The defaults were GO
+  2018, KEGG, WikiPathways, Reactome and Panther 2016; Enrichr no longer
+  lists the 2018 GO libraries or Reactome 2016. They are now
+  `GO_Biological_Process_2026`, `GO_Cellular_Component_2026`,
+  `GO_Molecular_Function_2026`, `KEGG_2026`, `Reactome_Pathways_2024`,
+  `WikiPathways_2024_Human` and `MSigDB_Hallmark_2020`, plus
+  `Human_Gene_Atlas` and `Mouse_Gene_Atlas` as before. Panther has no
+  newer library and is dropped. For mouse data, pass
+  `WikiPathways_2024_Mouse` in `databases`. The old libraries can still
+  be passed by name.
+
 ## CerebroNexus 8.5.8
 
 - **An exported App without CerebroNexus installed draws a Group with
