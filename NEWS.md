@@ -1,4 +1,4 @@
-# CerebroNexus 8.5.9
+# CerebroNexus 8.5.13
 
 - **Selection works on a touch screen.** The Viewer's projection panels started
   every drag (lasso, box, pan, 3-D rotation) on a mouse event, which a phone
