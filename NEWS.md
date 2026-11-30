@@ -1,3 +1,20 @@
+# CerebroNexus 8.5.9
+
+- **The PBMC example data can be rebuilt from the raw 10x files.**
+  `example.crb` and `demo_full_tcr_bcr.crb` were made by a script that was never
+  committed, so neither could be reproduced, and the receptors of the full demo
+  were drawn at random from a different donor (`vdj_v1_hs_pbmc3`). Both now come
+  from the one 10x dataset `sc5p_v2_hs_PBMC_10k`, whose TCR and BCR libraries
+  were sequenced from the same cells as the gene expression: every cell carries
+  its own receptor (the 630 cells that both shipped files share have the same
+  CDR3 in both). `data-raw/build_pbmc10k_example.R` builds the full-size
+  `example.crb` from the three raw files, with every threshold and seed written
+  in the script and stored in `parameters$build_pbmc10k`;
+  `data-raw/build_ir_demos.R` restricts it to each demo and no longer assigns
+  clonotypes. The cells differ from those of the earlier files, whose selection
+  was not recorded. The donor is one healthy person, so clones are almost all
+  singletons and the clonal-expansion plots show little expansion.
+
 # CerebroNexus 8.5.8
 
 - **An exported App without CerebroNexus installed draws a Group with more

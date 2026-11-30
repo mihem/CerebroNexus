@@ -196,7 +196,7 @@ changes the whole data set — the UMAP, the cell-type composition, and the
 conditional tabs (*Immune Repertoire* / *Trajectory* / *Spatial*), which appear
 only for the data sets that carry that content.
 
-The PBMC demo is derived from the public 10x Genomics `vdj_v1_hs_pbmc3` dataset
+The PBMC demo is derived from the public 10x Genomics `sc5p_v2_hs_PBMC_10k` dataset (gene expression and TCR/BCR of the same cells)
 and the spatial demos from public reference sections; see `data-raw/README.md`
 in the package source for the full, reproducible builds.
 
