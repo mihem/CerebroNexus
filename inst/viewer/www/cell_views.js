@@ -9267,6 +9267,11 @@
   // page scrolls rather than shrinking the panels further. Thumbnails of an
   // enlarged view are not panels (FOCUS_THUMB_MIN).
   var PANEL_MIN_SIDE = 250;
+  // On a phone (a workspace narrower than PHONE_GRID_WIDTH) panels may be as
+  // small as PHONE_MIN_SIDE, and Auto puts two in a row: an overview of every
+  // panel at a glance, each one made big by Enlarge. At 250 only one fits in a
+  // row, and Enlarge would change nothing but the height.
+  var PHONE_GRID_WIDTH = 560, PHONE_MIN_SIDE = 130;
   // Width a classic scrollbar will take from `host` once it shows. Overlay
   // scrollbars (and one already showing, which clientWidth excludes) reserve 0.
   // The probe forces a layout, and the width only changes with the zoom level
@@ -9825,10 +9830,13 @@
     // count and choose the one that maximises a balanced cell. If there are so
     // many panels that the result would be unreadable, retain the 250px floor
     // and let the workspace scroll instead of reducing plots to thumbnails.
-    var minSide = PANEL_MIN_SIDE;
+    var phoneGrid = usableW < PHONE_GRID_WIDTH;
+    var minSide = phoneGrid ? PHONE_MIN_SIDE : PANEL_MIN_SIDE;
+    var askedCols = gridColumnsChoice(k) ||
+      (phoneGrid && !focusPanel && k > 1 ? 2 : null);
     var overview = !focusPanel
       ? bestOverviewGrid(k, usableW, Math.max(1, availH), chromeX, overhead, gap,
-        minSide, gridColumnsChoice(k))
+        minSide, askedCols)
       : null;
     var availableCols = Math.max(1,
       Math.floor((usableW + gap) / (minSide + chromeX + gap)));
@@ -9841,7 +9849,7 @@
     var gridPack = !focusPanel && k > 1
       ? sectionGridPacking(k, usableW, Math.max(1, availH), chromeX, overhead, gap,
         sectionGridActive() ? sectionGridAspect() : panelsAspect(vis),
-        gridColumnsChoice(k), !sectionGridActive(), minSide, keepPlotsSquare)
+        askedCols, !sectionGridActive(), minSide, keepPlotsSquare)
       : null;
     if (gridPack) cols = gridPack.cols;
     var single = cols === 1;
@@ -9853,7 +9861,7 @@
     var colW = Math.floor(rowW / cols);
     var colExtra = rowW - colW * cols;
     var side = focusPanel
-      ? Math.max(PANEL_MIN_SIDE, Math.floor(colW - chromeX))
+      ? Math.max(minSide, Math.floor(colW - chromeX))
       : Math.max(minSide, overview ? overview.side : 0);
     if (single && side + chromeX > usableW) {
       side = Math.max(150, usableW - chromeX);
@@ -9882,7 +9890,7 @@
       );
       if (availH > 0) {
         if (focusPanel) {
-          focusSide = Math.min(focusSide, Math.max(PANEL_MIN_SIDE, availH - overhead));
+          focusSide = Math.min(focusSide, Math.max(minSide, availH - overhead));
           // Focus hierarchy wins over one-viewport packing. When the controls
           // and cohort bar leave little height, squeezing the primary below its
           // context reverses the meaning of the layout; let the page scroll.
@@ -9903,7 +9911,11 @@
         focusAspect = sectionGridActive() ? sectionGridAspect()
           : (panelsAspect(vis.filter(function (p) { return p.key === focusPanel; }))[0] || 1);
       }
-      focusPack = focusGridPacking(k - 1, usableW, availH, chromeX, overhead, gap, focusAspect);
+      // A phone's panels sit far down a page that scrolls: fitting the enlarged
+      // one to what is left of the window would flatten it, so it gets the
+      // height of a near-square plot instead.
+      var packH = phoneGrid ? Math.max(availH, Math.round(usableW * 1.6)) : availH;
+      focusPack = focusGridPacking(k - 1, usableW, packH, chromeX, overhead, gap, focusAspect);
     }
     applyFocusGrid(panes, vis, focusPanel, focusPack, chromeX, overhead, gap);
     // Explicit tracks consume all available width. In the default fluid mode,

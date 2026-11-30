@@ -909,7 +909,26 @@ window.viewerScenarios = {
     t.check(scrolls(),'The page scrolls under a finger on the plot by default');
     t.check(!button('scroll'),'There is no Scroll button: scrolling is the default');
     t.check(!tg().classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'No tool is armed');
-    t.check(tg()&&tg().getBoundingClientRect().width>=36,'One button stands for the toolbar');
+    t.check(tg()&&tg().getBoundingClientRect().width>=30&&tg().getBoundingClientRect().width<=34,'One small button stands for the toolbar');
+    // A phone puts two panels in a row, small, and Enlarge makes one of them big.
+    const paneB=document.getElementById('cv-cv-b').closest('.cv-pane');
+    t.check(Math.abs(pane.getBoundingClientRect().top-paneB.getBoundingClientRect().top)<2,'Two panels share a row');
+    const smallWidth=canvas.getBoundingClientRect().width;
+    t.check(smallWidth<250&&smallWidth>=130,'Panels are small on a phone');
+    const label=pane.querySelector('.cv-focus-label');
+    t.check(getComputedStyle(label).display==='none'&&pane.querySelector('.cv-focus-btn').getBoundingClientRect().width<=34,'Enlarge is an icon here');
+    pane.querySelector('.cv-focus-btn').click();for(let i=0;i<14;i++)await t.settle();
+    t.check(canvas.getBoundingClientRect().width>smallWidth*1.5,'Enlarge makes the panel much wider');
+    pane.querySelector('.cv-focus-btn').click();for(let i=0;i<14;i++)await t.settle();
+    t.check(Math.abs(canvas.getBoundingClientRect().width-smallWidth)<3,'Restore brings it back');
+    // A hidden group is struck through and its dot is a ring.
+    const hideGroup=()=>document.querySelector('#cv-legend .cv-lg');
+    hideGroup().click();await t.settle();
+    const off=hideGroup();
+    t.check(off.classList.contains('off')&&getComputedStyle(off).textDecorationLine==='line-through','A hidden group is struck through');
+    t.check(getComputedStyle(off.querySelector('.cv-dot')).maskImage.includes('radial-gradient'),'Its dot is a ring');
+    off.click();await t.settle();
+    t.check(!hideGroup().classList.contains('off'),'Clicking again shows it');
     // A short title leaves room: the button sits in the header, right of Enlarge, and stays put.
     const focus=pane.querySelector('.cv-focus-btn');
     t.check(pane.classList.contains('cv-bar-in-head')&&getComputedStyle(floatBtn).display==='none','A short title puts the button in the header');
@@ -953,7 +972,7 @@ window.viewerScenarios = {
     t.check(inScreen(panel),'The opened tools fit on screen');
     t.check(panel.getBoundingClientRect().top>=tg().getBoundingClientRect().bottom,'They open under the button when there is room');
     t.check(panel.getBoundingClientRect().width<=216,'The panel is small');
-    t.check(Array.from(panel.querySelectorAll('.cv-tbtn')).filter(b=>b.getClientRects().length).every(b=>b.getBoundingClientRect().height>=44),'Its targets suit a finger');
+    t.check(Array.from(panel.querySelectorAll('.cv-tbtn')).filter(b=>b.getClientRects().length).every(b=>b.getBoundingClientRect().height>=36&&b.getBoundingClientRect().height<=40),'Its targets are small but usable');
     // Choosing a tool closes it and arms one-finger drags.
     action('lasso');await t.settle();
     t.check(!barEl.classList.contains('cv-bar-open'),'Choosing a tool closes the panel');
@@ -981,7 +1000,7 @@ window.viewerScenarios = {
     tg().click();action('pan');await t.settle();
     t.check(scrolls()&&!barEl.classList.contains('cv-bar-open'),'Choosing the armed tool again returns to scrolling');
     // Near the bottom of the screen the panel opens above its button.
-    await scrollTo(innerHeight-60);
+    document.body.style.paddingTop=Math.max(0,innerHeight-60-tg().getBoundingClientRect().top)+'px';await t.settle();
     tg().click();
     const box=tg().getBoundingClientRect(),opened=panel.getBoundingClientRect();
     t.check(inScreen(panel),'The panel stays on screen near the bottom');

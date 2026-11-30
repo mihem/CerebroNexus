@@ -370,8 +370,8 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   ))
   expect_identical(touch_toolbar$opacity, "1")
   expect_identical(touch_toolbar$togglePointer, "auto")
-  expect_gte(touch_toolbar$toggleWidth, 36)
-  expect_gte(touch_toolbar$toggleHeight, 36)
+  expect_gte(touch_toolbar$toggleWidth, 30)
+  expect_gte(touch_toolbar$toggleHeight, 30)
   expect_lte(touch_toolbar$toggleRight, touch_toolbar$wrapRight + 1)
   expect_gte(touch_toolbar$toggleTop, touch_toolbar$wrapTop - 1)
   expect_false(touch_toolbar$itemsShown)
@@ -401,7 +401,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     c("box", "lasso", "pan", "zin", "zout", "reset", "png") %in%
       unlist(opened_toolbar$acts)
   ))
-  expect_gte(opened_toolbar$minHeight, 44)
+  expect_gte(opened_toolbar$minHeight, 36)
   expect_true(all(grepl("^\"[A-Za-z]", unlist(opened_toolbar$labels))))
   expect_identical(opened_toolbar$pointer, "auto")
   ## Choosing a tool closes the panel and hands the finger to the plot.

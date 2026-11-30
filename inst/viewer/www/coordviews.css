@@ -682,11 +682,11 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 @media (max-width: 768px), (pointer: coarse) {
   .coordviews-page .cv-panebar {
     top: 6px; bottom: auto; right: 6px; display: block;
-    width: 40px; height: 40px; opacity: 1;
+    width: 32px; height: 32px; opacity: 1;
   }
   .coordviews-page .cv-panebar .cv-bar-toggle {
     display: inline-flex; position: absolute; top: 0; right: 0;
-    width: 40px; height: 40px; font-size: 16px;
+    width: 32px; height: 32px; font-size: 14px;
     pointer-events: auto; opacity: .92;
   }
   .coordviews-page .cv-panebar.cv-bar-open .cv-bar-toggle { opacity: 1; }
@@ -695,29 +695,29 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   .coordviews-page .cv-panebar.cv-bar-dragging .cv-bar-toggle { cursor: grabbing; }
   /* In the header (the title leaves room): beside Enlarge, fixed. */
   .coordviews-page .cv-pane.cv-bar-in-head .cv-pane-head .cv-head-toggle {
-    display: inline-flex; flex: none; width: 36px; height: 36px; font-size: 15px;
+    display: inline-flex; flex: none; width: 32px; height: 32px; font-size: 14px;
     pointer-events: auto;
   }
   .coordviews-page .cv-pane.cv-bar-in-head .cv-panebar .cv-bar-toggle { display: none; }
   .coordviews-page .cv-panebar .cv-bar-items { display: none; }
   .coordviews-page .cv-panebar.cv-bar-open .cv-bar-items {
-    display: flex; flex-direction: column; gap: 4px;
+    display: flex; flex-direction: column; gap: 3px;
     position: absolute; top: 0; left: 0; z-index: 5;
-    box-sizing: border-box; width: min(204px, calc(100vw - 16px)); padding: 6px;
+    box-sizing: border-box; width: min(176px, calc(100vw - 16px)); padding: 5px;
     overflow-y: auto; overscroll-behavior: contain;
     border: 1px solid var(--c-border); border-radius: 10px;
     background: var(--c-surface); box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
     pointer-events: auto;
   }
   .coordviews-page .cv-panebar .cv-bar-group {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
   }
   .coordviews-page .cv-panebar .cv-bar-group + .cv-bar-group {
-    padding-top: 4px; border-top: 1px solid var(--c-border);
+    padding-top: 3px; border-top: 1px solid var(--c-border);
   }
   .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn {
-    width: auto; height: 46px; flex-direction: column; gap: 3px;
-    font-size: 15px; pointer-events: auto;
+    width: auto; height: 38px; flex-direction: column; gap: 2px;
+    font-size: 14px; pointer-events: auto;
   }
   .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:disabled { pointer-events: none; }
   /* The tooltip's text is the label: printed under the icon, not floated. */
@@ -726,16 +726,17 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   .coordviews-page .cv-panebar .cv-bar-group .cv-tbtn:focus-visible::after {
     content: attr(data-label); display: block; position: static;
     padding: 0; background: none; color: inherit; box-shadow: none;
-    font-size: 9.5px; font-weight: 600; line-height: 1; white-space: nowrap;
+    font-size: 8.5px; font-weight: 600; line-height: 1; white-space: nowrap;
     opacity: 1; transform: none; transition: none;
   }
   .coordviews-page.cv-static-performance .cv-panebar .cv-bar-modes { display: none; }
-}
-@media (pointer: coarse) {
-  /* As tall as the Enlarge button beside it. */
-  .coordviews-page .cv-pane.cv-bar-in-head .cv-pane-head .cv-head-toggle {
-    width: 44px; height: 44px;
+  /* Enlarge and Restore are icons here, the size of the Tools button. */
+  .coordviews-page .cv-pane-head .cv-focus-btn {
+    min-width: 0; width: 32px; height: 32px; padding: 0; gap: 0; font-size: 14px;
   }
+  .coordviews-page .cv-pane-head .cv-focus-label { display: none; }
+  .coordviews-page .cv-pane-head { gap: 6px; margin-bottom: 4px; }
+  .coordviews-page .cv-pane-head .cv-ptitle { font-size: 12px; }
 }
 /* The wrapper gives the minimap a stable positioning anchor. */
 .coordviews-page .cv-canvas-wrap {
@@ -987,7 +988,15 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   overflow-wrap: anywhere; user-select: none; padding: 1px 4px; border-radius: 3px;
 }
 .coordviews-page .cv-lg:hover { background: var(--c-surface-2); }
-.coordviews-page .cv-lg.off { opacity: .5; }
+/* A hidden group: struck through, grey, its dot a hollow ring in its own colour
+   (the mask cuts the middle out of the dot; the colour comes from the dot). */
+.coordviews-page .cv-lg.off { color: var(--c-text-3); text-decoration: line-through; }
+.coordviews-page .cv-lg.off .cv-lg-ct { color: var(--c-text-3); }
+.coordviews-page .cv-lg.off .cv-dot {
+  opacity: .7;
+  -webkit-mask: radial-gradient(circle at center, transparent 2.6px, #000 3px);
+  mask: radial-gradient(circle at center, transparent 2.6px, #000 3px);
+}
 .coordviews-page .cv-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .coordviews-page .cv-evidence-dot {
   width: 9px; height: 9px; border: 1.5px solid #1f2937; border-radius: 50%; flex: none;

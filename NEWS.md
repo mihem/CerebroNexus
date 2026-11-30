@@ -22,6 +22,17 @@
   lasso; a tap still picks a cell. Choosing Box or Lasso lets one drag draw it
   and then returns to scrolling; Pan and Rotate stay on until chosen again.
   Desktop screens keep the hover toolbar and drag by default.
+- **A hidden legend group is struck through.** Clicking a group in a legend
+  greyed it a little; it now also gets a line through its name and count, and
+  its dot becomes a ring in the group's own colour. The same on the summary
+  charts' legends, on every screen.
+- **On a phone the plots sit two to a row, so Enlarge means something.** In a
+  workspace narrower than 560 px panels may be as small as 130 px and Auto
+  puts two in a row, an overview of every panel at a glance. Enlarge gives one
+  the full width and a near-square plot, the others become thumbnails, and
+  Restore brings them back; before, a single column made Enlarge change only
+  the height. On a small screen Enlarge and Restore are icons, and the Tools
+  button and its panel are one size smaller.
 - **Pages fit a phone.** The active-cohort bar no longer runs its count over
   the chips (the count was squeezed to a few pixels) and wraps instead; the
   menu button steps aside while the page is scrolled down and comes back on the

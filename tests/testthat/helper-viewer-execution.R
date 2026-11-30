@@ -78,7 +78,7 @@ viewer_browser_test <- function(scenario) {
   phone <- identical(scenario, "compactScreen")
   if (phone) {
     browser$Emulation$setDeviceMetricsOverride(
-      width = 700,
+      width = 600,
       height = 800,
       deviceScaleFactor = 1,
       mobile = FALSE
@@ -117,7 +117,7 @@ viewer_browser_test <- function(scenario) {
         css,
         sprintf(
           ".coordviews-page{width:%dpx}.cv-panes{height:500px}.cerebro-cell-view-host{display:none}",
-          if (phone) 640L else 1000L
+          if (phone) 520L else 1000L
         )
       ),
       auto_unbox = TRUE
