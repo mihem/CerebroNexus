@@ -34,9 +34,11 @@ getMarkerGenes(
 
 - organism:
 
-  Organism information for pulling info about presence of marker genes
-  of cell surface; can be omitted if already saved in Seurat object;
-  defaults to NULL.
+  `'hg'` (human) or `'mm'` (mouse) to add a column `on_cell_surface`
+  that marks marker genes annotated to the Gene Ontology term "cell
+  surface" (GO:0009986), from a list that ships with the package
+  (Ensembl release 115; no internet access needed); defaults to NULL,
+  which leaves the column out.
 
 - groups:
 
@@ -90,8 +92,8 @@ variables stored in `object@misc$marker_genes`.
 ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
 pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
   package = "CerebroNexus"))
-## organism = NULL skips the online lookup of cell surface genes; use
-## organism = 'hg' or 'mm' to annotate them (needs internet access).
+## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
+## organism = NULL leaves it out.
 pbmc <- getMarkerGenes(
   object = pbmc,
   assay = 'RNA',
@@ -105,8 +107,8 @@ pbmc <- getMarkerGenes(
   test = 'wilcox',
   verbose = TRUE
 )
-#> [14:50:23] No information about genes on cell surface because organism is either not specified or not human/mouse.
-#> [14:50:23] Get marker genes for 2 groups in `sample`...
+#> [15:03:55] No information about genes on cell surface because organism is either not specified or not human/mouse.
+#> [15:03:55] Get marker genes for 2 groups in `sample`...
 #> Calculating cluster pbmc_1
 #> For a (much!) faster implementation of the Wilcoxon Rank Sum Test,
 #> (default method for FindMarkers) please install the presto package
@@ -118,7 +120,7 @@ pbmc <- getMarkerGenes(
 #> efficient implementation (no further action necessary).
 #> This message will be shown once per session
 #> Calculating cluster pbmc_2
-#> [14:50:23] Get marker genes for 2 groups in `seurat_clusters`...
+#> [15:03:55] Get marker genes for 2 groups in `seurat_clusters`...
 #> Calculating cluster 0
 #> Calculating cluster 1
 # }
