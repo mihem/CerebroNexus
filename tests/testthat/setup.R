@@ -21,6 +21,26 @@ if (
   })
 }
 
+## When this test process (or parallel worker) is done, stop every process the
+## tests started and left running: the Chrome above, a browser or App server a
+## test did not stop, background R workers. Twice in CI every test file had
+## finished and the run then never ended, with Chrome and R processes still
+## there; with none left, nothing can hold the end of the run. The processes
+## are killed, not asked to close, so this cannot wait on them either.
+if (requireNamespace("ps", quietly = TRUE)) {
+  withr::defer(
+    tryCatch(
+      {
+        for (child in ps::ps_children(ps::ps_handle(), recursive = TRUE)) {
+          try(ps::ps_kill(child), silent = TRUE)
+        }
+      },
+      error = function(error) NULL
+    ),
+    teardown_env()
+  )
+}
+
 ## inst/builder/app.R byte-compiles hundreds of closures when it is sourced, so
 ## the first import does not stall the UI. Tests source it over a hundred times
 ## and pay seconds each; R's JIT still compiles what a test calls.

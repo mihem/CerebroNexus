@@ -1,3 +1,14 @@
+# CerebroNexus 8.5.15
+
+- **A hung test shard fails after 30 minutes instead of six hours.** Twice in
+  CI (PR #314 shard 1, PR #302 shard 3) every test file finished and the R
+  process then never exited, with Chrome and R processes still running. The
+  test step now has a 30-minute limit (a shard takes 8-15 minutes). When a test
+  process or parallel worker ends, the tests kill every process they started
+  and left running, and the generated-App tests stop their shared App server
+  and browser when their file ends, not when the worker ends. Tests only; the
+  package is unchanged.
+
 # CerebroNexus 8.5.13
 
 - **Selection works on a touch screen.** The Viewer's projection panels started

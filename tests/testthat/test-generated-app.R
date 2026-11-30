@@ -1,6 +1,9 @@
 ## One Builder bundle, one App server and one browser session serve every
 ## generated-App test below. Each browser test selects its dataset first.
+## They stop when this file ends, not when the test process ends, so no App or
+## browser stays running into the rest of the run.
 generated_app_e2e_reset_runtime()
+withr::defer(generated_app_e2e_stop())
 
 generated_app_expected_content_pages <- function(expected) {
   unique(c(
