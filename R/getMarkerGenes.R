@@ -8,10 +8,12 @@
 #' @param object Seurat object.
 #' @param assay Assay to pull transcripts counts from; defaults to 'RNA'.
 #' @param organism \code{'hg'} (human) or \code{'mm'} (mouse) to add a column
-#' \code{on_cell_surface} that marks marker genes annotated to the Gene
-#' Ontology term "cell surface" (GO:0009986), from a list that ships with the
-#' package (Ensembl release 115; no internet access needed); defaults to NULL,
-#' which leaves the column out.
+#' \code{on_cell_surface} that marks marker genes whose protein sits on the
+#' cell surface: in the cell membrane or with an extracellular domain, and
+#' crossing the membrane or GPI-anchored (UniProtKB/Swiss-Prot); for mouse
+#' also the mouse orthologs (MGI) of the human genes. The lists ship with the
+#' package (no internet access needed); defaults to NULL, which leaves the
+#' column out.
 #' @param groups Grouping variables (columns) in object@meta.data for which
 #' marker genes should be calculated.
 #' @param name Name of list that should be used to store the results in
@@ -86,10 +88,10 @@ getMarkerGenes <- function(
   }
 
   ##--------------------------------------------------------------------------##
-  ## Genes annotated to the gene ontology term "cell surface" (GO:0009986).
-  ## The lists for human and mouse ship with the package (R/sysdata.rda, made
-  ## by data-raw/build_cell_surface_genes.R from Ensembl release 115), because
-  ## Ensembl retired BioMart on its main site.
+  ## Genes whose protein sits on the cell surface. The lists for human and
+  ## mouse ship with the package (R/sysdata.rda, made by
+  ## data-raw/build_cell_surface_genes.R from UniProt, for mouse plus MGI
+  ## orthologs).
   ##--------------------------------------------------------------------------##
 
   ## check if organism is among compatible ones

@@ -1,4 +1,4 @@
-# CerebroNexus 8.5.11
+# CerebroNexus 8.5.12
 
 - **The PBMC example data can be rebuilt from the raw 10x files.**
   `example.crb` and `demo_full_tcr_bcr.crb` were made by a script that was never
@@ -27,6 +27,26 @@
   most naive B cells: `data-raw/build_trajectory_demo.R` chooses that root and
   stops if pseudotime does not run from naive to memory-like cells, where
   before monocle picked the start and a rebuild could reverse it.
+
+# CerebroNexus 8.5.11
+
+- **`getMarkerGenes()` marks many more cell-surface genes.** The
+  `on_cell_surface` column (with `organism = "hg"` or `"mm"`) came from the
+  genes annotated to the Gene Ontology term "cell surface" (GO:0009986), which
+  misses about half of the common surface markers: CD79A, CD19, CD3E, CD8A,
+  FCGR3A, CTLA4, CD274 and others were marked `FALSE`, and C1QA, C1QC and MBP
+  `TRUE`. The lists now come from UniProt: genes whose reviewed protein is in
+  the cell membrane or has an extracellular domain, and crosses the membrane
+  or is GPI-anchored. UniProt annotates mouse proteins less fully, so the
+  mouse list also gets the mouse orthologs of the human list, from the
+  human-mouse ortholog table of MGI (The Jackson Laboratory), except those
+  whose own UniProt entry places them outside the membrane (e.g. the secreted
+  Psg22). Of 173 common human surface markers, 170 are now marked (before:
+  94), and of 422 human CD molecules and immune receptors 398 (before: 182);
+  mouse is similar. The lists grow from 683 to 3,461 human and from 668 to
+  3,946 mouse genes and still ship with the package
+  (`data-raw/build_cell_surface_genes.R`).
+  Existing data keep their column until their marker genes are computed again.
 
 # CerebroNexus 8.5.10
 

@@ -25,10 +25,12 @@ getMarkerGenes(
 \item{assay}{Assay to pull transcripts counts from; defaults to 'RNA'.}
 
 \item{organism}{\code{'hg'} (human) or \code{'mm'} (mouse) to add a column
-\code{on_cell_surface} that marks marker genes annotated to the Gene
-Ontology term "cell surface" (GO:0009986), from a list that ships with the
-package (Ensembl release 115; no internet access needed); defaults to NULL,
-which leaves the column out.}
+\code{on_cell_surface} that marks marker genes whose protein sits on the
+cell surface: in the cell membrane or with an extracellular domain, and
+crossing the membrane or GPI-anchored (UniProtKB/Swiss-Prot); for mouse
+also the mouse orthologs (MGI) of the human genes. The lists ship with the
+package (no internet access needed); defaults to NULL, which leaves the
+column out.}
 
 \item{groups}{Grouping variables (columns) in object@meta.data for which
 marker genes should be calculated.}
