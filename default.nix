@@ -24,7 +24,6 @@
 #  > "jpeg",
 #  > "writexl",
 #  > "base64enc",
-#  > "biomaRt",
 #  > "colourpicker",
 #  > "dplyr",
 #  > "DT",
@@ -81,7 +80,6 @@ let
       anndataR
       arrow
       base64enc
-      biomaRt
       callr
       chromote
       colourpicker
