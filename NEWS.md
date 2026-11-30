@@ -9,11 +9,12 @@
   tap that wobbles by a few pixels is still a tap. Once a tool is chosen the
   plot sets `touch-action: pinch-zoom`, so one finger runs the tool and two
   fingers still pinch-zoom the page. Mouse behaviour is unchanged.
-- **On a phone or small screen the plot toolbar is one button, and a finger
-  scrolls the page.** The hover column of icons covered much of a small plot.
-  Up to 768 px wide, or on a touch screen, each panel shows a single Tools
-  button that opens a small panel of labelled, finger-sized tools (Box, Lasso,
-  Pan, Rotate, Zoom in and out, Focus, Reset, Clear, Save). The panel opens
+- **On a phone, a tablet or a small window the plot toolbar is one button, and
+  a finger scrolls the page.** The hover column of icons covered much of a small
+  plot, and a touch screen has no hover. Up to 768 px wide, or when the main
+  pointer is a finger (a phone or a tablet, in any orientation), each panel
+  shows a single Tools button that opens a small panel of labelled tools (Box,
+  Lasso, Pan, Rotate, Zoom in and out, Focus, Reset, Clear, Save). The panel opens
   where it fits on screen: under the button, or over it near the bottom. The
   button sits in the plot's header, right of Enlarge, while the title leaves
   room for it; a title too long for that sends it over the plot's top right

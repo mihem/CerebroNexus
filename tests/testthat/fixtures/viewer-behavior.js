@@ -881,6 +881,23 @@ window.viewerScenarios = {
     t.check(turned()!==spin,'A touch drag rotates a 3-D panel');
     return true;
   },
+  async narrowMouse() {
+    // A mouse in a narrow window gets the compact toolbar but drags as ever, so
+    // the tool it uses must show as the active one.
+    const t=viewerTest;t.dataset();
+    const n=20,cells=Array.from({length:n},(_,i)=>'c'+i),x=Array.from({length:n},(_,i)=>i),y=Array.from({length:n},(_,i)=>i%5);
+    t.linked({n,cells,groups:{cluster:{levels:['A'],values:cells.map(()=>0),colors:['#ff0000']}},
+      projections:{UMAP:{x,y}},spaces:[{id:'expression',x,y}],initial_projections:['UMAP']});
+    for(let i=0;i<4;i++)await t.settle();
+    t.check(matchMedia('(max-width: 768px)').matches&&!matchMedia('(pointer: coarse)').matches,'A narrow window, no finger');
+    const button=act=>document.querySelector('.cv-bar-items [data-panel="A"][data-act="'+act+'"]');
+    t.check(button('lasso').classList.contains('is-on'),'The lasso is highlighted');
+    button('pan').click();await t.settle();
+    t.check(button('pan').classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'Pan becomes the highlighted tool');
+    button('pan').click();await t.settle();
+    t.check(button('pan').classList.contains('is-on'),'Choosing it again does not drop the highlight');
+    return true;
+  },
   async compactScreen() {
     // A phone: the page scrolls under a finger on a plot until a tool is chosen.
     const t=viewerTest;t.dataset();

@@ -143,6 +143,11 @@
     ? window.matchMedia('(max-width: 768px), (pointer: coarse)') : null;
   var touchDrag = !(compactScreen && compactScreen.matches);
   function isCompact() { return !!(compactScreen && compactScreen.matches); }
+  // Only a finger scrolls the page under a plot. A mouse in a narrow window
+  // (which still gets the compact toolbar) drags as it always did, so there the
+  // chosen tool stays highlighted.
+  var coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+  function isCoarse() { return !!(coarsePointer && coarsePointer.matches); }
   function markTouchDrag() {
     var root = document.documentElement;
     if (root) root.classList.toggle('cv-touch-drag', touchDrag);
@@ -4394,7 +4399,7 @@
     ['box', 'lasso', 'pan', 'orbit'].forEach(function (m) {
       var btns = document.querySelectorAll('.cv-tbtn[data-act="' + m + '"]');
       Array.prototype.forEach.call(btns, function (b) {
-        b.classList.toggle('is-on', touchDrag && selectMode === m);
+        b.classList.toggle('is-on', (touchDrag || !isCoarse()) && selectMode === m);
       });
     });
     Array.prototype.forEach.call(
@@ -15915,7 +15920,7 @@
         if (act === 'box' || act === 'lasso' || act === 'pan' || act === 'orbit') {
           // Where a finger scrolls by default, the armed tool is a switch:
           // choosing it again puts the page back to scrolling.
-          if (isCompact() && touchDrag && selectMode === act) { setTouchDrag(false); return; }
+          if (isCoarse() && touchDrag && selectMode === act) { setTouchDrag(false); return; }
           selectMode = act;
           if (isCompact() || !touchDrag) setTouchDrag(true); else syncModeButtons();
           return;

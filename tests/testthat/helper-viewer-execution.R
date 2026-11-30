@@ -75,13 +75,20 @@ viewer_browser_test <- function(scenario) {
   browser <- chromote::ChromoteSession$new()
   on.exit(browser$close(), add = TRUE)
   ## A phone-sized screen, so the small-screen styles and queries apply.
-  phone <- identical(scenario, "compactScreen")
+  phone <- scenario %in% c("compactScreen", "narrowMouse")
   if (phone) {
     browser$Emulation$setDeviceMetricsOverride(
       width = 600,
       height = 800,
       deviceScaleFactor = 1,
       mobile = FALSE
+    )
+  }
+  ## A finger is the main pointer (a phone); a narrow window with a mouse is not.
+  if (identical(scenario, "compactScreen")) {
+    browser$Emulation$setTouchEmulationEnabled(
+      enabled = TRUE,
+      maxTouchPoints = 1
     )
   }
   evaluate <- function(code) {

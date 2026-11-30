@@ -170,6 +170,10 @@ test_that("A small screen scrolls by default, arms a tool from one button and sc
   viewer_browser_test("compactScreen")
 })
 
+test_that("A narrow window with a mouse keeps the chosen tool highlighted", {
+  viewer_browser_test("narrowMouse")
+})
+
 test_that("Background messages require matching dataset and image identities", {
   viewer_browser_test("backgroundChannel")
 })
