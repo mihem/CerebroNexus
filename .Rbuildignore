@@ -47,7 +47,7 @@ Rplots\.pdf$
 ^inst/extdata/examples/spatial$
 ^inst/extdata/examples/demo_trekker\.crb$
 ^inst/extdata/examples/demo_hla_tcr_dextramer\.crb$
-^inst/builder/fixtures/(trekker_spatial|spatial_alignment)$
+^inst/builder/fixtures/(trekker_spatial|spatial_alignment|xenium_mouse_brain|pbmc_tcr_bcr)$
 ^cran-comments\.md$
 
 ## Test files skipped as a whole on CRAN (skip_on_cran() at the top); they run on CI.

@@ -1,6 +1,6 @@
 # Builder fixtures
 
-The Builder gallery ships three inputs through one action, two synthetic and one real:
+The Builder gallery offers three real inputs through one action: the Visium breast cancer crop, a Xenium mouse brain section and PBMC with TCR and BCR (the last two are below). The synthetic Complete Viewer and Trekker examples are not in the gallery any more; they stay in the catalog for the tests:
 
 - `inst/builder/fixtures/complete_viewer/complete_viewer_data.rds`
 - three precomputed Marker gene attachments (`.csv`, `.tsv`, and `.xlsx`)
@@ -9,6 +9,8 @@ The Builder gallery ships three inputs through one action, two synthetic and one
 - `inst/builder/fixtures/trekker_spatial/trekker_4_tissues.qs2`
 - four Trekker tissue H&E images (`.jpg`)
 - `inst/builder/fixtures/spatial_alignment/visium_breast_cancer.rds` and its `visium_breast_cancer_he.jpg`, a crop of a real 10x Visium section (10x Genomics, CC BY 4.0)
+- `inst/builder/fixtures/xenium_mouse_brain/xenium_mouse_brain.rds` and its `xenium_mouse_brain_dapi.png`, a real 10x Xenium section (10x Genomics, CC BY 4.0)
+- `inst/builder/fixtures/pbmc_tcr_bcr/pbmc_tcr_bcr.rds`, real 10x PBMC cells with their TCR and BCR (10x Genomics, CC BY 4.0)
 
 These are Builder inputs, separate from the Viewer demo `.crb` outputs. From the repository root, rebuild them with:
 
@@ -20,7 +22,7 @@ Rscript data-raw/build_builder_visium_fixture.R \
   --spatial PATH/V1_Breast_Cancer_Block_A_Section_1_spatial.tar.gz
 ```
 
-The first script builds `complete_viewer/`. The second builds the Trekker input from an explicit synthetic recipe, fixed seeds and mathematical image generation; it does not read existing fixture binaries, download data or require the vendor Trekker dataset. The third builds `spatial_alignment/` from two published 10x Genomics files that you download first (see below); it never downloads anything itself and takes their paths as arguments. To rebuild into a scratch directory without changing the shipped files:
+The first script builds `complete_viewer/`. The second builds the Trekker input from an explicit synthetic recipe, fixed seeds and mathematical image generation; it does not read existing fixture binaries, download data or require the vendor Trekker dataset. The third builds `spatial_alignment/` from two published 10x Genomics files that you download first (see below); it never downloads anything itself and takes their paths as arguments. The fourth script builds `xenium_mouse_brain/` and `pbmc_tcr_bcr/` and does download its public 10x inputs (about 270 MB; see the two recipes below). To rebuild into a scratch directory without changing the shipped files:
 
 ```sh
 Rscript data-raw/build_builder_spatial_fixtures.R --fixture trekker --output /tmp/builder-fixtures
@@ -51,6 +53,28 @@ The recipe analyses all 3,798 in-tissue spots of the section with Seurat (log-no
 The catalog, not the object, applies the alignment preset: the image spans its own pixel extent (0–560 × 0–440) and image rows point down, so the preset is flip y with no rotation, offset or scale, and the example opens exactly aligned. `test-builder-seurat-omnibus.R` checks that preset and that the stain under each spot follows its expression cluster much better than under a flipped or shifted registration. The raw inputs are not committed, so the rebuild check in `test-builder-fixture-rebuild.R` runs only when `CEREBRO_VISIUM_BREAST_DIR` names a directory containing the two files; it then compares two rebuilds byte-for-byte and against the committed counts, spots and coordinates.
 
 Until 2026-11 this example was a synthetic arrow picture; that input and its recipe were removed because no test depended on its picture.
+
+## Xenium mouse brain recipe (Xenium demo)
+
+Source and licence: 10x Genomics, *Fresh Frozen Mouse Brain, Coronal Subset (CTX, HP)*, Xenium In Situ, Xenium Onboard Analysis 1.0.2, 248-gene Mouse Brain panel, released under the Creative Commons Attribution 4.0 licence (CC BY 4.0). Attribution: "10x Genomics, CC BY 4.0"; the gallery button and the example's catalog description carry it. The fixture is a subset of that dataset.
+
+`Rscript data-raw/build_builder_real_fixtures.R xenium` downloads, from `https://cf.10xgenomics.com/samples/xenium/1.0.2/Xenium_V1_FF_Mouse_Brain_Coronal_Subset_CTX_HP/`, the six files it needs (about 240 MB in total, kept in `data-raw/builder_fixtures_raw/`, which git ignores) instead of the 3.5 GB `_outs.zip`: `cell_feature_matrix.tar.gz` (12 MB), `cells.csv.gz` (1.7 MB), `cells.parquet` (0.8 MB), `experiment.xenium` and `morphology_focus.ome.tif` (222 MB). They are laid out as an `outs` folder and read with `Seurat::LoadXenium(molecule.coordinates = FALSE)`, which is what a Xenium user runs; the transcript file is not needed. The object is cut to the 2,000 cells of the Viewer demo "Mouse brain (Xenium)" (`demo_spatial_xenium.crb`), so the gallery and the Viewer show the same cells, and gets the standard Seurat workflow (log-normalisation, PCA, Louvain clusters at resolution 0.5, UMAP; fixed seed 42). It keeps the counts and data layers, the `pca` and `umap` reductions, the four assays `LoadXenium` makes, and the `fov` field of view with the cell centroids in microns.
+
+The DAPI image is channel 1 of the OME-TIFF, 1,400 × 909 pixels. The OME-TIFF is JPEG2000-compressed and needs `RBioFormats` to read, so the script copies the image `data-raw/build_spatial_demos.R` made from the same file (`inst/extdata/examples/spatial/xenium/dapi.png`) and checks that its aspect ratio matches the size in the OME-XML header: 25,640 × 16,652 pixels of 0.2125 µm, that is 5448.5 × 3538.55 µm. The cell positions are in microns counted from the top left corner, like the image's pixel rows, so the catalog preset (`inst/builder/io.R`) gives the image the extent 0–5448.5 × 0–3538.55 and flips y, and the example opens aligned.
+
+Together the files are about 1.5 MB: `xenium_mouse_brain.rds` (685 kB) and `xenium_mouse_brain_dapi.png` (778 kB).
+
+## PBMC with TCR and BCR recipe (PBMC demo)
+
+Source and licence: 10x Genomics, *10k Human PBMCs, 5' v2, with TCR and BCR (Cell Ranger 5.0.0)*, `sc5p_v2_hs_PBMC_10k`, released under the Creative Commons Attribution 4.0 licence (CC BY 4.0). Attribution: "10x Genomics, CC BY 4.0". It is the data set of the Viewer demo "PBMC - Full (T+B)" (`example.crb`, see `DATASETS.md`).
+
+`Rscript data-raw/build_builder_real_fixtures.R pbmc` downloads `filtered_feature_bc_matrix.h5` (the three files are about 32 MB, in `data-raw/builder_fixtures_raw/`) and the two contig tables, and builds a Seurat object of the 1,000 cells of `example.crb` with its `sample` and `cell_type` annotation. It gets the standard workflow (log-normalisation, the 2,000 most variable genes, PCA, Louvain clusters at resolution 0.6, UMAP; fixed seed 42). The TCR and BCR of the same cells come from scRepertoire (`loadContigs()`, `combineTCR()`, `combineBCR(threshold = 0.85)`), and their `CTgene`, `CTnt`, `CTaa` and `CTstrict` go into the metadata, the columns `combineExpression()` writes and the Builder reads as an immune repertoire; 928 of the 1,000 cells have a receptor. The file is `pbmc_tcr_bcr.rds` (1.1 MB).
+
+## Real fixtures: files and tags
+
+`xenium_mouse_brain/` and `pbmc_tcr_bcr/` are in `.Rbuildignore` like the Trekker and Visium fixtures: they are in the repository but not in the package. The Builder downloads them on first use from the release tag named in the `tag` column of `R/demoData.R`; a file added after `v7.0.0` carries the tag of the release that added it, which the release workflow creates when that release is merged. `tests/testthat/test-demo-data.R` checks the size and MD5 sum of every registered file against the checked-out copy, so rebuild the files with the script, copy them into `inst/builder/fixtures/` and update the table together. The script writes the same bytes on every run (the Seurat command time stamps are fixed).
+
+The synthetic Complete Viewer and Trekker examples are not in the gallery any more; they stay in the catalog (`gallery_visible = FALSE`), where the tests load them.
 
 ## Complete Viewer data Seurat
 
@@ -92,5 +116,5 @@ never a new FOV. The Complete Viewer example does not attach these images automa
 they are files for exercising the same manual Add image workflow as user data.
 
 `inst/builder/io.R` is the source of truth for the
-`complete_viewer_data`, `trekker_spatial` and `spatial_alignment` records, their expected manifests,
+`complete_viewer_data`, `trekker_spatial`, `spatial_alignment`, `xenium_mouse_brain` and `pbmc_tcr_bcr` records, their expected manifests,
 conditional Viewer pages, and sidecar inventories.

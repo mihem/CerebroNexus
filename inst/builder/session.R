@@ -160,7 +160,7 @@ builder_session_example <- function(
       }
       ex <- Filter(
         function(e) identical(e$id, example_id),
-        builder_examples()
+        builder_example_catalog()
       )
       if (!length(ex)) {
         stop("This example does not exist.", call. = FALSE)

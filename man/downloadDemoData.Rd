@@ -19,10 +19,10 @@ invisibly. It can be passed to \code{launchCerebro(crb_file_to_load = ...)}.
 The spatial (Visium, Slide-seq, MERFISH, Xenium) and HLA & TCR demo data
 sets are not included in the package to keep it small.
 \code{downloadDemoData()} downloads their \code{.crb} files from the
-CerebroNexus GitHub repository (release tag \code{v7.0.0}) into the user
-cache, \code{tools::R_user_dir("CerebroNexus", "cache")}, and checks the
-size and MD5 sum of each file. Files that are already there are not
-downloaded again.
+CerebroNexus GitHub repository (the release of the installed version) into
+the user cache, \code{tools::R_user_dir("CerebroNexus", "cache")}, and
+checks the size and MD5 sum of each file. Files that are already there with
+the right MD5 sum are not downloaded again, also after an update.
 
 The demo app shipped with the package,
 \code{shiny::runApp(system.file(package = "CerebroNexus"))}, lists the

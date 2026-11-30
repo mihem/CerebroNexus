@@ -712,7 +712,37 @@ const typedScaleControls = inputs.filter(function (entry) {
   return entry.id === "builder_spatial_alignment_controls";
 }).slice(-1)[0].value.controls.scale;
 
+// Turning the points moves the Viewer's first view (the published viewport)
+// but not the camera: the image is fixed in the plane, so a camera that
+// followed the rotation would zoom and shift it.
+const rotatedCamera = function (degrees, generation) {
+  // A new view adopts the scene's controls.
+  custom.builder_spatial_canvas_scene(Object.assign({}, overlay, {
+    viewKey: "rotation-" + generation,
+    generation: generation,
+    image: null,
+    controls: Object.assign({}, controls, {coordinateRotation: degrees}),
+  }));
+  while (frames.length) frames.shift()();
+  Array.from(timers.entries()).forEach(function (entry) {
+    timers.delete(entry[0]);
+    entry[1]();
+  });
+  while (frames.length) frames.shift()();
+  return {
+    rotation: window.__builderSpatialCanvasMetrics.latestCoordinateRotation,
+    scale: window.__builderSpatialCanvasMetrics.latestViewport.scale,
+    view: inputs.filter(function (entry) {
+      return entry.id === "builder_spatial_viewports";
+    }).slice(-1)[0].value.viewports.__section__,
+  };
+};
+const cameraAtRotations = [0, 32.4, 90, -60, 0].map(function (degrees, i) {
+  return rotatedCamera(degrees, 1000 + i);
+});
+
 console.log(JSON.stringify({
+  cameraAtRotations: cameraAtRotations,
   overlay: overlayViewport,
   resizedOverlay: resizedOverlayViewport,
   overlayViewerFrames: overlayViewerFrames,

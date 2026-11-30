@@ -1,12 +1,15 @@
 ## Demo files that are too large for the package tarball. They stay in the
-## GitHub repository and are downloaded on request from a fixed release tag
-## into the user cache. Paths are relative to the installed package root.
-.demo_data_tag <- "v7.0.0"
-.demo_data_url <- paste0(
-  "https://raw.githubusercontent.com/mihem/CerebroNexus/",
-  .demo_data_tag,
-  "/inst/"
-)
+## GitHub repository and are downloaded on request into the user cache. Paths
+## are relative to the installed package root.
+##
+## A file is downloaded from the release tag of the installed version
+## (v<version>): the release workflow tags every version on master, and that
+## tag holds exactly the files, sizes and MD5 sums listed here, because they
+## come from the same commit. No tag is written down, so nothing changes when a
+## version or a file changes. A version that is not released yet (a pull
+## request, a development install) has no tag; it falls back to master, and
+## the MD5 check still refuses any file that differs.
+.demo_data_url_base <- "https://raw.githubusercontent.com/mihem/CerebroNexus/"
 .demo_data_files <- data.frame(
   path = c(
     "extdata/examples/demo_spatial_visium.crb",
@@ -20,7 +23,10 @@
     "builder/fixtures/trekker_spatial/tissue_03_he.jpg",
     "builder/fixtures/trekker_spatial/tissue_04_he.jpg",
     "builder/fixtures/spatial_alignment/visium_breast_cancer.rds",
-    "builder/fixtures/spatial_alignment/visium_breast_cancer_he.jpg"
+    "builder/fixtures/spatial_alignment/visium_breast_cancer_he.jpg",
+    "builder/fixtures/xenium_mouse_brain/xenium_mouse_brain.rds",
+    "builder/fixtures/xenium_mouse_brain/xenium_mouse_brain_dapi.png",
+    "builder/fixtures/pbmc_tcr_bcr/pbmc_tcr_bcr.rds"
   ),
   size = c(
     759430,
@@ -34,7 +40,10 @@
     176905,
     176367,
     178744,
-    60318
+    60318,
+    684864,
+    778349,
+    1088664
   ),
   md5 = c(
     "d90af44866611f1ed0a8b6bee69fecaf",
@@ -48,7 +57,10 @@
     "1a41735961966a8bb004ba4097f328bc",
     "fa778ec553dcda52a4e3ba0b501ed727",
     "15a538b8c70f1192efaaff77e7c359a3",
-    "106b73c0eb251101e424ea4f585e37b5"
+    "106b73c0eb251101e424ea4f585e37b5",
+    "5402482bec98e676d50426b74af7a98c",
+    "9239a4c88770ca8286c7aa5ee85b2472",
+    "333475a66904eb80b697dd0396695714"
   ),
   stringsAsFactors = FALSE
 )
@@ -64,12 +76,20 @@
   "HLA & TCR" = "extdata/examples/demo_hla_tcr_dextramer.crb"
 )
 
+## The places a demo file is downloaded from, in order: the release tag of the
+## installed version, then master (see the top of this file).
+.demoDataRefs <- function(
+  version = as.character(utils::packageVersion("CerebroNexus"))
+) {
+  c(paste0("v", version), "master")
+}
+
+## The cache keeps the repository layout, so the files of one Builder example
+## stay together. It is shared by all versions: a cached file is used only
+## while its MD5 sum matches (.demoDataCached()), so a version reuses what an
+## earlier one downloaded and downloads only files that changed.
 .demoDataCacheRoot <- function() {
-  file.path(
-    tools::R_user_dir("CerebroNexus", "cache"),
-    "demo-data",
-    .demo_data_tag
-  )
+  file.path(tools::R_user_dir("CerebroNexus", "cache"), "demo-data")
 }
 
 ## Where a demo file is: the installed copy when the package has it (a source
@@ -82,15 +102,23 @@
   file.path(.demoDataCacheRoot(), path)
 }
 
+## TRUE when `target` holds the registered file: its size and MD5 sum match.
+.demoDataCached <- function(target, file) {
+  file.exists(target) &&
+    identical(unname(file.size(target)), file$size) &&
+    identical(unname(tools::md5sum(target)), file$md5)
+}
+
 ## The registered demo files in one directory, e.g. a Builder example.
 .demoDataFiles <- function(directory) {
   .demo_data_files$path[dirname(.demo_data_files$path) == directory]
 }
 
 ## Downloads the registered demo files in `paths` that are neither installed
-## nor cached. A file is written to a temporary name first and moved into place
-## only when its size and MD5 sum match. Returns the local paths.
-.demoDataFetch <- function(paths, quiet = FALSE) {
+## nor cached with the right size and MD5 sum. Each place of .demoDataRefs()
+## is tried in turn; a file is written to a temporary name first and moved into
+## place only when its size and MD5 sum match. Returns the local paths.
+.demoDataFetch <- function(paths, quiet = FALSE, refs = .demoDataRefs()) {
   unknown <- setdiff(paths, .demo_data_files$path)
   if (length(unknown)) {
     stop("Unknown demo file: ", paste(unknown, collapse = ", "), call. = FALSE)
@@ -99,37 +127,42 @@
   on.exit(options(old), add = TRUE)
   for (path in paths) {
     target <- .demoDataPath(path)
-    if (file.exists(target)) {
+    file <- .demo_data_files[.demo_data_files$path == path, ]
+    if (.demoDataCached(target, file)) {
       next
     }
-    file <- .demo_data_files[.demo_data_files$path == path, ]
-    url <- paste0(.demo_data_url, path)
-    if (!quiet) {
-      message(
-        "Downloading ",
-        basename(path),
-        sprintf(" (%.1f MB) from ", file$size / 1024^2),
-        url
-      )
-    }
     dir.create(dirname(target), recursive = TRUE, showWarnings = FALSE)
-    temporary <- tempfile(basename(path), tmpdir = dirname(target))
-    ok <- tryCatch(
-      utils::download.file(url, temporary, mode = "wb", quiet = TRUE) == 0L,
-      error = function(error) FALSE,
-      warning = function(warning) FALSE
-    )
-    ok <- isTRUE(ok) &&
-      identical(unname(file.size(temporary)), file$size) &&
-      identical(unname(tools::md5sum(temporary)), file$md5) &&
-      file.rename(temporary, target)
-    if (!ok) {
+    ok <- FALSE
+    for (ref in refs) {
+      url <- paste0(.demo_data_url_base, ref, "/inst/", path)
+      if (!quiet) {
+        message(
+          "Downloading ",
+          basename(path),
+          sprintf(" (%.1f MB) from ", file$size / 1024^2),
+          url
+        )
+      }
+      temporary <- tempfile(basename(path), tmpdir = dirname(target))
+      ok <- tryCatch(
+        utils::download.file(url, temporary, mode = "wb", quiet = TRUE) == 0L,
+        error = function(error) FALSE,
+        warning = function(warning) FALSE
+      )
+      ok <- isTRUE(ok) &&
+        .demoDataCached(temporary, file) &&
+        file.rename(temporary, target)
       unlink(temporary)
+      if (ok) {
+        break
+      }
+    }
+    if (!ok) {
       stop(
         "Could not download the demo file ",
         basename(path),
         " from ",
-        url,
+        paste0(.demo_data_url_base, refs[[1L]], "/inst/", path),
         ". Check the internet connection and try again.",
         call. = FALSE
       )
@@ -145,10 +178,10 @@
 #' The spatial (Visium, Slide-seq, MERFISH, Xenium) and HLA & TCR demo data
 #' sets are not included in the package to keep it small.
 #' \code{downloadDemoData()} downloads their \code{.crb} files from the
-#' CerebroNexus GitHub repository (release tag \code{v7.0.0}) into the user
-#' cache, \code{tools::R_user_dir("CerebroNexus", "cache")}, and checks the
-#' size and MD5 sum of each file. Files that are already there are not
-#' downloaded again.
+#' CerebroNexus GitHub repository (the release of the installed version) into
+#' the user cache, \code{tools::R_user_dir("CerebroNexus", "cache")}, and
+#' checks the size and MD5 sum of each file. Files that are already there with
+#' the right MD5 sum are not downloaded again, also after an update.
 #'
 #' The demo app shipped with the package,
 #' \code{shiny::runApp(system.file(package = "CerebroNexus"))}, lists the

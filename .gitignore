@@ -46,6 +46,7 @@ node_modules/
 # Builder work products and generated authentication material.
 tests/testthat/_artifacts/
 data-raw/builder_fixtures/
+data-raw/builder_fixtures_raw/
 viewer-auth.env
 **/private-data/auth/
 
