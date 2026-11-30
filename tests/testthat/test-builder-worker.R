@@ -1442,6 +1442,13 @@ test_that("a quarantine ends once the lost processes are gone", {
     env = stats::setNames(c("current", "YES"), c("", marker))
   )
   withr::defer(try(sleeper$kill(), silent = TRUE))
+  ## The marker is in the sleeper's environment only once it has started R; a
+  ## search before that finds nothing, settles at once and leaves it running.
+  deadline <- Sys.time() + 10
+  while (!length(ps::ps_find_tree(marker)) && Sys.time() <= deadline) {
+    Sys.sleep(0.05)
+  }
+  expect_gt(length(ps::ps_find_tree(marker)), 0L)
   worker <- .builder_fake_worker(.builder_fake_process("closed"))
   worker$cleanup_safe <- FALSE
   worker$lost_trees <- marker

@@ -52,7 +52,11 @@ jobs:
       ## Builder workers and the Builder browser tests run library(CerebroNexus)
       ## in their own processes, so install this checkout into a private library
       ## first; without it those tests skip.
+      ## A shard takes 8-15 minutes. Twice (PR #314 shard 1, PR #302 shard 3)
+      ## every test file finished and the R process then never exited; the
+      ## limit fails such a run instead of letting it wait for six hours.
       - name: Run this shard's unit/integration tests
+        timeout-minutes: 30
         env:
           TESTTHAT_CPUS: "4"
           CEREBRO_RUN_BROWSER_TESTS: "true"
