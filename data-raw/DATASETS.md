@@ -5,6 +5,34 @@ Whatever the data type — immune repertoire, spatial, trajectory — each datas
 
 `data-raw/` is excluded from the built package via `.Rbuildignore`; it stays in the repo for reproducibility only. The built `.crb` files are what ship.
 
+## Contents
+
+- [Quick overview](#quick-overview)
+- [Environment of record](#environment-of-record)
+- [Registry schema](#registry-schema)
+- [Spatial](#spatial)
+- [Immune repertoire](#immune-repertoire)
+- [Trajectory](#trajectory)
+- [Trekker](#trekker)
+- [Package examples and test fixtures](#package-examples-and-test-fixtures)
+
+## Quick overview
+
+| File (`inst/extdata/examples/`) | Type | Technology | Organism / Tissue | Build script |
+|---|---|---|---|---|
+| `example.crb` | Single-cell + IR + Trajectory | 10x 5' GEX + VDJ | Human PBMC | `bundled/pbmc10k.R`, `bundled/trajectory.R` |
+| `demo_spatial_visium.crb` | Spatial | 10x Visium | Mouse brain (anterior) | `bundled/spatial.R` |
+| `demo_spatial_slideseq.crb` | Spatial | Slide-seq v2 | Mouse hippocampus | `bundled/spatial.R` |
+| `demo_spatial_merfish.crb` | Spatial | MERFISH | Mouse ileum | `bundled/spatial.R` |
+| `demo_spatial_xenium.crb` | Spatial | 10x Xenium | Mouse brain | `bundled/spatial.R` |
+| `demo_spatial.crb` | Spatial (mini) | 10x Xenium (500 cells) | Mouse brain | `bundled/spatial_mini.R` |
+| `demo_trekker.crb` | Trekker | Curio/Takara Trekker | Mouse brain | `bundled/trekker.R` |
+| `demo_hla_tcr_dextramer.crb` | HLA & TCR | 10x 5' + Dextramer | Human CD8+ T cells | `bundled/hla_tcr_dextramer.R` |
+| `pbmc_seurat.rds` / `pbmc_SCE.rds` | Example inputs | 10x PBMC | Human PBMC | `bundled/pbmc10k.R` |
+| `small_spatialdata.zip` | Example input | SpatialData | Synthetic / small | `fixtures/` |
+
+> External large & multi-section demos (not shipped in `inst/extdata/examples/`) are documented in [`external/README.md`](external/README.md).
+
 ## Environment of record
 
 The shipped `.crb` files in this repo were last built with:
@@ -66,7 +94,7 @@ When adding a dataset (spatial, trajectory, or otherwise), **copy the template a
 
 Real, measured, down-sampled public data — one dataset per technology.
 All flow through the same platform-agnostic extractor `.getSpatialData()` (`R/seurat_utils.R`); there is no per-platform loader.
-Built by `data-raw/build_spatial_demos.R` (see [`spatial.md`](spatial.md) for design notes).
+Built by `data-raw/bundled/spatial.R` (see [`spatial.md`](bundled/docs/spatial.md) for design notes).
 
 ### demo_spatial_visium.crb
 - **type**: spatial
@@ -85,7 +113,7 @@ Built by `data-raw/build_spatial_demos.R` (see [`spatial.md`](spatial.md) for de
 - **cell-type field**: `cluster` (Louvain, `FindClusters(resolution = 0.5)`, since the source ships no cell-type labels)
 - **embedded image**: **none — uses an EXTERNAL image instead.** The real low-res H&E (`slot(image, "image")`, 599×600×3) is written to a standalone PNG, `inst/extdata/examples/demo_spatial_visium_he.png`, and loaded via `spatial_images` in `inst/app.R` rather than embedded in the `.crb`. This is the deliberate live example of the external-image path (the other image demos embed); it also keeps the Visium `.crb` smaller. Displayed with `flip_y = TRUE` in `spatial_image_settings` (ground-truth verified against Seurat's `SpatialPlot`).
 - **license**: 10x Genomics public dataset terms (freely redistributable).
-- **build**: `data-raw/build_spatial_demos.R` → `build_visium()` (writes both the `.crb` and `demo_spatial_visium_he.png`)
+- **build**: `data-raw/bundled/spatial.R` → `build_visium()` (writes both the `.crb` and `demo_spatial_visium_he.png`)
 - **output**: `inst/extdata/examples/demo_spatial_visium.crb` (~742 KiB) + `demo_spatial_visium_he.png` (~0.5 MB)
 
 ### demo_spatial_slideseq.crb
@@ -105,7 +133,7 @@ Built by `data-raw/build_spatial_demos.R` (see [`spatial.md`](spatial.md) for de
 - **cell-type field**: `cluster` (Louvain; the source ships no cell-type labels)
 - **embedded image**: **none — and this is correct, not an omission.** The `SlideSeq` S4 class has only a `coordinates` slot; it structurally carries no tissue raster (unlike `VisiumV2`/`FOV`). Slide-seq images beads to recover positions but the public object stores only bead coordinates, no H&E/DAPI photo. The scatter of beads is therefore the complete spatial view.
 - **license**: distributed under the SeuratData terms; original data CC-BY (Broad Institute / Macosko lab).
-- **build**: `data-raw/build_spatial_demos.R` → `build_slideseq()`
+- **build**: `data-raw/bundled/spatial.R` → `build_slideseq()`
 - **output**: `inst/extdata/examples/demo_spatial_slideseq.crb` (~460 KiB)
 
 ### demo_spatial_merfish.crb
@@ -124,7 +152,7 @@ Built by `data-raw/build_spatial_demos.R` (see [`spatial.md`](spatial.md) for de
 - **cell-type field**: `cell_type` (from the source's `leiden_final` labels: Enterocyte tiers, Goblet, Paneth, Smooth Muscle, Myenteric Plexus, ICC, Telocyte, Stromal, Endothelial, immune subsets, …)
 - **embedded image**: **real DAPI mosaic** (`imgRaster(getImg(spe, "dapi"))`, 9392×5721), stored natively as `histology_image` with `histology_image_bounds = [0, W] × [0, H]` (cells already sit in DAPI pixel space). Display alignment remains a Viewer setting; the builder does not bake a flip into the raster.
 - **license**: Bioconductor `MerfishData` / original Petukhov et al. terms (public reference data).
-- **build**: `data-raw/build_spatial_demos.R` → `build_merfish()`
+- **build**: `data-raw/bundled/spatial.R` → `build_merfish()`
 - **output**: `inst/extdata/examples/demo_spatial_merfish.crb` (~1,066 KiB)
 
 ### demo_spatial_xenium.crb
@@ -146,7 +174,7 @@ Built by `data-raw/build_spatial_demos.R` (see [`spatial.md`](spatial.md) for de
 - **cell-type field**: `cluster` (Louvain; the source ships no cell-type labels)
 - **embedded image**: **none**. The real DAPI morphology is written to `inst/extdata/examples/spatial/xenium/dapi.png`; pink and fluorescent-yellow 90° variants live beside it. `inst/app.R` loads them with `spatial_images`. The CRB contains `fov` and the matching rotated-coordinate `fov_colour`, keeping image bytes out of the data object. The OME-TIFF is JPEG2000-compressed and read with `RBioFormats` during the reproducible build.
 - **license**: 10x Genomics public dataset terms (freely redistributable).
-- **build**: `data-raw/build_spatial_demos.R` → `build_xenium()`
+- **build**: `data-raw/bundled/spatial.R` → `build_xenium()`
 - **output**: `inst/extdata/examples/demo_spatial_xenium.crb` (~726 KiB) plus `inst/extdata/examples/spatial/xenium/*.png`
 
 ### demo_spatial.crb
@@ -161,7 +189,7 @@ Built by `data-raw/build_spatial_demos.R` (see [`spatial.md`](spatial.md) for de
 - **cell-type field**: `cluster` (Louvain, as in the source)
 - **embedded image**: none
 - **license**: 10x Genomics public dataset terms (freely redistributable), as for `demo_spatial_xenium.crb`
-- **build**: `Rscript data-raw/build_demo_spatial.R`
+- **build**: `Rscript data-raw/bundled/spatial_mini.R`
 - **output**: `inst/extdata/examples/demo_spatial.crb` (~211 KiB, md5 `6d3cd9772e844317dd438831c689c303`)
 
 ### Spatial — evaluated, not yet shipped
@@ -201,7 +229,7 @@ The shipped PBMC data set with TCR + BCR is `example.crb` itself; its entry is u
 ### demo_full_tcr_bcr.crb — REMOVED in 8.5.9, merged into `example.crb`
 > Until 8.5.9 a second PBMC file shipped, built from a cell subset of the full-size `example.crb` and cut to a different random 1,000 cells. Once both came from `sc5p_v2_hs_PBMC_10k` with each cell's own receptor, the only differences left were that draw and the monocle2 trajectory, so the trajectory moved into `example.crb` and the file was removed. The bundled app's `PBMC - Full (T+B)` now opens `example.crb`.
 
-> `data-raw/build_ir_demos.R` (see [`immune_repertoire.md`](immune_repertoire.md)) can still emit two narrower subsets of the full-size `example.crb` — `demo_healthy_t.crb` (T + Mono, TCR only) and `demo_bcell_rich.crb` (B + few T, BCR only) — as a multi-sample switcher demo. They are **not shipped**.
+> `data-raw/bundled/immune_repertoire.R` (see [`immune_repertoire.md`](bundled/docs/immune_repertoire.md)) can still emit two narrower subsets of the full-size `example.crb` — `demo_healthy_t.crb` (T + Mono, TCR only) and `demo_bcell_rich.crb` (B + few T, BCR only) — as a multi-sample switcher demo. They are **not shipped**.
 
 ### demo_hla_tcr_synthetic.crb  — REMOVED 2026-07-21, no longer shipped
 > Removed from `inst/extdata/examples/`: CerebroNexus is a single-cell application and this fixture was fabricated end to end. It existed only because real repertoires were thought too sparse to draw a network; `demo_hla_tcr_dextramer.crb` disproves that on measured sequences. The build script is kept and still runs — `data-raw/` is `.Rbuildignore`d, so it adds nothing to the installed package. Entry retained for provenance.
@@ -210,7 +238,7 @@ The shipped PBMC data set with TCR + BCR is `example.crb` itself; its entry is u
 - **technology**: none — **fully synthetic**; simulates a 5' V(D)J + scRNA-seq cohort, measures nothing
 - **dropdown label**: `HLA & TCR - SYNTHETIC fixture (fabricated, not measurement)`
 - **organism / tissue**: human gene symbols / notional PBMC T-cell cohort. No organism was sampled.
-- **source**: **no source — every value is fabricated** by `data-raw/build_hla_tcr_demo.R`. Reused as vocabulary only, not as measurement: gene symbols (from `example.crb`, `demo_full_tcr_bcr.crb` before 8.5.9, so the Gene expression tab is searchable), IMGT V/J gene names, and European HLA allele frequency ranges.
+- **source**: **no source — every value is fabricated** by `data-raw/bundled/hla_tcr_synthetic.R`. Reused as vocabulary only, not as measurement: gene symbols (from `example.crb`, `demo_full_tcr_bcr.crb` before 8.5.9, so the Gene expression tab is searchable), IMGT V/J gene names, and European HLA allele frequency ranges.
 - **acquire**: none — no download; the generator is self-contained.
 - **object type**: `Cerebro`, built from the current generator (`hla_typing` slot + methods present).
 - **sampling**: **30 donors × 167 cells = 5,010 cells**, `set.seed(20260715)`. Composition: CD8 T 2,000 / CD4 T 1,750 / Treg 500 / B 500 / Monocytes 260; only T cells carry a receptor (TRB in 95%, TRA in 90%). Measured with the package's own motif core: **TRB 2,913 unique CDR3 → 440 nodes in 20 motifs (sizes 5–64, diameter 3–6)**; TRA 3,330 → 184 nodes in 10 motifs. ~1,200 genes.
@@ -221,7 +249,7 @@ The shipped PBMC data set with TCR + BCR is `example.crb` itself; its entry is u
 - **HLA typing**: **synthetic** (`source_type = "synthetic"`).
 - **declared contracts**: `observation_unit = "cell"`, `receptor_key = "v_gene+cdr3"`, `tcr_selection = "synthetic"` — the page's hardest disclosure. It is strictly stronger than the bulk demo's `association-conditioned`: a positive control has real sequences and real genotypes and only its *selection* is circular, whereas here the sequences AND the association are constructed. Any carrier/non-carrier contrast this data set shows was put there on purpose and is not evidence.
 - **license**: none applicable — no third-party data is embedded.
-- **build**: `data-raw/build_hla_tcr_demo.R` (self-verifying: it asserts the recovered motif sizes match the design exactly, that the allele picker opens on the anchor, and that whole islands score "Carrier" — a build that drifts fails rather than shipping)
+- **build**: `data-raw/bundled/hla_tcr_synthetic.R` (self-verifying: it asserts the recovered motif sizes match the design exactly, that the allele picker opens on the anchor, and that whole islands score "Carrier" — a build that drifts fails rather than shipping)
 - **output**: `inst/extdata/examples/demo_hla_tcr_synthetic.crb` (~4.0 MB)
 
 ### demo_hla_tcr_bulk.crb  — REMOVED 2026-07-21, no longer shipped
@@ -252,7 +280,7 @@ The shipped PBMC data set with TCR + BCR is `example.crb` itself; its entry is u
 - **embedded image**: none (n/a)
 - **HLA typing**: **real**, stored with `source_type = "genotyped"` in the `hla_typing` slot. Genuine donor genotypes, and single-copy calls — which makes this the only build that exercises the loose-vs-strict carrier distinction.
 - **license**: CC-BY 4.0 (Zenodo record 1248193)
-- **build**: `data-raw/build_hla_tcr_bulk_demo.R` (caches the 11M-line occurrence scan to `data-raw/pubtcrs/tcr_donors_cache.rds`)
+- **build**: `data-raw/bundled/hla_tcr_bulk.R` (caches the 11M-line occurrence scan to `data-raw/pubtcrs/tcr_donors_cache.rds`)
 - **output**: `inst/extdata/examples/demo_hla_tcr_bulk.crb`
 
 ### demo_hla_tcr_dextramer.crb
@@ -287,7 +315,7 @@ The shipped PBMC data set with TCR + BCR is `example.crb` itself; its entry is u
 - **⚠️ the `dextramer_*` columns are raw binder calls, not specificity**: 10x's binarized flags say a cell was *called a binder of a reagent* — not that it is specific for that peptide, nor that the reagent's allele presents it in that donor. The same cross-reactivity that sank the genotype inference applies per cell: for a majority of the shipped cells the bound reagent's restriction is **not** among the alleles that donor carries — measured on the full 12,000-cell build (the shipped file keeps a random 2,000 of these cells): **6,654 off-genotype and 75 undecidable of 12,000 cells**, i.e. only 5,271 (44 %) bound a reagent restricted by an allele their donor actually has. Per donor (yes / no / unknown of 3,000): donor1 2,046 / 879 / 75 · donor2 2,532 / 468 / 0 · donor3 3 / 2,997 / 0 · donor4 690 / 2,310 / 0. Donor 1's 75 undecidable calls are all `HLA-B*08:01`, at the locus table S1 leaves half-called. Hence the deliberately reagent-flavoured names `dextramer_antigen` / `dextramer_peptide` / `dextramer_allele` (never `antigen` / `restricting_allele`), plus a `restriction_in_genotype` column shipped as a declared group so the noise is colourable in the app instead of living in a footnote. That column has **three** states, because absence from the published table is only evidence of absence when the locus was called completely: `yes` = the reagent's restriction is one of the donor's published alleles; `no` = it is not, and that locus has both copies published; `unknown` = it is not listed but the locus was published at one copy only, so the second copy could be it. Table S1 gives donors 1 and 2 a single HLA-B allele, so their B-restricted binder calls are undecidable rather than off-genotype — collapsing them into `no` would manufacture a confirmed negative out of missing data, the same false-negative bias `hla_allele_status_by_unit()` refuses when building carrier groups. The rule is the package's own (`hla_locus_call_state()`: complete at two copies). **No HLA-association claim rests on these calls** — the contrasts use the published genotypes.
 - **declared contracts**: `observation_unit = "cell"`, `receptor_key = "v_gene+cdr3"`, `tcr_selection = "antigen-selected"`, `lineage_column = "cell_type"`.
 - **license**: CC BY 4.0 (10x Genomics datasets)
-- **build**: `data-raw/build_hla_tcr_dextramer_demo.R`. The verification block is a **gate, not a report**: the object is written to a staging path, re-read, re-measured with the package's own motif core, and every number asserted (donor balance, all-paired, sparse block, projection alignment, motif thresholds, genotypes equal to table S1, provenance, and the honesty columns) before `file.rename()` publishes it. A drifted input therefore stops the script and leaves the shipped `.crb` untouched, instead of replacing it and exiting 0.
+- **build**: `data-raw/bundled/hla_tcr_dextramer.R`. The verification block is a **gate, not a report**: the object is written to a staging path, re-read, re-measured with the package's own motif core, and every number asserted (donor balance, all-paired, sparse block, projection alignment, motif thresholds, genotypes equal to table S1, provenance, and the honesty columns) before `file.rename()` publishes it. A drifted input therefore stops the script and leaves the shipped `.crb` untouched, instead of replacing it and exiting 0.
 - **output**: `inst/extdata/examples/demo_hla_tcr_dextramer.crb` (see `README.md` for current measured size and panel policy)
 - **walkthrough**: `vignettes/hla_tcr_antigen_selected.Rmd` records the download, every processing step, and what changes at each one — with the TCR and HLA transformations spelled out.
 
@@ -300,7 +328,7 @@ The shipped PBMC data set with TCR + BCR is `example.crb` itself; its entry is u
 The trajectory demo is not a separate `.crb`: the monocle2 pseudotime trajectory is
 carried **inside** `example.crb`, computed on its B cells, so one data set demonstrates
 TCR + BCR + trajectory.
-Built by `data-raw/build_trajectory_demo.R` (see [`trajectory.md`](trajectory.md)).
+Built by `data-raw/bundled/trajectory.R` (see [`trajectory.md`](bundled/docs/trajectory.md)).
 
 ### example.crb (trajectory slot)
 - **type**: trajectory
@@ -308,13 +336,13 @@ Built by `data-raw/build_trajectory_demo.R` (see [`trajectory.md`](trajectory.md
 - **dropdown label**: same as the PBMC data set — `PBMC - Full (T+B)` (the Trajectory tab appears when trajectory data is present)
 - **organism / tissue**: human (hg) / PBMC B cells, healthy donor
 - **source**: derived entirely from `example.crb` itself — no new download. The trajectory was computed on the 812 B cells of the full-size file; the shipped file keeps the 578 of them left after the random cell cut.
-- **acquire**: none (input is the full-size `example.crb` that `data-raw/build_pbmc10k_example.R` writes)
+- **acquire**: none (input is the full-size `example.crb` that `data-raw/bundled/pbmc10k.R` writes)
 - **object type**: `monocle` `CellDataSet`, ordered by `DDRTree`; stored via `Cerebro$addTrajectory("monocle2", "B_cell_maturation", trajectory)`.
 - **sampling**: `set.seed(42)`; all B cells (812 in the full-size file, 578 in the shipped file); ordering filter on the 500 most variable of the file's genes; `DDRTree` with 60 tree points (`ncenter = 60L`), which gives one start and one fork into two memory-like branches. Rooted at the DDRTree state with the highest naive-B score (mean of `TCL1A`, `IGHD`, `FCER2`, `IL4R` minus mean of `CD27`, `TNFRSF13B`, `AIM2`, `CRIP1`, each over those among the genes the file holds at that point); the script stops unless pseudotime then falls with that score (Spearman −0.72 in the 2026-11-30 build), so pseudotime runs from naive to memory-like B cells. The stored `meta` has `DR_1`, `DR_2`, `pseudotime`, `state`.
 - **cell-type field**: `state` (monocle2 DDRTree state) / continuous `pseudotime`
 - **embedded image**: none (n/a for trajectory)
 - **license**: CC BY 4.0 (inherited from `example.crb`; see there)
-- **build**: `data-raw/build_trajectory_demo.R` (needs `monocle` from Bioconductor; build-time-only, not a runtime dependency)
+- **build**: `data-raw/bundled/trajectory.R` (needs `monocle` from Bioconductor; build-time-only, not a runtime dependency)
 - **output**: no new file — writes the trajectory slot inside the full-size `inst/extdata/examples/example.crb`, before the cuts
 
 **Honest scope**: these are peripheral-blood B cells, not a bone-marrow developmental lineage — the trajectory is **illustrative** of the pseudotime feature, not a biological claim about B-cell ontogeny.
@@ -327,7 +355,7 @@ Real, measured, down-sampled Trekker single-cell spatial-mapping output (Curio
 Bioscience / Takara Bio). Drives the bespoke **Trekker** tab, not the generic
 Spatial tab: real single nuclei with a selected 100-gene demo panel, positions inferred from
 bead spatial barcodes, no histology image. Built by
-`data-raw/build_trekker_demo.R` (see [`trekker.md`](trekker.md) for the full
+`data-raw/bundled/trekker.R` (see [`trekker.md`](bundled/docs/trekker.md) for the full
 download → extract → subsample → build walk-through).
 
 ### demo_trekker.crb
@@ -349,7 +377,7 @@ download → extract → subsample → build walk-through).
 - **cell-type field**: `celltype` (18 Louvain clusters labelled once by marker z-score argmax: Snap25/Slc17a7→ExN, Gad1→InN, Plp1/Mbp→Oligo, Aqp4/Gfap→Astro, Cx3cr1/C1qa/Csf1r→Micro, Pdgfra→OPC, Prox1→DG; ambiguous clusters honestly left `Neuron`) plus `cluster`
 - **embedded image**: **none — Trekker carries no matched histology image** (positions come from bead barcodes, not a tissue photo). Instead the `.crb` embeds, in its `trekker` slot, the 50 official per-nucleus positioning-evidence JPEGs + 3 excluded-class example JPEGs as base64 `data:` URIs (down-scaled to 620 px, quality 68; only 16 of those 50 nuclei remain among the shipped cells), so the whole demo — expression + evidence — is self-contained in one file.
 - **license**: Curio/Takara example data, access-gated (registration). Raw bundle **not redistributable**; the shipped `.crb` is a small derived subset for demonstration.
-- **build**: `data-raw/build_trekker_demo.R` (needs `magick` + `base64enc` at build time only, not a package Import)
+- **build**: `data-raw/bundled/trekker.R` (needs `magick` + `base64enc` at build time only, not a package Import)
 - **output**: `inst/extdata/examples/demo_trekker.crb` (self-contained incl. evidence images; see README for current measured size)
 
 **Honest scope**: `ConfPositioned` ≠ "exactly one location" — 264 of the 7,420 (3.56%) are vendor-salvaged multi-location nuclei, and the RDS's `number_clusters` is all `1` (the salvage trace is erased), so the page labels the set `vendor_confidently_positioned`. The vendor's own 2+-location rate (22.56%) exceeds its own manual's `<20%` guideline; the page shows "below vendor reference range" and does **not** adjudicate sample usability. Moran's I is the **upstream** vendor value (`..._variable_features_spatial_moransi.txt`), computed differently from Cerebro's own — labelled `Upstream` and never mixed.
@@ -358,7 +386,7 @@ download → extract → subsample → build walk-through).
 
 ## Package examples and test fixtures
 
-The files below are what the package's own examples, tests and vignettes read. `example.crb` has a build script (`data-raw/build_pbmc10k_example.R`); `pbmc_seurat.rds` has none in `data-raw/`, so its entry records what the git history and the file itself show, and says so where something was never written down. Its trajectory is recorded under [Trajectory](#trajectory). `demo_spatial.crb` is recorded under [Spatial](#spatial).
+The files below are what the package's own examples, tests and vignettes read. `example.crb` has a build script (`data-raw/bundled/pbmc10k.R`); `pbmc_seurat.rds` has none in `data-raw/`, so its entry records what the git history and the file itself show, and says so where something was never written down. Its trajectory is recorded under [Trajectory](#trajectory). `demo_spatial.crb` is recorded under [Spatial](#spatial).
 
 ### example.crb
 - **type**: immune_repertoire (scRNA-seq + paired TCR/BCR)
@@ -375,13 +403,13 @@ The files below are what the package's own examples, tests and vignettes read. `
   done
   ```
 - **object type**: `Cerebro` (qs2-serialised `.crb`)
-- **sampling**: rebuilt on 2026-11-30 by `data-raw/build_pbmc10k_example.R`; the full-size file has 1,411 cells (812 B, 500 T, 99 monocytes) and 1,003 genes (the 1,000 most variable plus the marker genes that name the cell types), 9 clusters. Cell types are named per cluster from canonical marker sets on all 10,548 cells. Kept: B cells with a BCR, T cells with a TCR (random 500), monocytes with no receptor (random 100); cells with both a TCR and a BCR, or whose receptor lineage disagrees with their cluster, are dropped. The 1,447 cells chosen this way are then clustered on their own, and the 36 whose cell type differs from the majority of their cluster (35 B cells with a BCR in the monocyte or NK-like cluster, 1 monocyte) are dropped as likely doublets; left in, they formed their own branch at the end of the B-cell trajectory. Every threshold and seed (`seed_cells` 20261130, `seed_samples` 20261131, `seed_umap` 42) is a constant in the script and is stored in `parameters$build_pbmc10k`. The single donor is randomly partitioned into `sample_1`–`sample_3`; these labels are not distinct donors. Then cut in place by `data-raw/subsample_demos.R` to 1,000 random cells (seed 20261026, `parameters$demo_cell_subsample`) and by `data-raw/shrink_demos.R` to 100 genes (`parameters$demo_gene_panel`). The Enrichr table depends on the live web service. The file built before 2026-11-30 (June 2026) was made by a script that was never committed; the selection of its 1,476 cells is unrecorded and is not reproduced by this build.
+- **sampling**: rebuilt on 2026-11-30 by `data-raw/bundled/pbmc10k.R`; the full-size file has 1,411 cells (812 B, 500 T, 99 monocytes) and 1,003 genes (the 1,000 most variable plus the marker genes that name the cell types), 9 clusters. Cell types are named per cluster from canonical marker sets on all 10,548 cells. Kept: B cells with a BCR, T cells with a TCR (random 500), monocytes with no receptor (random 100); cells with both a TCR and a BCR, or whose receptor lineage disagrees with their cluster, are dropped. The 1,447 cells chosen this way are then clustered on their own, and the 36 whose cell type differs from the majority of their cluster (35 B cells with a BCR in the monocyte or NK-like cluster, 1 monocyte) are dropped as likely doublets; left in, they formed their own branch at the end of the B-cell trajectory. Every threshold and seed (`seed_cells` 20261130, `seed_samples` 20261131, `seed_umap` 42) is a constant in the script and is stored in `parameters$build_pbmc10k`. The single donor is randomly partitioned into `sample_1`–`sample_3`; these labels are not distinct donors. Then cut in place by `data-raw/bundled/subsample.R` to 1,000 random cells (seed 20261026, `parameters$demo_cell_subsample`) and by `data-raw/bundled/shrink.R` to 100 genes (`parameters$demo_gene_panel`). The Enrichr table depends on the live web service. The file built before 2026-11-30 (June 2026) was made by a script that was never committed; the selection of its 1,476 cells is unrecorded and is not reproduced by this build.
 - **cell-type field**: `cell_type` (`B cells`, `T cells`, `Monocytes`); also `seurat_clusters`
 - **embedded image**: none (n/a)
 - **license**: CC BY 4.0, as stated on the 10x Genomics dataset page (copyright 10x Genomics). Attribution: 10x Genomics, *Human PBMC from a Healthy Donor, 10k cells (v2)*.
-- **build**: `data-raw/build_pbmc10k_example.R` (full-size file), `data-raw/build_trajectory_demo.R` (adds the B-cell trajectory), then the in-place cuts `data-raw/subsample_demos.R` and `data-raw/shrink_demos.R`. The file name predates this data: until `0e255d0d2` it held cerebroApp's original example (Roman Hillje, 2020), which no longer ships.
+- **build**: `data-raw/bundled/pbmc10k.R` (full-size file), `data-raw/bundled/trajectory.R` (adds the B-cell trajectory), then the in-place cuts `data-raw/bundled/subsample.R` and `data-raw/bundled/shrink.R`. The file name predates this data: until `0e255d0d2` it held cerebroApp's original example (Roman Hillje, 2020), which no longer ships.
 - **output**: `inst/extdata/examples/example.crb` (~470 KiB)
-- **used by**: roxygen docs/examples in `R/cerebro_io.R`, `R/convertH5adToCerebro.R`, `R/createShinyApp.R`, `R/exportToH5ad.R`, `R/h5ad.R`, `R/viewer_pack.R` (and their `man/` pages); the bundled app `inst/app.R` (default data set); `inst/viewer/shiny_server.R`; `inst/builder/app_bundle/contract.R`; vignettes `create_a_self_contained_shiny_app`, `immune_repertoire_analysis`, `million_cell_crb_artifacts`; tests `test-app-immune_repertoire.R`, `test-app-inst.R`, `test-app-share-single-view.R`, `test-app-trajectory.R`, `test-app-viewport-layout.R`, `test-builder-content-tables.R`, `test-cerebro-io.R`, `test-coordinated-views.R`, `test-demo-gene-panel.R`, `test-enriched_pathways.R`, `test-extra_material.R`, `test-gene-dataset-transition.R`, `test-h5ad-export.R`, `test-immune-repertoire-validation.R`, `test-immune_repertoire.R`, `test-most_expressed_genes.R`, `test-r-functions.R`, `test-trajectory.R`. Also the input of `data-raw/build_ir_demos.R` (its full-size form, before the cuts).
+- **used by**: roxygen docs/examples in `R/cerebro_io.R`, `R/convertH5adToCerebro.R`, `R/createShinyApp.R`, `R/exportToH5ad.R`, `R/h5ad.R`, `R/viewer_pack.R` (and their `man/` pages); the bundled app `inst/app.R` (default data set); `inst/viewer/shiny_server.R`; `inst/builder/app_bundle/contract.R`; vignettes `create_a_self_contained_shiny_app`, `immune_repertoire_analysis`, `million_cell_crb_artifacts`; tests `test-app-immune_repertoire.R`, `test-app-inst.R`, `test-app-share-single-view.R`, `test-app-trajectory.R`, `test-app-viewport-layout.R`, `test-builder-content-tables.R`, `test-cerebro-io.R`, `test-coordinated-views.R`, `test-demo-gene-panel.R`, `test-enriched_pathways.R`, `test-extra_material.R`, `test-gene-dataset-transition.R`, `test-h5ad-export.R`, `test-immune-repertoire-validation.R`, `test-immune_repertoire.R`, `test-most_expressed_genes.R`, `test-r-functions.R`, `test-trajectory.R`. Also the input of `data-raw/bundled/immune_repertoire.R` (its full-size form, before the cuts).
 
 ### pbmc_seurat.rds
 - **type**: example input object (scRNA-seq; not a `.crb`)
