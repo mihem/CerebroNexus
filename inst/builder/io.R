@@ -2403,7 +2403,8 @@ builder_example_catalog <- function() {
         "path"
       ))
     ),
-    histology_images = histology_images
+    histology_images = histology_images,
+    gallery_visible = FALSE
   )
   trekker_spatial <- record(
     "trekker_spatial",
@@ -2426,7 +2427,8 @@ builder_example_catalog <- function() {
       "path"
     )),
     histology_images = trekker_histology_images,
-    fetch = download("Trekker spatial demo", "trekker_spatial")
+    fetch = download("Trekker spatial demo", "trekker_spatial"),
+    gallery_visible = FALSE
   )
   spatial_alignment <- record(
     "spatial_alignment",
@@ -2447,97 +2449,193 @@ builder_example_catalog <- function() {
     histology_images = alignment_histology_images,
     fetch = download("Visium breast cancer demo", "spatial_alignment")
   )
+  xenium_histology_images <- list(
+    xenium_mouse_brain_dapi = list(
+      id = "xenium_mouse_brain_dapi",
+      label = "DAPI",
+      stain = "DAPI",
+      path = "xenium_mouse_brain_dapi.png",
+      section_id = "fov",
+      fov_ids = "fov"
+    )
+  )
+  xenium_mouse_brain <- record(
+    "xenium_mouse_brain",
+    "Xenium mouse brain demo",
+    paste(
+      "A real 10x Xenium mouse brain section (2,000 cells, 248 genes)",
+      "read with Seurat's LoadXenium, with its DAPI image, aligned",
+      "automatically. Data: 10x Genomics, CC BY 4.0"
+    ),
+    "real",
+    downloadable("xenium_mouse_brain", "xenium_mouse_brain.rds"),
+    expected_dispositions = with_content(
+      core(c("pca", "umap")),
+      spatial = "preserved"
+    ),
+    expected_pages = "spatial",
+    expected_supporting_content = "xenium_mouse_brain_dapi.png",
+    histology_images = xenium_histology_images,
+    fetch = download("Xenium mouse brain demo", "xenium_mouse_brain")
+  )
+  pbmc_tcr_bcr <- record(
+    "pbmc_tcr_bcr",
+    "PBMC with TCR and BCR demo",
+    paste(
+      "A real 10x 5' PBMC data set (1,000 cells, 2,000 variable genes) with",
+      "the TCR and BCR of the same cells in the metadata, as scRepertoire",
+      "writes them. Data: 10x Genomics, CC BY 4.0"
+    ),
+    "real",
+    downloadable("pbmc_tcr_bcr", "pbmc_tcr_bcr.rds"),
+    ## The groups and the scRepertoire columns are converted to the Viewer's
+    ## own forms (the receptors become the Immune Repertoire tables).
+    expected_dispositions = with_content(
+      core(c("pca", "umap"), groups = "converted"),
+      immune_repertoire = "converted",
+      hla_tcr_motifs = "converted"
+    ),
+    expected_pages = c("immune_repertoire", "hla_tcr_motifs"),
+    fetch = download("PBMC with TCR and BCR demo", "pbmc_tcr_bcr")
+  )
   list(
     complete_viewer_data = complete_viewer_data,
     trekker_spatial = trekker_spatial,
-    spatial_alignment = spatial_alignment
+    spatial_alignment = spatial_alignment,
+    xenium_mouse_brain = xenium_mouse_brain,
+    pbmc_tcr_bcr = pbmc_tcr_bcr
   )
 }
 
-#' Apply non-image attachment presets for a gallery example.
-builder_example_configure_entry <- function(entry, record, object) {
-  example_id <- record$id %||% NULL
-  if (identical(example_id, "spatial_alignment")) {
-    section <- "visium_breast"
-    if (
-      !is.list(entry) ||
-        !is.list(entry$settings) ||
-        !methods::is(object, "Seurat") ||
-        !section %in% SeuratObject::Images(object)
-    ) {
-      stop(
-        "The Spatial alignment example could not be configured.",
-        call. = FALSE
-      )
-    }
-    image_path <- file.path(
-      dirname(record$serialized_path),
-      record$histology_images$visium_breast_cancer_he$path
+#' Attach the picture of a gallery example to its Spatial section, aligned.
+#'
+#' `bounds` is the extent of the picture in the coordinates of the cells, or
+#' NULL when the cells are positioned in the picture's own pixels.
+builder_example_picture_entry <- function(
+  entry,
+  record,
+  object,
+  section,
+  image_id,
+  stain,
+  appearance,
+  bounds = NULL
+) {
+  if (
+    !is.list(entry) ||
+      !is.list(entry$settings) ||
+      !methods::is(object, "Seurat") ||
+      !section %in% SeuratObject::Images(object)
+  ) {
+    stop(
+      "The ",
+      record$label,
+      " could not be configured.",
+      call. = FALSE
     )
-    image <- builder_read_image(image_path, basename(image_path))
-    if (!is.null(image$error)) {
-      stop(image$error, call. = FALSE)
-    }
-    ## The spot centres are the H&E crop's pixel positions (x = column,
-    ## y = row), so the image covers exactly its own pixel extent and
-    ## flipping y (image rows point down) registers it; no rotation,
-    ## offset or scale.
+  }
+  image_path <- file.path(
+    dirname(record$serialized_path),
+    record$histology_images[[image_id]]$path
+  )
+  image <- builder_read_image(image_path, basename(image_path))
+  if (!is.null(image$error)) {
+    stop(image$error, call. = FALSE)
+  }
+  if (is.null(bounds)) {
     bounds <- list(
       xmin = 0,
       xmax = as.numeric(image$source_dimensions[[1L]]),
       ymin = 0,
       ymax = as.numeric(image$source_dimensions[[2L]])
     )
-    parameters <- utils::modifyList(
-      builder_alignment_defaults(),
-      list(
-        flip_y = TRUE,
-        image_opacity = 0.9,
-        point_opacity = 0.6,
-        point_size = 7
-      )
+  }
+  parameters <- utils::modifyList(
+    builder_alignment_defaults(),
+    list(
+      flip_y = TRUE,
+      image_opacity = 0.9,
+      point_opacity = appearance$point_opacity,
+      point_size = appearance$point_size
     )
-    alignment <- builder_alignment_record(
-      source = list(
-        name = basename(image_path),
-        type = image$mime,
-        size = image$bytes
-      ),
-      base_bounds = builder_alignment_fit_bounds(
-        bounds,
-        image$source_dimensions
-      ),
-      parameters = parameters,
-      section = list(id = section, kind = "spatial"),
-      source_path = image$source_path
+  )
+  alignment <- builder_alignment_record(
+    source = list(
+      name = basename(image_path),
+      type = image$mime,
+      size = image$bytes
+    ),
+    base_bounds = builder_alignment_fit_bounds(
+      bounds,
+      image$source_dimensions
+    ),
+    parameters = parameters,
+    section = list(id = section, kind = "spatial"),
+    source_path = image$source_path
+  )
+  alignment$viewport_bounds <- bounds
+  alignment$image_label <- stain
+  facts <- intersect(
+    names(image),
+    c(
+      "bytes",
+      "width",
+      "height",
+      "source_width",
+      "source_height",
+      "extent_width",
+      "extent_height",
+      "display_width",
+      "display_height",
+      "source_content_md5"
     )
-    alignment$viewport_bounds <- bounds
-    alignment$image_label <- "H&E"
-    facts <- intersect(
-      names(image),
-      c(
-        "bytes",
-        "width",
-        "height",
-        "source_width",
-        "source_height",
-        "extent_width",
-        "extent_height",
-        "display_width",
-        "display_height",
-        "source_content_md5"
-      )
-    )
-    alignment[facts] <- image[facts]
-    entry$settings$images <- stats::setNames(
-      list(list(`H&E` = alignment)),
-      section
-    )
-    entry$settings$spatial_point_appearance <- stats::setNames(
-      list(list(point_opacity = 0.6, point_size = 7)),
-      section
-    )
-    return(entry)
+  )
+  alignment[facts] <- image[facts]
+  entry$settings$images <- stats::setNames(
+    list(stats::setNames(list(alignment), stain)),
+    section
+  )
+  entry$settings$spatial_point_appearance <- stats::setNames(
+    list(appearance),
+    section
+  )
+  entry
+}
+
+#' Apply non-image attachment presets for a gallery example.
+builder_example_configure_entry <- function(entry, record, object) {
+  example_id <- record$id %||% NULL
+  if (identical(example_id, "spatial_alignment")) {
+    ## The spot centres are the H&E crop's pixel positions (x = column,
+    ## y = row), so the image covers exactly its own pixel extent (bounds
+    ## NULL) and flipping y (image rows point down) registers it; no
+    ## rotation, offset or scale.
+    return(builder_example_picture_entry(
+      entry,
+      record,
+      object,
+      section = "visium_breast",
+      image_id = "visium_breast_cancer_he",
+      stain = "H&E",
+      appearance = list(point_opacity = 0.6, point_size = 7)
+    ))
+  }
+  if (identical(example_id, "xenium_mouse_brain")) {
+    ## The cell positions are in microns, counted from the top left corner of
+    ## the morphology image like its pixel rows, so the image covers
+    ## 0 to its size in microns (5448.5 x 3538.55: 25,640 x 16,652 pixels of
+    ## 0.2125 um, see data-raw/build_builder_real_fixtures.R) and flipping y
+    ## registers it.
+    return(builder_example_picture_entry(
+      entry,
+      record,
+      object,
+      section = "fov",
+      image_id = "xenium_mouse_brain_dapi",
+      stain = "DAPI",
+      bounds = list(xmin = 0, xmax = 5448.5, ymin = 0, ymax = 3538.55),
+      appearance = list(point_opacity = 0.7, point_size = 3)
+    ))
   }
   if (!identical(example_id, "complete_viewer_data")) {
     return(entry)
@@ -2656,17 +2754,18 @@ builder_apply_example_import_preset <- function(
 builder_example_directory <- local({
   directory <- list(
     list(
-      id = "complete_viewer_data",
+      id = "example_datasets",
       label = "Load example datasets",
       detail = paste(
-        "Try three datasets with expression, trajectories and spatial images,",
-        "including a real Visium breast cancer section (10x Genomics, CC BY 4.0)."
+        "Try three real datasets: a 10x Visium breast cancer section, a 10x",
+        "Xenium mouse brain section with its DAPI image, and 10x PBMC with TCR",
+        "and BCR (all 10x Genomics, CC BY 4.0)."
       ),
-      source = "builder/fixtures/complete_viewer/complete_viewer_data.rds",
+      source = "builder/fixtures/spatial_alignment/visium_breast_cancer.rds",
       examples = list(
-        list(id = "complete_viewer_data", label = "Complete Viewer demo"),
-        list(id = "trekker_spatial", label = "Trekker spatial demo"),
-        list(id = "spatial_alignment", label = "Visium breast cancer demo")
+        list(id = "spatial_alignment", label = "Visium breast cancer demo"),
+        list(id = "xenium_mouse_brain", label = "Xenium mouse brain demo"),
+        list(id = "pbmc_tcr_bcr", label = "PBMC with TCR and BCR demo")
       )
     )
   )

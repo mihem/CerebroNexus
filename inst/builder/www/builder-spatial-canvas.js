@@ -417,6 +417,32 @@
     return {xmin: cx - width / 2, xmax: cx + width / 2,
       ymin: cy - height / 2, ymax: cy + height / 2};
   }
+  // The world rectangle the preview camera shows. The Viewer's own first view
+  // (the "View area", persistedView) follows the rotation of the points, but
+  // the camera must not: the image is fixed in the plane, so a camera that
+  // refits to each rotation zooms and shifts it while only the points were
+  // asked to turn. The camera therefore shows the frame at any rotation, a
+  // square as wide as its diagonal, which is the same for every angle.
+  function cameraView(bounds, width, height, scale) {
+    scale = finite(scale, 1);
+    if (scale <= 0) scale = 1;
+    var cx = (bounds.xmin + bounds.xmax) / 2;
+    var cy = (bounds.ymin + bounds.ymax) / 2;
+    var half = Math.max(
+      Math.hypot(bounds.xmax - bounds.xmin, bounds.ymax - bounds.ymin) *
+        scale / 2,
+      0.5
+    );
+    return viewportLayout(
+      {xmin: cx - half, xmax: cx + half, ymin: cy - half, ymax: cy + half},
+      0,
+      width,
+      height,
+      VIEWER_POINT_PADDING,
+      0,
+      1
+    ).imageFitView;
+  }
   function viewportLayout(bounds, degrees, width, height, pad, imagePad, scale) {
     var view = viewport(bounds, degrees, scale);
     var viewWidth = view.xmax - view.xmin;
@@ -577,8 +603,19 @@
       pointScale
     );
     var persistedView = persistedLayout.imageFitView;
-    var layout = viewportLayout(
+    // What is saved and published (the Viewer's first view, and the view an
+    // image is fitted to) still follows the rotation; what is drawn does not.
+    var publishedLayout = viewportLayout(
       persistedView,
+      0,
+      cssWidth,
+      cssHeight,
+      pad,
+      IMAGE_EDGE_PADDING,
+      1
+    );
+    var layout = viewportLayout(
+      cameraView(scene.bounds, viewportWidth, viewportHeight, pointScale),
       0,
       cssWidth,
       cssHeight,
@@ -596,7 +633,7 @@
     var viewports = {};
     var imageFitViewports = {};
     viewports[viewportKey] = persistedView;
-    imageFitViewports[viewportKey] = layout.imageFitView;
+    imageFitViewports[viewportKey] = publishedLayout.imageFitView;
     publishViewports(scene, viewports, imageFitViewports);
     drawGrid(ctx, cssWidth, cssHeight, pad);
     var imageGeometry = drawImage(ctx, scene, screen);
@@ -691,7 +728,7 @@
         pointScale
       );
       var persistedView = persisted.imageFitView;
-      var local = viewportLayout(
+      var published = viewportLayout(
         persistedView,
         0,
         panelWidth,
@@ -700,8 +737,17 @@
         IMAGE_EDGE_PADDING,
         1
       );
+      var local = viewportLayout(
+        cameraView(bounds, legacyPanelWidth, legacyPlotHeight, pointScale),
+        0,
+        panelWidth,
+        panelHeight,
+        VIEWER_FRAME_PADDING,
+        IMAGE_EDGE_PADDING,
+        1
+      );
       viewports[group] = persistedView;
-      imageFitViewports[group] = local.imageFitView;
+      imageFitViewports[group] = published.imageFitView;
       var screen = function (point) {
         var at = local.screen(point);
         return {x: left + at.x, y: top + at.y};

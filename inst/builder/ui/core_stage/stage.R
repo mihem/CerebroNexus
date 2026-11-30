@@ -381,11 +381,21 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
   flags <- function(...) {
     div(class = "builder-display-flags", ...)
   }
+  ## A note or subheading across both grid columns, in the hint style.
+  note <- function(text) {
+    p(class = "hint builder-display-note", text)
+  }
+  heading <- function(text) {
+    h5(class = "builder-display-heading", text)
+  }
+  ## `more_flags` are the page's own on/off settings: they join the common
+  ## checkboxes on one row instead of taking a grid cell each.
   page <- function(
     prefix,
     label,
     labels = TRUE,
     extras = NULL,
+    more_flags = NULL,
     square_label = "Keep plots square"
   ) {
     builder_viewer_card(
@@ -396,7 +406,8 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
           flag(paste0(prefix, "_group_labels"), "Show group labels")
         },
         flag(paste0(prefix, "_draw_border"), "Draw cell borders"),
-        flag(paste0(prefix, "_keep_square"), square_label)
+        flag(paste0(prefix, "_keep_square"), square_label),
+        more_flags
       ),
       extras,
       body_class = "builder-viewer-card-body builder-advanced-grid"
@@ -412,7 +423,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
       auto_unbox = TRUE,
       digits = NA
     )),
-    p(
+    note(
       "Author defaults for Linked views. Readers can change these while browsing."
     ),
     div(
@@ -452,7 +463,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
         )
       )
     ),
-    h5("Gene expression and Spatial feature plots"),
+    heading("Gene expression and Spatial feature plots"),
     div(
       class = "builder-advanced-grid",
       select(
@@ -476,9 +487,8 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
         c("Default" = "default", "Soft" = "soft")
       )
     ),
-    h5("Page-specific appearance"),
-    p(
-      class = "help-block",
+    heading("Page-specific appearance"),
+    note(
       "These settings preserve each page's defaults. Reader selections and analysis filters remain interactive."
     ),
     page("projection", "Projection"),
@@ -486,6 +496,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
       "gene",
       "Gene expression",
       labels = FALSE,
+      more_flags = flag("gene_show_trend_line", "Show pseudotime trend line"),
       extras = tagList(
         select(
           "gene_plotting_order",
@@ -495,7 +506,6 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
             "Input order" = "Input order"
           )
         ),
-        flag("gene_show_trend_line", "Show pseudotime trend line"),
         number(
           "gene_trend_line_width",
           "Pseudotime line width (plot units)",
@@ -510,7 +520,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
       "Spatial",
       ## The Viewer's "Panel shape: Fit tissue | Square" switch.
       square_label = "Square panels",
-      extras = tagList(
+      more_flags = tagList(
         flag(
           "spatial_region_outlines",
           "Outline group regions (convex hull)"
@@ -520,7 +530,9 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
         flag(
           "spatial_picture_outline",
           "Outline points on dark pictures"
-        ),
+        )
+      ),
+      extras = tagList(
         ## Which sections the Spatial page starts with: all of them draw the
         ## grid. A data set with one section ignores it.
         select(
@@ -533,6 +545,10 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
     page(
       "trajectory",
       "Trajectory",
+      more_flags = flag(
+        "trajectory_show_trend_line",
+        "Show pseudotime trend line"
+      ),
       extras = tagList(
         number(
           "trajectory_density_opacity",
@@ -541,7 +557,6 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
           1,
           .1
         ),
-        flag("trajectory_show_trend_line", "Show pseudotime trend line"),
         number(
           "trajectory_trend_line_width",
           "Pseudotime line width (plot units)",
@@ -555,8 +570,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
       "ir",
       "Immune repertoire",
       extras = tagList(
-        p(
-          class = "help-block",
+        note(
           "Clonal UMAP uses projection point defaults. Scatter and Paired Scatter use the controls below (plot units, not CSS pixels)."
         ),
         number("ir_scatter_point_size", "Scatter point size", .1, 6, .1),
@@ -574,8 +588,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
       number("hla_node_scale", "Node size multiplier", .3, 2.5, .1),
       body_class = "builder-viewer-card-body builder-advanced-grid"
     ),
-    p(
-      class = "help-block",
+    note(
       "Projection thumbnails show sampled geometry and point appearance. Label typography is shown in the generated Viewer."
     ),
     div(

@@ -26,6 +26,34 @@ test_that("every registered demo file is a known size and MD5 sum", {
   expect_identical(unname(tools::md5sum(local[here])), files$md5[here])
 })
 
+test_that("demo files download from the installed version's release, then master", {
+  expect_identical(
+    CerebroNexus:::.demoDataRefs("8.5.14"),
+    c("v8.5.14", "master")
+  )
+  expect_identical(
+    CerebroNexus:::.demoDataRefs()[[1L]],
+    paste0("v", utils::packageVersion("CerebroNexus"))
+  )
+  ## No tag is written down per file.
+  expect_false("tag" %in% names(CerebroNexus:::.demo_data_files))
+})
+
+test_that("a cached demo file is used only while its MD5 sum matches", {
+  path <- "builder/fixtures/spatial_alignment/visium_breast_cancer_he.jpg"
+  file <- CerebroNexus:::.demo_data_files[
+    CerebroNexus:::.demo_data_files$path == path,
+  ]
+  cached <- withr::local_tempfile()
+  expect_false(CerebroNexus:::.demoDataCached(cached, file))
+  writeBin(as.raw(seq_len(file$size) %% 256L), cached)
+  ## Right size, other content: an earlier version's file is not used.
+  expect_false(CerebroNexus:::.demoDataCached(cached, file))
+  shipped <- builder_test_inst_path(path)
+  skip_if_not(file.exists(shipped))
+  expect_true(CerebroNexus:::.demoDataCached(shipped, file))
+})
+
 test_that("downloadDemoData() rejects unknown data sets", {
   expect_error(downloadDemoData("nope"), "must name demo data sets")
   expect_error(downloadDemoData(character()), "must name demo data sets")
@@ -57,6 +85,21 @@ test_that("a demo file is downloaded into the cache and checked", {
   )
   ## A second call uses the cached copy.
   expect_silent(CerebroNexus:::.demoDataFetch(path))
+
+  ## A release that does not exist (an unreleased version) falls back to
+  ## master; a stale cached copy is replaced.
+  writeBin(as.raw(1:10), local)
+  expect_message(
+    CerebroNexus:::.demoDataFetch(
+      path,
+      refs = c("v0.0.0-no-such-release", "master")
+    ),
+    "from https://raw.githubusercontent.com/mihem/CerebroNexus/master/"
+  )
+  expect_identical(
+    unname(tools::md5sum(local)),
+    "106b73c0eb251101e424ea4f585e37b5"
+  )
 
   ## A file that does not match its MD5 sum is not kept.
   files <- CerebroNexus:::.demo_data_files

@@ -73,13 +73,30 @@
   )
 }
 
+## Which of `n` preview points fall outside `percentage` percent of the cells.
+## Mirrors cellHash() in the Viewer's cell_views.js:
+## imul(i + 1, 2654435761) >>> 0 over 2^32.
+builder_preview_hidden_points <- function(n, percentage = 100) {
+  percentage <- suppressWarnings(as.numeric(percentage))
+  if (
+    !n ||
+      length(percentage) != 1L ||
+      is.na(percentage) ||
+      percentage >= 100
+  ) {
+    return(rep(FALSE, n))
+  }
+  ((seq_len(n) * 2654435761) %% 4294967296) / 4294967296 >= percentage / 100
+}
+
 builder_scatter_thumbnail_ui <- function(
   points,
   colors = NULL,
   point_size = 5,
   label = "Coordinate preview",
   class = "viewer-scatter-preview",
-  edges = NULL
+  edges = NULL,
+  percentage = 100
 ) {
   coordinates <- .builder_scatter_coordinates(points, edges)
   if (is.null(coordinates)) {
@@ -110,6 +127,13 @@ builder_scatter_thumbnail_ui <- function(
       ) *
         0.34
     )
+  )
+  ## The share the Viewer would draw: the same stable per-cell hash as the
+  ## browser's percentage mask (cell_views.js), so a point hidden here stays
+  ## hidden on every redraw and when the slider moves (builder.js).
+  hidden <- builder_preview_hidden_points(
+    nrow(coordinates$points),
+    percentage
   )
   tags$svg(
     class = class,
@@ -143,7 +167,9 @@ builder_scatter_thumbnail_ui <- function(
       round(radius, 2L),
       '" fill="',
       htmltools::htmlEscape(unname(palette[groups]), attribute = TRUE),
-      '" class="viewer-scatter-point" data-group="',
+      '"',
+      ifelse(hidden, ' display="none"', ""),
+      ' class="viewer-scatter-point" data-group="',
       htmltools::htmlEscape(groups, attribute = TRUE),
       '"></circle>',
       collapse = ""
@@ -329,7 +355,7 @@ builder_projection_catalog_ui <- function(id, model) {
       )
     ),
     tags$p(
-      class = "help-block",
+      class = "hint builder-display-note",
       "Point size, opacity and cells shown apply across projection views, including Gene expression and Linked views. Spatial uses Coordinate settings."
     ),
     div(
@@ -407,6 +433,7 @@ builder_projection_catalog_ui <- function(id, model) {
             item$preview,
             colors = model$colors,
             point_size = model$point_size,
+            percentage = model$percentage_cells_to_show,
             label = paste(item$label, "projection preview"),
             class = "viewer-projection-preview"
           ),

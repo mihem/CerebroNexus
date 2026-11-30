@@ -68,6 +68,47 @@ builder_browser_old_contract_app <- function(
   builder_browser_contract_app(app_dir, 0L, .local_envir)
 }
 
+## The gallery offers the real data sets only. The synthetic Complete Viewer and
+## Trekker examples, which most browser tests need for their attachments, stay in
+## the catalog, which the server loads from; this adds the button the gallery
+## used to have for them, next to the gallery's own.
+builder_browser_add_synthetic_examples_button <- function(
+  app,
+  timeout = 60000
+) {
+  app$wait_for_js(
+    paste0(
+      "(() => { const button = document.querySelector(",
+      "'.example-btn[data-ex=example_datasets]'); return button !== null && ",
+      "button.getAttribute('aria-disabled') === 'false'; })()"
+    ),
+    timeout = timeout
+  )
+  members <- list(
+    list(id = "complete_viewer_data", label = "Complete Viewer demo"),
+    list(id = "trekker_spatial", label = "Trekker spatial demo"),
+    list(id = "spatial_alignment", label = "Visium breast cancer demo")
+  )
+  app$run_js(sprintf(
+    paste0(
+      "(() => { const gallery = document.querySelector(",
+      "'.example-btn[data-ex=example_datasets]'); ",
+      "if (document.querySelector(",
+      "'.example-btn[data-ex=complete_viewer_data]')) return; ",
+      "const button = gallery.cloneNode(true); ",
+      "button.dataset.ex = 'complete_viewer_data'; ",
+      "button.dataset.label = 'Complete Viewer demo'; ",
+      "button.dataset.examples = %s; ",
+      "gallery.parentNode.appendChild(button); })()"
+    ),
+    jsonlite::toJSON(
+      jsonlite::toJSON(members, auto_unbox = TRUE),
+      auto_unbox = TRUE
+    )
+  ))
+  invisible(TRUE)
+}
+
 builder_browser_wait_for_example_ready <- function(
   app,
   example = "complete_viewer_data",
@@ -79,6 +120,9 @@ builder_browser_wait_for_example_ready <- function(
     !is.na(example),
     grepl("^[A-Za-z0-9_-]+$", example)
   )
+  if (identical(example, "complete_viewer_data")) {
+    builder_browser_add_synthetic_examples_button(app, timeout)
+  }
   app$wait_for_js(
     sprintf(
       paste0(
