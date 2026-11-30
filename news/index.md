@@ -1,5 +1,57 @@
 # Changelog
 
+## CerebroNexus 8.5.13
+
+- **Selection works on a touch screen.** The Viewer’s projection panels
+  started every drag (lasso, box, pan, 3-D rotation) on a mouse event,
+  which a phone does not send while a finger moves, and the page took a
+  one-finger drag for a scroll, so only a tap (one cell) could select.
+  The drags now run on pointer events: a mouse, a pen and a finger share
+  one path, one finger at a time. A second finger or a cancelled gesture
+  drops the drag without selecting, and a tap that wobbles by a few
+  pixels is still a tap. Once a tool is chosen the plot sets
+  `touch-action: pinch-zoom`, so one finger runs the tool and two
+  fingers still pinch-zoom the page. Mouse behaviour is unchanged.
+- **On a phone, a tablet or a small window the plot toolbar is one
+  button, and a finger scrolls the page.** The hover column of icons
+  covered much of a small plot, and a touch screen has no hover. Up to
+  768 px wide, or when the main pointer is a finger (a phone or a
+  tablet, in any orientation), each panel shows a single Tools button
+  that opens a small panel of labelled tools (Box, Lasso, Pan, Rotate,
+  Zoom in and out, Focus, Reset, Clear, Save). The panel opens where it
+  fits on screen: under the button, or over it near the bottom. The
+  button sits in the plot’s header, right of Enlarge, while the title
+  leaves room for it; a title too long for that sends it over the plot’s
+  top right corner, where it can be dragged out of the way of the data.
+  A swipe that starts on a plot scrolls the page, so it no longer draws
+  a lasso; a tap still picks a cell. Choosing Box or Lasso lets one drag
+  draw it and then returns to scrolling; Pan and Rotate stay on until
+  chosen again. Desktop screens keep the hover toolbar and drag by
+  default.
+- **A hidden legend group is struck through.** Clicking a group in a
+  legend greyed it a little; it now also gets a line through its name
+  and count, and its dot becomes a ring in the group’s own colour. The
+  same on the summary charts’ legends, on every screen.
+- **On a phone the plots sit two to a row, so Enlarge means something.**
+  In a workspace narrower than 560 px panels may be as small as 130 px
+  and Auto puts two in a row, an overview of every panel at a glance.
+  Enlarge gives one the full width and a near-square plot, the others
+  become thumbnails, and Restore brings them back; before, a single
+  column made Enlarge change only the height. On a small screen Enlarge
+  and Restore are icons, and the Tools button and its panel are smaller
+  still (28 px buttons, a 160 px panel), the floating Tools button lines
+  up with Enlarge, and the axis titles of a small plot are shortened to
+  fit instead of running into each other.
+- **Pages fit a phone.** The active-cohort bar no longer runs its count
+  over the chips (the count was squeezed to a few pixels) and wraps
+  instead; the menu button steps aside while the page is scrolled down
+  and comes back on the way up, instead of covering the content; two
+  single-choice fields share a row in the toolbars (Projection and
+  Colour by, Method and Grouping variable, …), so the plot starts
+  higher; a chart’s legend starts under its export buttons; the
+  composition card’s collapse button stays on its title row; and an odd
+  last figure on Data info fills its row.
+
 ## CerebroNexus 8.5.12
 
 - **The PBMC example data can be rebuilt from the raw 10x files.**

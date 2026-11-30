@@ -66,11 +66,11 @@ convertSpatialDataToCerebro(
   groups = "cell_type",
   verbose = FALSE
 )
-#> [16:37:07] Start collecting data...
-#> [16:37:07] Adding expression data (embedded)...
-#> [16:37:07] Overview of Cerebro object:
+#> [17:45:32] Start collecting data...
+#> [17:45:32] Adding expression data (embedded)...
+#> [17:45:33] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.12
+#> exporter package version: 8.5.13
 #> experiment name: small_spatialdata
 #> organism: Human
 #> date of analysis: 
@@ -89,8 +89,8 @@ convertSpatialDataToCerebro(
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:spatial
-#> [16:37:07] Saving Cerebro object to: /tmp/nix-shell-4226-1778025713/RtmpJeFl1E/cerebro-10bfe0ce8b5/cerebro_small_spatialdata.crb
-#> [16:37:07] Done!
+#> [17:45:33] Saving Cerebro object to: /tmp/nix-shell-4462-4169668450/RtmpgYq1bf/cerebro-11ab3aa4fa0/cerebro_small_spatialdata.crb
+#> [17:45:33] Done!
 #> Successfully exported: cerebro_small_spatialdata.crb
 list.files(dir)
 #> [1] "cerebro_small_spatialdata.crb"
