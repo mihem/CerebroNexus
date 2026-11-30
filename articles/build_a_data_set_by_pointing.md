@@ -34,6 +34,44 @@ The launcher always runs the Builder shipped inside the installed
 package. If you are developing CerebroNexus itself, reinstall the
 package before checking the final user experience.
 
+### A demonstration with the examples only
+
+`launchCerebroBuilder(examples_only = TRUE)` runs the Builder as a
+demonstration. It offers only the bundled examples, and visitors
+download what they build as a `.zip` file. Uploads, server folders,
+Projects and **Open App** are turned off, in the page and on the server.
+Each session builds into a private folder that is removed when the
+session ends.
+
+To host such a demonstration, for example on Shiny Server, set the
+option in the app file:
+
+``` r
+options(CerebroNexus.builder.examples_only = TRUE)
+shiny::shinyAppDir(system.file("builder", package = "CerebroNexus"))
+```
+
+Run this way, the Builder has no access token, so anyone who reaches the
+address can use it. Every session starts background R processes and
+loads its own copy of the example. The Builder therefore serves at most
+4 sessions at a time and tells further visitors to come back later, and
+it closes a session after 15 minutes without a click, key press or
+scroll (unless a build or import is running). Change these limits with
+the options `CerebroNexus.builder.examples_only_max_sessions` and
+`CerebroNexus.builder.examples_only_idle_minutes` (at least 1 minute;
+`Inf` turns a limit off). The limit applies to each R process, so a
+server that runs several processes for the app allows more. Limit the
+request size in the server or proxy in front of it as well.
+
+A public Builder carries more risk than the Viewer, because every
+visitor starts builds that use CPU, memory and disk. Run it in its own
+container or process with CPU and memory limits, a small temporary
+folder and no other data mounted, so heavy use does not slow down other
+apps on the host. Publish its port on `127.0.0.1` only, so that the
+proxy (and its request size limit) cannot be bypassed. Keep one R
+process per app, which is the default of Shiny Server, because the
+session limit applies to each process.
+
 ### Dependencies
 
 Install CerebroNexus with its declared Imports, then install the
@@ -69,13 +107,15 @@ choose **Load example datasets**. Available formats depend on the
 installed readers; a format whose reader is missing is listed under the
 add button with the reason.
 
-The example action loads three datasets: **Complete Viewer demo**,
-**Trekker spatial demo** and **Visium breast cancer demo**. The first
-two are synthetic: the first covers analysis tables, gene lists,
-trajectories, supplementary material, immune repertoire, HLA and spatial
-content; the second provides four tissue images. The third is a crop of
-a real 10x Visium breast cancer section (405 spots, 300 genes; 10x
-Genomics, CC BY 4.0) whose H&E image opens with a preset alignment.
+The example action loads three real 10x Genomics datasets (CC BY 4.0),
+which are downloaded the first time and kept in your cache: a crop of a
+**Visium breast cancer** section (405 spots, 300 genes) whose H&E image
+opens with a preset alignment; a **Xenium mouse brain** section (2,000
+cells, 248 genes) read with Seurat’s `LoadXenium()`, whose DAPI image
+opens aligned; and **PBMC with TCR and BCR** (1,000 cells, 2,000
+variable genes), whose receptors sit in the metadata the way
+scRepertoire writes them. The Viewer demos show the same Xenium and PBMC
+cells.
 
 The complete example also ships marker, supplementary-table and
 histology attachments for the explicit content controls. The Visium

@@ -27,7 +27,7 @@ wrong in a hand-written call are visible before anything is written."><meta prop
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,8 @@ wrong in a hand-written call are visible before anything is written.</p>
 <span>  host <span class="op">=</span> <span class="st">"127.0.0.1"</span>,</span>
 <span>  port <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  launch_browser <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  max_file_size <span class="op">=</span> <span class="cn">Inf</span></span>
+<span>  max_file_size <span class="op">=</span> <span class="cn">Inf</span>,</span>
+<span>  examples_only <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -137,7 +138,13 @@ token; defaults to <code>TRUE</code>. The address is printed either way.</p></dd
 <dd><p>Optional maximum size in MB for each local upload;
 defaults to <code>Inf</code>, so the local Builder does not impose an upload-size
 limit. The corresponding Shiny process option is restored when the Builder
-stops.</p></dd>
+stops. Ignored when <code>examples_only = TRUE</code>.</p></dd>
+
+
+<dt id="arg-examples-only">examples_only<a class="anchor" aria-label="anchor" href="#arg-examples-only"></a></dt>
+<dd><p>Run the Builder as a demonstration that works with the
+bundled examples only; defaults to <code>FALSE</code>. See the section
+"Examples-only mode".</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -157,11 +164,47 @@ people to upload data to: it reads whatever path it is given, and reading an
 page is refused and no session starts, so neither a web page you visit nor
 another user of a shared machine can drive the Builder.</p>
     </div>
+    <div class="section level2">
+    <h2 id="examples-only-mode">Examples-only mode<a class="anchor" aria-label="anchor" href="#examples-only-mode"></a></h2>
+
+
+<p>With <code>examples_only = TRUE</code> the Builder is a demonstration: visitors
+load the bundled examples, configure and build them, and download the result
+as a <code>.zip</code> file. It offers no upload, no server folder and no Project,
+starts no App on the server, and refuses such requests on the server as
+well; Shiny accepts no file larger than one byte. Each session builds into a
+private folder below <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code> that is removed when the session ends.</p>
+<p>A server that runs the Builder's <code>app.R</code> directly (for example Shiny
+Server) sets the option before the app starts:</p><div class="sourceCode"><pre><code><span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>CerebroNexus.builder.examples_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu">shiny</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyAppDir</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"builder"</span>, package <span class="op">=</span> <span class="st">"CerebroNexus"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p>Run this way the Builder has no access token, so anyone who can reach it can
+use it. Each session starts background R processes; limit request sizes in
+the server or proxy in front of a public demonstration (Shiny checks the
+size a page declares, not the bytes it sends).</p>
+<p>Two options, read when the app starts, keep a demonstration server from
+running out of memory: <code>CerebroNexus.builder.examples_only_max_sessions</code>
+(default 4) is the number of sessions one R process serves at a time, and a
+visitor beyond it is told the demonstration is busy;
+<code>CerebroNexus.builder.examples_only_idle_minutes</code> (default 15, at least
+1) closes a session that has seen no click, key press or scroll for that
+long while no build or import runs. <code>Inf</code> turns either limit off. A
+server that runs several R processes for the app allows that many sessions
+in each.</p>
+<p>A public Builder carries more risk than the Viewer, because every visitor
+starts builds that use CPU, memory and disk. Run it in its own container or
+process with CPU and memory limits, a small temporary folder and no other
+data mounted, so heavy use does not slow down other apps on the host. Publish
+its port on <code>127.0.0.1</code> only, so that the proxy (and its request size
+limit) cannot be bypassed. Keep one R process per app, which is the default
+of Shiny Server, because the session limit applies to each process.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="fu">launchCerebroBuilder</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="co">## A demonstration with the bundled examples only:</span></span></span>
+<span class="r-in"><span>  <span class="fu">launchCerebroBuilder</span><span class="op">(</span>examples_only <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

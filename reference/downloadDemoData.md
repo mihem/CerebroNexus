@@ -3,10 +3,10 @@
 The spatial (Visium, Slide-seq, MERFISH, Xenium) and HLA & TCR demo data
 sets are not included in the package to keep it small.
 `downloadDemoData()` downloads their `.crb` files from the CerebroNexus
-GitHub repository (release tag `v7.0.0`) into the user cache,
-`tools::R_user_dir("CerebroNexus", "cache")`, and checks the size and
-MD5 sum of each file. Files that are already there are not downloaded
-again.
+GitHub repository (the release of the installed version) into the user
+cache, `tools::R_user_dir("CerebroNexus", "cache")`, and checks the size
+and MD5 sum of each file. Files that are already there with the right
+MD5 sum are not downloaded again, also after an update.
 
 The demo app shipped with the package,
 `shiny::runApp(system.file(package = "CerebroNexus"))`, lists the

@@ -1,5 +1,58 @@
 # Changelog
 
+## CerebroNexus 8.5.14
+
+- **An examples-only Builder for public demonstrations
+  ([\#272](https://github.com/mihem/CerebroNexus/issues/272)).**
+  `launchCerebroBuilder(examples_only = TRUE)` starts a Builder in which
+  visitors can only load the bundled examples, configure and build them,
+  and download the result as a `.zip` file; a server that runs the
+  Builder’s app directly sets the option
+  `CerebroNexus.builder.examples_only` instead. The page offers no
+  upload, server folder, Project or **Open App**, and the server refuses
+  such requests too. Each session builds into its own temporary folder,
+  keeps only its latest build there, and removes the folder when it
+  ends. One R process serves at most 4 sessions at a time and tells
+  further visitors to try again later
+  (`CerebroNexus.builder.examples_only_max_sessions`), and it closes a
+  session that has had no click, key press or scroll for 15 minutes
+  while no build or import runs
+  (`CerebroNexus.builder.examples_only_idle_minutes`). Shiny’s upload
+  limit trusts the size a page declares, so a public demonstration
+  should also limit request sizes in the proxy in front of it. The docs
+  now also advise running the demonstration in its own container with
+  resource limits and its port on `127.0.0.1` only. A page that sends
+  the hidden “build again” request still gets the cleanup of earlier
+  builds first, and a test fails when a file input is added to the
+  Builder without being refused in this mode.
+
+- **The Builder’s example gallery shows real data.** The synthetic
+  Complete Viewer and Trekker examples are gone from the gallery (they
+  stay in the catalog for the tests). **Load example datasets** now
+  loads three real 10x Genomics data sets (CC BY 4.0): the Visium breast
+  cancer crop as before, a Xenium mouse brain section (2,000 cells, 248
+  genes, read with Seurat’s
+  [`LoadXenium()`](https://satijalab.org/seurat/reference/ReadXenium.html),
+  with its DAPI image aligned) and PBMC with TCR and BCR (1,000 cells,
+  2,000 variable genes, receptors in the metadata as scRepertoire writes
+  them). The Xenium and PBMC cells are those of the Viewer demos “Mouse
+  brain (Xenium)” and “PBMC - Full (T+B)”. Together the new files are
+  about 2.6 MB; like the Trekker and Visium examples they are not in the
+  package and are downloaded the first time. Demo files now download
+  from the release of the installed version, so no tag is written down
+  any more, and the cache keeps a file across updates while its MD5 sum
+  matches. `data-raw/build_builder_real_fixtures.R` downloads the public
+  10x files and rebuilds them (`data-raw/builder_fixtures.md`).
+
+- **Tidier Builder layout.** In Viewer appearance, each page’s own
+  on/off settings (Spatial outlines, pseudotime trend lines) join the
+  checkbox row, notes use the small hint style across the full width,
+  and the two subheadings look like headings. Spatial alignment shows
+  “Store images” as a card like Image settings, with its radio buttons
+  no longer cut off; “Cells shown (%)” no longer runs under its slider,
+  and Sample and FOV have a gap. The demonstration Builder no longer
+  offers to add tables under Extra material.
+
 ## CerebroNexus 8.5.13
 
 - **Selection works on a touch screen.** The Viewer’s projection panels

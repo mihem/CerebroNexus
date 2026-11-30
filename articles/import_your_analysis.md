@@ -97,7 +97,7 @@ such as Seurat; see the [installation
 instructions](https://www.mheming.com/CerebroNexus/#id_1-installation).
 
 1.  **Data**: add your files, or click **Load example datasets** to try
-    the Builder with three examples. It reads Seurat and
+    the Builder with three real examples. It reads Seurat and
     SingleCellExperiment objects saved as `.rds` or `.qs2`, AnnData
     `.h5ad` and MuData `.h5mu` files, and a `.zip` of a SpatialData
     `.zarr` folder.

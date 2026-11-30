@@ -109,8 +109,8 @@ pbmc <- getMarkerGenes(
   test = 'wilcox',
   verbose = TRUE
 )
-#> [17:45:36] No information about genes on cell surface because organism is either not specified or not human/mouse.
-#> [17:45:36] Get marker genes for 2 groups in `sample`...
+#> [23:14:14] No information about genes on cell surface because organism is either not specified or not human/mouse.
+#> [23:14:14] Get marker genes for 2 groups in `sample`...
 #> Calculating cluster pbmc_1
 #> For a (much!) faster implementation of the Wilcoxon Rank Sum Test,
 #> (default method for FindMarkers) please install the presto package
@@ -122,7 +122,7 @@ pbmc <- getMarkerGenes(
 #> efficient implementation (no further action necessary).
 #> This message will be shown once per session
 #> Calculating cluster pbmc_2
-#> [17:45:36] Get marker genes for 2 groups in `seurat_clusters`...
+#> [23:14:14] Get marker genes for 2 groups in `seurat_clusters`...
 #> Calculating cluster 0
 #> Calculating cluster 1
 # }
