@@ -334,7 +334,6 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "toggleWidth:tr.width,toggleHeight:tr.height,",
     "toggleRight:tr.right,toggleTop:tr.top,wrapRight:wr.right,wrapTop:wr.top,",
     "itemsShown:getComputedStyle(items).display!=='none',",
-    "scrollOn:bar.querySelector('[data-act=\"scroll\"]').classList.contains('is-on'),",
     "lassoOn:bar.querySelector('[data-act=\"lasso\"]').classList.contains('is-on'),",
     "touchAction:getComputedStyle(canvas).touchAction};",
     "})()"
@@ -346,7 +345,6 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   expect_lte(touch_toolbar$toggleRight, touch_toolbar$wrapRight + 1)
   expect_gte(touch_toolbar$toggleTop, touch_toolbar$wrapTop - 1)
   expect_false(touch_toolbar$itemsShown)
-  expect_true(touch_toolbar$scrollOn)
   expect_false(touch_toolbar$lassoOn)
   expect_identical(touch_toolbar$touchAction, "auto")
   app$run_js(
@@ -370,7 +368,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   expect_true(opened_toolbar$shown)
   expect_identical(opened_toolbar$expanded, "true")
   expect_true(all(
-    c("scroll", "box", "lasso", "pan", "zin", "zout", "reset", "png") %in%
+    c("box", "lasso", "pan", "zin", "zout", "reset", "png") %in%
       unlist(opened_toolbar$acts)
   ))
   expect_gte(opened_toolbar$minHeight, 44)
@@ -386,12 +384,10 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "const canvas=bar.parentElement.querySelector('canvas');",
     "return {open:bar.classList.contains('cv-bar-open'),",
     "lassoOn:bar.querySelector('[data-act=\"lasso\"]').classList.contains('is-on'),",
-    "scrollOn:bar.querySelector('[data-act=\"scroll\"]').classList.contains('is-on'),",
     "touchAction:getComputedStyle(canvas).touchAction};})()"
   ))
   expect_false(chosen_tool$open)
   expect_true(chosen_tool$lassoOn)
-  expect_false(chosen_tool$scrollOn)
   expect_identical(chosen_tool$touchAction, "pinch-zoom")
   app$get_chromote_session()$Emulation$setTouchEmulationEnabled(enabled = FALSE)
   app$get_chromote_session()$set_viewport_size(width = 1619, height = 950)

@@ -879,21 +879,84 @@ window.viewerScenarios = {
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3,isPrimary:true,pointerType:'touch',
       clientX:flat.getBoundingClientRect().left+220,clientY:flat.getBoundingClientRect().top+130}));await t.settle();
     t.check(turned()!==spin,'A touch drag rotates a 3-D panel');
-    // Until a tool is chosen a finger scrolls the page: the plot leaves the drag
-    // to the browser, a swipe selects nothing, and a tap still picks a cell.
-    tool('scroll');await t.settle();
-    t.equal(getComputedStyle(canvas).touchAction,'auto','The page scrolls under a finger on the plot');
-    t.check(document.querySelector('[data-panel="A"][data-act="scroll"]').classList.contains('is-on'),'Scroll is the active tool');
-    t.check(!document.querySelector('[data-panel="A"][data-act="lasso"]').classList.contains('is-on'),'No selection tool is active');
-    const before=selected();
-    await drag([[.1,.1],[.3,.3],[.6,.6]],'pointercancel');
+    return true;
+  },
+  async compactScreen() {
+    // A phone: the page scrolls under a finger on a plot until a tool is chosen.
+    const t=viewerTest;t.dataset();
+    const n=100,cells=Array.from({length:n},(_,i)=>'c'+i);
+    const x=Array.from({length:n},(_,i)=>i%10),y=Array.from({length:n},(_,i)=>Math.floor(i/10));
+    const z=Array.from({length:n},(_,i)=>(i*7)%10);
+    t.linked({n,cells,groups:{cluster:{levels:['A','B'],values:cells.map((_,i)=>i%2),colors:['#ff0000','#0000ff']}},
+      projections:{UMAP:{x,y},TSNE:{x,y,z,axes:['a','b','c']}},spaces:[{id:'expression',x,y}],
+      initial_projections:['UMAP','TSNE']});
+    for(let i=0;i<4;i++)await t.settle();
+    const canvas=document.getElementById('cv-cv-a'),rect=()=>canvas.getBoundingClientRect();
+    const touch=(type,fx,fy,id=1)=>new PointerEvent(type,{bubbles:true,cancelable:true,button:0,
+      buttons:type==='pointerdown'||type==='pointermove'?1:0,pointerId:id,isPrimary:true,pointerType:'touch',
+      clientX:rect().left+rect().width*fx,clientY:rect().top+rect().height*fy});
+    const fire=(type,fx,fy)=>(type==='pointerdown'?canvas:window).dispatchEvent(touch(type,fx,fy));
+    const drag=async(path,end='pointerup')=>{fire('pointerdown',...path[0]);for(const p of path.slice(1))fire('pointermove',...p);
+      if(end)fire(end,...path.at(-1));await t.settle();};
+    const selected=()=>cerebroLinkedViewsState.summary().selectedCellBarcodes.slice().sort().join();
+    const button=act=>document.querySelector('[data-panel="A"][data-act="'+act+'"]');
+    const bar=button('bar'),barEl=bar.closest('.cv-panebar'),panel=barEl.querySelector('.cv-bar-items');
+    const action=act=>button(act).click();
+    const scrolls=()=>getComputedStyle(canvas).touchAction==='auto';
+    const lasso=[[.5,.5],[.9,.5],[.9,.9],[.5,.9],[.5,.5]];
+    t.check(scrolls(),'The page scrolls under a finger on the plot by default');
+    t.check(!button('scroll'),'There is no Scroll button: scrolling is the default');
+    t.check(!bar.classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'No tool is armed');
+    t.check(getComputedStyle(bar).display!=='none'&&getComputedStyle(bar).width==='40px','One button stands for the toolbar');
+    t.check(getComputedStyle(panel).display==='none','The tools start closed');
     await drag([[.1,.1],[.3,.3],[.6,.6]]);
-    t.equal(selected(),before,'A swipe over the plot selects nothing');
-    const at0=t.arcs('cv-cv-a')[0].args;
-    fire('pointerdown',at0[0]/rect().width,at0[1]/rect().height);fire('pointerup',at0[0]/rect().width,at0[1]/rect().height);await t.settle();
+    t.equal(selected(),'','A swipe over the plot selects nothing');
+    const first=t.arcs('cv-cv-a')[0].args;
+    fire('pointerdown',first[0]/rect().width,first[1]/rect().height);fire('pointerup',first[0]/rect().width,first[1]/rect().height);await t.settle();
     t.check(document.getElementById('cv-tip-a').innerHTML.length>0,'A tap still picks the cell under it');
-    tool('lasso');await t.settle();
-    t.equal(getComputedStyle(canvas).touchAction,'pinch-zoom','Choosing a tool gives the finger to the plot');
+    // The panel opens inside the screen, under its button here.
+    const inScreen=el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;};
+    document.body.style.paddingBottom='2000px';
+    const scrollTo=gap=>{window.scrollTo(0,bar.getBoundingClientRect().top+scrollY-gap);return t.settle();};
+    await scrollTo(120);
+    bar.click();
+    t.check(getComputedStyle(panel).display!=='none'&&bar.getAttribute('aria-expanded')==='true','The button opens the tools');
+    t.check(inScreen(panel),'The opened tools fit on screen');
+    t.check(panel.getBoundingClientRect().top>=bar.getBoundingClientRect().bottom,'They open under the button when there is room');
+    t.check(panel.getBoundingClientRect().width<=216,'The panel is small');
+    t.check(Array.from(panel.querySelectorAll('.cv-tbtn')).filter(b=>b.getClientRects().length).every(b=>b.getBoundingClientRect().height>=44),'Its targets suit a finger');
+    // Choosing a tool closes it and arms one-finger drags.
+    action('lasso');await t.settle();
+    t.check(!barEl.classList.contains('cv-bar-open'),'Choosing a tool closes the panel');
+    t.check(!scrolls()&&bar.classList.contains('is-on')&&button('lasso').classList.contains('is-on'),'The lasso is armed');
+    await drag([[.1,.1],[.4,.2],[.5,.5]],'pointercancel');fire('pointerup',.5,.5);await t.settle();
+    t.check(!scrolls(),'A cancelled drag leaves the tool armed');
+    await drag([[.3,.3],[.303,.302]]);
+    t.check(!scrolls(),'A tap leaves the tool armed');
+    // A drawn lasso is one-off: the page scrolls again.
+    await drag(lasso);
+    const lassoed=selected();t.check(lassoed!=='','The lasso selects');
+    t.check(scrolls()&&!bar.classList.contains('is-on')&&!button('lasso').classList.contains('is-on'),'The page scrolls again after a lasso');
+    action('box');await t.settle();
+    t.check(!scrolls(),'The box is armed');
+    await drag([[.1,.1],[.3,.3],[.55,.55]]);
+    t.check(selected()!==''&&selected()!==lassoed,'The box selects');
+    t.check(scrolls(),'The page scrolls again after a box');
+    // Pan stays armed until chosen again.
+    action('pan');await t.settle();
+    const view=()=>JSON.stringify(t.arcs('cv-cv-a').slice(0,3).map(a=>a.args.slice(0,2)));
+    action('zin');await t.settle();const home=view();
+    await drag([[.5,.5],[.4,.5],[.3,.5]]);
+    t.check(view()!==home,'A finger drag pans');
+    t.check(!scrolls(),'Pan stays armed after a drag');
+    bar.click();action('pan');await t.settle();
+    t.check(scrolls()&&!barEl.classList.contains('cv-bar-open'),'Choosing the armed tool again returns to scrolling');
+    // Near the bottom of the screen the panel opens above its button.
+    await scrollTo(innerHeight-60);
+    bar.click();
+    const box=bar.getBoundingClientRect(),opened=panel.getBoundingClientRect();
+    t.check(inScreen(panel),'The panel stays on screen near the bottom');
+    t.check(opened.bottom<=box.top,'It opens above its button when there is no room below');
     return true;
   },
   async gpu() {

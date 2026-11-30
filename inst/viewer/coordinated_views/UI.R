@@ -68,17 +68,6 @@ cv_panebar <- function(panel) {
       class = "cv-bar-items",
       div(
         class = "cv-bar-group cv-bar-modes",
-        `data-heading` = "One-finger drag",
-        ## Small screens only: a finger drag over the plot scrolls the page
-        ## until a tool below is chosen.
-        tbtn(
-          "scroll",
-          "Scroll the page with one finger",
-          "arrows-up-down",
-          "Scroll",
-          active = TRUE,
-          class = "cv-scroll-btn"
-        ),
         tbtn("box", "Box select", "vector-square", "Box"),
         tbtn("lasso", "Lasso select", "draw-polygon", "Lasso", active = TRUE),
         ## Pan is its own mode (and is also reachable from any mode via
@@ -97,7 +86,6 @@ cv_panebar <- function(panel) {
       ),
       div(
         class = "cv-bar-group cv-bar-actions",
-        `data-heading` = "View",
         tbtn("zin", "Zoom in", "search-plus", "Zoom in"),
         tbtn("zout", "Zoom out", "search-minus", "Zoom out"),
         ## Zoom THIS panel to the selection. The top bar's button does the
@@ -107,7 +95,7 @@ cv_panebar <- function(panel) {
           "zsel",
           "cv-zsel-btn",
           "Zoom this panel to the selection",
-          "To selection",
+          "Focus",
           "crop-simple"
         ),
         ## A house, not the four-corner "expand" glyph that was here: that one
@@ -121,7 +109,7 @@ cv_panebar <- function(panel) {
           "Clear",
           "eraser"
         ),
-        tbtn("png", "Download PNG", "download", "Save PNG")
+        tbtn("png", "Download PNG", "download", "Save")
       )
     )
   )

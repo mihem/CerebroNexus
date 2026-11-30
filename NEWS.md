@@ -10,14 +10,15 @@
   plot sets `touch-action: pinch-zoom`, so one finger runs the tool and two
   fingers still pinch-zoom the page. Mouse behaviour is unchanged.
 - **On a phone or small screen the plot toolbar is one button, and a finger
-  scrolls the page until a tool is chosen.** The hover column of icons covered
-  much of a small plot. Up to 768 px wide, or on a touch screen, each panel
-  shows a single Tools button; it opens a panel made for a finger: labelled,
-  larger targets for Scroll, Box, Lasso, Pan, Rotate, Zoom in and out, Reset,
-  Clear and Save PNG. Scroll is the default, so a swipe down the page that
-  starts on a plot scrolls it instead of drawing a lasso; a tap still picks a
-  cell. Choosing a tool gives one-finger drags to the plot. Desktop screens
-  keep the hover toolbar and drag by default.
+  scrolls the page.** The hover column of icons covered much of a small plot.
+  Up to 768 px wide, or on a touch screen, each panel shows a single Tools
+  button that opens a small panel of labelled, finger-sized tools (Box, Lasso,
+  Pan, Rotate, Zoom in and out, Focus, Reset, Clear, Save). The panel opens
+  where it fits on screen: under the button, or over it near the bottom.
+  A swipe that starts on a plot scrolls the page, so it no longer draws a
+  lasso; a tap still picks a cell. Choosing Box or Lasso lets one drag draw it
+  and then returns to scrolling; Pan and Rotate stay on until chosen again.
+  Desktop screens keep the hover toolbar and drag by default.
 
 # CerebroNexus 8.5.12
 

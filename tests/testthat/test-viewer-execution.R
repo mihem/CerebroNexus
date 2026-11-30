@@ -166,6 +166,10 @@ test_that("One finger drags the selection tools and a second finger or a cancel 
   viewer_browser_test("touchDrag")
 })
 
+test_that("A small screen scrolls by default, arms a tool from one button and scrolls again after a drag", {
+  viewer_browser_test("compactScreen")
+})
+
 test_that("Background messages require matching dataset and image identities", {
   viewer_browser_test("backgroundChannel")
 })

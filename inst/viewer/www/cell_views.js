@@ -134,24 +134,23 @@
   // Context lenses stay present and coordinated while the primary grows.
   var focusPanel = null;
   var selectMode = 'lasso';     // drag-select mode: 'lasso' (freeform) or 'box'
-  // A small or touch screen scrolls the page under a finger on a plot until a
-  // tool is chosen (touchDrag): the toolbar there is one button that opens the
-  // tools, and a swipe down the page must not draw a lasso.
+  // A small or touch screen scrolls the page under a finger on a plot, always
+  // (touchDrag is false): the toolbar there is one button that opens the tools,
+  // and a swipe down the page must not draw a lasso. Choosing a tool arms one-
+  // finger drags (touchDrag); a box or lasso that has been drawn puts the page
+  // back to scrolling, and pan or rotate stay armed until chosen again.
   var compactScreen = window.matchMedia
     ? window.matchMedia('(max-width: 768px), (pointer: coarse)') : null;
   var touchDrag = !(compactScreen && compactScreen.matches);
-  var touchDragChosen = false;  // the user picked; a resize no longer decides
   function isCompact() { return !!(compactScreen && compactScreen.matches); }
   function markTouchDrag() {
     var root = document.documentElement;
     if (root) root.classList.toggle('cv-touch-drag', touchDrag);
   }
-  function applyTouchDrag() {
+  function setTouchDrag(on) {
+    touchDrag = !!on;
     markTouchDrag();
     syncModeButtons();
-  }
-  function setTouchDrag(on) {
-    touchDrag = !!on; touchDragChosen = true; applyTouchDrag();
   }
   function closeToolbars(except) {
     Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar.cv-bar-open'),
@@ -162,28 +161,68 @@
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
       });
   }
+  // Place the opened tools where they fit: under the button when the screen has
+  // room below, over it when it does not, flush with the button's right edge
+  // unless that runs off the left. Measured on every opening, against what the
+  // screen shows now (the visual viewport, so a pinch-zoomed page counts).
+  function placeToolbar(bar) {
+    var panel = bar.querySelector('.cv-bar-items');
+    var toggle = bar.querySelector('.cv-bar-toggle');
+    if (!panel || !toggle) return;
+    panel.style.left = panel.style.top = panel.style.maxHeight = '';
+    var vv = window.visualViewport, M = 8, GAP = 6;
+    var x0 = vv ? vv.offsetLeft : 0, y0 = vv ? vv.offsetTop : 0;
+    var x1 = x0 + (vv ? vv.width : window.innerWidth);
+    var y1 = y0 + (vv ? vv.height : window.innerHeight);
+    var t = toggle.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    var w = panel.offsetWidth, h = panel.offsetHeight;
+    var left = t.right - w;
+    if (left < x0 + M) left = t.left;
+    left = Math.max(x0 + M, Math.min(left, x1 - M - w));
+    var below = y1 - M - (t.bottom + GAP), above = t.top - GAP - (y0 + M);
+    var top;
+    if (h <= below) top = t.bottom + GAP;
+    else if (h <= above) top = t.top - GAP - h;
+    else if (below >= above) { top = t.bottom + GAP; panel.style.maxHeight = Math.max(80, below) + 'px'; }
+    else { top = t.top - GAP - Math.min(h, above); panel.style.maxHeight = Math.max(80, above) + 'px'; }
+    panel.style.left = (left - b.left) + 'px';
+    panel.style.top = (top - b.top) + 'px';
+  }
+  var toolbarOpenedAt = 0;   // a scroll the opening itself causes must not close it
   function toggleToolbar(bar) {
     var open = !bar.classList.contains('cv-bar-open');
     closeToolbars(open ? bar : null);
     bar.classList.toggle('cv-bar-open', open);
     var toggle = bar.querySelector('.cv-bar-toggle');
     if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) { placeToolbar(bar); toolbarOpenedAt = Date.now(); }
+  }
+  function placeOpenToolbars() {
+    Array.prototype.forEach.call(document.querySelectorAll('.cv-panebar.cv-bar-open'), placeToolbar);
   }
   if (compactScreen) {
     var onCompactChange = function () {
-      if (!touchDragChosen) touchDrag = !compactScreen.matches;
+      touchDrag = !compactScreen.matches;
       if (!compactScreen.matches) closeToolbars(null);
-      applyTouchDrag();
+      markTouchDrag(); syncModeButtons();
     };
     if (compactScreen.addEventListener) compactScreen.addEventListener('change', onCompactChange);
     else if (compactScreen.addListener) compactScreen.addListener(onCompactChange);
   }
   markTouchDrag();
-  // A press anywhere but the open toolbar puts it away.
+  // A press anywhere but the open toolbar puts it away, and so does scrolling
+  // the page (the button moves, the opened tools would be left behind).
   document.addEventListener('pointerdown', function (e) {
     var bar = e.target && e.target.closest && e.target.closest('.cv-panebar');
     closeToolbars(bar);
   }, true);
+  document.addEventListener('scroll', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.cv-bar-items')) return;
+    if (Date.now() - toolbarOpenedAt < 300) return;
+    closeToolbars(null);
+  }, { capture: true, passive: true });
+  window.addEventListener('resize', placeOpenToolbars);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', placeOpenToolbars);
   // Trekker controls brought into Linked views (only when D.trekker is present):
   var dissolvePct = 0;          // % of least-confident nuclei to dissolve
   var dissolveThresh = null;    // conf value below which cells are hidden
@@ -4241,17 +4280,17 @@
   }
   // Sync the active drag-mode highlight (box vs lasso) across every toolbar.
   function syncModeButtons() {
-    // Where a finger scrolls until a tool is chosen, no tool is the active one.
-    var toolsOn = touchDrag;
+    // Where a finger scrolls until a tool is chosen, no tool is the active one;
+    // the Tools button shows when one is armed.
     ['box', 'lasso', 'pan', 'orbit'].forEach(function (m) {
       var btns = document.querySelectorAll('.cv-tbtn[data-act="' + m + '"]');
       Array.prototype.forEach.call(btns, function (b) {
-        b.classList.toggle('is-on', toolsOn && selectMode === m);
+        b.classList.toggle('is-on', touchDrag && selectMode === m);
       });
     });
     Array.prototype.forEach.call(
-      document.querySelectorAll('.cv-tbtn[data-act="scroll"]'),
-      function (b) { b.classList.toggle('is-on', !toolsOn); });
+      document.querySelectorAll('.cv-tbtn[data-act="bar"]'),
+      function (b) { b.classList.toggle('is-on', touchDrag && isCompact()); });
     syncCursors();
   }
   // Step-zoom a panel about its current view centre. factor<1 zooms in, >1 out;
@@ -7089,6 +7128,8 @@
       }
       if (!p.drag) return;
       p.drag = false;
+      // A box or lasso drawn with a finger is a one-off: the page scrolls again.
+      var drawnByFinger = p.pointerType === 'touch' && p.moved && isCompact();
       if (!D || !p.ok) { p.lasso = null; drawHoverOverlay(p); return; }  // not projected yet
       if (p.moved && p.lasso && p.lasso.length > 2) {
         ensureScreenProjection(p);
@@ -7120,6 +7161,7 @@
       // selection draws nothing, so clear the dragged outline here as well.
       p.lasso = null;
       drawHoverOverlay(p);
+      if (drawnByFinger) setTouchDrag(false);
     });
   }
 
@@ -15742,8 +15784,10 @@
         // The opened tools close once one has been used, except the zoom steps,
         // which are pressed in a row.
         if (act !== 'zin' && act !== 'zout') closeToolbars(null);
-        if (act === 'scroll') { setTouchDrag(false); return; }
         if (act === 'box' || act === 'lasso' || act === 'pan' || act === 'orbit') {
+          // Where a finger scrolls by default, the armed tool is a switch:
+          // choosing it again puts the page back to scrolling.
+          if (isCompact() && touchDrag && selectMode === act) { setTouchDrag(false); return; }
           selectMode = act;
           if (isCompact() || !touchDrag) setTouchDrag(true); else syncModeButtons();
           return;
