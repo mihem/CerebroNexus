@@ -4515,6 +4515,19 @@
     if (!Number.isFinite(value)) return;
     var output = root.querySelector(".viewer-cell-percentage-value");
     if (output) output.textContent = String(value) + "%";
+    // Draw the share of points the Viewer will show first. The hash is the
+    // one of cellHash() in the Viewer's cell_views.js (and of
+    // builder_preview_hidden_points() in R), so the subset is stable: a lower
+    // value only removes points and a higher one brings the same back.
+    var threshold = value / 100;
+    root.querySelectorAll(".viewer-projection-preview").forEach(function (svg) {
+      svg.querySelectorAll(".viewer-scatter-point").forEach(function (point, i) {
+        var keep = value >= 100 ||
+          (Math.imul(i + 1, 2654435761) >>> 0) / 4294967296 < threshold;
+        if (keep) point.removeAttribute("display");
+        else point.setAttribute("display", "none");
+      });
+    });
     if (emit && input.dataset.inputId) send(input.dataset.inputId, value);
   }
 

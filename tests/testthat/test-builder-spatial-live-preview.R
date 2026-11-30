@@ -118,15 +118,23 @@ test_that("Canvas runtime persists point-safe View areas and deduplicates Ion ev
   expect_length(result$separateViewerFrames, 2L)
   overlay_frame <- result$overlayViewerFrames[[1L]]
   expect_length(result$overlayPoints, 2L)
+  ## The View area is the Viewer's 500 px wide first view, with 18 px kept clear
+  ## around the points. The preview camera does not follow the rotation, so it
+  ## shows the frame at any angle and the View area is drawn smaller than the
+  ## canvas: the same 18 px is 18 * frame width / 500 on the canvas.
+  clear_px <- 18 *
+    (as.numeric(overlay_frame$right) - as.numeric(overlay_frame$left)) /
+    500
   expect_true(all(vapply(
     result$overlayPoints,
     function(point) {
       x <- as.numeric(point$x)
       y <- as.numeric(point$y)
-      x - as.numeric(overlay_frame$left) >= 16 &&
-        as.numeric(overlay_frame$right) - x >= 16 &&
-        y - as.numeric(overlay_frame$top) >= 16 &&
-        as.numeric(overlay_frame$bottom) - y >= 16
+      tolerance <- 1e-6
+      x - as.numeric(overlay_frame$left) >= clear_px - tolerance &&
+        as.numeric(overlay_frame$right) - x >= clear_px - tolerance &&
+        y - as.numeric(overlay_frame$top) >= clear_px - tolerance &&
+        as.numeric(overlay_frame$bottom) - y >= clear_px - tolerance
     },
     logical(1)
   )))
@@ -227,6 +235,30 @@ test_that("Canvas runtime persists point-safe View areas and deduplicates Ion ev
   expect_identical(as.numeric(result$typedDxControls), -80)
   ## Tab onto an alignment slider does not move it; other sliders keep Ion's.
   expect_identical(as.integer(unlist(result$ionFocusBlocked)), c(1L, 0L))
+})
+
+test_that("Rotating the points moves the Viewer's first view, not the preview camera", {
+  result <- builder_spatial_canvas_node()
+  camera <- result$cameraAtRotations
+  scales <- vapply(camera, function(entry) as.numeric(entry$scale), numeric(1))
+  expect_equal(
+    vapply(camera, function(entry) as.numeric(entry$rotation), numeric(1)),
+    c(0, 32.4, 90, -60, 0)
+  )
+  expect_equal(scales, rep(scales[[1L]], length(scales)), tolerance = 1e-12)
+  width <- function(entry) {
+    as.numeric(entry$view$xmax) - as.numeric(entry$view$xmin)
+  }
+  ## The View area still follows the rotation, and the camera holds all of it.
+  expect_gt(width(camera[[2L]]), width(camera[[1L]]))
+  expect_equal(width(camera[[5L]]), width(camera[[1L]]), tolerance = 1e-12)
+  canvas_width <- 500
+  view_px <- vapply(
+    camera,
+    function(entry) width(entry) * as.numeric(entry$scale),
+    numeric(1)
+  )
+  expect_true(all(view_px <= canvas_width + 1e-6))
 })
 
 test_that("Canvas hover coalesces pointer work and reuses rendered screen points", {
