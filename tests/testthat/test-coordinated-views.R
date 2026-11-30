@@ -12,7 +12,7 @@
 
 local_inst <- viewer_app_test_path()
 bundle_file <- viewer_test_path("coordinated_views", "bundle.R")
-tcr_crb <- file.path(local_inst, "extdata/examples/demo_full_tcr_bcr.crb")
+tcr_crb <- file.path(local_inst, "extdata/examples/example.crb")
 trekker_crb <- file.path(local_inst, "extdata/examples/demo_trekker.crb")
 
 ## Source the pure builders into an isolated env (no app scope). The app-only

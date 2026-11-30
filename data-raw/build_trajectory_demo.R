@@ -1,21 +1,21 @@
 #!/usr/bin/env Rscript
-#' Recompute a monocle2 pseudotime trajectory on the B cells of the existing
-#' `demo_full_tcr_bcr.crb` and inject it, so a SINGLE demo carries TCR + BCR +
-#' trajectory. This replaces the former standalone `demo_trajectory.crb`
-#' (an opaque binary with no build script).
+#' Compute a monocle2 pseudotime trajectory on the B cells of the full-size
+#' `example.crb` and add it to that file, so the one PBMC example carries TCR +
+#' BCR + trajectory. Run it after data-raw/build_pbmc10k_example.R (which writes
+#' the file without a trajectory) and before data-raw/subsample_demos.R.
 #'
-#' Data source: the trajectory is derived entirely from `demo_full_tcr_bcr.crb`,
-#' itself built by `build_ir_demos.R` from the public 10x Genomics dataset
-#' `vdj_v1_hs_pbmc3` (Human PBMC, 5' V(D)J) + `example.crb`. No new data is
-#' downloaded.
+#' Data source: the trajectory is derived entirely from `example.crb`, built by
+#' data-raw/build_pbmc10k_example.R from the public 10x Genomics dataset
+#' `sc5p_v2_hs_PBMC_10k`. No new data is downloaded.
 #'
 #' NOTE (honest scope): these are peripheral-blood B cells, not a bone-marrow
 #' developmental lineage, so the trajectory is ILLUSTRATIVE of the pseudotime
 #' feature, not a biological claim about B-cell ontogeny.
 #'
 #' Pipeline: subset B cells -> monocle2 newCellDataSet -> ordering filter on
-#' high-variance genes -> DDRTree -> orderCells -> addTrajectory("monocle2",
-#' "B_cell_maturation", coords+edges).
+#' high-variance genes -> DDRTree -> orderCells, rooted at the state with the
+#' highest naive-B score, so pseudotime runs from naive to memory-like B cells
+#' -> addTrajectory("monocle2", "B_cell_maturation", coords+edges).
 
 set.seed(42)
 
@@ -26,8 +26,8 @@ suppressMessages({
 })
 
 crb_path <- Sys.getenv(
-  "FULL_CRB",
-  "inst/extdata/examples/demo_full_tcr_bcr.crb"
+  "EXAMPLE_CRB",
+  "inst/extdata/examples/example.crb"
 )
 source("data-raw/demo_gene_panel.R")
 
@@ -89,7 +89,11 @@ cds <- reduceDimension(
   max_components = 2,
   reduction_method = "DDRTree",
   norm_method = "none",
-  pseudo_expr = 0
+  pseudo_expr = 0,
+  ## 60 tree points: the default (about 120 for 800 cells) splits the uniform
+  ## naive B cells into several short arms around the root; 60 gives one start
+  ## and one fork towards the memory-like cells (40 gives no branch at all).
+  ncenter = 60L
 )
 
 # --- Compatibility shims: monocle2 2.38.0 vs. installed igraph 2.2.1 -------
@@ -140,6 +144,31 @@ patch_extract_ddrtree_ordering()
 patch_project2MST()
 
 cds <- orderCells(cds)
+
+## Root the trajectory on purpose. orderCells() alone starts at whichever tip
+## monocle picks, so a small change of genes or cells can reverse pseudotime.
+## Start at the state whose cells score highest for naive B-cell genes relative
+## to memory B-cell genes, and check that pseudotime then runs away from them.
+naive_genes <- intersect(c("TCL1A", "IGHD", "FCER2", "IL4R"), rownames(expr_b))
+memory_genes <- intersect(
+  c("CD27", "TNFRSF13B", "AIM2", "CRIP1"),
+  rownames(expr_b)
+)
+stopifnot(length(naive_genes) >= 2L, length(memory_genes) >= 2L)
+naive_score <- Matrix::colMeans(expr_b[naive_genes, , drop = FALSE]) -
+  Matrix::colMeans(expr_b[memory_genes, , drop = FALSE])
+state_score <- tapply(naive_score, pData(cds)$State, mean)
+root_state <- names(state_score)[which.max(state_score)]
+message(
+  "Naive-B score by state: ",
+  paste(names(state_score), round(state_score, 2), sep = "=", collapse = ", "),
+  " -> root state ",
+  root_state
+)
+cds <- orderCells(cds, root_state = root_state)
+direction <- cor(pData(cds)$Pseudotime, naive_score, method = "spearman")
+message("Spearman(pseudotime, naive-B score): ", round(direction, 2))
+stopifnot(direction < 0)
 
 reduced <- t(reducedDimS(cds))
 meta <- data.frame(

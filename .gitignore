@@ -19,9 +19,10 @@ tmp/
 # shinytest2 snapshot comparison artifacts
 tests/testthat/_snaps/**/*.new.png
 
-# large public raw data — auto-downloaded by the build scripts, reproducible via
-# data-raw/DATASETS.md, not tracked (only the built .crb ship)
-data-raw/vdj_10x/
+# large public raw data, not tracked (only the built .crb ship). The Xenium and
+# dextramer build scripts download theirs; pbmc10k_10x/ and slidetags/ are
+# fetched by hand with the curl commands in data-raw/DATASETS.md.
+data-raw/pbmc10k_10x/
 data-raw/vdj_10x_dextramer/
 data-raw/slidetags/
 data-raw/xenium/

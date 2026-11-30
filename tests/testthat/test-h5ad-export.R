@@ -141,20 +141,20 @@ test_that("marker tables survive a Cerebro -> h5ad -> SCE trip", {
 test_that("a Cerebro object is accepted and unsupported content is named", {
   skip_if(
     !nzchar(system.file(
-      "extdata/examples/demo_full_tcr_bcr.crb",
+      "extdata/examples/example.crb",
       package = "CerebroNexus"
     )) &&
       !file.exists(testthat::test_path(
-        "../../inst/extdata/examples/demo_full_tcr_bcr.crb"
+        "../../inst/extdata/examples/example.crb"
       ))
   )
   path <- system.file(
-    "extdata/examples/demo_full_tcr_bcr.crb",
+    "extdata/examples/example.crb",
     package = "CerebroNexus"
   )
   if (!nzchar(path)) {
     path <- testthat::test_path(
-      "../../inst/extdata/examples/demo_full_tcr_bcr.crb"
+      "../../inst/extdata/examples/example.crb"
     )
   }
   object <- readCerebro(path)

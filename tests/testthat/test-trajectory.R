@@ -1,9 +1,9 @@
 # test-trajectory.R — Tests for trajectory module
 
-# The full T+B demo now carries the monocle2 B-cell trajectory (the former
-# standalone trajectory-only demo was consolidated into it).
+# The PBMC example carries the monocle2 B-cell trajectory (the former
+# standalone trajectory-only demo and the separate T+B demo were folded into it).
 trajectory_crb <- system.file(
-  "extdata/examples/demo_full_tcr_bcr.crb",
+  "extdata/examples/example.crb",
   package = "CerebroNexus"
 )
 

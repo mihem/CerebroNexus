@@ -50,7 +50,7 @@ test_that("enriched_pathways seurat_enrichr returns real data", {
   gse_groups <- crb$getGroupsWithEnrichedPathways("cerebro_seurat_enrichr")
   expect_true(is.character(gse_groups))
   expect_true(length(gse_groups) > 0)
-  result <- crb$getEnrichedPathways("cerebro_seurat_enrichr", "seurat_clusters")
+  result <- crb$getEnrichedPathways("cerebro_seurat_enrichr", "cell_type")
   expect_true(is.data.frame(result))
   expect_true(nrow(result) > 0)
 })

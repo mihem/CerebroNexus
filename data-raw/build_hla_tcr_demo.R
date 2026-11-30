@@ -72,7 +72,7 @@ out <- Sys.getenv(
 ## script's own output, so re-running the build is never self-referential.
 symbol_src <- Sys.getenv(
   "SYMBOL_CRB",
-  unset = "inst/extdata/examples/demo_full_tcr_bcr.crb"
+  unset = "inst/extdata/examples/example.crb"
 )
 
 ## ---- Cohort shape ------------------------------------------------------ ##

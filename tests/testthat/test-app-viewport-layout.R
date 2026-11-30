@@ -201,7 +201,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
       format(
         ncol(
           readCerebro(system.file(
-            "extdata/examples/demo_full_tcr_bcr.crb",
+            "extdata/examples/example.crb",
             package = "CerebroNexus"
           ))$expression
         ),
@@ -803,7 +803,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
 
   app$click(selector = 'a[href="#shiny-tab-overview"]')
   app$wait_for_js(
-    "document.getElementById('overview_projection_point_color')?.value === 'seurat_clusters'",
+    "document.getElementById('overview_projection_point_color')?.value === 'cell_type'",
     timeout = 30000
   )
   expect_identical(projection_cells(), kept_projection)

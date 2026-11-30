@@ -1,37 +1,31 @@
 #!/usr/bin/env Rscript
-#' Build the immune-repertoire demo .crb.
+#' Build two optional immune-repertoire subsets of the PBMC example.
 #'
-#' The SHIPPED demo is `demo_full_tcr_bcr.crb` ("PBMC - Full (T+B)") — the full
-#' cell subset carrying both TCR and BCR (and, via build_trajectory_demo.R, a
-#' monocle2 trajectory), so one dataset covers everything. Clonotypes are
-#' **cell-type-constrained** (TCR -> T cells, BCR -> B cells) so the immune
-#' repertoire is biologically plausible rather than random noise.
+#' The shipped PBMC data set is `example.crb` itself ("PBMC - Full (T+B)" in the
+#' bundled app): it carries TCR + BCR and, via build_trajectory_demo.R, a
+#' monocle2 trajectory, so one data set covers everything. This script builds
+#' two narrower subsets for a multi-sample switcher demo. They are NOT shipped:
 #'
-#' This script ALSO builds two narrower subsets, kept for a multi-sample
-#' switcher demo but NOT shipped by default (the Full set is their superset):
+#'   demo_healthy_t.crb   "PBMC - Healthy (T/NK)"   T + Mono subset,  TCR only
+#'   demo_bcell_rich.crb  "PBMC - B-cell rich"      B + some T subset, BCR only
 #'
-#'   demo_full_tcr_bcr.crb "PBMC - Full (T+B)"      all cells, TCR->T + BCR->B  [SHIPPED]
-#'   demo_healthy_t.crb   "PBMC - Healthy (T/NK)"   T + Mono subset,  TCR only  [optional]
-#'   demo_bcell_rich.crb  "PBMC - B-cell rich"      B + some T subset, BCR only [optional]
+#' Receptor source: none to download. The receptors are the ones the cells carry
+#' in the input `example.crb`, which data-raw/build_pbmc10k_example.R builds from
+#' the 10x Genomics dataset sc5p_v2_hs_PBMC_10k, where the TCR/BCR libraries come
+#' from the SAME cells as the gene expression. This script only restricts the
+#' cells, and with them their receptors, to each subset; it assigns nothing.
 #'
-#' Clonotype source: 10x Genomics public dataset vdj_v1_hs_pbmc3 (Human PBMC,
-#' 5' VDJ), Cell Ranger 3.1.0. Purely public data; the only identity handling
-#' is neutral, descriptive sample names.
-#'
-#' Pipeline: 10x filtered_contig_annotations.csv -> scRepertoire loadContigs +
-#' combineTCR/combineBCR -> CT* clonotype pool -> assigned only to cells of the
-#' matching lineage -> injected into a fresh Cerebro subset of example.crb.
+#' Pipeline: full-size example.crb (build_pbmc10k_example.R) -> a fresh Cerebro
+#' restricted to the cells of the subset, with the receptor rows of exactly those
+#' cells.
 
 suppressMessages({
   library(CerebroNexus)
-  library(scRepertoire)
 })
 
 ## ---- Paths (override via env for a tmp dry-run) ---------------------------
 source("data-raw/demo_gene_panel.R")
 src_crb <- Sys.getenv("SRC_CRB", "inst/extdata/examples/example.crb")
-t_csv <- Sys.getenv("T_CSV", "data-raw/vdj_10x/pbmc3_t_contig.csv")
-b_csv <- Sys.getenv("B_CSV", "data-raw/vdj_10x/pbmc3_b_contig.csv")
 out_healthy <- Sys.getenv(
   "OUT_HEALTHY",
   "inst/extdata/examples/demo_healthy_t.crb"
@@ -40,12 +34,6 @@ out_bcell <- Sys.getenv(
   "OUT_BCELL",
   "inst/extdata/examples/demo_bcell_rich.crb"
 )
-out_full <- Sys.getenv(
-  "OUT_FULL",
-  "inst/extdata/examples/demo_full_tcr_bcr.crb"
-)
-
-ct_cols <- c("barcode", "CTgene", "CTnt", "CTaa", "CTstrict")
 
 ## Fields copied when reconstructing a Cerebro object.
 data_fields <- c(
@@ -68,42 +56,26 @@ data_fields <- c(
   "expression_backend"
 )
 
-## ---- 1. clonotype pools from 10x contigs ----------------------------------
-message("[1/5] Building clonotype pools from 10x contigs ...")
+## ---- 1. the cells' own receptors ------------------------------------------
+message("[1/4] Reading the receptors stored in the input example.crb ...")
 
-pool_from <- function(csv, kind) {
-  raw <- read.csv(csv, stringsAsFactors = FALSE)
-  contigs <- loadContigs(raw, format = "10X")
-  combined <- if (kind == "TCR") {
-    combineTCR(contigs)
-  } else {
-    combineBCR(contigs, threshold = 0.85)
-  }
-  df <- do.call(rbind, combined)
-  df <- df[, ct_cols, drop = FALSE]
-  df <- df[
-    !is.na(df$CTgene) &
-      nzchar(df$CTgene) &
-      !is.na(df$CTstrict) &
-      nzchar(df$CTstrict),
-    ,
-    drop = FALSE
-  ]
-  unique(df)
-}
-
-pool_tcr <- pool_from(t_csv, "TCR")
-pool_bcr <- pool_from(b_csv, "BCR")
-message(sprintf(
-  "  TCR pool: %d clonotypes | BCR pool: %d clonotypes",
-  nrow(pool_tcr),
-  nrow(pool_bcr)
-))
-
-## ---- 2. helpers: subset + cell-type-constrained IR injection --------------
+## ---- 2. helpers: subset + the receptors of the kept cells -----------------
 old <- readCerebro(src_crb)
 full_meta <- old$getMetaData()
-stopifnot("cell_type" %in% colnames(full_meta))
+stopifnot(
+  "cell_type" %in% colnames(full_meta),
+  length(old$immune_repertoire) > 0
+)
+
+## One table with a row per cell that carries a receptor (the slot is split by
+## sample); `chain_regex` selects the TCR or the BCR rows.
+own_ir_all <- do.call(rbind, unname(old$immune_repertoire))
+stopifnot(
+  !anyDuplicated(own_ir_all$barcode),
+  all(own_ir_all$barcode %in% full_meta$cell_barcode)
+)
+tcr_regex <- "TRA|TRB|TRG|TRD"
+bcr_regex <- "IGH|IGK|IGL"
 
 ## Filter the pre-computed group-level analyses (marker genes, most-expressed
 ## genes, enriched pathways) so they only reference groups that still exist in
@@ -204,30 +176,16 @@ subset_cerebro <- function(keep_barcodes, experiment_name) {
   new
 }
 
-## Assign clonotypes from `pool` only to cells whose cell_type matches
-## `lineage_regex`, sampling with replacement. Returns a data.frame with the
-## five IR columns the Shiny app expects.
-assign_ir <- function(meta, pool, lineage_regex, seed = 42) {
-  set.seed(seed)
-  lineage_cells <- meta$cell_barcode[
-    grepl(lineage_regex, meta$cell_type, ignore.case = TRUE)
-  ]
-  if (length(lineage_cells) == 0 || nrow(pool) == 0) {
-    return(NULL)
+## The receptors of the cells in `meta`, as stored in the input data set. A cell
+## keeps its own clonotype; `chain_regex` (on CTgene) restricts the rows to TCR
+## or BCR when a subset is meant to carry only one of them.
+own_ir <- function(meta, chain_regex = NULL) {
+  rows <- own_ir_all[own_ir_all$barcode %in% meta$cell_barcode, , drop = FALSE]
+  if (!is.null(chain_regex)) {
+    rows <- rows[grepl(chain_regex, rows$CTgene), , drop = FALSE]
   }
-  picks <- pool[
-    sample(nrow(pool), length(lineage_cells), replace = TRUE),
-    ct_cols,
-    drop = FALSE
-  ]
-  data.frame(
-    barcode = lineage_cells,
-    CTgene = picks$CTgene,
-    CTnt = picks$CTnt,
-    CTaa = picks$CTaa,
-    CTstrict = picks$CTstrict,
-    stringsAsFactors = FALSE
-  )
+  rownames(rows) <- NULL
+  rows
 }
 
 ## Split a clonotype data.frame into a per-sample list keyed by the data set's
@@ -238,49 +196,39 @@ split_ir_by_sample <- function(ir_df, meta) {
   if (is.null(ir_df) || nrow(ir_df) == 0) {
     return(list())
   }
-  samp <- meta$sample[match(ir_df$barcode, meta$cell_barcode)]
+  samp <- as.character(meta$sample[match(ir_df$barcode, meta$cell_barcode)])
   samp[is.na(samp)] <- "unknown"
   split(ir_df, factor(samp))
 }
 
-## ---- 3. demo_healthy_t: T + Monocytes, TCR on T cells ---------------------
-message("[2/5] Building demo_healthy_t (T/NK, TCR) ...")
+## ---- 3. demo_healthy_t: T + Monocytes, TCR only ---------------------
+message("[2/4] Building demo_healthy_t (T/NK, TCR) ...")
 keep_healthy <- full_meta$cell_barcode[
   grepl("T cell|Mono", full_meta$cell_type, ignore.case = TRUE)
 ]
 healthy <- subset_cerebro(keep_healthy, "PBMC - Healthy (T/NK)")
-healthy_ir <- assign_ir(healthy$getMetaData(), pool_tcr, "T cell")
+healthy_ir <- own_ir(healthy$getMetaData(), tcr_regex)
 healthy$immune_repertoire <- split_ir_by_sample(
   healthy_ir,
   healthy$getMetaData()
 )
 
-## ---- 4. demo_bcell_rich: B + subset of T, BCR on B cells ------------------
-message("[3/5] Building demo_bcell_rich (B-cell rich, BCR) ...")
+## ---- 4. demo_bcell_rich: B + subset of T, BCR only ------------------
+message("[3/4] Building demo_bcell_rich (B-cell rich, BCR) ...")
 set.seed(7)
 b_cells <- full_meta$cell_barcode[grepl("B cell", full_meta$cell_type)]
 t_cells_all <- full_meta$cell_barcode[grepl("T cell", full_meta$cell_type)]
 t_subset <- sample(t_cells_all, floor(length(t_cells_all) * 0.25))
 keep_bcell <- c(b_cells, t_subset)
 bcell <- subset_cerebro(keep_bcell, "PBMC - B-cell rich")
-bcell_ir <- assign_ir(bcell$getMetaData(), pool_bcr, "B cell")
+bcell_ir <- own_ir(bcell$getMetaData(), bcr_regex)
 bcell$immune_repertoire <- split_ir_by_sample(bcell_ir, bcell$getMetaData())
 
-## ---- 5. demo_full_tcr_bcr: all cells, TCR->T and BCR->B -------------------
-message("[4/5] Building demo_full_tcr_bcr (Full, T+B) ...")
-full <- subset_cerebro(full_meta$cell_barcode, "PBMC - Full (T+B)")
-full_ir <- rbind(
-  assign_ir(full_meta, pool_tcr, "T cell"),
-  assign_ir(full_meta, pool_bcr, "B cell")
-)
-full$immune_repertoire <- split_ir_by_sample(full_ir, full$getMetaData())
-
-## ---- 6. save + verify ------------------------------------------------------
-message("[5/5] Saving and verifying ...")
-dir.create(dirname(out_full), recursive = TRUE, showWarnings = FALSE)
+## ---- 5. save + verify ------------------------------------------------------
+message("[4/4] Saving and verifying ...")
+dir.create(dirname(out_healthy), recursive = TRUE, showWarnings = FALSE)
 save_demo_crb(healthy, out_healthy)
 save_demo_crb(bcell, out_bcell)
-save_demo_crb(full, out_full)
 
 verify <- function(path) {
   o <- readCerebro(path)
@@ -293,6 +241,13 @@ verify <- function(path) {
   )
   ## sanity: are TCR barcodes actually on T cells (and BCR on B)?
   ir_df <- do.call(rbind, ir)
+  ## every row must be the receptor the input data set stores for that cell
+  stored <- own_ir_all[match(ir_df$barcode, own_ir_all$barcode), ]
+  stopifnot(
+    !anyNA(stored$barcode),
+    identical(ir_df$CTstrict, stored$CTstrict),
+    all(ir_df$barcode %in% m$cell_barcode)
+  )
   ct_of <- m$cell_type[match(ir_df$barcode, m$cell_barcode)]
   tcr_on_t <- all(
     grepl("T cell", ct_of[grepl("TRA|TRB", ir_df$CTgene)])
@@ -317,5 +272,4 @@ verify <- function(path) {
 }
 verify(out_healthy)
 verify(out_bcell)
-verify(out_full)
 cat("\nDone.\n")

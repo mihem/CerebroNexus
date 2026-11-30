@@ -1247,9 +1247,9 @@ test_that("bundled demo CRBs use the current qs2 codec", {
     full.names = TRUE
   )
 
-  ## The package tarball ships three of them; the larger demos are downloaded.
+  ## The package tarball ships two of them; the larger demos are downloaded.
   expect_true(all(
-    c("example.crb", "demo_full_tcr_bcr.crb", "demo_spatial.crb") %in%
+    c("example.crb", "demo_spatial.crb") %in%
       basename(demos)
   ))
   for (path in demos) {

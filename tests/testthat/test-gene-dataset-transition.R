@@ -69,7 +69,7 @@ test_that("mounted gene selections and completion survive a dataset round trip",
       package = "CerebroNexus"
     ))$getGeneNames()
   }
-  pbmc_genes <- example_genes("demo_full_tcr_bcr.crb")
+  pbmc_genes <- example_genes("example.crb")
   shared <- pbmc_genes[
     tolower(pbmc_genes) %in% tolower(example_genes("demo_spatial_visium.crb"))
   ]
