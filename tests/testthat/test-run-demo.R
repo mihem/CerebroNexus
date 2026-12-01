@@ -8,10 +8,16 @@ run_demo <- function(options, scope = new.env(parent = globalenv())) {
 }
 
 test_that("run-demo prepares selected demos and launches Viewer or Builder", {
-  root <- normalizePath(testthat::test_path("..", ".."))
+  root <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
+  helpers_path <- file.path(root, "data-raw", "external", "helpers.R")
+  registry_path <- file.path(root, "data-raw", "external", "registry.R")
+  testthat::skip_if_not(
+    file.exists(helpers_path) && file.exists(registry_path),
+    "repository-only launcher"
+  )
   reg_env <- new.env(parent = globalenv())
-  sys.source(file.path(root, "data-raw", "external", "helpers.R"), reg_env)
-  sys.source(file.path(root, "data-raw", "external", "registry.R"), reg_env)
+  sys.source(helpers_path, reg_env)
+  sys.source(registry_path, reg_env)
   reg <- reg_env$demo_registry()
 
   env_vars <- vapply(reg, function(x) x$viewer_env, character(1))

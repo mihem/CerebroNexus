@@ -206,6 +206,7 @@ if (sys.nframe() == 0L) {
     output = file.path(
       dirname(normalizePath(script)),
       "..",
+      "..",
       "inst",
       "builder",
       "fixtures"
