@@ -363,7 +363,7 @@ app_dir <- createShinyApp(
 #> ========================================
 #> Shiny app successfully created!
 #> ========================================
-#> App directory: /tmp/nix-shell-5133-2121369724/RtmpVXjKb5/my_app
+#> App directory: /tmp/nix-shell-4360-1115351903/Rtmpq2Dl0W/my_app
 #> Data file(s):
 #>   - PBMC example : example.crb
 #> Port: 8080
@@ -371,7 +371,7 @@ app_dir <- createShinyApp(
 #> Launch browser: TRUE
 #> 
 #> To launch the app, run:
-#>   shiny::runApp('/tmp/nix-shell-5133-2121369724/RtmpVXjKb5/my_app')
+#>   shiny::runApp('/tmp/nix-shell-4360-1115351903/Rtmpq2Dl0W/my_app')
 #> ========================================
 # Run with shiny::runApp(app_dir) or deploy the directory to Shiny Server.
 # }

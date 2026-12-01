@@ -1,5 +1,19 @@
 # Changelog
 
+## CerebroNexus 8.5.16
+
+- **The documentation home page opens with a landing section
+  ([\#271](https://github.com/mihem/CerebroNexus/issues/271)).** Above
+  the README it shows the logo, the name and two cards: the Viewer and
+  the Builder, each linking to its live demo on osmzhlab (the Builder
+  with example data only). The section follows the site’s light and dark
+  mode and stacks the cards on a phone. The README, on GitHub and on the
+  site, now shows a Viewer and a Builder screenshot side by side, each
+  linking to its live demo, in place of the single Viewer screenshot.
+  Under the intro, a short list names what CerebroNexus does; the note
+  on its cerebroApp origin and the Nix tests moved to a new About
+  section near the end.
+
 ## CerebroNexus 8.5.15
 
 - **A hung test shard fails after 30 minutes instead of six hours.**

@@ -192,27 +192,27 @@ convertH5adToCerebro(
   groups = c("seurat_clusters", "sample"),
   expression_matrix_mode = "h5"
 )
-#> [23:56:15] Calculating most expressed genes and mean expression for each group...
-#> [23:56:15] Processing group: seurat_clusters
-#> [23:56:15] Processing group: sample
-#> [23:56:15] Most expressed genes and mean expression calculation completed.
-#> [23:56:15] Initializing Cerebro object...
-#> [23:56:15] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-5133-2121369724/RtmpVXjKb5/output/.crb-stage-144b447e2196/cerebro_file144b2af0e0ba.h5
-#> [23:56:15] Collecting available meta data...
-#> [23:56:15] Extracting all meta data columns...
-#> [23:56:15] Extracting dimensional reductions...
-#> [23:56:15] Will export the following dimensional reductions: UMAP
-#> [23:56:15] Extracting tables of most expressed genes...
-#> [23:56:15] Extracting tables of mean expression...
-#> [23:56:15] Extracting marker genes table...
-#> [23:56:15] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime
-#> [23:56:15] Overview of Cerebro object:
+#> [20:30:31] Calculating most expressed genes and mean expression for each group...
+#> [20:30:31] Processing group: seurat_clusters
+#> [20:30:31] Processing group: sample
+#> [20:30:31] Most expressed genes and mean expression calculation completed.
+#> [20:30:31] Initializing Cerebro object...
+#> [20:30:31] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4360-1115351903/Rtmpq2Dl0W/output/.crb-stage-11453b49ee5c/cerebro_file11452cae834d.h5
+#> [20:30:31] Collecting available meta data...
+#> [20:30:31] Extracting all meta data columns...
+#> [20:30:31] Extracting dimensional reductions...
+#> [20:30:31] Will export the following dimensional reductions: UMAP
+#> [20:30:31] Extracting tables of most expressed genes...
+#> [20:30:31] Extracting tables of mean expression...
+#> [20:30:31] Extracting marker genes table...
+#> [20:30:31] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime
+#> [20:30:31] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.15
-#> experiment name: file144b2af0e0ba
+#> exporter package version: 8.5.16
+#> experiment name: file11452cae834d
 #> organism: Human
 #> date of analysis: 
-#> date of export: 2026-11-30
+#> date of export: 2026-12-01
 #> number of cells: NULL
 #> number of genes: NULL
 #> grouping variables (2): seurat_clusters, sample
@@ -229,8 +229,8 @@ convertH5adToCerebro(
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [23:56:15] Saving Cerebro object to: /tmp/nix-shell-5133-2121369724/RtmpVXjKb5/output/cerebro_file144b2af0e0ba.crb
-#> [23:56:15] Done!
-#> Successfully exported: cerebro_file144b2af0e0ba.crb
+#> [20:30:31] Saving Cerebro object to: /tmp/nix-shell-4360-1115351903/Rtmpq2Dl0W/output/cerebro_file11452cae834d.crb
+#> [20:30:31] Done!
+#> Successfully exported: cerebro_file11452cae834d.crb
 # }
 ```

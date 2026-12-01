@@ -1,26 +1,26 @@
-![CerebroNexus logo](reference/figures/logo.png)
-
 **CerebroNexus** (**Ce**ll**Re**port**Bro**wser **Nexus**) is a
 [Shiny](https://shiny.posit.co/) platform for exploring and sharing
-single-cell and spatial transcriptomics data, with gene-expression,
-immune-repertoire, trajectory, and HLA-TCR analyses. See the [full
+single-cell and spatial transcriptomics data. See the [full
 documentation](https://www.mheming.com/CerebroNexus/).
 
-[Try the live demo](https://osmzhlab.uni-muenster.de/shiny/demo/).
-
-*CerebroNexus began as a fork of
-[cerebroApp](https://github.com/romanhaa/cerebroApp) by Roman Hillje and
-has since evolved with substantial new features and active development
-by [mihem](https://github.com/mihem) and [Xuesong
-Wang](https://github.com/duocang).*
-
-Automated tests run in a reproducible Nix environment.
+- **Your data as it is:** Seurat, SingleCellExperiment, AnnData, MuData
+  or SpatialData
+- **Fast on large data sets:** millions of cells stay smooth in the
+  browser
+- **Linked views:** embeddings and tissue side by side; cells selected
+  in one light up in the others
+- **Spatial:** tissue sections and their pictures, many sections at once
+  in a grid
+- **Gene expression:** marker genes, pathways and expression across
+  cells and groups
+- **Immune repertoire and HLA-TCR:** clonotypes, motifs and HLA
+  associations
+- **Trajectories:** pseudotime along a fitted path
+- **Share:** one `.crb` file or a ready-to-host Shiny app
 
   
 
-![CerebroNexus spatial data view](reference/figures/featured.png)
-
-CerebroNexus spatial data view
+[TABLE]
 
 ## 1. Installation
 
@@ -100,6 +100,15 @@ createShinyApp(
 No Python is needed to read AnnData or SpatialData; see the vignette
 [From your analysis to an interactive
 Viewer](https://www.mheming.com/CerebroNexus/vignettes/import_your_analysis.Rmd).
+
+## About
+
+CerebroNexus began as a fork of
+[cerebroApp](https://github.com/romanhaa/cerebroApp) by Roman Hillje and
+has since evolved with substantial new features and active development
+by [mihem](https://github.com/mihem) and [Xuesong
+Wang](https://github.com/duocang). Automated tests run in a reproducible
+Nix environment.
 
 ## License
 
