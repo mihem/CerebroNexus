@@ -4,10 +4,9 @@
   took the Bioconductor version built into R, and R 4.6.2 says 3.23, although
   Bioconductor 3.24 (also for R 4.6) came out on 2026-11-26. In 3.23,
   scRepertoire still needs evmix, which CRAN archived on 2026-11-30, so these
-  checks could not install their packages. A step now reads Bioconductor's
-  `config.yaml` and uses its current release when that release is for the
-  running R; otherwise pak chooses as before. No version is written into the
-  workflow. The Linux checks use the Nix snapshot and were not affected.
+  checks could not install their packages. A step now asks BiocManager,
+  Bioconductor's own installer, for the current release for the running R and
+  passes it to pak. No version is written into the workflow. The Linux checks use the Nix snapshot and were not affected.
 
 # CerebroNexus 8.5.16
 

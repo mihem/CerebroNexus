@@ -68,37 +68,17 @@ jobs:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
 
-      ## pak takes the Bioconductor version built into R, which is fixed when
-      ## that R is released: R 4.6.2 says 3.23 although Bioconductor 3.24 (for
-      ## R 4.6 too) came out later. Old Bioc packages can then break, e.g.
-      ## scRepertoire 2.8.0 needs evmix, archived on CRAN on 2026-11-30.
-      ## Use Bioconductor's current release instead, but only if it is for the
-      ## R that runs here; otherwise leave pak's choice alone. No version is
-      ## written here, so nothing goes stale when R or Bioconductor move on.
-      - name: Use the current Bioconductor release for this R
+      ## pak takes the Bioconductor version built into R, fixed when that R is
+      ## released: R 4.6.2 says 3.23, although Bioconductor 3.24 (also for R 4.6)
+      ## came out later. In 3.23, scRepertoire still needs evmix, archived on
+      ## CRAN on 2026-11-30. Ask Bioconductor's own installer for the current
+      ## release for this R instead; no version is written here.
+      - name: Use the current Bioconductor release
         shell: Rscript {0}
         run: |
-          tryCatch({
-            yaml <- readLines("https://bioconductor.org/config.yaml", warn = FALSE)
-            value <- function(line) sub('^[^:]*: *"([^"]*)".*$', "\\1", line)
-            release <- value(grep("^release_version:", yaml, value = TRUE)[1])
-            start <- grep("^r_ver_for_bioc_ver:", yaml)
-            block <- yaml[-seq_len(start)]
-            block <- block[seq_len(match(TRUE, !grepl("^\\s", block), nomatch = length(block) + 1L) - 1L)]
-            r_for_release <- value(grep(sprintf('^\\s+"%s":', release), block, value = TRUE)[1])
-            r_here <- paste(R.version$major, sub("\\..*$", "", R.version$minor), sep = ".")
-            if (identical(r_for_release, r_here)) {
-              cat("R_BIOC_VERSION=", release, "\n", sep = "",
-                  file = Sys.getenv("GITHUB_ENV"), append = TRUE)
-              message("Bioconductor ", release, " (current release, for R ", r_here, ")")
-            } else {
-              message("Bioconductor's current release ", release, " is for R ",
-                      r_for_release, ", not R ", r_here, "; keeping pak's choice")
-            }
-          }, error = function(e) {
-            message("Could not read Bioconductor's config.yaml (", conditionMessage(e),
-                    "); keeping pak's choice")
-          })
+          install.packages("BiocManager")
+          cat("R_BIOC_VERSION=", as.character(BiocManager::version()), "\n",
+              sep = "", file = Sys.getenv("GITHUB_ENV"), append = TRUE)
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
