@@ -6,7 +6,8 @@
   scRepertoire still needs evmix, which CRAN archived on 2026-11-30, so these
   checks could not install their packages. A step now asks BiocManager,
   Bioconductor's own installer, for the current release for the running R and
-  passes it to pak. No version is written into the workflow. The Linux checks use the Nix snapshot and were not affected.
+  passes it to pak. No version is written into the workflow. The Linux checks
+  use the Nix snapshot and were not affected.
 
 # CerebroNexus 8.5.16
 
