@@ -1,0 +1,294 @@
+## Pan-cancer T-cell atlas (Zheng et al., Science 374:abe6474, 2021):
+## 397,810 T cells across 316 patients and 21 cancer types, with TCR repertoire
+## and published CD8 exhaustion pseudotime.
+##
+## Pipeline:
+##   source/  -> 3 Zenodo tar.gz archives (expression, metaInfo, tcr)
+##   builder/ -> tcell_zheng.h5ad (merged matrix, metadata, Harmony UMAP) + TCR/pseudotime
+##   viewer/  -> h5/ via CerebroNexus::convertH5adToCerebro() + TCR & trajectory
+
+.tcell_base_url <- "https://zenodo.org/api/records/5461803/files/"
+
+.tcell_file_specs <- function() {
+  list(
+    expression = list(
+      name = "data.expression.tar.gz",
+      url = paste0(.tcell_base_url, "data.expression.tar.gz/content"),
+      size = 14004090334,
+      md5 = "e4abd31e6a8dfe8b9b33b6f22b264b3f"
+    ),
+    metainfo = list(
+      name = "data.metaInfo.tar.gz",
+      url = paste0(.tcell_base_url, "data.metaInfo.tar.gz/content"),
+      size = 60547827,
+      md5 = "be18bdf0f2a6ac7cd54d8d7ce64dc2a8"
+    ),
+    tcr = list(
+      name = "data.tcr.tar.gz",
+      url = paste0(.tcell_base_url, "data.tcr.tar.gz/content"),
+      size = 16783417,
+      md5 = "63b1633d6d7558ef0ec04503f9a39060"
+    )
+  )
+}
+
+download_tcell <- function(data_dir = NULL, overwrite = FALSE) {
+  src <- demo_source_dir("tcell", data_dir)
+  specs <- .tcell_file_specs()
+  paths <- vapply(
+    names(specs),
+    function(nm) {
+      demo_download_file(
+        specs[[nm]],
+        file.path(src, specs[[nm]]$name),
+        overwrite = overwrite
+      )
+    },
+    character(1)
+  )
+  invisible(paths)
+}
+
+.tcell_untar <- function(archive, members, exdir, wildcards = FALSE) {
+  dir.create(exdir, recursive = TRUE, showWarnings = FALSE)
+  tar <- Sys.which("tar")
+  if (!nzchar(tar)) stop("T-cell preparation requires `tar`.", call. = FALSE)
+  ver <- tryCatch(paste(system2(tar, "--version", stdout = TRUE, stderr = TRUE), collapse = " "), error = function(e) "")
+  use_wildcards_flag <- isTRUE(wildcards) && !grepl("bsdtar", ver, ignore.case = TRUE) && !identical(.Platform$OS.type, "windows")
+  status <- system2(
+    tar,
+    c("-xzf", shQuote(archive), "-C", shQuote(exdir), if (use_wildcards_flag) "--wildcards", shQuote(members))
+  )
+  if (!identical(status, 0L)) {
+    stop("Could not extract ", basename(archive), ".", call. = FALSE)
+  }
+  invisible(exdir)
+}
+
+.tcell_extract_matrix <- function(rds_file) {
+  obj <- readRDS(rds_file)
+  if (inherits(obj, "SingleCellExperiment")) {
+    anames <- SummarizedExperiment::assayNames(obj)
+    pick <- intersect(c("norm_exprs", "exprs", "logcounts", "counts"), anames)
+    mat <- if (length(pick)) {
+      SummarizedExperiment::assay(obj, pick[[1L]])
+    } else {
+      SummarizedExperiment::assay(obj, 1L)
+    }
+    cd <- SummarizedExperiment::colData(obj)
+    if ("cellID.uniq" %in% names(cd)) {
+      colnames(mat) <- as.character(cd$cellID.uniq)
+    }
+    rd <- SummarizedExperiment::rowData(obj)
+    if ("geneSymbol" %in% names(rd)) {
+      rownames(mat) <- as.character(rd$geneSymbol)
+    }
+  } else if (inherits(obj, "Seurat")) {
+    mat <- SeuratObject::LayerData(obj, layer = "data")
+  } else {
+    mat <- obj
+  }
+  methods::as(mat, "dgCMatrix")
+}
+
+.tcell_merge_expression <- function(expr_files, target_cells, min_cells = 20L) {
+  mats <- list()
+  gene_counts <- integer(0)
+  for (f in expr_files) {
+    m <- .tcell_extract_matrix(f)
+    keep <- intersect(colnames(m), target_cells)
+    if (!length(keep)) next
+    m <- m[, keep, drop = FALSE]
+    nz <- Matrix::rowSums(m > 0)
+    genes <- rownames(m)
+    old <- intersect(genes, names(gene_counts))
+    if (length(old)) gene_counts[old] <- gene_counts[old] + nz[old]
+    new_g <- setdiff(genes, names(gene_counts))
+    if (length(new_g)) gene_counts <- c(gene_counts, nz[new_g])
+    mats[[length(mats) + 1L]] <- m
+  }
+  keep_genes <- sort(names(gene_counts)[gene_counts >= min_cells])
+  aligned <- lapply(mats, function(m) {
+    idx <- match(keep_genes, rownames(m))
+    present <- which(!is.na(idx))
+    sub_m <- m[idx[present], , drop = FALSE]
+    sm <- Matrix::summary(sub_m)
+    Matrix::sparseMatrix(
+      i = present[sm$i],
+      j = sm$j,
+      x = sm$x,
+      dims = c(length(keep_genes), ncol(m)),
+      dimnames = list(keep_genes, colnames(m))
+    )
+  })
+  merged <- do.call(cbind, aligned)
+  merged[, intersect(target_cells, colnames(merged)), drop = FALSE]
+}
+
+.tcell_harmony_umap <- function(
+  expr,
+  dataset_batch,
+  n_pcs = 30L,
+  threads = max(1L, min(16L, parallel::detectCores(logical = FALSE)), na.rm = TRUE),
+  seed = 20211217L
+) {
+  demo_require_packages(c("irlba", "harmony", "uwot"), "T-cell")
+  gene_var <- Matrix::rowMeans(expr^2) - Matrix::rowMeans(expr)^2
+  top_genes <- order(gene_var, decreasing = TRUE)[seq_len(min(2000L, nrow(expr)))]
+  x <- Matrix::t(expr[top_genes, , drop = FALSE])
+  mu <- Matrix::colMeans(x)
+  sd <- sqrt(pmax(Matrix::colMeans(x^2) - mu^2, 1e-12))
+  set.seed(seed)
+  pca <- irlba::irlba(x, nv = min(n_pcs, min(dim(x)) - 1L), center = mu, scale = sd)
+  scores <- pca$u %*% diag(pca$d, nrow = length(pca$d))
+  harm <- harmony::RunHarmony(scores, meta_data = data.frame(batch = dataset_batch), vars_use = "batch", verbose = FALSE)
+  umap <- uwot::umap(
+    harm,
+    n_neighbors = 15L,
+    min_dist = 0.3,
+    n_threads = threads,
+    n_sgd_threads = threads,
+    fast_sgd = TRUE,
+    seed = seed
+  )
+  rownames(umap) <- colnames(expr)
+  colnames(umap) <- c("umap_1", "umap_2")
+  umap
+}
+
+prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
+  builder_dir <- demo_builder_dir("tcell", data_dir)
+  out_h5ad <- file.path(builder_dir, "tcell_zheng.h5ad")
+  if (demo_stage_ready(out_h5ad, overwrite = overwrite)) {
+    return(out_h5ad)
+  }
+  demo_require_packages(c("data.table", "Matrix", "rhdf5", "SingleCellExperiment", "SummarizedExperiment"), "T-cell")
+  files <- download_tcell(data_dir = data_dir)
+
+  work <- tempfile("tcell-work-", dirname(builder_dir))
+  dir.create(work, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(work, recursive = TRUE), add = TRUE)
+
+  message("Extracting T-cell metadata, TCR and expression objects...")
+  .tcell_untar(
+    files[["metainfo"]],
+    c(
+      "data/metaInfo/panC.freq.all.meta.tb.rds",
+      "data/metaInfo/CD8_Tex.dpt_pseudotime.txt.gz",
+      "data/metaInfo/TableS1.clinicalInfo.P316.txt"
+    ),
+    work
+  )
+  .tcell_untar(files[["tcr"]], "data/tcr/byCell/tcr.zhangLab.comb.flt.rds", work)
+  .tcell_untar(files[["expression"]], "data/expression/*/byDataset/*.rds", work, wildcards = TRUE)
+
+  meta <- as.data.frame(readRDS(file.path(work, "data/metaInfo/panC.freq.all.meta.tb.rds")))
+  cell_id <- as.character(meta$cellID.uniq)
+  keep_meta <- !is.na(cell_id) & !duplicated(cell_id)
+  meta <- meta[keep_meta, , drop = FALSE]
+  rownames(meta) <- meta$cellID.uniq
+
+  expr_files <- sort(list.files(file.path(work, "data/expression"), pattern = "[.]rds$", recursive = TRUE, full.names = TRUE))
+  message("Merging ", length(expr_files), " T-cell expression objects...")
+  expr <- .tcell_merge_expression(expr_files, rownames(meta))
+  meta <- meta[colnames(expr), , drop = FALSE]
+
+  obs <- data.frame(
+    dataset = factor(as.character(meta$dataset)),
+    cancer_type = factor(as.character(meta$cancerType)),
+    patient = factor(as.character(meta$patient)),
+    tissue = factor(as.character(meta$loc)),
+    lineage = factor(as.character(meta$stype)),
+    meta_cluster = factor(as.character(meta$meta.cluster)),
+    nGene = as.integer(diff(expr@p)),
+    row.names = colnames(expr),
+    stringsAsFactors = FALSE
+  )
+
+  message("Computing Harmony UMAP for pan-cancer T-cell atlas...")
+  umap <- .tcell_harmony_umap(expr, obs$dataset)
+
+  stage <- tempfile("tcell-builder-", dirname(builder_dir))
+  dir.create(stage, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(stage, recursive = TRUE), add = TRUE)
+
+  demo_write_h5ad(
+    path = file.path(stage, basename(out_h5ad)),
+    x = expr,
+    obs_index = colnames(expr),
+    obs = obs,
+    var_index = rownames(expr),
+    obsm = list(X_umap = umap)
+  )
+  file.copy(
+    file.path(work, "data/tcr/byCell/tcr.zhangLab.comb.flt.rds"),
+    file.path(stage, "tcr.rds")
+  )
+  file.copy(
+    file.path(work, "data/metaInfo/CD8_Tex.dpt_pseudotime.txt.gz"),
+    file.path(stage, "cd8_pseudotime.txt.gz")
+  )
+  demo_publish_dir(stage, builder_dir, "T-cell builder")
+  out_h5ad
+}
+
+prepare_viewer_tcell <- function(
+  data_dir = NULL,
+  backend = "h5",
+  overwrite = FALSE
+) {
+  demo_check_backend(backend, "h5", "Zheng pan-cancer T-cell atlas")
+  viewer_dir <- demo_viewer_dir("tcell", backend, data_dir)
+  crb <- file.path(viewer_dir, "cerebro_tcell_zheng.crb")
+  h5 <- file.path(viewer_dir, "cerebro_tcell_zheng.h5")
+  if (demo_stage_ready(c(crb, h5), overwrite = overwrite)) {
+    return(crb)
+  }
+  demo_require_packages(c("data.table", "qs2"), "T-cell")
+  h5ad <- prepare_builder_tcell(data_dir = data_dir, overwrite = FALSE)
+  bdir <- dirname(h5ad)
+  stage <- tempfile("tcell-viewer-", dirname(viewer_dir))
+  dir.create(stage, recursive = TRUE, showWarnings = FALSE)
+  on.exit(unlink(stage, recursive = TRUE), add = TRUE)
+
+  message("Converting T-cell builder h5ad -> viewer/h5 ...")
+  out_crb <- CerebroNexus::convertH5adToCerebro(
+    h5ad_file = h5ad,
+    result_dir = stage,
+    groups = c("meta_cluster", "lineage", "cancer_type", "tissue", "dataset"),
+    main_group = "meta_cluster",
+    experiment_name = "Zheng et al. pan-cancer T cells (398K + TCR)",
+    organism = "Homo sapiens",
+    expression_matrix_mode = "h5",
+    verbose = TRUE
+  )
+
+  ## Attach TCR repertoire sidecar if present in builder/
+  tcr_rds <- file.path(bdir, "tcr.rds")
+  if (file.exists(tcr_rds)) {
+    tcr_df <- as.data.frame(readRDS(tcr_rds))
+    if (all(c("Cell_Name", "clone.id") %in% names(tcr_df))) {
+      obj <- CerebroNexus::readCerebro(out_crb)
+      sample_col <- paste0(obj$meta_data$patient, " (", obj$meta_data$tissue, ")")
+      idx <- match(tcr_df$Cell_Name, obj$meta_data$cell_barcode)
+      valid <- !is.na(idx)
+      if (any(valid)) {
+        rep_df <- data.frame(
+          barcode = as.character(tcr_df$Cell_Name[valid]),
+          CTgene = as.character(tcr_df$clone.id[valid]),
+          CTnt = as.character(tcr_df$clone.id[valid]),
+          CTaa = as.character(tcr_df$clone.id[valid]),
+          CTstrict = as.character(tcr_df$clone.id[valid]),
+          sample = as.character(sample_col[idx[valid]]),
+          stringsAsFactors = FALSE
+        )
+        obj$addImmuneRepertoire(split(rep_df, rep_df$sample))
+        CerebroNexus::saveCerebro(obj, out_crb)
+      }
+    }
+  }
+
+  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  demo_publish_dir(stage, viewer_dir, "T-cell viewer")
+  file.path(viewer_dir, basename(out_crb))
+}

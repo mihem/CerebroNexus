@@ -53,7 +53,7 @@ suppressPackageStartupMessages({
 ## Load the in-tree package so the local .getSpatialData / exportFromSeurat edits
 ## are exercised, not an installed copy.
 pkgload::load_all(".", quiet = TRUE)
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 
 set.seed(42)
 out_dir <- "inst/extdata/examples"

@@ -16,7 +16,7 @@
 #   Rscript data-raw/subsample_demos.R
 #   Rscript data-raw/shrink_demos.R
 devtools::load_all(".", quiet = TRUE)
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 
 ## A trajectory lists the cells it covers in the row names of `meta`; only the
 ## cells that are kept stay in it (the graph edges describe states, not cells).

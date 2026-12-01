@@ -244,6 +244,24 @@ viewerAddVisiumDemos <- function(
     options[["spatial_image_settings"]][[label]] <- demo$spatial_image_settings
     options[["viewer_content"]][[label]] <- demo$viewer_content
   }
+  visium_vars <- c(
+    CEREBRO_VISIUM_DLPFC_DEMO_CRB = "Human DLPFC (12 Visium sections)",
+    CEREBRO_VISIUM_MOUSE_BRAIN_DEMO_CRB = "Mouse brain sagittal (4 Visium sections)",
+    CEREBRO_VISIUM_BREAST_DEMO_CRB = "Human breast cancer (2 Visium sections)",
+    CEREBRO_VISIUM_PROSTATE_DEMO_CRB = "Human prostate (2 Visium sections)"
+  )
+  for (var in names(visium_vars)) {
+    path <- Sys.getenv(var, unset = "")
+    if (nzchar(path) && file.exists(path)) {
+      options <- viewerAddDemoDataset(
+        options,
+        normalizePath(path, mustWork = TRUE),
+        visium_vars[[var]],
+        point_size = 3,
+        point_opacity = 0.85
+      )
+    }
+  }
   options
 }
 

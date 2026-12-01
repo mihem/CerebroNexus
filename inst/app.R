@@ -6,7 +6,7 @@ library(shiny)
 ## (viewer/staged_start.R).
 source("viewer/staged_start.R", local = TRUE)
 
-source("viewer/million_cell_demo.R", local = TRUE)
+source("viewer/external_demos.R", local = TRUE)
 
 ##----------------------------------------------------------------------------##
 ## set options
@@ -231,15 +231,16 @@ if (
     list(".hla_core" = CerebroNexus:::.viewerHLACore())
   )
 }
-Cerebro.options <- viewerAddMillionCellDemo(Cerebro.options)
-Cerebro.options <- viewerAddRenDemo(Cerebro.options)
-Cerebro.options <- viewerAddCosMxDemo(Cerebro.options)
-Cerebro.options <- viewerAddTcellDemo(Cerebro.options)
-Cerebro.options <- viewerAddAllenDemo(Cerebro.options)
-Cerebro.options <- viewerAddEaeDemo(Cerebro.options)
-Cerebro.options <- viewerAddMsDemo(Cerebro.options)
-Cerebro.options <- viewerAddVisiumDemos(Cerebro.options)
-Cerebro.options <- viewerAddXeniumPrimeDemo(Cerebro.options)
+Cerebro.options <- Cerebro.options |>
+  viewerAddMillionCellDemo() |>
+  viewerAddRenDemo() |>
+  viewerAddCosMxDemo() |>
+  viewerAddTcellDemo() |>
+  viewerAddAllenDemo() |>
+  viewerAddEaeDemo() |>
+  viewerAddMsDemo() |>
+  viewerAddVisiumDemos() |>
+  viewerAddXeniumPrimeDemo()
 
 options(shiny.maxRequestSize = 6 * 1024^2)
 

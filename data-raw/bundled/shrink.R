@@ -6,7 +6,7 @@
 # Run from the package root:
 #   Rscript data-raw/shrink_demos.R
 devtools::load_all(".", quiet = TRUE)
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 
 cap <- 100L
 

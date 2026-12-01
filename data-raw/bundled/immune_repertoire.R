@@ -24,7 +24,7 @@ suppressMessages({
 })
 
 ## ---- Paths (override via env for a tmp dry-run) ---------------------------
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 src_crb <- Sys.getenv("SRC_CRB", "inst/extdata/examples/example.crb")
 out_healthy <- Sys.getenv(
   "OUT_HEALTHY",
