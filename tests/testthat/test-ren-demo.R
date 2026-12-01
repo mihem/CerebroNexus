@@ -11,7 +11,7 @@ ren_demo_env <- function() {
 }
 
 test_that("the Ren demo registers the full published atlas in Viewer", {
-  helper <- viewer_test_path("million_cell_demo.R")
+  helper <- viewer_test_path("external_demos.R")
   env <- new.env(parent = baseenv())
   sys.source(helper, envir = env)
 
