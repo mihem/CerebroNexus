@@ -2,19 +2,43 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![Lifecycle: stable](https://lifecycle.r-lib.org/articles/figures/lifecycle-stable.svg)
 
+<div class="pkgdown-hide">
+
 <img src="man/figures/logo.png" alt="CerebroNexus logo" align="right" width="260">
 
-**CerebroNexus** (**Ce**ll**Re**port**Bro**wser **Nexus**) is a [Shiny](https://shiny.posit.co/) platform for exploring and sharing single-cell and spatial transcriptomics data, with gene-expression, immune-repertoire, trajectory, and HLA-TCR analyses. See the [full documentation](https://www.mheming.com/CerebroNexus/).
+</div>
 
-[Try the live demo](https://osmzhlab.uni-muenster.de/shiny/demo/).
+**CerebroNexus** (**Ce**ll**Re**port**Bro**wser **Nexus**) is a [Shiny](https://shiny.posit.co/) platform for exploring and sharing single-cell and spatial transcriptomics data. See the [full documentation](https://www.mheming.com/CerebroNexus/).
 
-*CerebroNexus began as a fork of [cerebroApp](https://github.com/romanhaa/cerebroApp) by Roman Hillje and has since evolved with substantial new features and active development by [mihem](https://github.com/mihem) and [Xuesong Wang](https://github.com/duocang).*
+- **Your data as it is:** Seurat, SingleCellExperiment, AnnData, MuData or SpatialData
+- **Fast on large data sets:** millions of cells stay smooth in the browser
+- **Linked views:** embeddings and tissue side by side; cells selected in one light up in the others
+- **Spatial:** tissue sections and their pictures, many sections at once in a grid
+- **Gene expression:** marker genes, pathways and expression across cells and groups
+- **Immune repertoire and HLA-TCR:** clonotypes, motifs and HLA associations
+- **Trajectories:** pseudotime along a fitted path
+- **Share:** one `.crb` file or a ready-to-host Shiny app
 
-Automated tests run in a reproducible Nix environment.
 
 <br clear="right">
 
-![CerebroNexus spatial data view](man/figures/featured.png)
+<table>
+  <tr>
+    <td width="50%" align="center" valign="middle"><a href="https://osmzhlab.uni-muenster.de/shiny/demo/"><img src="man/figures/featured.png" alt="The CerebroNexus Viewer, spatial data view" width="100%"></a></td>
+    <td width="50%" align="center" valign="middle"><a href="https://osmzhlab.uni-muenster.de/shiny/builder/"><img src="man/figures/builder.png" alt="The CerebroNexus Builder" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://osmzhlab.uni-muenster.de/shiny/demo/"><b>Try the Viewer →</b></a><br>
+      <sub>Explore embeddings, markers and spatial maps.<br>Live demo with public data sets.</sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://osmzhlab.uni-muenster.de/shiny/builder/"><b>Try the Builder →</b></a><br>
+      <sub>Turn a Seurat, SCE or AnnData object into a CRB file.<br>Live demo with example data.</sub>
+    </td>
+  </tr>
+</table>
+
 
 ## 1. Installation
 
@@ -88,6 +112,11 @@ createShinyApp(
 
 No Python is needed to read AnnData or SpatialData; see the vignette
 [From your analysis to an interactive Viewer](vignettes/import_your_analysis.Rmd).
+
+## About
+
+CerebroNexus began as a fork of [cerebroApp](https://github.com/romanhaa/cerebroApp) by Roman Hillje and has since evolved with substantial new features and active development by [mihem](https://github.com/mihem) and [Xuesong Wang](https://github.com/duocang).
+Automated tests run in a reproducible Nix environment.
 
 ## License
 
