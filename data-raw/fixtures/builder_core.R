@@ -7,7 +7,7 @@ if (length(script_argument) != 1L) {
   stop("Run this script with Rscript from the repository root.", call. = FALSE)
 }
 script <- normalizePath(sub("^--file=", "", script_argument), mustWork = TRUE)
-repo <- normalizePath(file.path(dirname(script), ".."), mustWork = TRUE)
+repo <- normalizePath(file.path(dirname(script), "..", ".."), mustWork = TRUE)
 if (!identical(normalizePath(getwd(), mustWork = TRUE), repo)) {
   stop(
     "Run this script from the CerebroNexus repository root: ",
