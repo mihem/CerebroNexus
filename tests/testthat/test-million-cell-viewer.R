@@ -1,5 +1,5 @@
 test_that("the 1M demo is opt-in and validates its H5 file", {
-  helper <- viewer_test_path("million_cell_demo.R")
+  helper <- viewer_test_path("external_demos.R")
   expect_true(file.exists(helper))
   env <- new.env(parent = baseenv())
   sys.source(helper, envir = env)
