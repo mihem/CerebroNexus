@@ -1,0 +1,214 @@
+/* Landing hero on the home page (issue #271). Markup: _pkgdown.yml
+   template.includes.before_body; placement: pkgdown/extra.js. */
+
+:root {
+  --cn-accent: #e8711f;
+  --cn-hero-bg: #f4f4f6;
+  --cn-card-bg: #ffffff;
+  --cn-card-border: transparent;
+  --cn-card-shadow: 0 10px 30px rgba(20, 24, 33, 0.08);
+  --cn-card-shadow-hover: 0 18px 40px rgba(20, 24, 33, 0.14);
+  --cn-title: #1b1d21;
+  --cn-muted: #5b6068;
+  --cn-arrow-bg: #1b1d21;
+  --cn-arrow-fg: #ffffff;
+  --cn-layer-top-fill: #fde0c8;
+  --cn-layer-line: #8f949b;
+}
+
+[data-bs-theme="dark"] {
+  --cn-hero-bg: #16181c;
+  --cn-card-bg: #1f2228;
+  --cn-card-border: #2e323a;
+  --cn-card-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --cn-card-shadow-hover: 0 18px 40px rgba(0, 0, 0, 0.5);
+  --cn-title: #f1f2f4;
+  --cn-muted: #a7acb4;
+  --cn-arrow-bg: #f1f2f4;
+  --cn-arrow-fg: #16181c;
+  --cn-layer-top-fill: #5a3418;
+  --cn-layer-line: #7d838c;
+}
+
+.cn-hero {
+  /* Full-width band without a horizontal scroll bar. */
+  background: var(--cn-hero-bg);
+  box-shadow: 0 0 0 100vmax var(--cn-hero-bg);
+  clip-path: inset(0 -100vmax);
+  /* The navbar is fixed (56px); pkgdown offsets the content row instead. */
+  margin: 0 0 2rem;
+  padding: calc(56px + 2.5rem) 0 2.5rem;
+  text-align: center;
+}
+
+.cn-hero[hidden] {
+  display: none;
+}
+
+/* The hero already clears the fixed navbar. */
+.cn-has-hero .template-home > .row > main,
+.cn-has-hero .template-home > .row > aside {
+  margin-top: 0;
+}
+
+.cn-hero-logo {
+  width: 120px;
+  height: auto;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.18));
+}
+
+.cn-hero .cn-hero-title {
+  margin: 1.25rem 0 0.5rem;
+  font-size: clamp(2.5rem, 7vw, 3.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--cn-title);
+}
+
+.cn-hero .cn-accent {
+  color: var(--cn-accent);
+}
+
+.cn-hero-tagline {
+  margin: 0 auto 2.5rem;
+  max-width: 40rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--cn-muted);
+}
+
+.cn-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem;
+  max-width: 64rem;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.cn-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 6rem 2rem 2.25rem;
+  border: 2px solid var(--cn-card-border);
+  border-radius: 24px;
+  background: var(--cn-card-bg);
+  box-shadow: var(--cn-card-shadow);
+  color: var(--cn-title);
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.cn-card:hover,
+.cn-card:focus-visible {
+  border-color: var(--cn-accent);
+  box-shadow: var(--cn-card-shadow-hover);
+  transform: translateY(-2px);
+  color: var(--cn-title);
+}
+
+.cn-card-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 1.25rem;
+}
+
+.cn-layer-top {
+  fill: var(--cn-layer-top-fill);
+  stroke: var(--cn-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.cn-layer-mid,
+.cn-layer-low {
+  fill: none;
+  stroke: var(--cn-layer-line);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.cn-layer-low {
+  opacity: 0.6;
+}
+
+.cn-card-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cn-accent);
+}
+
+.cn-card-title {
+  margin: 0.15rem 0 0.6rem;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.cn-card-text {
+  color: var(--cn-muted);
+  line-height: 1.5;
+}
+
+.cn-card-note {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--cn-muted);
+  opacity: 0.85;
+}
+
+.cn-card-arrow {
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--cn-arrow-bg);
+  color: var(--cn-arrow-fg);
+  font-size: 1.25rem;
+  transition: background-color 0.15s;
+}
+
+.cn-card:hover .cn-card-arrow,
+.cn-card:focus-visible .cn-card-arrow {
+  background: var(--cn-accent);
+  color: #ffffff;
+}
+
+@media (max-width: 767.98px) {
+  .cn-hero {
+    padding: calc(56px + 1.5rem) 0 1.75rem;
+  }
+
+  .cn-hero-tagline {
+    margin-bottom: 1.75rem;
+    padding: 0 0.5rem;
+    letter-spacing: 0.14em;
+  }
+
+  .cn-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .cn-card {
+    padding: 1.5rem 5rem 1.5rem 1.5rem;
+  }
+
+  .cn-card-title {
+    font-size: 2rem;
+  }
+
+  .cn-card-arrow {
+    right: 1.25rem;
+    bottom: 1.5rem;
+  }
+}

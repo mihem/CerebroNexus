@@ -15,6 +15,43 @@ redirects:
 template:
   bootstrap: 5
   light-switch: true
+  includes:
+    # Landing hero (issue #271). Every page gets it hidden; pkgdown/extra.js
+    # moves it to the top of the home page and drops it everywhere else.
+    before_body: |
+      <div id="cn-hero" class="cn-hero" hidden>
+        <img class="cn-hero-logo" src="logo.png" alt="CerebroNexus logo">
+        <div class="cn-hero-title" role="heading" aria-level="1"><span>Cerebro</span><span class="cn-accent">Nexus</span></div>
+        <p class="cn-hero-tagline">Single-cell &amp; spatial transcriptomics, explored and shared</p>
+        <div class="cn-cards">
+          <a class="cn-card" href="https://osmzhlab.uni-muenster.de/shiny/demo/">
+            <svg class="cn-card-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="14" cy="18" r="5" fill="#e8711f"/><circle cx="24" cy="9" r="3" fill="#f0a060"/>
+              <circle cx="8" cy="30" r="3" fill="#f0a060"/><circle cx="44" cy="16" r="5" fill="#3b82f6"/>
+              <circle cx="54" cy="26" r="3.5" fill="#7aa7f5"/><circle cx="40" cy="28" r="3" fill="#7aa7f5"/>
+              <circle cx="30" cy="30" r="2.5" fill="#9aa0a6"/><circle cx="30" cy="46" r="5" fill="#10b981"/>
+              <circle cx="42" cy="50" r="3.5" fill="#5fd0a8"/><circle cx="22" cy="54" r="3" fill="#5fd0a8"/>
+            </svg>
+            <span class="cn-card-kicker">Explore</span>
+            <span class="cn-card-title">Viewer</span>
+            <span class="cn-card-text">Open a CRB file and explore embeddings, markers and spatial maps interactively.</span>
+            <span class="cn-card-note">Live demo with public data sets</span>
+            <span class="cn-card-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="cn-card" href="https://osmzhlab.uni-muenster.de/shiny/builder/">
+            <svg class="cn-card-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M32 40 L6 26 L32 12 L58 26 Z" class="cn-layer-top"/>
+              <path d="M6 36 L32 50 L58 36" class="cn-layer-mid"/>
+              <path d="M6 46 L32 60 L58 46" class="cn-layer-low"/>
+            </svg>
+            <span class="cn-card-kicker">Build</span>
+            <span class="cn-card-title">Builder</span>
+            <span class="cn-card-text">Turn a Seurat, SCE or AnnData object into a fast CRB file, step by step.</span>
+            <span class="cn-card-note">Live demo with example data</span>
+            <span class="cn-card-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
 
 navbar:
   structure:
