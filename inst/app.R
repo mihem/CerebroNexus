@@ -18,56 +18,19 @@ Cerebro.options <- list(
   ## installed CerebroNexus package. Exported apps receive this value in
   ## cerebro_config.rds when createShinyApp() builds them.
   "cerebro_version" = "8.5.14",
-  ## This bundled app ships several distinct demo data sets so the sidebar
-  ## "Select dataset:" switcher is visible out of the box: switching changes
-  ## the UMAP, the cell-type composition, and the conditional tabs (Immune
-  ## Repertoire / Trajectory on the PBMC set, Spatial on the spatial sets).
-  ## They are embedded-backend .crb files, so no h5 matrix is configured. The
-  ## PBMC set (example.crb) is listed first and loaded by default
-  ## (crb_pick_smallest_file = FALSE); it carries TCR + BCR and a monocle2
-  ## B-cell trajectory, so it surfaces both the Immune Repertoire and Trajectory
-  ## tabs (dynamically inserted by insertConditionalTab).
+  ## Bundled embedded-backend demos shown in the sidebar switcher (first entry
+  ## loads by default). Provenance and full notes live in data-raw/DATASETS.md.
   "crb_file_to_load" = c(
+    ## PBMC 10k + paired TCR/BCR + monocle2 B-cell trajectory (data-raw/bundled/pbmc10k.R)
     "PBMC - Full (T+B)" = "extdata/examples/example.crb",
-    ## REAL public spatial data, one per technology (down-sampled). The bracketed
-    ## label states the platform. All four flow through the same platform-
-    ## agnostic .getSpatialData extraction, spanning spot / bead / in-situ-imaging
-    ## capture. Slide-seq v2 started as a Seurat v4 object and
-    ## is rebuilt as a v5 FOV before export, the others are v5. The demos deliberately show BOTH
-    ## background-image paths: MERFISH embeds its DAPI in the .crb; Visium and
-    ## Xenium load external files via `spatial_images` below. Slide-seq has no
-    ## tissue photo by design (bead scatter is the complete spatial view).
-    ## Rebuild with data-raw/build_spatial_demos.R.
+    ## Spatial demos across four platforms (data-raw/bundled/spatial.R)
     "Mouse brain (Visium)" = "extdata/examples/demo_spatial_visium.crb",
     "Mouse hippocampus (Slide-seq v2)" = "extdata/examples/demo_spatial_slideseq.crb",
     "Mouse ileum (MERFISH)" = "extdata/examples/demo_spatial_merfish.crb",
     "Mouse brain (Xenium)" = "extdata/examples/demo_spatial_xenium.crb",
-    ## REAL Trekker single-cell spatial-mapping output (Curio / Takara), down-
-    ## sampled from the smallest official bundle (Mouse_Brain_TrekkerU_C). Unlike
-    ## the spatial demos above it drives the bespoke **Trekker** tab, not the
-    ## generic Spatial tab: real single nuclei x whole transcriptome, positions
-    ## inferred from bead spatial barcodes, no histology image. Carries a
-    ## `trekker` slot (three coordinate orientations, positioning QC, upstream
-    ## Moran's I, embedded per-nucleus positioning-evidence images).
-    ## Rebuild with data-raw/build_trekker_demo.R (see data-raw/trekker.md).
+    ## Trekker single-nucleus spatial mapping (data-raw/bundled/trekker.R)
     "Mouse brain (Trekker)" = "extdata/examples/demo_trekker.crb",
-    ## The HLA & TCR demo: REAL single cells with REAL paired TCR, from 10x's
-    ## dextramer cohort. The repertoire is ANTIGEN-SELECTED (cells were sorted
-    ## for binding a pMHC dextramer), which is precisely why its motif network is
-    ## legible where an unselected repertoire's is not -- the shipped 2,000 cells
-    ## give 38 TRB nodes in 8 motifs on measured sequences (169 in 39 for the
-    ## full 12,000-cell build). Donor genotypes are the
-    ## PUBLISHED ones (table S1 of the source paper), measured independently of
-    ## these cells, so the carrier contrasts are real; the repertoire is still
-    ## antigen-selected and says so, since the reagent panel decided which
-    ## receptors are present. Class I only (sorted CD8+ T cells), so the
-    ## Class I x Class II pair scope stays hidden here -- it appears when a data
-    ## set carries Class II typing and a lineage column.
-    ## The per-cell dextramer_* columns are 10x's RAW BINDER CALLS for a reagent,
-    ## NOT validated peptide specificity: staining is heavily cross-reactive
-    ## here, which is what the restriction_in_genotype column makes visible.
-    ## Nothing on the Associations tab uses them.
-    ## Rebuild with data-raw/build_hla_tcr_dextramer_demo.R.
+    ## Antigen-selected 10x dextramer HLA & TCR (data-raw/bundled/hla_tcr_dextramer.R)
     "HLA & TCR" = "extdata/examples/demo_hla_tcr_dextramer.crb"
   ),
   "crb_pick_smallest_file" = FALSE,
