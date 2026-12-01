@@ -127,7 +127,7 @@ Automated tests run in a reproducible Nix environment.
 
 ## 3. Run local demo datasets (`run-demo.R`)
 
-From a repository checkout, [`run-demo.R`](run-demo.R) downloads real large and multi-section datasets, prepares official Builder inputs, generates Viewer `.crb` files (`source/` → `builder/` → `viewer/`), and launches the Viewer or Builder:
+From a repository checkout, `run-demo.R` downloads real large and multi-section datasets, prepares official Builder inputs, generates Viewer `.crb` files (`source/` → `builder/` → `viewer/`), and launches the Viewer or Builder:
 
 ```bash
 Rscript run-demo.R --list                         # list all 12 demos & active data directory
@@ -138,7 +138,7 @@ Rscript run-demo.R --data=dlpfc --app=builder     # prepare Builder input and op
 Rscript run-demo.R --data=cosmx --data-dir=/path  # store/reuse data in a custom folder
 ```
 
-Set `CEREBRO_DATA_DIR` (or `CEREBRO_LARGE_CACHE`) in `~/.Renviron` to share downloaded datasets across checkouts. See [`data-raw/external/README.md`](data-raw/external/README.md) for the full dataset table and directory layout.
+Set `CEREBRO_DATA_DIR` (or `CEREBRO_LARGE_CACHE`) in `~/.Renviron` to share downloaded datasets across checkouts. See `data-raw/external/README.md` in the repository for the full dataset table and directory layout.
 
 ## License
 
