@@ -10,10 +10,18 @@ tab_groups <- tabItem(
     }
     "
   ),
-  div(class = "cerebro-viz-page-heading", h1("Groups")),
-  uiOutput(
-    "groups_controls_UI",
-    class = "cerebro-groups-controls cerebro-viz-toolbar"
+  ## One bar, as on every page (.cn-page-bar): the title (shown only while
+  ## the sidebar is out of view) and the grouping choices as pills.
+  div(
+    class = "cn-page-bar cn-page-bar-result",
+    div(class = "cerebro-viz-page-heading", h1("Groups")),
+    div(
+      class = "cerebro-viz-toolbar",
+      uiOutput(
+        "groups_controls_UI",
+        class = "cerebro-groups-controls cerebro-viz-primary"
+      )
+    )
   ),
   fluidRow(
     cerebroBox(

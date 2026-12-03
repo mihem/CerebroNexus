@@ -32,7 +32,7 @@ output[["extra_material_select_category_and_content_UI"]] <- renderUI({
   }
   selector <- selectInput(
     "extra_material_selected_category",
-    label = "Material type:",
+    label = "Material type",
     choices = categories,
     selected = categories[[1L]],
     width = "100%"
@@ -140,7 +140,7 @@ extra_material_content_selectors <- function(
       if (length(values$file_choices)) {
         selectInput(
           "extra_material_selected_file",
-          label = "File:",
+          label = "File",
           choices = values$file_choices,
           selected = values$file,
           width = "100%"
@@ -149,7 +149,7 @@ extra_material_content_selectors <- function(
       if (length(values$content_choices)) {
         selectInput(
           "extra_material_selected_content",
-          label = "Table:",
+          label = "Table",
           choices = values$content_choices,
           selected = values$content,
           width = "100%"
@@ -159,7 +159,7 @@ extra_material_content_selectors <- function(
   } else {
     selectInput(
       "extra_material_selected_content",
-      label = "Plot:",
+      label = "Plot",
       choices = values$content_choices,
       selected = values$content,
       width = "100%"

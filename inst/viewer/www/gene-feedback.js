@@ -122,3 +122,29 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 }());
+
+// Gene expression with no gene chosen: the page says so over its plot
+// (custom.css, .cerebro-expression-no-gene).
+(function () {
+  'use strict';
+  function mark() {
+    if (typeof document === 'undefined' || !document.getElementById) return;
+    var pane = document.getElementById('shiny-tab-geneExpression');
+    var field = document.getElementById('expression_genes_input');
+    if (!pane || !field) return;
+    var value = field.selectize ? field.selectize.getValue() : field.value;
+    var empty = !value || (Array.isArray(value) && !value.length);
+    pane.classList.toggle('cerebro-expression-no-gene', empty);
+  }
+  if (window.jQuery) {
+    window.jQuery(document).on('shiny:inputchanged', function (event) {
+      if (event && event.name === 'expression_genes_input') mark();
+    });
+    window.jQuery(document).on('shown.bs.tab shiny:value', function () { mark(); });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('change', function (event) {
+      if (event.target && event.target.id === 'expression_genes_input') mark();
+    });
+  }
+})();

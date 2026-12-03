@@ -1084,9 +1084,28 @@
   }
 
   var resizer = null;
+  // While the sidebar slides (motion.js) a chart's width changes every frame:
+  // draw it once, at the width it lands on.
+  var afterSlide = [];
+  function sliding() {
+    var html = root.document && root.document.documentElement;
+    return !!(html && html.classList && html.classList.contains('cerebro-sidebar-moving'));
+  }
+  if (root.addEventListener) {
+    root.addEventListener('cerebro:sidebar-move', function (event) {
+      if (!event.detail || event.detail.phase !== 'end') return;
+      var waiting = afterSlide;
+      afterSlide = [];
+      waiting.forEach(function (el) { if (el.isConnected) resized(el); });
+    });
+  }
   function resized(el) {
     var state = el.__cerebroChart;
     if (!state) return;
+    if (!state.pending && sliding()) {
+      if (afterSlide.indexOf(el) < 0) afterSlide.push(el);
+      return;
+    }
     var width = el.clientWidth, height = el.clientHeight;
     if (!(width > 0) || (!state.pending && width === state.width && height === state.height)) return;
     var first = state.pending;

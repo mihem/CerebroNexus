@@ -7,17 +7,25 @@ output[["expression_genes_displayed"]] <- renderUI({
   n_dimensions <- function() {
     as.integer(expression_projection_parameters_plot()[["n_dimensions"]])
   }
+  ## The same rule that draws the view (expressionSummaryMode()).
   fallback <- identical(
     input[["expression_projection_genes_in_separate_panels"]],
     "separate"
   ) &&
     count >= 2L &&
-    (count > 9L || !identical(n_dimensions(), 2L))
+    !identical(
+      expressionSummaryMode("separate", count, n_dimensions()),
+      "separate"
+    )
   tagList(
     if (fallback) {
       div(
-        class = "cerebro-gene-validation",
-        "Showing mean expression: Separate panels supports 2–9 genes in a 2D projection."
+        class = "cerebro-gene-validation cerebro-gene-fallback",
+        title = "Separate panels need a two-dimensional projection.",
+        sprintf(
+          "Showing the mean of %d genes (panels need a 2D projection)",
+          count
+        )
       )
     },
     if (length(missing)) {

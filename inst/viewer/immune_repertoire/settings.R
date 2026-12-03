@@ -1,3 +1,28 @@
+## A dropdown in the app's own style (selectize), as on every other page. A
+## "None" or "Default" choice has the value "", which selectize would take
+## for a placeholder and leave out of the list: such a field keeps it, and
+## shows it when it is the value it opens on (selectize draws no item for an
+## empty value by itself).
+IR_SELECT_EMPTY_INIT <- I(
+  "function () { if (this.getValue() === '' && this.options['']) this.addItem('', true); }"
+)
+ir_select_input <- function(inputId, label, choices, selected = NULL) {
+  if ("" %in% as.character(unlist(choices, use.names = FALSE))) {
+    selectizeInput(
+      inputId,
+      label,
+      choices = choices,
+      selected = selected,
+      options = list(
+        allowEmptyOption = TRUE,
+        onInitialize = IR_SELECT_EMPTY_INIT
+      )
+    )
+  } else {
+    selectInput(inputId, label, choices = choices, selected = selected)
+  }
+}
+
 ## Keep a control's current value when the toolbar is rebuilt for another tab.
 ir_keep_selection <- function(previous, choices, default) {
   values <- unname(as.character(unlist(choices)))
@@ -116,7 +141,7 @@ output$ir_main_params_UI <- shiny::bindEvent(
     if (ir_global_control_visible("ir_cloneCall", tab)) {
       controls <- c(
         controls,
-        list(selectInput(
+        list(ir_select_input(
           "ir_cloneCall",
           "Clone call:",
           choices = IR_CLONE_CALLS,
@@ -126,15 +151,14 @@ output$ir_main_params_UI <- shiny::bindEvent(
             isolate(input$ir_cloneCall),
             IR_CLONE_CALLS,
             IR_GLOBAL_DEFAULTS$ir_cloneCall
-          ),
-          selectize = FALSE
+          )
         ))
       )
     }
     if (ir_global_control_visible("ir_chain", tab)) {
       controls <- c(
         controls,
-        list(selectInput(
+        list(ir_select_input(
           "ir_chain",
           "Chain",
           choices = chain_choices,
@@ -142,8 +166,7 @@ output$ir_main_params_UI <- shiny::bindEvent(
             isolate(input$ir_chain),
             chain_choices,
             IR_GLOBAL_DEFAULTS$ir_chain
-          ),
-          selectize = FALSE
+          )
         ))
       )
     }
@@ -167,12 +190,11 @@ output$ir_main_params_UI <- shiny::bindEvent(
       }
       controls <- c(
         controls,
-        list(selectInput(
+        list(ir_select_input(
           "ir_groupBy",
           group_label,
           choices = c("None" = "", available_groups),
-          selected = default_gb,
-          selectize = FALSE
+          selected = default_gb
         ))
       )
     }
@@ -190,7 +212,7 @@ output$ir_main_params_UI <- shiny::bindEvent(
         uiOutput("ir_compare_settings")
       ),
       if (identical(tab, "Clone Sharing")) {
-        selectInput(
+        ir_select_input(
           "ir_sharing_unit",
           "Sharing unit:",
           choices = ir_sharing_unit_choices(),
@@ -198,8 +220,7 @@ output$ir_main_params_UI <- shiny::bindEvent(
             isolate(input$ir_sharing_unit),
             ir_sharing_unit_choices(),
             if ("sample" %in% ir_sharing_unit_choices()) "sample" else NULL
-          ),
-          selectize = FALSE
+          )
         )
       }
     )
@@ -442,12 +463,11 @@ ir_analysis_panel <- function(more = FALSE) {
     ) {
       selected <- current
     }
-    selectInput(
+    ir_select_input(
       p$id,
       p$label,
       choices = choices,
-      selected = selected,
-      selectize = FALSE
+      selected = selected
     )
   })
 
@@ -554,12 +574,11 @@ ir_display_controls <- function(part = c("appearance", "data")) {
       ))
     }
     if (identical(p$type, "select")) {
-      return(selectInput(
+      return(ir_select_input(
         p$id,
         p$label,
         choices = p$choices,
-        selected = p$value,
-        selectize = FALSE
+        selected = p$value
       ))
     }
     # text

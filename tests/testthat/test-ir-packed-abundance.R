@@ -170,6 +170,8 @@ test_that("IR controls use descriptor chains and retain legacy detection", {
     viewer_server_statements("immune_repertoire", "settings.R"),
     env,
     names = c(
+      "IR_SELECT_EMPTY_INIT",
+      "ir_select_input",
       "ir_keep_selection",
       "ir_groupby_kind",
       "ir_groupby_memory",
@@ -262,6 +264,8 @@ test_that("rebuilt IR toolbars keep the chosen clone call and chain", {
     viewer_server_statements("immune_repertoire", "settings.R"),
     env,
     names = c(
+      "IR_SELECT_EMPTY_INIT",
+      "ir_select_input",
       "ir_keep_selection",
       "ir_groupby_kind",
       "ir_groupby_memory",

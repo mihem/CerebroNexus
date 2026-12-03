@@ -68,8 +68,20 @@ IR_TAB_BODY_OUTPUTS <- c(
   "SizeDist" = "ir_tab_body_size_dist"
 )
 
+## Each figure sits in the card every page draws its plots in (the cell
+## view's panes: white, a hairline, a title row; .cn-figure-card in
+## custom.css), titled with its sub-tab, its legend above the card as the
+## cell view's is (www/figure-legend.js fills the slot).
 ir_tab_panel <- function(tab) {
-  tabPanel(tab, uiOutput(IR_TAB_BODY_OUTPUTS[[tab]]))
+  tabPanel(
+    tab,
+    div(class = "cn-figure-legend", `data-figure-legend` = "", hidden = NA),
+    div(
+      class = "cn-figure-card",
+      div(class = "cn-figure-head", span(class = "cn-figure-title", tab)),
+      uiOutput(IR_TAB_BODY_OUTPUTS[[tab]])
+    )
+  )
 }
 
 ir_tab_body <- function(tab) {
@@ -300,7 +312,7 @@ ir_render_ggplotly <- function(expr, plot_name, tooltip = NULL) {
   p <- safeRenderPlot(expr, plot_name)
   ## Plots built as Plotly traces directly only need the shared toolbar.
   if (inherits(p, "plotly")) {
-    return(cerebro_plotly_toolbar(p))
+    return(ir_plotly_toolbar(ir_plotly_house_style(p)))
   }
   if (!inherits(p, "ggplot")) {
     return(ir_empty_plotly("This plot is not available for the current view."))
@@ -315,20 +327,113 @@ ir_render_ggplotly <- function(expr, plot_name, tooltip = NULL) {
       # `tooltip` restricts the hover to a specific aes (e.g. "text"): without
       # it ggplotly derives the tooltip from every mapped aes, which repeats the
       # fill variable and exposes raw column names (display, Freq).
+      ## The card around the figure carries its title, and the app's charts
+      ## draw no frame round the panel (ir_plotly_house_style() below).
+      p <- p +
+        ggplot2::theme(
+          panel.border = ggplot2::element_blank(),
+          plot.title = ggplot2::element_blank(),
+          plot.subtitle = ggplot2::element_blank()
+        )
       fig <- if (is.null(tooltip)) {
         plotly::ggplotly(p)
       } else {
         plotly::ggplotly(p, tooltip = tooltip)
       }
+      fig <- ir_plotly_house_style(fig)
       # Match the projection tabs' modebar (theme "a"): no Plotly logo, curated
       # tools. Clonal UMAP already gets this via the shared scatter engine.
-      cerebro_plotly_toolbar(fig)
+      ir_plotly_toolbar(fig)
     },
     error = function(e) {
       ir_plot_failed()
       ir_empty_plotly(paste("Plot conversion error:", conditionMessage(e)))
     }
   )
+}
+
+## The toolbar of the page's Plotly figures: what the page's other charts
+## offer (cerebro-charts.js), an SVG and a PNG download, shown on hover
+## (custom.css); dragging zooms, a double click resets. Selecting has no use
+## on these plots.
+IR_PLOTLY_SVG_BUTTON <- list(
+  name = "Download plot as SVG",
+  icon = list(width = 1, height = 1, path = "M0 0"),
+  click = htmlwidgets::JS(
+    "function (gd) { Plotly.downloadImage(gd, {format: 'svg', filename: 'plot'}); }"
+  )
+)
+ir_plotly_toolbar <- function(fig) {
+  ## A toolbar set before (Compare's helper sets the shared one) is replaced,
+  ## not merged into.
+  fig <- plotly::plotly_build(fig)
+  fig$x$config$modeBarButtons <- NULL
+  fig$x$layout$dragmode <- "zoom"
+  plotly::config(
+    fig,
+    displayModeBar = TRUE,
+    displaylogo = FALSE,
+    modeBarButtons = list(list(IR_PLOTLY_SVG_BUTTON, "toImage")),
+    toImageButtonOptions = list(format = "png", filename = "plot", scale = 2)
+  )
+}
+
+## Every figure of the page drawn with Plotly (converted from a ggplot or
+## built as traces) in the style of the page's other charts (cerebro-charts.js,
+## Abundance and the like): 12 px tick labels, 13 px axis titles, the light
+## grid, axis lines on the left and bottom only and no tick marks, no frame
+## round the panel and no title in the plot (the card titles it). A category
+## axis draws no grid lines across, as the charts' category axes do.
+ir_plotly_house_style <- function(fig) {
+  th <- cerebro_plotly_theme()
+  fig <- plotly::plotly_build(fig)
+  layout <- fig$x$layout
+  for (name in grep("^[xy]axis[0-9]*$", names(layout), value = TRUE)) {
+    axis <- layout[[name]]
+    category <- identical(axis$type, "category") || length(axis$ticktext) > 0L
+    axis <- utils::modifyList(
+      axis,
+      list(
+        mirror = FALSE,
+        showline = TRUE,
+        linecolor = th$axis,
+        linewidth = 1,
+        showgrid = !(startsWith(name, "x") && category),
+        gridcolor = th$grid,
+        gridwidth = 1,
+        zeroline = FALSE,
+        ticks = "",
+        tickfont = list(family = th$font, size = 12, color = th$tick)
+      )
+    )
+    title <- axis$title
+    if (is.character(title)) {
+      title <- list(text = title)
+    }
+    if (is.list(title)) {
+      title$font <- list(family = th$font, size = 13, color = th$title)
+      axis$title <- title
+    }
+    axis$titlefont <- NULL
+    layout[[name]] <- axis
+  }
+  ## ggplot's panel border arrives as a rectangle over the panel, placed on
+  ## the paper; shapes placed on the data (Compare's blocks) stay.
+  layout$shapes <- Filter(
+    function(shape) {
+      !(identical(shape$type, "rect") &&
+        identical(shape$xref, "paper") &&
+        identical(shape$yref, "paper"))
+    },
+    layout$shapes %||% list()
+  )
+  layout$title <- list(text = "")
+  layout$font <- list(family = th$font, size = 12, color = th$title)
+  layout$hoverlabel <- cerebro_plotly_hoverlabel()
+  layout$plot_bgcolor <- th$transparent
+  layout$paper_bgcolor <- th$transparent
+  fig$x$layout <- layout
+  fig
 }
 
 ## Empty-state plotly figure with a centred message (used when there is nothing
@@ -1304,31 +1409,28 @@ output$ir_ui_pairedScatter <- renderUI({
   }
 
   controls <- list(
-    selectInput(
+    ir_select_input(
       "ir_pair_compare",
       "Pair by:",
       choices = pair_choices,
-      selected = pair_mode,
-      selectize = FALSE
+      selected = pair_mode
     )
   )
   if (identical(pair_mode, "")) {
     controls <- c(
       controls,
       list(
-        selectInput(
+        ir_select_input(
           "ir_pair_x_group",
           "X group:",
           choices = groups,
-          selected = x,
-          selectize = FALSE
+          selected = x
         ),
-        selectInput(
+        ir_select_input(
           "ir_pair_y_group",
           "Y group:",
           choices = groups,
-          selected = y,
-          selectize = FALSE
+          selected = y
         )
       )
     )
@@ -1341,12 +1443,11 @@ output$ir_ui_pairedScatter <- renderUI({
     )
     controls <- c(
       controls,
-      list(selectInput(
+      list(ir_select_input(
         "ir_pair_facet",
         "Facet by:",
         choices = c("(none)" = "", facet_candidates),
-        selected = default_facet,
-        selectize = FALSE
+        selected = default_facet
       ))
     )
   }
@@ -1974,12 +2075,12 @@ ir_define_with_tab("Compare", function() {
         if (!isTRUE(prep$ok)) {
           return(ir_empty_plotly(prep$message))
         }
-        ir_compare_alluvial_plotly(
+        ir_plotly_toolbar(ir_plotly_house_style(ir_compare_alluvial_plotly(
           prep,
           palette = IR_COMPARE_PALETTE,
           theme = cerebro_plotly_theme(),
           hoverlabel = cerebro_plotly_hoverlabel()
-        )
+        )))
       },
       error = function(e) {
         ## validate()/req() keep their usual placeholder.

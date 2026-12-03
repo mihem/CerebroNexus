@@ -75,7 +75,9 @@ test_that("parameter bars use available width and wrap without losing controls",
         expect_identical(layout$geneVisible, suffix != "rgb", info = label)
         expect_identical(layout$rgbVisible, suffix == "rgb", info = label)
         if (suffix != "rgb" && width == 1440) {
-          expect_gt(layout$geneWidth, layout$projectionWidth, label = label)
+          ## The gene field is as wide as what it shows (control-width.js),
+          ## never narrower than the toolbar's minimum field width.
+          expect_gte(layout$geneWidth, 139, label = label)
           expect_equal(layout$fieldRows, 1, info = label)
         }
       }

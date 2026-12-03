@@ -130,7 +130,8 @@ for (module_file in c(
   "selected_cells_table.R",
   "distribution_along_pseudotime.R",
   "states_by_group.R",
-  "expression_metrics.R"
+  "expression_metrics.R",
+  "inspector.R"
 )) {
   source(cerebro_root_path("viewer", "trajectory", module_file), local = TRUE)
 }

@@ -125,7 +125,7 @@ test_that("RGB layout changes reuse expression rows while producing a new paint 
   )
 })
 
-test_that("unsupported separate layouts explicitly identify the mean-expression fallback", {
+test_that("separate panels take any number of genes and fall back only in 3D", {
   shiny::testServer(
     function(input, output, session) {
       expression_selected_genes <- reactive(list(
@@ -136,34 +136,68 @@ test_that("unsupported separate layouts explicitly identify the mean-expression 
         n_dimensions = input$dimensions
       ))
       sys.source(
+        viewer_test_path("gene_expression", "func_expression_summary.R"),
+        environment()
+      )
+      sys.source(
         viewer_test_path("gene_expression", "out_genes_displayed.R"),
         environment()
       )
     },
     {
+      ## Any number of genes gets panels in 2D: the grid grows taller.
       session$setInputs(
         expression_projection_genes_in_separate_panels = "separate",
-        count = 10,
+        count = 25,
         dimensions = 2
       )
-      expect_match(
+      expect_false(grepl(
+        "Showing the mean of",
         output$expression_genes_displayed$html,
-        "Showing mean expression",
         fixed = TRUE
-      )
+      ))
+      ## A 3D projection has no flat panels: the mean, and the note says so.
       session$setInputs(count = 3, dimensions = 3)
       expect_match(
         output$expression_genes_displayed$html,
-        "Showing mean expression",
+        "Showing the mean of 3 genes (panels need a 2D projection)",
         fixed = TRUE
       )
       session$setInputs(dimensions = 2)
       expect_false(grepl(
-        "Showing mean expression",
+        "Showing the mean of",
         output$expression_genes_displayed$html,
         fixed = TRUE
       ))
     }
+  )
+})
+
+test_that("Panel colours shows only when the view has panels", {
+  ## The same rule decides the view, the note and this control.
+  ui <- paste(
+    readLines(
+      viewer_test_path("gene_expression", "UI_projection_controls.R"),
+      warn = FALSE
+    ),
+    collapse = "\n"
+  )
+  expect_match(
+    ui,
+    paste0(
+      'label = "Panel colours"',
+      ""
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    ui,
+    paste0(
+      "if \\([\\s\\S]{0,20}!identical\\([\\s\\S]{0,20}",
+      "expressionSummaryMode\\(display_mode, n_genes, dimensions\\)",
+      "[\\s\\S]{0,30}\"separate\"[\\s\\S]{0,30}return\\(NULL\\)"
+    ),
+    perl = TRUE
   )
 })
 
@@ -416,4 +450,16 @@ test_that("the gene status does not resize the projection while a gene loads", {
   ## No dip below the final height: the status used to shrink the plot by its own
   ## height until the frame painted, then the plot grew back and drew again.
   expect_gte(min(heights), heights[[length(heights)]] - 2L)
+})
+
+test_that("the display mode has no gene limit of its own", {
+  env <- new.env()
+  sys.source(
+    viewer_test_path("gene_expression", "func_expression_summary.R"),
+    env
+  )
+  expect_identical(env$expressionSummaryMode("separate", 2, 2L), "separate")
+  expect_identical(env$expressionSummaryMode("separate", 40, 2L), "separate")
+  expect_identical(env$expressionSummaryMode("separate", 40, 3L), "mean")
+  expect_identical(env$expressionSummaryMode("separate", 1, 2L), "mean")
 })

@@ -2882,6 +2882,12 @@ server <- function(input, output, session) {
   source(cerebro_root_path("viewer/core/func_color_scale.R"), local = TRUE)
 
   source(cerebro_root_path("viewer/core/cell_inspection.R"), local = TRUE)
+  ## The inspector cards' blocks and group summaries, which every page's
+  ## inspector shares.
+  source(cerebro_root_path("viewer/core/inspector_cards.R"), local = TRUE)
+  source(cerebro_root_path("viewer/core/inspector_groups.R"), local = TRUE)
+  ## The Cmd+K palette's gene names, from any page.
+  source(cerebro_root_path("viewer/core/command_palette.R"), local = TRUE)
 
   deferred_viewer_server_files <- c(
     spatial = "spatial/server.R",

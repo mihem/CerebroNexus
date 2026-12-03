@@ -14,11 +14,7 @@ tab_trajectory <- tabItem(
     }
     "
   ),
-  cerebroVizPageHeader(
-    "Trajectory",
-    "trajectory_projection_info",
-    "Explore inferred cell-state transitions and pseudotime."
-  ),
+
   fluidRow(
     class = "cerebro-viz-row cerebro-viz-top-layout",
     column(
@@ -26,41 +22,44 @@ tab_trajectory <- tabItem(
       offset = 0,
       class = "cerebro-viz-toolbar-col",
       div(
-        class = "cerebro-viz-toolbar",
+        class = "cn-page-bar",
+        cerebroVizPageHeader(
+          "Trajectory",
+          "trajectory_projection_info",
+          "Explore inferred cell-state transitions and pseudotime."
+        ),
         div(
-          class = "cerebro-viz-primary",
-          uiOutput("trajectory_primary_controls_UI")
-        ),
-        cerebroToolbarActions(
-          cerebroSettingsButton(
-            "trajectory_projection_more_button",
-            "trajectory_projection_more"
+          class = "cerebro-viz-toolbar",
+          div(
+            class = "cerebro-viz-primary",
+            uiOutput("trajectory_primary_controls_UI")
           ),
-          cerebroShareButton("trajectory_projection")
-        ),
-        cerebroSettingsDrawer(
-          "trajectory_projection_more",
-          cerebroSettingsSection(
-            "Appearance",
-            uiOutput("trajectory_projection_appearance_UI"),
-            cerebroInfoButton(
-              "trajectory_projection_additional_parameters_info"
+          cerebroToolbarActions(
+            cerebroSettingsButton(
+              "trajectory_projection_more_button",
+              "trajectory_projection_more"
+            ),
+            cerebroShareButton("trajectory_projection")
+          ),
+          cerebroSettingsDrawer(
+            "trajectory_projection_more",
+            cerebroSettingsSection(
+              "Appearance",
+              uiOutput("trajectory_projection_appearance_UI"),
+              cerebroInfoButton(
+                "trajectory_projection_additional_parameters_info"
+              )
+            ),
+            cerebroSettingsSection(
+              "Data",
+              uiOutput("trajectory_projection_data_parameters_UI")
+            ),
+            cerebroSettingsSection(
+              "Group filters",
+              uiOutput("trajectory_projection_group_filters_UI"),
+              cerebroInfoButton("trajectory_projection_group_filters_info")
             )
-          ),
-          cerebroSettingsSection(
-            "Data",
-            uiOutput("trajectory_projection_data_parameters_UI")
-          ),
-          cerebroSettingsSection(
-            "Group filters",
-            uiOutput("trajectory_projection_group_filters_UI"),
-            cerebroInfoButton("trajectory_projection_group_filters_info")
           )
-        ),
-        cerebroSelectionStatus(
-          "trajectory_projection",
-          "trajectory_number_of_selected_cells",
-          portable = FALSE
         )
       )
     ),
@@ -68,7 +67,23 @@ tab_trajectory <- tabItem(
       width = 12,
       offset = 0,
       class = "cerebro-viz-col",
-      cerebroCellViewOutput("trajectory_projection")
+      ## The plot, and beside it the trajectory inspector: collapsed to its
+      ## toggle by default (cerebroInspectorLayout, inspector.R).
+      cerebroInspectorLayout(
+        "trajectory_inspector",
+        title = "Trajectory inspector",
+        main = tagList(
+          cerebroCellViewOutput("trajectory_projection", card = TRUE),
+          div(
+            class = "cn-plot-actionbar",
+            cerebroSelectionStatus(
+              "trajectory_projection",
+              "trajectory_number_of_selected_cells",
+              portable = FALSE
+            )
+          )
+        )
+      )
     )
   ),
   uiOutput("trajectory_selected_cells_table_UI"),
