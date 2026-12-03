@@ -156,6 +156,23 @@ cerebroSettingsButton <- function(id, target) {
   )
 }
 
+## The sidebar's groups (ui_page.R): a label above the items of a group, and
+## each item marked with its group. A group whose items the data set does
+## not have hides its label (custom.css, .cerebro-nav-header).
+cerebroNavHeader <- function(label, group) {
+  tags$li(
+    class = "cerebro-nav-header",
+    `data-nav-group` = group,
+    role = "presentation",
+    label
+  )
+}
+cerebroNavGroup <- function(group, ...) {
+  lapply(list(...), function(item) {
+    shiny::tagAppendAttributes(item, `data-nav-group` = group)
+  })
+}
+
 conditionalSidebarItem <- function(label, tab_name, icon_name) {
   shiny::tagAppendAttributes(
     menuItem(label, tabName = tab_name, icon = cerebroIcon(icon_name)),

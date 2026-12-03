@@ -290,3 +290,62 @@ test_that("the page is written through the quiet queue when there is one", {
     "queued-key.rds"
   )))
 })
+
+test_that("the sidebar lists its pages in labelled groups", {
+  page <- paste(
+    readLines(viewer_test_path("ui_page.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Data info, then Explore, Results, Specialised and Tools, in that order.
+  positions <- vapply(
+    c(
+      '"Data info"',
+      'cerebroNavHeader("Explore", "explore")',
+      '"Gene expression"',
+      'cerebroNavHeader("Results", "results")',
+      '"Marker genes"',
+      'cerebroNavHeader("Specialised", "specialised")',
+      '"Spatial"',
+      '"HLA & TCR Motifs"',
+      'cerebroNavHeader("Tools", "tools")',
+      '"About"'
+    ),
+    function(text) regexpr(text, page, fixed = TRUE)[[1L]],
+    numeric(1)
+  )
+  expect_true(all(positions > 0))
+  expect_false(is.unsorted(positions))
+
+  scope <- viewer_ui_test_env()
+  header <- as.character(scope$cerebroNavHeader("Results", "results"))
+  expect_match(header, 'class="cerebro-nav-header"', fixed = TRUE)
+  expect_match(header, 'data-nav-group="results"', fixed = TRUE)
+  items <- scope$cerebroNavGroup(
+    "results",
+    scope$conditionalSidebarItem("Marker genes", "markerGenes", "list-alt")
+  )
+  html <- as.character(htmltools::tagList(items))
+  expect_match(html, 'id="sidebar_item_markerGenes"', fixed = TRUE)
+  expect_match(html, 'data-nav-group="results"', fixed = TRUE)
+
+  ## A group none of whose pages is shown hides its label.
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  for (group in c("results", "specialised")) {
+    expect_match(
+      css,
+      paste0(
+        ':not\\(:has\\(> li\\[data-nav-group="',
+        group,
+        '"\\]',
+        ':not\\(\\.cerebro-nav-header\\):not\\(\\[style\\*="display: none"\\]\\)\\)\\)',
+        '\\s*> li\\.cerebro-nav-header\\[data-nav-group="',
+        group,
+        '"\\]'
+      ),
+      perl = TRUE
+    )
+  }
+})

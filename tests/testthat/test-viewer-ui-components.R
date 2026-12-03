@@ -434,7 +434,7 @@ test_that("a phone gets the menu button and bar-sized switches", {
   )
   ## The desktop's round edge button is undone on a phone, after it.
   edge <- regexpr(
-    "html body\\.skin-blue \\.main-header \\.navbar \\.sidebar-toggle \\{\\s*left: 214px;",
+    "html body\\.skin-blue \\.main-header \\.navbar \\.sidebar-toggle \\{\\s*top: [^;]+;\\s*left: 214px;",
     css,
     perl = TRUE
   )
@@ -456,6 +456,115 @@ test_that("a phone gets the menu button and bar-sized switches", {
       "@media \\(pointer: coarse\\) \\{\\s*",
       "body \\.cn-page-bar \\.cerebro-layout-segments button \\{",
       "\\s*min-height: 0;\\s*height: 24px;"
+    ),
+    perl = TRUE
+  )
+})
+
+test_that("the sidebar shows there is more menu and its toggles sit at the top", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## A menu longer than the window: shades that scroll away at its ends.
+  expect_match(
+    css,
+    paste0(
+      "body\\.skin-blue \\.sidebar > \\.sidebar-menu \\{[^}]{0,400}",
+      "no-repeat local,[^}]{0,200}no-repeat local,[^}]{0,200}no-repeat scroll"
+    ),
+    perl = TRUE
+  )
+  ## The sidebar's toggle is on the page bar's row, not halfway down, and a
+  ## collapsed sidebar's toggle does not cover the page.
+  expect_match(
+    css,
+    paste0(
+      "Sidebar toggle: a small round button[\\s\\S]{0,500}",
+      "\\.sidebar-toggle \\{\\s*top: calc\\(var\\(--cn-content-pad-top\\) \\+ 16px\\);"
+    ),
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    paste0(
+      "sidebar-collapse \\.content-wrapper,[\\s\\S]{0,80}",
+      "padding-left: 34px !important;"
+    ),
+    perl = TRUE
+  )
+
+  ## The open page's item is scrolled into view, in the menu only.
+  js <- paste(
+    readLines(viewer_test_path("www", "viewer-shell.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    js,
+    paste0(
+      "function revealActiveMenuItem\\(\\)[\\s\\S]{0,400}menu\\.scrollTop[\\s\\S]{0,400}",
+      "shown\\.bs\\.tab\\.cerebroMenu"
+    ),
+    perl = TRUE
+  )
+  expect_false(grepl("scrollIntoView", js, fixed = TRUE))
+})
+
+test_that("sidebar icons are one slate and the hidden skip link casts no shadow", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## No page has an icon colour of its own; the open page's icon is amber.
+  expect_no_match(
+    css,
+    "\\.sidebar-menu > li > a\\[data-value=[^]]+\\] > i \\{ color: #",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    paste0(
+      "\\.sidebar-menu > li\\.active > a > i,[\\s\\S]{0,80}",
+      "color: var\\(--c-amber-700\\) !important;"
+    ),
+    perl = TRUE
+  )
+  ## Out of view, the skip link has no shadow to reach into the window;
+  ## focused, it has its shadow again.
+  expect_match(
+    css,
+    "\\.cerebro-skip-link \\{[^}]{0,400}box-shadow: none;",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.cerebro-skip-link:focus-visible \\{\\s*box-shadow: var\\(--shadow-3\\);",
+    perl = TRUE
+  )
+})
+
+test_that("the data set field stays one row and its list fits the sidebar", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Open, selectize's .input-active would make it inline-block, and the
+  ## caret wrapped under the name.
+  expect_match(
+    css,
+    paste0(
+      "\\.cerebro-dataset-switcher \\.selectize-control\\.single ",
+      "\\.selectize-input\\.input-active \\{\\s*display: flex !important;",
+      "\\s*flex-wrap: nowrap;"
+    ),
+    perl = TRUE
+  )
+  ## The sidebar clips: the list is the field's width, names wrap.
+  expect_match(
+    css,
+    paste0(
+      "\\.sidebar \\.cerebro-dataset-switcher \\.selectize-control > ",
+      "\\.selectize-dropdown \\{\\s*width: 100% !important;"
     ),
     perl = TRUE
   )

@@ -1556,4 +1556,22 @@
     if (event.key === "Escape") closePreferenceHelp(null);
     else togglePreferenceHelp(event);
   }, true);
+
+  // A page opened from elsewhere (a Data info link, a shared URL) may sit
+  // below the end of a short window's menu: scroll the menu, only the menu,
+  // so its highlighted item is in view.
+  function revealActiveMenuItem() {
+    var menu = document.querySelector(".main-sidebar .sidebar-menu");
+    var item = menu && menu.querySelector("li.active > a");
+    if (!item || menu.scrollHeight <= menu.clientHeight) return;
+    var box = menu.getBoundingClientRect();
+    var rect = item.getBoundingClientRect();
+    if (rect.top < box.top) menu.scrollTop -= box.top - rect.top + 8;
+    else if (rect.bottom > box.bottom) menu.scrollTop += rect.bottom - box.bottom + 8;
+  }
+  if (window.jQuery) {
+    window.jQuery(document).on("shown.bs.tab.cerebroMenu", function () {
+      window.requestAnimationFrame(revealActiveMenuItem);
+    });
+  }
 }());

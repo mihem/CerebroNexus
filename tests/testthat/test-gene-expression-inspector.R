@@ -643,7 +643,7 @@ test_that("the inspector gutter matches the sidebar gutter", {
   )
   expect_match(
     css,
-    "\\.cn-insp-toggle \\{[\\s\\S]{0,80}top: calc\\(50vh - 12px - var\\(--cn-content-pad-top\\)\\);",
+    "\\.cn-insp-toggle \\{[\\s\\S]{0,80}top: 16px;[\\s\\S]{0,200}margin: 16px 0 0 -12px;",
     perl = TRUE
   )
 })

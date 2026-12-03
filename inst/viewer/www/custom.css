@@ -81,8 +81,8 @@
   /* The gap beside the plot column: from the sidebar on its left and to an
      open inspector on its right (.cn-insp-*). */
   --cn-gutter: 10px;
-  /* The content area's top padding (wide windows); the inspector toggle
-     subtracts it to line up with the sidebar's toggle. */
+  /* The content area's top padding (wide windows); the sidebar's toggle
+     adds it to sit on the page bar's row. */
   --cn-content-pad-top: 8px;
 
   /* --- Motion --------------------------------------------------------- */
@@ -172,11 +172,14 @@ hr { border-top: 1px solid var(--c-border); }
   background: var(--c-surface);
   color: var(--c-text);
   font-weight: 600;
-  box-shadow: var(--shadow-3);
+  /* Hidden, it casts no shadow: one 28 px blur reached into the window as
+     a grey smear above the sidebar's logo. */
+  box-shadow: none;
   transform: translateY(calc(-100% - 12px));
 }
 .cerebro-skip-link:focus,
 .cerebro-skip-link:focus-visible {
+  box-shadow: var(--shadow-3);
   color: var(--c-text);
   outline: 3px solid var(--c-amber-100);
   outline-offset: 2px;
@@ -324,8 +327,19 @@ body.skin-blue .sidebar {
 }
 body.skin-blue .sidebar > .cerebro-brand,
 body.skin-blue .sidebar > .cerebro-dataset-switcher { flex-shrink: 0; }
+/* A menu longer than the window scrolls above Preferences. A soft shade at
+   its top or bottom edge shows there is more to scroll to: the white "local"
+   layers scroll with the menu and cover the fixed shades once its end is
+   reached (no script). viewer-shell.js keeps the open page's item in view. */
 body.skin-blue .sidebar > .sidebar-menu {
   flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto !important;
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(var(--c-surface) 30%, rgba(255, 255, 255, 0)) center top / 100% 28px no-repeat local,
+    linear-gradient(rgba(255, 255, 255, 0), var(--c-surface) 70%) center bottom / 100% 28px no-repeat local,
+    linear-gradient(rgba(17, 17, 26, 0.09), rgba(17, 17, 26, 0)) center top / 100% 12px no-repeat scroll,
+    linear-gradient(rgba(17, 17, 26, 0), rgba(17, 17, 26, 0.09)) center bottom / 100% 12px no-repeat scroll,
+    var(--c-surface);
 }
 .cerebro-sidebar-preferences {
   flex: 0 0 auto; margin: 6px 12px 0; padding: 8px 0 8px;
@@ -459,6 +473,32 @@ body .cerebro-dataset-switcher .selectize-input {
   display: flex; align-items: center; flex-wrap: nowrap;
   min-height: 40px; padding-right: 28px !important;
 }
+/* Open (selectize's .input-active sets inline-block), the typing caret sat
+   after the name and wrapped to a second line: the field stays one row, a
+   long name ending in an ellipsis and the caret beside it. */
+body .sidebar .cerebro-dataset-switcher .selectize-control.single .selectize-input,
+body .sidebar .cerebro-dataset-switcher .selectize-control.single .selectize-input.input-active {
+  display: flex !important;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+body .sidebar .cerebro-dataset-switcher .selectize-input > .item {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body .sidebar .cerebro-dataset-switcher .selectize-input > input {
+  flex: 0 0 auto;
+}
+/* The sidebar clips anything wider than itself: its list is the field's
+   width, a long data set name wrapping instead of being cut off. */
+body .sidebar .cerebro-dataset-switcher .selectize-control > .selectize-dropdown {
+  width: 100% !important;
+  min-width: 0;
+  max-width: 100%;
+}
 /* The sidebar is narrow: a long data set name wraps rather than being cut. */
 body .cerebro-dataset-switcher .selectize-input > .item {
   display: block; flex: 0 1 auto; max-width: 100%;
@@ -472,6 +512,33 @@ body .cerebro-dataset-switcher .selectize-dropdown .option {
 }
 .cerebro-dataset-switcher { --cerebro-select-menu-max-height: 240px; }
 body.skin-blue .sidebar-menu > li { position: relative; }
+/* Group labels of the sidebar (cerebroNavHeader(), ui_page.R): small grey
+   capitals, aligned with the items' text. */
+body.skin-blue .sidebar-menu > li.cerebro-nav-header {
+  margin: 14px 10px 2px;
+  padding: 0 14px;
+  color: var(--c-text-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 18px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+/* A group none of whose pages the data set has (the conditional items are
+   hidden by the server with an inline display: none) shows no label. */
+body.skin-blue .sidebar-menu:not(:has(> li[data-nav-group="explore"]:not(.cerebro-nav-header):not([style*="display: none"])))
+  > li.cerebro-nav-header[data-nav-group="explore"],
+body.skin-blue .sidebar-menu:not(:has(> li[data-nav-group="results"]:not(.cerebro-nav-header):not([style*="display: none"])))
+  > li.cerebro-nav-header[data-nav-group="results"],
+body.skin-blue .sidebar-menu:not(:has(> li[data-nav-group="specialised"]:not(.cerebro-nav-header):not([style*="display: none"])))
+  > li.cerebro-nav-header[data-nav-group="specialised"],
+body.skin-blue .sidebar-menu:not(:has(> li[data-nav-group="tools"]:not(.cerebro-nav-header):not([style*="display: none"])))
+  > li.cerebro-nav-header[data-nav-group="tools"] {
+  display: none;
+}
 body.skin-blue .sidebar-menu > li > a {
   color: var(--c-text) !important;
   background: transparent !important;
@@ -509,24 +576,17 @@ body.skin-blue .sidebar-menu > li > a > .ion {
   transition: color var(--dur) var(--ease);
 }
 
-/* Stable page colours; the active pill and text still mark navigation. */
-body.skin-blue .sidebar-menu > li > a[data-value="loadData"] > i { color: #3b82f6 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="overview"] > i { color: #f59e0b !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="groups"] > i { color: #10b981 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="markerGenes"] > i { color: #8b5cf6 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="mostExpressedGenes"] > i { color: #ec4899 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="enrichedPathways"] > i { color: #14b8a6 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="extra_material"] > i { color: #ca8a04 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="immune_repertoire"] > i { color: #ef4444 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="spatial"] > i { color: #0891b2 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="trajectory"] > i { color: #06b6d4 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="geneExpression"] > i { color: #6366f1 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="geneIdConversion"] > i { color: #84cc16 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="color_management"] > i { color: #d946ef !important; }
-body.skin-blue .sidebar-menu > li > a[data-value="about"] > i { color: #64748b !important; }
-body.skin-blue .sidebar-menu > li > a[data-value='coordinated_views'] > i { color: #0d9488 !important; }
-body.skin-blue .sidebar-menu > li > a[data-value='trekker'] > i { color: #2563eb !important; }
-body.skin-blue .sidebar-menu > li > a[data-value='hla_tcr_motifs'] > i { color: #be185d !important; }
+/* Icons are one quiet slate, as the menu's text: colour is kept for the
+   cells and genes on the page. Hovered they darken; the open page's turns
+   amber with its text. */
+body.skin-blue .sidebar-menu > li > a:hover > i,
+body.skin-blue .sidebar-menu > li > a:hover > .fa {
+  color: var(--c-text) !important;
+}
+body.skin-blue .sidebar-menu > li.active > a > i,
+body.skin-blue .sidebar-menu > li.active > a > .fa {
+  color: var(--c-amber-700) !important;
+}
 body.skin-blue .sidebar-menu > li.header {
   background: transparent !important;
   color: var(--c-text-3) !important;
@@ -4931,8 +4991,11 @@ body section.content { padding-bottom: 0 !important; }
 
 /* Sidebar toggle: a small round button on the sidebar's edge instead of a
    grey tab. Quiet at rest, warm on hover; the chevron turns to point the way
-   the sidebar will move. */
+   the sidebar will move. It sits on the page bar's row (centred on its 32 px
+   fields), never halfway down over menu items or the plot; phones put their
+   menu button there too (max-width: 767px rules). */
 html body.skin-blue .main-header .navbar .sidebar-toggle {
+  top: calc(var(--cn-content-pad-top) + 16px);
   left: 214px;
   width: 24px;
   height: 24px;
@@ -4969,6 +5032,14 @@ html body.skin-blue .main-header .sidebar-toggle::before {
 }
 html body.skin-blue.sidebar-collapse .main-header .navbar .sidebar-toggle {
   left: 4px;
+}
+/* Collapsed, that toggle sits at the window's left edge: the page keeps
+   clear of it. */
+@media (min-width: 768px) {
+  html body.skin-blue.sidebar-collapse .content-wrapper,
+  html body.skin-blue.sidebar-collapse .right-side {
+    padding-left: 34px !important;
+  }
 }
 html body.skin-blue.sidebar-collapse .main-header .sidebar-toggle::before {
   margin-left: -2px;
@@ -5984,22 +6055,21 @@ body #marker_genes_table thead.cn-colgroup-head .cn-colgroup-label {
   color: var(--c-amber);
 }
 
-/* The toggle: the sidebar's round button, mirrored, centred on the plot
-   column's right edge. Sticky at half the viewport's height (the content
-   area is the scroll container), so it lines up with the sidebar's fixed
-   toggle while the plot spans the middle of the window (sticky offsets
-   start below the content area's top padding). The chevron points the way
-   the column will move. */
+/* The toggle: the sidebar's round button, mirrored, on the plot column's
+   right edge, 16 px into the plot card's top (like the sidebar's, at the top
+   rather than halfway down over the plot). Sticky just below the window's
+   top while a long page scrolls (the content area is the scroll container).
+   The chevron points the way the column will move. */
 .cn-insp-toggle {
   position: sticky;
-  top: calc(50vh - 12px - var(--cn-content-pad-top));
+  top: 16px;
   z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 24px;
   height: 24px;
-  margin: 0 0 0 -12px;
+  margin: 16px 0 0 -12px;
   padding: 0;
   border: 1px solid var(--c-border-2);
   border-radius: var(--r-pill);

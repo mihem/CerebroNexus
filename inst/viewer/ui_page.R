@@ -87,6 +87,10 @@ ui <- dashboardPage(
       HTML("&times;")
     ),
     uiOutput("crb_file_selector_UI", class = "cerebro-dataset-switcher"),
+    ## In the order of a usual analysis: the data set, then exploring its
+    ## cells, the stored results, the specialised analyses the data set has,
+    ## and the tools. Labelled groups (cerebroNavHeader()); Data info stands
+    ## alone at the top.
     sidebarMenu(
       id = "sidebar",
       menuItem(
@@ -95,69 +99,86 @@ ui <- dashboardPage(
         icon = cerebroIcon("info"),
         selected = TRUE
       ),
-      ## Shown by default; hidden for a data set without projections.
-      shiny::tagAppendAttributes(
-        menuItem(
-          "Projection",
-          tabName = "overview",
-          icon = cerebroIcon("home")
+      cerebroNavHeader("Explore", "explore"),
+      cerebroNavGroup(
+        "explore",
+        ## Shown by default; hidden for a data set without projections.
+        shiny::tagAppendAttributes(
+          menuItem(
+            "Projection",
+            tabName = "overview",
+            icon = cerebroIcon("home")
+          ),
+          id = "sidebar_item_overview"
         ),
-        id = "sidebar_item_overview"
+        menuItem(
+          "Gene expression",
+          tabName = "geneExpression",
+          icon = cerebroIcon("signal")
+        ),
+        menuItem(
+          "Groups",
+          tabName = "groups",
+          icon = cerebroIcon("layer-group")
+        ),
+        ## Conditional items are present when shinydashboard binds the
+        ## sidebar, then shown only for data sets that support them. Keeping
+        ## their anchors in the initial DOM lets updateTabItems() select them
+        ## reliably.
+        conditionalSidebarItem(
+          "Linked views",
+          "coordinated_views",
+          "link"
+        )
       ),
-      conditionalSidebarItem(
-        "Linked views",
-        "coordinated_views",
-        "link"
+      cerebroNavHeader("Results", "results"),
+      cerebroNavGroup(
+        "results",
+        conditionalSidebarItem("Marker genes", "markerGenes", "list-alt"),
+        conditionalSidebarItem(
+          "Most expressed genes",
+          "mostExpressedGenes",
+          "bullhorn"
+        ),
+        conditionalSidebarItem(
+          "Enriched pathways",
+          "enrichedPathways",
+          "sitemap"
+        ),
+        conditionalSidebarItem("Extra material", "extra_material", "gift")
       ),
-      menuItem(
-        "Groups",
-        tabName = "groups",
-        icon = cerebroIcon("layer-group")
+      cerebroNavHeader("Specialised", "specialised"),
+      cerebroNavGroup(
+        "specialised",
+        conditionalSidebarItem("Trajectory", "trajectory", "route"),
+        conditionalSidebarItem("Spatial", "spatial", "map-pin"),
+        conditionalSidebarItem("Trekker", "trekker", "map-marked-alt"),
+        conditionalSidebarItem(
+          "Immune repertoire",
+          "immune_repertoire",
+          "dna"
+        ),
+        conditionalSidebarItem(
+          "HLA & TCR Motifs",
+          "hla_tcr_motifs",
+          "fingerprint"
+        )
       ),
-      ## Conditional items are present when shinydashboard binds the sidebar,
-      ## then shown only for data sets that support them. Keeping their anchors
-      ## in the initial DOM lets updateTabItems() select them reliably.
-      conditionalSidebarItem("Marker genes", "markerGenes", "list-alt"),
-      conditionalSidebarItem(
-        "Most expressed genes",
-        "mostExpressedGenes",
-        "bullhorn"
-      ),
-      conditionalSidebarItem(
-        "Enriched pathways",
-        "enrichedPathways",
-        "sitemap"
-      ),
-      conditionalSidebarItem("Extra material", "extra_material", "gift"),
-      conditionalSidebarItem(
-        "Immune repertoire",
-        "immune_repertoire",
-        "dna"
-      ),
-      conditionalSidebarItem("Trajectory", "trajectory", "route"),
-      conditionalSidebarItem("Spatial", "spatial", "map-pin"),
-      conditionalSidebarItem("Trekker", "trekker", "map-marked-alt"),
-      conditionalSidebarItem(
-        "HLA & TCR Motifs",
-        "hla_tcr_motifs",
-        "fingerprint"
-      ),
-      menuItem(
-        "Gene expression",
-        tabName = "geneExpression",
-        icon = cerebroIcon("signal")
-      ),
-      menuItem(
-        "Gene ID conversion",
-        tabName = "geneIdConversion",
-        icon = cerebroIcon("barcode")
-      ),
-      menuItem(
-        "Colour management",
-        tabName = "color_management",
-        icon = cerebroIcon("palette")
-      ),
-      menuItem("About", tabName = "about", icon = cerebroIcon("at"))
+      cerebroNavHeader("Tools", "tools"),
+      cerebroNavGroup(
+        "tools",
+        menuItem(
+          "Gene ID conversion",
+          tabName = "geneIdConversion",
+          icon = cerebroIcon("barcode")
+        ),
+        menuItem(
+          "Colour management",
+          tabName = "color_management",
+          icon = cerebroIcon("palette")
+        ),
+        menuItem("About", tabName = "about", icon = cerebroIcon("at"))
+      )
     ),
     uiOutput("preferences_options", class = "cerebro-sidebar-preferences")
   ),
