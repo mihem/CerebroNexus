@@ -153,9 +153,11 @@ markerOverviewVolcano <- function(
   }
   esc <- htmltools::htmlEscape
   points <- sprintf(
-    '<circle class="cn-mk-pt" cx="%.1f" cy="%.1f" r="3" data-key="%s"><title>%s  %s %.3f  %s %s</title></circle>',
+    '<circle class="cn-mk-pt" cx="%.1f" cy="%.1f" r="3" data-vx="%s" data-vy="%s" data-key="%s"><title>%s  %s %.3f  %s %s</title></circle>',
     x_of(shown$logfc),
     y_of(shown$significance),
+    format(shown$logfc, digits = 15, trim = TRUE),
+    format(shown$significance, digits = 15, trim = TRUE),
     esc(markerOverviewKey(shown$group, shown$gene), attribute = TRUE),
     esc(shown$gene),
     esc(columns$logfc),
@@ -174,10 +176,12 @@ markerOverviewVolcano <- function(
   label_x <- x_of(top$logfc)
   flip <- label_x + 5 + 7 * nchar(top$gene) > width - margin[["right"]]
   label_text <- sprintf(
-    '<text class="cn-mk-pt-label" x="%.1f" y="%.1f" text-anchor="%s">%s</text>',
+    '<text class="cn-mk-pt-label" x="%.1f" y="%.1f" text-anchor="%s" data-vx="%s" data-vy="%s">%s</text>',
     ifelse(flip, label_x - 5, label_x + 5),
     y_of(top$significance) - 4,
     ifelse(flip, "end", "start"),
+    format(top$logfc, digits = 15, trim = TRUE),
+    format(top$significance, digits = 15, trim = TRUE),
     esc(top$gene)
   )
   x_ticks <- pretty(x_range, n = 5)
@@ -187,7 +191,7 @@ markerOverviewVolcano <- function(
   grid_ticks <- y_ticks[y_ticks > 0]
   axes <- c(
     sprintf(
-      '<line class="cn-mk-axis" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/>',
+      '<line class="cn-mk-axis" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" data-vy="0"/>',
       margin[["left"]],
       width - margin[["right"]],
       y_of(0),
@@ -195,34 +199,37 @@ markerOverviewVolcano <- function(
     ),
     if (length(grid_ticks)) {
       sprintf(
-        '<line class="cn-mk-grid" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/>',
+        '<line class="cn-mk-grid" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" data-vy="%s"/>',
         margin[["left"]],
         width - margin[["right"]],
         y_of(grid_ticks),
-        y_of(grid_ticks)
+        y_of(grid_ticks),
+        format(grid_ticks, digits = 15, trim = TRUE)
       )
     },
     sprintf(
-      '<text class="cn-mk-tick" x="%.1f" y="%.1f" text-anchor="middle">%s</text>',
+      '<text class="cn-mk-tick" x="%.1f" y="%.1f" text-anchor="middle" data-vx="%s">%s</text>',
       x_of(x_ticks),
       height - margin[["bottom"]] + 15,
+      format(x_ticks, digits = 15, trim = TRUE),
       format(x_ticks)
     ),
     sprintf(
-      '<text class="cn-mk-tick" x="%.1f" y="%.1f" text-anchor="end">%s</text>',
+      '<text class="cn-mk-tick" x="%.1f" y="%.1f" text-anchor="end" data-vy="%s">%s</text>',
       margin[["left"]] - 6,
       y_of(y_ticks) + 3,
+      format(y_ticks, digits = 15, trim = TRUE),
       format(y_ticks)
     ),
     ## Axis titles name the columns plotted, as the table heads them.
     sprintf(
-      '<text class="cn-mk-axis-title" x="%.1f" y="%.1f" text-anchor="middle">%s</text>',
+      '<text class="cn-mk-axis-title" x="%.1f" y="%.1f" text-anchor="middle" data-axis="x">%s</text>',
       (margin[["left"]] + width - margin[["right"]]) / 2,
       height - 4,
       esc(columns$logfc)
     ),
     sprintf(
-      '<text class="cn-mk-axis-title" x="%.1f" y="%.1f" text-anchor="middle" transform="rotate(-90 %.1f %.1f)">%s</text>',
+      '<text class="cn-mk-axis-title" x="%.1f" y="%.1f" text-anchor="middle" transform="rotate(-90 %.1f %.1f)" data-axis="y">%s</text>',
       14,
       (margin[["top"]] + height - margin[["bottom"]]) / 2,
       14,
@@ -231,7 +238,10 @@ markerOverviewVolcano <- function(
     )
   )
   svg <- sprintf(
-    '<svg class="cn-mk-volcano-svg" viewBox="0 0 %d %d" role="img" aria-label="%s">%s%s%s</svg>',
+    paste0(
+      '<svg class="cn-mk-volcano-svg" viewBox="0 0 %d %d" role="img" aria-label="%s"',
+      ' data-x-range="%s" data-y-max="%s" data-margin="%s">%s%s%s</svg>'
+    ),
     as.integer(width),
     as.integer(height),
     esc(
@@ -243,6 +253,11 @@ markerOverviewVolcano <- function(
       ),
       attribute = TRUE
     ),
+    ## The data ranges and margins, for the page script to lay the plot out
+    ## again at the size of its well (UI.R, layoutVolcano()).
+    paste(format(x_range, digits = 15, trim = TRUE), collapse = " "),
+    format(y_range[[2L]], digits = 15, trim = TRUE),
+    paste(margin[c("top", "right", "bottom", "left")], collapse = " "),
     paste(axes, collapse = ""),
     paste(points, collapse = ""),
     paste(label_text, collapse = "")

@@ -346,7 +346,10 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     paste0(
       "Array.from(document.querySelectorAll('.cv-pane:not(.cv-hidden) .cv-bar-toggle'))",
       ".some(b => b.getClientRects().length > 0) && ",
-      "!document.documentElement.classList.contains('cv-touch-drag')"
+      "!document.documentElement.classList.contains('cv-touch-drag') && ",
+      ## The bar fades in (motion tokens): read it once it has landed.
+      "getComputedStyle(document.querySelector(",
+      "'.cv-pane:not(.cv-hidden) .cv-panebar')).opacity === '1'"
     ),
     timeout = 5000
   )

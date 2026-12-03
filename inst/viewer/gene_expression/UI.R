@@ -104,15 +104,24 @@ tab_gene_expression <- tabItem(
         width = 12,
         offset = 0,
         class = "cerebro-viz-col",
-        div(
-          id = "expression_feedback",
-          class = "cerebro-view-feedback",
-          role = "status",
-          `aria-live` = "polite",
-          `aria-atomic` = "true",
-          hidden = NA
-        ),
-        cerebroCellViewOutput("expression_projection")
+        ## The plot, and beside it the expression inspector: collapsed to its
+        ## toggle by default, opened to a column of cards
+        ## (cerebroInspectorLayout, out_inspector.R, www/inspector.js).
+        cerebroInspectorLayout(
+          "expression_inspector",
+          title = "Expression inspector",
+          main = tagList(
+            div(
+              id = "expression_feedback",
+              class = "cerebro-view-feedback",
+              role = "status",
+              `aria-live` = "polite",
+              `aria-atomic` = "true",
+              hidden = NA
+            ),
+            cerebroCellViewOutput("expression_projection")
+          )
+        )
       )
     )
   ),

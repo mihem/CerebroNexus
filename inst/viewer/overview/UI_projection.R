@@ -63,7 +63,13 @@ overviewProjectionUI <- function() {
         width = 12,
         offset = 0,
         class = "cerebro-viz-col",
-        cerebroCellViewOutput("overview_projection")
+        ## The plot, and beside it the projection inspector: collapsed to its
+        ## toggle by default (cerebroInspectorLayout, out_inspector.R).
+        cerebroInspectorLayout(
+          "overview_inspector",
+          title = "Projection inspector",
+          main = cerebroCellViewOutput("overview_projection")
+        )
       )
     )
   )

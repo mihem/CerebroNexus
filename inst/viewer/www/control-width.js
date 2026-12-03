@@ -9,7 +9,7 @@
   var FIELD_MIN = 140, FIELD_MAX = 320, MULTI_MAX = 360;
   var OPEN_SINGLE_MAX = 240, TYPING_ROOM = 72, MEASURE_LIMIT = 300;
   var HOSTS = ".cerebro-viz-toolbar, .coordviews-page .cv-topbar, " +
-    ".cerebro-result-controls, .cerebro-groups-controls";
+    ".cerebro-result-controls, .cerebro-groups-controls, .cn-figure-card";
   var probe = null;
   var tracked = typeof WeakSet === "function" ? new WeakSet() : null;
 
@@ -60,9 +60,20 @@
     select._cerebroFitKey = key;
     var style = getComputedStyle(shown);
     var font = style.font || (style.fontSize + " " + style.fontFamily);
-    var longest = 0;
+    // Two-line options ("name|explanation", HLA & TCR motifs): the field shows
+    // the name only, so it is as wide as the longest name; the open list
+    // needs room for the explanation line too (--cerebro-fit-list).
+    var twoLine = !!(instance && instance.$control[0].querySelector("[data-two-line]"));
+    var detailFont = "11px " + style.fontFamily;
+    var longest = 0, detail = 0;
     texts.forEach(function (text) {
-      longest = Math.max(longest, textWidth(text, font));
+      if (!twoLine) {
+        longest = Math.max(longest, textWidth(text, font));
+        return;
+      }
+      var parts = String(text == null ? "" : text).split("|");
+      longest = Math.max(longest, textWidth(parts[0], font));
+      if (parts[1]) detail = Math.max(detail, textWidth(parts[1], detailFont));
     });
     // Padding, border and the caret around the text (toolbars already pad the
     // right for the caret); a chosen value of a multiple field is a chip with
@@ -81,6 +92,13 @@
     var width = Math.ceil(Math.max(longest + chrome, labelWidth));
     width = Math.max(FIELD_MIN, Math.min(multiple ? MULTI_MAX : FIELD_MAX, width));
     box.style.setProperty("--cerebro-fit-width", width + "px");
+    if (twoLine) {
+      // The option's own padding (10 px a side) around the explanation.
+      var list = Math.ceil(Math.min(FIELD_MAX, Math.max(width, detail + 24)));
+      box.style.setProperty("--cerebro-fit-list", list + "px");
+    } else {
+      box.style.removeProperty("--cerebro-fit-list");
+    }
   }
 
   // A list that cannot be measured whole: as wide as what it shows now. A

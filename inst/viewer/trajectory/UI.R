@@ -68,7 +68,13 @@ tab_trajectory <- tabItem(
       width = 12,
       offset = 0,
       class = "cerebro-viz-col",
-      cerebroCellViewOutput("trajectory_projection")
+      ## The plot, and beside it the trajectory inspector: collapsed to its
+      ## toggle by default (cerebroInspectorLayout, inspector.R).
+      cerebroInspectorLayout(
+        "trajectory_inspector",
+        title = "Trajectory inspector",
+        main = cerebroCellViewOutput("trajectory_projection")
+      )
     )
   ),
   uiOutput("trajectory_selected_cells_table_UI"),

@@ -213,6 +213,57 @@ cerebroCellViewOutput <- function(id) {
   )
 }
 
+## A page's plot area with a collapsible inspector column on its right
+## (www/inspector.js, the .cn-insp-* rules in custom.css). Collapsed by
+## default to a round toggle on the plot's right edge; the browser reports
+## the state as input `<id>_open`, so the server builds the body only while
+## the panel is open. `body` defaults to the output `<id>_UI`.
+cerebroInspectorLayout <- function(
+  id,
+  main,
+  title,
+  body = shiny::uiOutput(paste0(id, "_UI")),
+  icon = "bar-chart"
+) {
+  body_id <- paste0(id, "_body")
+  div(
+    class = "cn-insp-split",
+    div(class = "cn-insp-main", main),
+    tags$aside(
+      id = id,
+      class = "cn-insp-panel",
+      `data-cn-inspector` = id,
+      `data-title` = title,
+      `aria-label` = title,
+      tags$button(
+        type = "button",
+        class = "cn-insp-toggle",
+        `aria-expanded` = "false",
+        `aria-controls` = body_id,
+        `aria-label` = paste("Show", title),
+        title = paste("Show", title),
+        ## Shown as the button's text only in a narrow window (custom.css).
+        `data-title` = title,
+        span(class = "cn-insp-toggle-chevron", `aria-hidden` = "true")
+      ),
+      div(
+        id = body_id,
+        class = "cn-insp-body",
+        inert = NA,
+        div(
+          class = "cn-insp-inner",
+          div(
+            class = "cn-insp-title",
+            cerebroIcon(icon),
+            span(title)
+          ),
+          body
+        )
+      )
+    )
+  )
+}
+
 cerebroShareButton <- function(
   plot_id,
   ...,

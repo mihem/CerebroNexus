@@ -106,6 +106,52 @@ test_that("the overview follows the table's subgroup and reports its rows", {
   })
 })
 
+test_that("the volcano carries its data for the page to lay it out at its size", {
+  shiny::testServer(marker_overview_server(marker_overview_table()), {
+    columns <- markerOverviewColumns(marker_overview_table())
+    rows <- data.frame(
+      group = "B cells",
+      gene = c("A", "B"),
+      logfc = c(1, 4),
+      padj = c(1e-10, 1e-100)
+    )
+    html <- as.character(markerOverviewVolcano(rows, columns))
+    expect_match(html, 'data-x-range="0 4"', fixed = TRUE)
+    expect_match(html, 'data-y-max="100"', fixed = TRUE)
+    expect_match(html, 'data-margin="12 14 40 58"', fixed = TRUE)
+    expect_match(
+      html,
+      'class="cn-mk-pt"[^>]*data-vx="4" data-vy="100"',
+      perl = TRUE
+    )
+    expect_match(html, 'class="cn-mk-axis"[^>]*data-vy="0"', perl = TRUE)
+    expect_match(html, 'data-axis="x"', fixed = TRUE)
+    expect_match(html, 'data-axis="y"', fixed = TRUE)
+  })
+
+  page <- paste(
+    readLines(viewer_test_path("marker_genes", "UI.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(page, "function layoutVolcano()", fixed = TRUE)
+  expect_match(
+    page,
+    "setAttribute('viewBox', '0 0 ' + w + ' ' + h)",
+    fixed = TRUE
+  )
+  ## Labels hidden for overlap stay hidden in the PNG.
+  expect_match(page, "'visibility', 'display',", fixed = TRUE)
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    css,
+    "\\.cn-mk-volcano-svg \\{[\\s\\S]{0,60}flex: 1 1 0;",
+    perl = TRUE
+  )
+})
+
 test_that("the gene panel's shortcut opens the Gene expression tab", {
   shiny::testServer(marker_overview_server(marker_overview_table()), {
     ## The observer ignores its first run, as the page has no request yet.

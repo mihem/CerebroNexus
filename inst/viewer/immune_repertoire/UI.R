@@ -57,11 +57,21 @@ tab_immune_repertoire <- tabItem(
       width = 12,
       offset = 0,
       class = "cerebro-viz-col",
-      uiOutput("ir_help_panel"),
-      uiOutput("ir_visualizations_UI"),
-      conditionalPanel(
-        condition = "!input.ir_tabs || input.ir_tabs == 'Clonal UMAP'",
-        cerebroCellViewOutput("ir_clonalUMAP_projection")
+      ## The figures, and beside them the repertoire inspector: collapsed to
+      ## its toggle by default (cerebroInspectorLayout, inspector.R). It sits
+      ## beside every sub-tab; its Selection card follows the Clonal
+      ## projection.
+      cerebroInspectorLayout(
+        "ir_inspector",
+        title = "Repertoire inspector",
+        main = tagList(
+          uiOutput("ir_help_panel"),
+          uiOutput("ir_visualizations_UI"),
+          conditionalPanel(
+            condition = "!input.ir_tabs || input.ir_tabs == 'Clonal UMAP'",
+            cerebroCellViewOutput("ir_clonalUMAP_projection")
+          )
+        )
       )
     )
   )

@@ -78,6 +78,12 @@
   --r-md: 10px;
   --r-lg: 14px;
   --r-pill: 999px;
+  /* The gap beside the plot column: from the sidebar on its left and to an
+     open inspector on its right (.cn-insp-*). */
+  --cn-gutter: 10px;
+  /* The content area's top padding (wide windows); the inspector toggle
+     subtracts it to line up with the sidebar's toggle. */
+  --cn-content-pad-top: 8px;
 
   /* --- Motion --------------------------------------------------------- */
   /* One motion system for the whole viewer (also motion.js, cell_views.js,
@@ -2076,7 +2082,7 @@ body .shiny-spinner-output-container > .load-container {
 }
 .cerebro-cell-view-host > .cerebro-page-loader,
 .cerebro-viz-col > .cerebro-page-loader,
-.linked-views-page > .cerebro-page-loading-region > .cerebro-page-loader { top: 80px; }
+.linked-views-page .cn-insp-main > .cerebro-page-loading-region > .cerebro-page-loader { top: 80px; }
 .cerebro-page-loader.is-visible {
   opacity: 1;
   pointer-events: none;
@@ -2131,12 +2137,21 @@ body .shiny-spinner-output-container > .load-container {
 .cerebro-local-feedback[hidden] { display: none; }
 /* The gene status also lives over the plot: in the flow, showing and hiding it
    resized the projection after each gene change and drew it twice. */
-.cerebro-viz-col:has(> #expression_feedback) { position: relative; }
+/* Inside .cn-insp-main, the plot's own column beside the expression
+   inspector, so the status stays on the plot when the inspector is open. */
+.cn-insp-main:has(> #expression_feedback) { position: relative; }
+/* Clear of the inspector lying over the plot column's right while it is open. */
+@media (min-width: 992px) {
+  .cn-insp-split.is-open #expression_feedback {
+    right: calc(27px + var(--c-inspector-room));
+  }
+}
 #expression_feedback {
   position: absolute;
   z-index: 25;
   top: 48px;
   right: 27px;
+  transition: right var(--motion-slow) var(--ease-standard);
   max-width: min(440px, calc(100% - 54px));
   min-height: 0;
   padding: 6px 10px;
@@ -3862,7 +3877,7 @@ body .cerebro-viz-toolbar .cerebro-toolbar-actions {
 /* Page titles sit at the top of the content area: the title row starts 8px
    below the window edge (was 18px plus AdminLTE's 15px). */
 @media (min-width: 768px) {
-  body .content-wrapper, body .right-side { padding-top: 8px !important; }
+  body .content-wrapper, body .right-side { padding-top: var(--cn-content-pad-top) !important; }
 }
 body section.content { padding-top: 0 !important; }
 .cerebro-viz-page-heading { margin-bottom: 6px; }
@@ -4330,6 +4345,171 @@ body .btn:active:not(:disabled):not(.disabled) {
 .cn-result-switches .form-group { margin: 0 !important; }
 body .content-wrapper .cn-result-switches .material-switch label { font-size: 12.5px; }
 
+/* A figure in the card every page draws its plots in: the cell view's panes
+   (coordviews.css .cv-pane, .cv-pane-head, .cv-ptitle), for figures drawn
+   otherwise (Immune repertoire's sub-tabs). */
+.cn-figure-card {
+  margin-top: 12px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface);
+}
+.cn-figure-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+.cn-figure-title {
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* A figure card's legend, above the card as the cell view's is above its
+   panes (coordviews.css .cv-legend, .cv-lg): www/figure-legend.js fills it
+   from the figure, whose own legend is hidden. */
+.cn-figure-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 26px;
+  margin: 10px 2px 0;
+  font-size: 11px;
+}
+.cn-figure-legend[hidden] { display: none; }
+/* Many entries: three rows, the rest behind a button (as .cv-legend-long). */
+.cn-figure-legend.cn-figure-legend-long {
+  position: relative;
+  max-height: 66px;
+  overflow: hidden;
+  padding-right: 104px;
+}
+.cn-figure-legend.cn-figure-legend-long.cn-figure-legend-open {
+  max-height: 40vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.cn-figure-legend-more {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  padding: 2px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  box-shadow: -18px 0 14px 4px var(--c-bg);
+  color: var(--c-text-2);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cn-figure-legend-open .cn-figure-legend-more {
+  position: sticky;
+  bottom: 0;
+  margin-left: auto;
+  box-shadow: none;
+}
+.cn-figure-legend-more:hover {
+  border-color: var(--c-amber-200);
+  color: var(--c-amber-700);
+}
+.cn-figure-legend:not([hidden]) + .cn-figure-card { margin-top: 4px; }
+.cn-figure-legend .cn-lg-title { color: var(--c-text-2); font-weight: 600; }
+.cn-figure-legend .cn-lg {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  user-select: none;
+}
+.cn-figure-legend .cn-lg:hover { background: var(--c-surface-2); }
+.cn-figure-legend .cn-lg.off { color: var(--c-text-3); text-decoration: line-through; }
+.cn-figure-legend .cn-lg.off .cn-dot {
+  opacity: .7;
+  -webkit-mask: radial-gradient(circle at center, transparent 2.6px, #000 3px);
+  mask: radial-gradient(circle at center, transparent 2.6px, #000 3px);
+}
+.cn-figure-legend .cn-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.cn-figure-card .cc-legend { display: none !important; }
+/* Controls inside a figure card (Paired Scatter's) are as wide as what they
+   hold, as in the toolbar (control-width.js), not stretched over the row. */
+.cn-figure-card .ir-flow-control-item {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+}
+.cn-figure-card .form-group:has(select) {
+  width: var(--cerebro-fit-width, 200px);
+  max-width: 100%;
+}
+
+/* A Plotly figure in a figure card offers what the page's other charts do
+   (.cerebro-chart .cc-toolbar): SVG and PNG downloads, shown on hover
+   (immune_repertoire/visualizations.R, ir_plotly_toolbar()). */
+.cn-figure-card .js-plotly-plot .modebar-container {
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.cn-figure-card .js-plotly-plot:hover .modebar-container,
+.cn-figure-card .js-plotly-plot .modebar-container:focus-within {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .cn-figure-card .js-plotly-plot .modebar-container { opacity: 1; }
+}
+body .cn-figure-card .js-plotly-plot .plotly .modebar-btn[data-title^="Download plot as"] {
+  width: auto;
+  gap: 4px;
+  padding: 0 6px !important;
+  font-size: 11px;
+  font-weight: 600;
+}
+body .cn-figure-card .js-plotly-plot .plotly .modebar-btn[data-title="Download plot as SVG"] svg {
+  display: none;
+}
+body .cn-figure-card .js-plotly-plot .plotly .modebar-btn[data-title="Download plot as SVG"]::before {
+  content: "\f019";
+}
+body .cn-figure-card .js-plotly-plot .plotly .modebar-btn[data-title="Download plot as SVG"]::after {
+  content: "SVG";
+}
+body .cn-figure-card .js-plotly-plot .plotly .modebar-btn[data-title="Download plot as a png"]::after {
+  content: "PNG";
+}
+/* The label in the button, not Plotly's tooltip, which also uses ::after. */
+body .cn-figure-card .js-plotly-plot .plotly .modebar-btn[data-title^="Download plot as"]::after {
+  display: inline !important;
+  position: static !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 1 !important;
+  transform: none !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 /* Marker genes overview: subgroup rail, summary, volcano strip. */
 .cn-mk-overview, .cn-result-overview { margin-bottom: 14px; }
 /* Segmented control: one inset track, the active group as a raised thumb. */
@@ -4437,6 +4617,8 @@ body .content-wrapper .cn-result-switches .material-switch label { font-size: 12
 }
 /* The volcano in its own inset well. */
 .cn-mk-volcano {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 10px 14px 6px;
   border: 1px solid var(--c-border);
@@ -4452,7 +4634,16 @@ body .content-wrapper .cn-result-switches .material-switch label { font-size: 12
   color: var(--c-text-2);
 }
 .cn-mk-volcano-note { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--c-text-3); }
-.cn-mk-volcano-svg { display: block; width: 100%; height: auto; max-height: 300px; overflow: visible; }
+/* The plot takes the well's height left under its head (the well is as tall
+   as the figures beside it, or the full screen); the page script lays it out
+   at that size (marker_genes/UI.R, layoutVolcano()). */
+.cn-mk-volcano-svg {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 150px;
+  overflow: visible;
+}
 .cn-mk-axis { stroke: var(--c-border-2); stroke-width: 1; }
 .cn-mk-grid { stroke: var(--c-border); stroke-width: 1; stroke-dasharray: 2 3; }
 .cn-mk-tick { fill: var(--c-text-3); font: 11px var(--font-sans); }
@@ -4741,7 +4932,7 @@ body table.dataTable tbody td[style*="font-weight: bold"] {
    selection row keeps its place below the controls. */
 @media (min-width: 768px) {
   body .content-wrapper, body .right-side {
-    padding: 8px 18px 4px 10px !important;
+    padding: var(--cn-content-pad-top) 18px 4px var(--cn-gutter) !important;
   }
 }
 body section.content { padding-bottom: 0 !important; }
@@ -5213,6 +5404,13 @@ body .coordviews-page .cv-filters > #cv-spatial-ctl {
 .cerebro-viz-toolbar .shiny-panel-conditional:has(> .form-group select) {
   flex: 0 1 auto;
   min-width: 0;
+}
+/* A field of two-line options (HLA & TCR motifs: name, then what it means)
+   is as wide as its names; its open list is as wide as the explanations need
+   (--cerebro-fit-list, control-width.js), never narrower than the field. */
+body .form-group[style*="--cerebro-fit-list"] .selectize-dropdown {
+  width: var(--cerebro-fit-list) !important;
+  min-width: 100%;
 }
 /* A gene field grows with its chips (control-width.js), eased. */
 body .cerebro-viz-toolbar .form-group.cerebro-fit-grows,
@@ -5705,6 +5903,653 @@ body #marker_genes_table thead.cn-colgroup-head .cn-colgroup-label {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-align: left;
+}
+
+/* -------------------------------------------------------------------------
+   Inspector: a collapsible column of cards beside a page's plot
+   (cerebroInspectorLayout in shiny_UI.R, inspector.js). Collapsed it is only
+   its round toggle on the plot column's right edge, the mirror of the
+   sidebar's toggle; open it is a 340px card, one --cn-gutter from the plot,
+   that scrolls within the plot's height. The column slides on the sidebar's
+   curve; the plot follows it ('cerebro:sidebar-move').
+   ------------------------------------------------------------------------- */
+.cn-insp-split {
+  --c-inspector-width: 340px;
+  --c-inspector-room: calc(var(--c-inspector-width) + var(--cn-gutter));
+  position: relative;
+  min-width: 0;
+}
+/* The plot column keeps its full width: what sits above the plot's cards
+   (help text, sub-tabs, legend) does not move when the inspector opens. */
+.cn-insp-main {
+  position: relative;
+  min-width: 0;
+}
+/* The column lies over the right of the plot column, as tall as it; only the
+   plot's cards make room for it (.cn-insp-beside below). Only its toggle and
+   its card take clicks: the rest of it lies over what sits above the cards
+   (sub-tabs, legend), which must stay clickable. */
+.cn-insp-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  width: 0;
+  /* The card's offsets (inspector.js): the sticky toggle stays within the
+     card's height, never beside a tall legend or sub-tab bar above it. */
+  box-sizing: border-box;
+  padding-top: var(--cn-insp-top, 0px);
+  padding-bottom: var(--cn-insp-bottom, 0px);
+  pointer-events: none;
+  transition: width var(--motion-slow) var(--ease-standard);
+}
+.cn-insp-toggle,
+.cn-insp-split.is-open .cn-insp-body {
+  pointer-events: auto;
+}
+.cn-insp-split.is-open .cn-insp-panel {
+  width: var(--c-inspector-room);
+}
+/* The plot's cards (the cell view's panes, or the sub-tab's figures), marked
+   by inspector.js: they narrow by the column's room while it is open. Their
+   width, not a margin or padding: the cell view lays its panels out from the
+   width of their container. */
+.cn-insp-beside {
+  transition: width var(--motion-slow) var(--ease-standard);
+}
+.cn-insp-split.is-open .cn-insp-beside {
+  width: calc(100% - var(--c-inspector-room));
+}
+/* The body never adds to the row's height: it takes the plot's height and
+   scrolls inside it. Its content keeps its width while the column slides. */
+/* Its top and bottom are those of the plot's card(s), not of the plot column
+   with its legend row: inspector.js measures them into --cn-insp-top and
+   --cn-insp-bottom. Same hairline and corner as the plot's card. */
+.cn-insp-body {
+  position: absolute;
+  top: var(--cn-insp-top, 0px);
+  bottom: var(--cn-insp-bottom, 0px);
+  left: var(--cn-gutter);
+  width: var(--c-inspector-width);
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  visibility: hidden;
+  transition: visibility 0s linear var(--motion-slow);
+}
+.cn-insp-split.is-open .cn-insp-body {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.cn-insp-inner {
+  padding: 12px 12px 12px;
+  box-sizing: border-box;
+}
+.cn-insp-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 10px;
+  color: var(--c-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cn-insp-title .fa,
+.cn-insp-title .fas,
+.cn-insp-title svg {
+  color: var(--c-amber);
+}
+
+/* The toggle: the sidebar's round button, mirrored, centred on the plot
+   column's right edge. Sticky at half the viewport's height (the content
+   area is the scroll container), so it lines up with the sidebar's fixed
+   toggle while the plot spans the middle of the window (sticky offsets
+   start below the content area's top padding). The chevron points the way
+   the column will move. */
+.cn-insp-toggle {
+  position: sticky;
+  top: calc(50vh - 12px - var(--cn-content-pad-top));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 0 0 -12px;
+  padding: 0;
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  box-shadow: var(--shadow-1);
+  opacity: 0.85;
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease), color var(--dur) var(--ease),
+    background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease),
+    margin-left var(--motion-slow) var(--ease-standard);
+}
+/* Open, the toggle sits on the inspector's own left edge, as the sidebar's
+   sits on the sidebar's: the button belongs to the column it closes. */
+.cn-insp-split.is-open .cn-insp-toggle {
+  margin-left: calc(var(--cn-gutter) - 12px);
+}
+.cn-insp-toggle:hover {
+  opacity: 1;
+  background: var(--c-amber-100);
+  border-color: var(--c-amber-300);
+  color: var(--c-amber-700);
+  box-shadow: var(--shadow-2);
+  transform: scale(1.08);
+}
+.cn-insp-toggle:focus-visible {
+  outline: 2px solid var(--c-amber);
+  outline-offset: 2px;
+}
+.cn-insp-toggle-chevron {
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-left: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.cn-insp-split.is-open .cn-insp-toggle-chevron {
+  margin-left: -2px;
+  transform: rotate(225deg);
+}
+
+/* Cards: white, a hairline, small uppercase heads, mono numbers. */
+.cn-insp-genes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.cn-insp-gene {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.cn-insp-gene:hover {
+  border-color: var(--c-amber-300);
+  color: var(--c-text);
+}
+.cn-insp-gene.is-active {
+  border-color: var(--c-amber-300);
+  background: var(--c-amber-100);
+  color: var(--c-amber-700);
+  font-weight: 600;
+}
+.cn-insp-gene:focus-visible,
+.cn-insp-card-head:focus-visible,
+.cn-insp-link:focus-visible {
+  outline: 2px solid var(--c-amber);
+  outline-offset: 2px;
+}
+.cn-insp-gene.is-missing {
+  cursor: default;
+  color: var(--c-text-3);
+  text-decoration: line-through;
+  background: var(--c-surface-2);
+}
+.cn-insp-gene.is-missing:hover {
+  border-color: var(--c-border-2);
+}
+.cn-insp-gene-note {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  text-decoration: none;
+}
+.cn-insp-card {
+  margin: 0 0 10px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-1);
+}
+.cn-insp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+.cn-insp-card-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cn-insp-chevron {
+  width: 6px;
+  height: 6px;
+  margin: -3px 2px 0 0;
+  border-right: 1.5px solid var(--c-text-3);
+  border-bottom: 1.5px solid var(--c-text-3);
+  transform: rotate(45deg);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.cn-insp-card.is-collapsed .cn-insp-chevron {
+  margin-top: 2px;
+  transform: rotate(-135deg);
+}
+.cn-insp-card-body {
+  padding: 0 12px 12px;
+  color: var(--c-text);
+  font-size: 12px;
+}
+.cn-insp-card.is-collapsed .cn-insp-card-body {
+  display: none;
+}
+.cn-insp-card-foot {
+  margin: 10px -12px -12px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--c-border);
+  color: var(--c-text-3);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.cn-insp-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.cn-insp-label {
+  display: block;
+  color: var(--c-text-3);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.cn-insp-line {
+  margin: 8px 0 0;
+}
+.cn-insp-muted {
+  margin: 6px 0 0;
+  color: var(--c-text-3);
+}
+.cn-insp-muted-inline {
+  color: var(--c-text-3);
+}
+
+/* Expression intensity */
+.cn-insp-gradient {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--c-surface-3), var(--c-amber));
+}
+.cn-insp-stats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.cn-insp-stats > div:nth-child(2) { text-align: center; }
+.cn-insp-stats > div:last-child { text-align: right; }
+.cn-insp-stats .cn-insp-num { font-size: 12.5px; }
+.cn-insp-card[data-card="intensity"] .cn-insp-line {
+  padding-top: 8px;
+  border-top: 1px solid var(--c-border);
+}
+.cn-insp-card[data-card="intensity"] .cn-insp-line .cn-insp-num {
+  font-weight: 600;
+}
+
+/* Target gene */
+.cn-insp-identity {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+.cn-insp-symbol {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 600;
+}
+.cn-insp-biotype {
+  color: var(--c-text-3);
+  font-size: 11px;
+}
+.cn-insp-kvs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cn-insp-kv {
+  padding: 6px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xs);
+  background: var(--c-surface-2);
+}
+.cn-insp-kv .cn-insp-num {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cn-insp-kv:first-child .cn-insp-num,
+.cn-insp-kv:nth-child(3) .cn-insp-num {
+  color: var(--c-amber-700);
+}
+.cn-insp-link {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-xs);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+.cn-insp-link::after { content: " \2192"; }
+.cn-insp-link:hover {
+  border-color: var(--c-amber-300);
+  background: var(--c-amber-100);
+  color: var(--c-amber-700);
+}
+
+/* Rows: by cluster, by sample group, co-expression */
+/* The grouping picker: the app's selectize control, compact for a card. */
+.cn-insp-select {
+  margin: 0 0 8px;
+}
+.cn-insp-select .form-group,
+.cn-insp-select .shiny-input-container {
+  width: 100% !important;
+  margin: 0;
+}
+.cn-insp-select .selectize-control {
+  margin-bottom: 0;
+}
+body .content-wrapper .cn-insp-select .selectize-input {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+  height: 28px;
+  min-height: 28px;
+  padding: 3px 26px 3px 10px !important;
+  border: 1px solid var(--c-border-2) !important;
+  border-radius: var(--r-sm) !important;
+  background: var(--c-surface) !important;
+  box-shadow: none !important;
+  line-height: 20px;
+}
+body .content-wrapper .cn-insp-select .selectize-input > .item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body .content-wrapper .cn-insp-select .selectize-input.focus {
+  border-color: var(--c-amber-300) !important;
+  box-shadow: 0 0 0 3px var(--c-amber-50) !important;
+}
+.cn-insp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cn-insp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 8px;
+  row-gap: 3px;
+  align-items: baseline;
+}
+.cn-insp-card[data-card="coexpression"] .cn-insp-row {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.cn-insp-row-label {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-insp-row > .cn-insp-num {
+  font-size: 11.5px;
+  text-align: right;
+}
+.cn-insp-row > .cn-insp-num:last-child,
+.cn-insp-iqr {
+  color: var(--c-text-3);
+  font-size: 10.5px;
+}
+.cn-insp-row.is-top .cn-insp-row-label,
+.cn-insp-row.is-top > .cn-insp-num:nth-child(3) {
+  color: var(--c-amber-700);
+  font-weight: 600;
+}
+.cn-insp-bar,
+.cn-insp-box {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+}
+.cn-insp-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: var(--c-text-3);
+  opacity: 0.45;
+}
+.cn-insp-row.is-top .cn-insp-bar > span {
+  background: var(--c-amber);
+  opacity: 1;
+}
+.cn-insp-box {
+  height: 8px;
+}
+.cn-insp-box-iqr {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--c-amber-200);
+}
+.cn-insp-box-median {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--c-amber-700);
+}
+.cn-insp-r.is-positive { color: var(--c-amber-700); font-weight: 600; }
+.cn-insp-r.is-negative { color: #5b7088; font-weight: 600; }
+
+/* Projection inspector: groups, selection and view */
+.cn-insp-card-count {
+  margin-left: 6px;
+  color: var(--c-text-3);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.cn-insp-caption {
+  margin: 0 0 8px;
+  color: var(--c-text-3);
+  font-size: 11px;
+}
+.cn-insp-caption strong {
+  color: var(--c-text);
+  font-weight: 600;
+}
+.cn-insp-lead {
+  margin: 0 0 10px;
+}
+.cn-insp-lead > .cn-insp-num {
+  font-weight: 600;
+}
+.cn-insp-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+.cn-insp-bar-mark {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--c-text);
+}
+.cn-insp-defs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cn-insp-def {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cn-insp-def-label {
+  flex: 0 0 auto;
+  color: var(--c-text-3);
+}
+.cn-insp-def-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.cn-insp-no-gpu-note {
+  display: none;
+  color: var(--c-text-3);
+}
+.cerebro-no-gpu .cn-insp-no-gpu-note {
+  display: inline;
+}
+/* The Selection card carries the floating composition card's numbers: while
+   the Projection, Trajectory or Spatial inspector is open beside the plot that
+   card stays hidden on the page. Stacked under the plot (narrow windows) it is
+   out of view, so the card stays. */
+@media (min-width: 992px) {
+  .cn-insp-split.is-open:has(> #overview_inspector)
+    .cerebro-selection-composition-slot,
+  .cn-insp-split.is-open:has(> #trajectory_inspector)
+    .cerebro-selection-composition-slot,
+  .cn-insp-split.is-open:has(> #spatial_inspector)
+    .cerebro-selection-composition-slot {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-insp-beside,
+  .cn-insp-panel,
+  .cn-insp-body,
+  .cn-insp-toggle-chevron,
+  .cn-insp-chevron {
+    transition: none;
+  }
+}
+
+/* Narrow windows: the inspector goes under the plot, full width, behind a
+   header button that shows the inspector's name. */
+@media (max-width: 991px) {
+  .cn-insp-panel,
+  .cn-insp-split.is-open .cn-insp-panel {
+    position: static;
+    padding: 0;
+    width: auto;
+    margin-top: 12px;
+    transition: none;
+  }
+  .cn-insp-split.is-open .cn-insp-beside {
+    width: 100%;
+  }
+  .cn-insp-toggle {
+    position: static;
+    justify-content: space-between;
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    padding: 0 14px;
+    border-radius: var(--r-sm);
+    opacity: 1;
+    color: var(--c-text);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cn-insp-split.is-open .cn-insp-toggle {
+    margin-left: 0;
+  }
+  .cn-insp-toggle::before {
+    content: attr(data-title);
+  }
+  .cn-insp-toggle:hover {
+    transform: none;
+  }
+  .cn-insp-toggle-chevron,
+  .cn-insp-split.is-open .cn-insp-toggle-chevron {
+    margin: -3px 2px 0 0;
+    transform: rotate(-45deg);
+  }
+  .cn-insp-split.is-open .cn-insp-toggle-chevron {
+    margin-top: 2px;
+    transform: rotate(135deg);
+  }
+  .cn-insp-body {
+    position: static;
+    display: none;
+    width: auto;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    visibility: visible;
+    transition: none;
+  }
+  .cn-insp-split.is-open .cn-insp-body {
+    display: block;
+    margin-top: 10px;
+  }
+  .cn-insp-inner {
+    padding: 0;
+  }
+  .cn-insp-title {
+    display: none;
+  }
 }
 
 /* A result table's tools in one row (result-page.js): Column visibility and

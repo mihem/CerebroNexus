@@ -242,6 +242,8 @@ ui <- dashboardPage(
       cerebro_js("control-width.js", defer = TRUE),
       cerebro_js("colour-page.js", defer = TRUE),
       cerebro_js("gene-feedback.js", defer = TRUE),
+      cerebro_js("inspector.js", defer = TRUE),
+      cerebro_js("figure-legend.js", defer = TRUE),
       cerebro_js("view-feedback.js", defer = TRUE),
       cerebro_js("cerebro-charts.js", defer = TRUE),
       cerebro_js("selection-table.js", defer = TRUE),

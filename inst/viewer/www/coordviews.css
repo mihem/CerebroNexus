@@ -515,7 +515,8 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   border-color: var(--c-border);
   box-shadow: var(--shadow-1);
 }
-.linked-views-page > .cerebro-page-loading-region > .cv-panes > .cv-pane:hover {
+/* The panel grid sits in the inspector's main column (cerebroInspectorLayout). */
+.linked-views-page > .cn-insp-split > .cn-insp-main > .cerebro-page-loading-region > .cv-panes > .cv-pane:hover {
   border-color: var(--c-amber-200);
   box-shadow: 0 0 0 2px var(--c-amber-50), var(--shadow-1);
 }

@@ -1908,3 +1908,7 @@ observeEvent(input[["coordinated_views_info"]], {
     )
   ))
 })
+
+## The inspector beside the panel grid (UI.R): its cards are built only while
+## it is open.
+source(cerebro_root_path("viewer/coordinated_views/inspector.R"), local = TRUE)

@@ -8281,6 +8281,16 @@
       onChange: function (value) { setColorBy(value); }
     });
     sel.selectize.setValue(colorBy, true);
+    reportColorMode();
+  }
+  // The Linked views inspector (coordinated_views/inspector.R) counts the
+  // groups the panels are coloured by: tell the server which colouring that is.
+  function reportColorMode() {
+    if (singleActive || !D || typeof Shiny === 'undefined' || !Shiny.setInputValue) return;
+    Shiny.setInputValue('coordviews_color_mode', {
+      mode: colorBy == null ? '' : String(colorBy),
+      dataset_context: D.dataset_context
+    });
   }
   // The colour-range control belongs to a continuous colouring and nothing else:
   // a categorical one has no range to trim, and RGB blends three of them.
@@ -8353,6 +8363,7 @@
     // before drawing, or the resize that follows redraws everything again.
     renderLegend(); if (!resizeAll(true)) drawAll(); renderReadout(); updateMoranBadges();
     if (!singleActive && mode !== GENE_MODE) viewOperation('linked', 'Colour mode changed');
+    reportColorMode();
   }
 
   // ---- projection multi-picker --------------------------------------------

@@ -82,10 +82,16 @@ tab_hla_tcr_motifs <- tabItem(
           tabPanel(
             "Motif Network",
             # The legend remains a full-width row above the shared Canvas.
-            tags$div(
-              class = "hla-motif-tab",
-              uiOutput("hla_legend_ui", class = "hla-legend-row"),
-              cerebroCellViewOutput("hla_motif_network")
+            ## The network, and beside it the motifs inspector: collapsed to
+            ## its toggle by default (cerebroInspectorLayout, inspector.R).
+            cerebroInspectorLayout(
+              "hla_inspector",
+              title = "Motifs inspector",
+              main = tags$div(
+                class = "hla-motif-tab",
+                uiOutput("hla_legend_ui", class = "hla-legend-row"),
+                cerebroCellViewOutput("hla_motif_network")
+              )
             ),
             uiOutput("hla_motif_note"),
             # A picture cannot be recomputed or audited; the tables and their

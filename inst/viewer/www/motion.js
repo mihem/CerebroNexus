@@ -177,7 +177,27 @@
 (function () {
   "use strict";
   var root = document.documentElement;
-  var endTimer = 0, collapsed = null;
+  var endTimer = 0, collapsed = null, moving = false;
+
+  // Shared by everything that slides the plots sideways (the sidebar here, the
+  // inspector column in inspector.js): counted, so two slides
+  // that overlap announce one start and one end.
+  var slides = 0;
+  window.cerebroSlide = {
+    start: function () {
+      if (slides++ === 0) {
+        root.classList.add("cerebro-sidebar-moving");
+        announce("start");
+      }
+    },
+    end: function () {
+      if (slides <= 0) return;
+      if (--slides === 0) {
+        root.classList.remove("cerebro-sidebar-moving");
+        announce("end");
+      }
+    }
+  };
 
   function slowMs() {
     var value = getComputedStyle(root).getPropertyValue("--motion-slow").trim();
@@ -190,15 +210,15 @@
   function finish() {
     window.clearTimeout(endTimer);
     endTimer = 0;
-    if (!root.classList.contains("cerebro-sidebar-moving")) return;
-    root.classList.remove("cerebro-sidebar-moving");
-    announce("end");
+    if (!moving) return;
+    moving = false;
+    window.cerebroSlide.end();
   }
   function start() {
     if (window.innerWidth < 768) return;
-    if (!root.classList.contains("cerebro-sidebar-moving")) {
-      root.classList.add("cerebro-sidebar-moving");
-      announce("start");
+    if (!moving) {
+      moving = true;
+      window.cerebroSlide.start();
     }
     window.clearTimeout(endTimer);
     // transitionend can be missed (a tab in the background, reduced motion):
