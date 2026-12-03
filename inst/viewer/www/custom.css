@@ -5900,12 +5900,12 @@ body .cerebro-dataset-loading-percent { color: var(--c-text); font-weight: 600; 
    its title, a long group scrolling inside its card, and the cards packed in
    columns so a short group leaves no hole beside a long one. */
 #color_assignments_UI > .row {
-  column-count: 3; column-gap: 16px;
+  column-count: 3; column-gap: 12px;
   margin: 0;
 }
 #color_assignments_UI > .row > [class*="col-"] {
   float: none; width: auto; display: block;
-  padding: 0; margin: 0 0 16px;
+  padding: 0; margin: 0 0 12px;
   break-inside: avoid; page-break-inside: avoid;
 }
 #color_assignments_UI > .row > [class*="col-"] > .box { margin: 0; }
@@ -8555,8 +8555,19 @@ body .cerebro-selection-composition-slot { bottom: 60px; }
   .cerebro-chart .cc-legend-item { width: auto; flex: 0 0 auto; }
 }
 
-/* About's cards are as tall as what they hold. */
-.cn-about-grid { align-items: start; }
+/* About's cards are as tall as what they hold, in two columns that fill
+   on their own (a tall card no longer leaves a gap under its neighbour),
+   12 px apart as cards are everywhere. */
+.cn-about-grid {
+  display: block;
+  columns: 2 320px;
+  column-gap: 12px;
+}
+.cn-about-grid > .cn-about-card {
+  break-inside: avoid;
+  margin: 0 0 12px;
+}
+.cn-about-grid { margin-top: 12px; }
 
 /* HLA & TCR motifs' analysis download sits at the right end of its sub-tabs
    row instead of on a row of its own above the network. */
@@ -8567,4 +8578,64 @@ body .cerebro-selection-composition-slot { bottom: 60px; }
     z-index: 2;
     margin: -44px 0 0;
   }
+}
+/* Without its title the head is the grip, the count across the middle
+   (where a drag starts) and the collapse button at the right end. */
+body .cerebro-selection-composition-head {
+  grid-template-columns: 16px minmax(0, 1fr) 20px;
+}
+body .cerebro-selection-composition-head > strong + span,
+body .cerebro-selection-composition-head > span:not([aria-hidden]) { grid-column: 2; }
+body .cerebro-selection-composition-head > .cerebro-selection-composition-toggle,
+body.cerebro-composition-collapsed .cerebro-selection-composition-toggle {
+  grid-column: 3;
+  justify-self: end;
+}
+/* A phone: the panel shape switch starts its row at the left (on a wide
+   screen it pushes the bar's end to the right); the actions end it. */
+@media (max-width: 767px) {
+  body .cn-page-bar .cerebro-page-feedback { margin-left: 0 !important; }
+  body .cn-page-bar .cerebro-toolbar-actions,
+  body .cn-page-bar .cerebro-page-actions { margin-left: auto !important; }
+}
+@media (max-width: 767px) {
+  /* A result page's info button joins its actions at the right. */
+  body .cn-page-bar-result .cerebro-page-info-btn { margin-left: auto !important; }
+  body .cn-page-bar-result .cerebro-page-actions { margin-left: 0 !important; }
+}
+/* A touch screen has no shortcut keys to show. */
+@media (pointer: coarse) {
+  .cn-cmdk-trigger-key,
+  .cn-cmdk-field > kbd { display: none; }
+}
+/* A phone: the composition card under the plot is as wide as the bar and
+   the inspector below it. */
+@media (max-width: 700px) {
+  body .cerebro-selection-composition-slot { width: auto; }
+}
+
+/* Cards under a page's plot (Plot / Table of selected cells) keep the
+   rhythm's 12 px from the plot's card, as stacked cards do everywhere. */
+.tab-pane .cerebro-viz-row ~ .row,
+.tab-pane .cerebro-viz-row ~ .shiny-html-output:not(:empty) {
+  margin-top: 12px;
+}
+body .tab-pane .cerebro-viz-row ~ * .box { margin-bottom: 0 !important; }
+
+/* A card's info button sits on its title's line without making the head
+   taller: every card head is the same height (51 px). */
+body .box > .box-header .cerebro-info-btn {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: -2px 0 -2px 6px;
+  padding: 0;
+  line-height: 18px;
+  vertical-align: middle;
+}
+/* A card's collapse button is centred on its title's line (AdminLTE puts it
+   5 px from the top, above the title's middle). */
+body .box > .box-header > .box-tools {
+  top: 50%;
+  transform: translateY(-50%);
 }

@@ -837,10 +837,78 @@ test_that("phone layout, bar rows and the last page details", {
     'extend = "collection",\\s*text = "Download",',
     perl = TRUE
   )
-  expect_match(css, "\\.cn-about-grid \\{ align-items: start; \\}", perl = TRUE)
   expect_match(
     css,
     "#hla_export_analysis \\{\\s*float: right;",
+    perl = TRUE
+  )
+})
+
+test_that("a phone keeps its bar rows, card width and no shortcut hints", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    css,
+    "@media \\(max-width: 767px\\) \\{\\s*body \\.cn-page-bar \\.cerebro-page-feedback \\{ margin-left: 0 !important; \\}",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.cn-page-bar-result \\.cerebro-page-info-btn \\{ margin-left: auto !important; \\}",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "@media \\(pointer: coarse\\) \\{\\s*\\.cn-cmdk-trigger-key,\\s*\\.cn-cmdk-field > kbd \\{ display: none; \\}",
+    perl = TRUE
+  )
+  ## The composition head: grip, count across the middle (a drag starts
+  ## there), collapse at the end.
+  expect_match(
+    css,
+    "body \\.cerebro-selection-composition-head \\{\\s*grid-template-columns: 16px minmax\\(0, 1fr\\) 20px;",
+    perl = TRUE
+  )
+})
+
+test_that("stacked cards keep one rhythm and card heads one height", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Cards under a page's plot: 12 px from it and from each other.
+  expect_match(
+    css,
+    paste0(
+      "\\.tab-pane \\.cerebro-viz-row ~ \\.row,\\s*",
+      "\\.tab-pane \\.cerebro-viz-row ~ \\.shiny-html-output:not\\(:empty\\) \\{\\s*margin-top: 12px;"
+    ),
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "body \\.tab-pane \\.cerebro-viz-row ~ \\* \\.box \\{ margin-bottom: 0 !important; \\}",
+    perl = TRUE
+  )
+  ## A card's info button keeps its head 51 px; its collapse button is
+  ## centred on the title.
+  expect_match(
+    css,
+    "body \\.box > \\.box-header \\.cerebro-info-btn \\{\\s*width: 20px;\\s*height: 20px;",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "body \\.box > \\.box-header > \\.box-tools \\{\\s*top: 50%;\\s*transform: translateY\\(-50%\\);",
+    perl = TRUE
+  )
+  ## About and Colour management: 12 px between cards.
+  expect_match(css, "column-count: 3; column-gap: 12px;", fixed = TRUE)
+  expect_match(
+    css,
+    "\\.cn-about-grid \\{\\s*display: block;\\s*columns: 2 320px;\\s*column-gap: 12px;",
     perl = TRUE
   )
 })
