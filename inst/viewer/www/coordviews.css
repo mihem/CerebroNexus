@@ -8,7 +8,7 @@
 
 /* ---- dataset meta strip ------------------------------------------------- */
 .coordviews-page .cv-meta {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--c-text-2);
   padding: 2px 0 12px;
 }
@@ -58,7 +58,7 @@
   height: var(--c-toolbar-control-height); padding: 6px 12px;
   border: 1px solid var(--c-border-2);
   border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text);
-  font-size: 14px; font-family: inherit;
+  font-size: 13px; font-family: inherit;
 }
 .coordviews-page .cv-topbar select:focus {
   outline: none; border-color: var(--c-amber);
@@ -78,7 +78,7 @@
   border-bottom: 1px solid var(--c-border);
 }
 .coordviews-page .cv-bg-display-title {
-  margin-bottom: 7px; color: var(--c-text); font-size: 12px; font-weight: 650;
+  margin-bottom: 7px; color: var(--c-text); font-size: 12px; font-weight: 600;
 }
 .coordviews-page .cv-bg-display .selectize-control { width: 100%; }
 .coordviews-page .cv-bg-space-tabs {
@@ -103,7 +103,7 @@
 .coordviews-page .cv-seg-btn {
   flex: 1 1 0; min-width: 0;
   border: 0; background: transparent; color: var(--c-text-2);
-  padding: 0 8px; font-size: 14px; line-height: 1.05; font-family: inherit; cursor: pointer;
+  padding: 0 8px; font-size: 13px; line-height: 1.05; font-family: inherit; cursor: pointer;
   border-left: 1px solid var(--c-border-2); white-space: normal;
 }
 .coordviews-page .cv-seg-btn:first-child { border-left: 0; }
@@ -120,7 +120,7 @@
    they act on, and at 12px it read as a footnote to them. One line, so the bar's
    height is still set by the buttons and does not change. */
 .coordviews-page .cv-shown {
-  font-size: 15px; color: var(--c-amber-700); font-weight: 700;
+  font-size: 15px; color: var(--c-amber-700); font-weight: 600;
   white-space: nowrap;
 }
 .coordviews-page .cv-config-open {
@@ -132,7 +132,7 @@
 .coordviews-page .cv-selactions {
   display: flex; align-items: center;
   align-self: center; margin-left: auto;
-  transition: opacity .16s ease, transform .16s ease;
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
 }
 .coordviews-page .cv-selactions .btn {
   gap: 6px;
@@ -157,14 +157,14 @@
 .cv-config-close {
   position: absolute; top: 10px; right: 12px; width: 30px; height: 30px;
   border: 0; border-radius: 7px; background: transparent;
-  color: var(--c-text-3); font-size: 22px; line-height: 1; cursor: pointer;
+  color: var(--c-text-3); font-size: 24px; line-height: 1; cursor: pointer;
 }
 .cv-config-close:hover { background: var(--c-surface-2); }
 .cv-config-kicker {
-  color: var(--c-amber-700); font-size: 10.5px; font-weight: 750;
+  color: var(--c-amber-700); font-size: 11px; font-weight: 600;
   letter-spacing: .08em; text-transform: uppercase;
 }
-.cv-config-dialog h4 { margin: 6px 38px 8px 0; font-size: 22px; letter-spacing: -.02em; }
+.cv-config-dialog h4 { margin: 6px 38px 8px 0; font-size: 24px; letter-spacing: -.02em; }
 .cv-config-privacy {
   margin: 0; color: var(--c-text-2); font-size: 13px; line-height: 1.55;
 }
@@ -183,7 +183,7 @@
 .cv-config-region-head-actions > div { min-width: 0; }
 .cv-config-region-head h5 { margin: 0 0 3px; font-size: 13px; }
 .cv-config-region-head p {
-  margin: 0; color: var(--c-text-3); font-size: 11.5px; line-height: 1.45;
+  margin: 0; color: var(--c-text-3); font-size: 11px; line-height: 1.45;
 }
 .cv-config-actions {
   display: flex; align-items: center; justify-content: flex-end;
@@ -195,9 +195,9 @@
   justify-content: center; gap: 7px; padding: 0 13px;
   border: 1px solid var(--c-border); border-radius: 8px;
   background: var(--c-surface); color: var(--c-text);
-  font-family: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2;
-  cursor: pointer; transition: transform .16s ease, background-color .16s ease,
-    border-color .16s ease, color .16s ease;
+  font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.2;
+  cursor: pointer; transition: transform var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
 }
 .cv-config-action:hover:not(:disabled),
 .cv-config-upload .btn-file:hover {
@@ -249,37 +249,37 @@
 .cv-config-status {
   min-height: 20px; margin: 14px 0 0; padding-top: 12px;
   border-top: 1px solid var(--c-border);
-  color: var(--c-text-2); font-size: 12.5px; line-height: 1.45;
+  color: var(--c-text-2); font-size: 12px; line-height: 1.45;
 }
 .cv-config-status:empty { display: none; }
 .cv-config-status.is-success {
   display: block; margin-top: 14px; padding: 10px 12px 10px 40px;
   border: 1px solid #a7d8bd; border-radius: 8px; background: #effaf3;
-  color: #176b42; font-weight: 650; position: relative;
+  color: #176b42; font-weight: 600; position: relative;
 }
 .cv-config-status.is-success::before {
   content: "✓"; position: absolute; left: 12px; top: 50%;
   width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
-  background: #238653; color: #fff; font-size: 12px; font-weight: 800;
+  background: #238653; color: #fff; font-size: 12px; font-weight: 600;
   line-height: 18px; text-align: center;
 }
 .cv-config-status.is-working {
   display: block; padding: 12px;
   border: 1px solid var(--c-border); border-radius: var(--r-lg);
   background: var(--c-surface); color: var(--c-text);
-  font-size: 14px; font-weight: 400;
+  font-size: 13px; font-weight: 400;
 }
 .cv-config-status.is-error {
   display: block; margin-top: 14px; padding: 10px 12px 10px 40px;
   border: 1px solid #f5b5b5; border-radius: 8px; background: #fff1f1;
-  color: var(--c-error-700); font-weight: 650; line-height: 1.45;
+  color: var(--c-error-700); font-weight: 600; line-height: 1.45;
   position: relative;
 }
 .cv-config-status.is-error::before {
   content: "!"; position: absolute; left: 12px; top: 50%;
   width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
   background: var(--c-error-700); color: #fff;
-  display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  display: grid; place-items: center; font-size: 12px; font-weight: 600;
 }
 .cv-config-dialog :focus-visible,
 .coordviews-page .cv-config-open:focus-visible {
@@ -343,7 +343,7 @@
   border-radius: 10px; padding: 8px;
   box-sizing: border-box; flex: 0 0 auto;
   display: flex; flex-direction: column; align-self: start;
-  transition: opacity .2s ease, border-color .2s ease, box-shadow .2s ease;
+  transition: opacity var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out);
 }
 .coordviews-page .cv-panes:not(.cv-has-focus) { align-items: stretch; }
 /* Full rows already fill the width, so only a last row with fewer panes shows
@@ -354,7 +354,7 @@
 .coordviews-page .cv-panes.cv-focus-transitioning .cv-pane {
   will-change: transform, opacity;
   /* The motion itself is keyframes (setFocusPanel()). */
-  transition: opacity .24s ease, border-color .2s ease, box-shadow .2s ease;
+  transition: opacity var(--motion-base) var(--ease-out), border-color var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out);
 }
 /* A pane moving into place (setFocusPanel()) keeps its plot whole at one
    scale; its frame is drawn behind it instead of by the pane, from where the
@@ -406,7 +406,7 @@
    show only near the end of the motion. */
 .coordviews-page .cv-panes.cv-focus-transitioning .cv-pane .cv-pane-head,
 .coordviews-page .cv-panes.cv-focus-transitioning .cv-pane .cv-panebar {
-  transition: opacity .12s ease .2s;
+  transition: opacity var(--motion-fast) var(--ease-out) .2s;
 }
 .coordviews-page .cv-panes.cv-focus-transitioning .cv-pane.cv-flip-head-later .cv-pane-head,
 .coordviews-page .cv-panes.cv-focus-transitioning .cv-pane.cv-flip-head-later .cv-panebar {
@@ -416,7 +416,7 @@
 /* The strip's arrows come in with the thumbnails rather than before them. */
 @keyframes cv-strip-arrow-in { from { opacity: 0; } to { opacity: 1; } }
 .coordviews-page .cv-panes.cv-focus-transitioning > .cv-strip-arrow:not([hidden]) {
-  animation: cv-strip-arrow-in .16s ease .18s both;
+  animation: cv-strip-arrow-in var(--motion-fast) var(--ease-out) .18s both;
 }
 .coordviews-page .cv-panes.cv-focus-transitioning canvas { transition: none; }
 /* An enlarged view in its grid (focusGridPacking()): tracks set by JS. */
@@ -489,7 +489,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   background: var(--c-surface);
   box-shadow: var(--shadow-1);
   color: var(--c-text-2);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1;
   cursor: pointer;
 }
@@ -527,13 +527,13 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-pane-head .cv-ptitle {
   margin-right: auto; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 13px; font-weight: 650; cursor: pointer;
+  font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .coordviews-page .cv-role-badge {
   display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
   border: 1px solid var(--c-border); border-radius: 999px;
   background: var(--c-surface-2); color: var(--c-text-3);
-  font-size: 9.5px; font-weight: 750; letter-spacing: .055em;
+  font-size: 9.5px; font-weight: 600; letter-spacing: .055em;
   line-height: 1; text-transform: uppercase;
 }
 .coordviews-page .cv-role-badge.is-focus {
@@ -547,7 +547,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   height: 22px; padding: 0 8px; cursor: pointer;
   border: 1px solid #cfe1f3; border-radius: 999px;
   background: #f4f9fe; color: #35688f;
-  font: 650 10.5px/1 var(--cv-font, inherit);
+  font: 650 11px/1 var(--cv-font, inherit);
   font-variant-numeric: tabular-nums;
 }
 .coordviews-page .cv-moran-badge:hover {
@@ -569,7 +569,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
      hover-only reveal would otherwise lock out. A definite height (top and
      bottom) is what lets the column wrap on a short canvas; the container
      itself stays click-through so its empty area never covers the plot. */
-  opacity: 0; pointer-events: none; transition: opacity .15s ease;
+  opacity: 0; pointer-events: none; transition: opacity var(--motion-fast) var(--ease-out);
 }
 .coordviews-page .cv-panebar .cv-tbtn { pointer-events: none; }
 .coordviews-page .cv-pane:hover .cv-panebar,
@@ -600,10 +600,10 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   white-space: nowrap; pointer-events: none;
   padding: 5px 8px; border-radius: 5px;
   background: rgba(28, 28, 30, .94); color: #fff;
-  font-size: 11.5px; font-weight: 500; line-height: 1.2;
+  font-size: 11px; font-weight: 500; line-height: 1.2;
   box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
   opacity: 0; transform: translateY(-3px);
-  transition: opacity .13s ease, transform .13s ease;
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out);
 }
 .coordviews-page .cv-tbtn:hover::after,
 .coordviews-page .cv-tbtn:focus-visible::after {
@@ -649,7 +649,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-pane.cv-pane-static { cursor: default; }
 .coordviews-page .cv-pane-head .cv-focus-btn {
   width: auto; min-width: 72px; padding: 0 9px; gap: 5px;
-  flex: none; font-size: 11.5px; font-weight: 650;
+  flex: none; font-size: 11px; font-weight: 600;
 }
 .coordviews-page .cv-focus-btn::after { top: calc(100% + 6px); }
 @media (hover: none), (pointer: coarse) {
@@ -782,7 +782,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   box-shadow: 0 2px 8px rgba(0, 0, 0, .10);
   cursor: default; pointer-events: none;
   opacity: 0;
-  transition: opacity .12s ease;
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 .coordviews-page .cv-mini.is-on { opacity: 1; }
 /* On a small panel 84px is a big share of the square; scale it down (the canvas
@@ -795,9 +795,9 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page canvas.cv-pannable { cursor: grab; }
 .coordviews-page canvas.cv-grabbing { cursor: grabbing; }
 .coordviews-page .cv-tip {
-  position: absolute; pointer-events: none; opacity: 0; transition: opacity .1s;
+  position: absolute; pointer-events: none; opacity: 0; transition: opacity var(--motion-fast);
   background: rgba(28,28,30,.82); color: #fff; padding: 8px 10px;
-  border-radius: 6px; font-size: 11.5px; line-height: 1.5;
+  border-radius: 6px; font-size: 11px; line-height: 1.5;
   z-index: 6; font-variant-numeric: tabular-nums;
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
@@ -829,7 +829,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   pointer-events: auto; cursor: pointer;
   background: rgba(255, 255, 255, .12); color: #fff;
   border: 1px solid rgba(255, 255, 255, .22); border-radius: 4px;
-  padding: 2px 8px; font-size: 10.5px; font-family: inherit; line-height: 1.5;
+  padding: 2px 8px; font-size: 11px; font-family: inherit; line-height: 1.5;
 }
 .coordviews-page .cv-tip-btn:hover { background: rgba(255, 255, 255, .22); }
 .coordviews-page .cv-tip-close { margin-left: auto; }
@@ -867,8 +867,8 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
      left/top are transitioned too: the card is re-centred when the server's meta
      row arrives and makes it taller, and that correction should glide rather
      than jump. */
-  transition: opacity .16s ease, transform .2s cubic-bezier(.22, 1, .36, 1),
-    left .2s cubic-bezier(.22, 1, .36, 1), top .2s cubic-bezier(.22, 1, .36, 1);
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-base) var(--ease-out),
+    left var(--motion-base) var(--ease-out), top var(--motion-base) var(--ease-out);
 }
 .coordviews-page .cv-card.is-open { display: flex; }
 .coordviews-page .cv-card.is-in { opacity: 1; transform: none; }
@@ -877,27 +877,27 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   padding: 13px 14px 11px; border-bottom: 1px solid var(--c-border);
 }
 .coordviews-page .cv-card-title {
-  font-size: 14.5px; font-weight: 650; line-height: 1.25;
+  font-size: 15px; font-weight: 600; line-height: 1.25;
 }
 .coordviews-page .cv-card-bc {
-  margin-top: 2px; font-size: 11.5px; color: var(--c-text-2);
+  margin-top: 2px; font-size: 11px; color: var(--c-text-2);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   word-break: break-all;
 }
 .coordviews-page .cv-card-x {
   margin-left: auto; flex: none; width: 24px; height: 24px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 17px; line-height: 1; font-family: inherit;
+  font-size: 15px; line-height: 1; font-family: inherit;
   border: 1px solid transparent; border-radius: 6px;
   background: transparent; color: var(--c-text-3); cursor: pointer;
-  transition: background .15s ease, color .15s ease;
+  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
 }
 .coordviews-page .cv-card-x:hover {
   background: var(--c-surface-2); color: var(--c-text);
 }
 .coordviews-page .cv-card-body { overflow-y: auto; padding: 4px 14px 14px; }
 .coordviews-page .cv-card-sec {
-  font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
+  font-size: 11px; font-weight: 600; letter-spacing: .04em;
   text-transform: uppercase; color: var(--c-text-3);
   margin: 13px 0 6px;
 }
@@ -916,10 +916,10 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 /* The full CDR3 — the reason the card exists; never truncated here. */
 .coordviews-page .cv-card-seq {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px; line-height: 1.5; word-break: break-all;
+  font-size: 11px; line-height: 1.5; word-break: break-all;
   background: var(--c-surface-2); border-radius: 6px; padding: 7px 9px;
 }
-.coordviews-page .cv-card-sub { font-size: 11.5px; color: var(--c-text-2); margin-top: 5px; }
+.coordviews-page .cv-card-sub { font-size: 11px; color: var(--c-text-2); margin-top: 5px; }
 .coordviews-page .cv-evidence-thumb {
   display: block; width: 100%; padding: 0; overflow: hidden; cursor: zoom-in;
   border: 1px solid var(--c-border); border-radius: 8px;
@@ -940,7 +940,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-legend {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
   max-width: 100%; min-width: 0;
-  margin: 4px 2px 0; font-size: 11.5px;
+  margin: 4px 2px 0; font-size: 11px;
 }
 .coordviews-page .cv-legend:not(:empty) { min-height: 26px; }
 /* A legend of many groups keeps three rows; its button opens the rest, which
@@ -970,7 +970,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   line-height: 18px;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color .15s ease, color .15s ease;
+  transition: border-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
 }
 .coordviews-page .cv-legend-open .cv-legend-more {
   position: sticky;
@@ -1026,7 +1026,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
    in/out on a right-panel space switch instead of popping. Same idiom as
    .cv-selactions; JS drives it via revealEl() in updateSpaceScopedControls. */
 .coordviews-page #cv-clone-layout-ctl {
-  transition: opacity .18s ease, transform .18s ease;
+  transition: opacity var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
 }
 /* The image bar sits ABOVE the panels, so its HEIGHT must collapse too — else the
    panels jump up when it hits display:none. Animate max-height (overflow clipped)
@@ -1034,7 +1034,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page #coordviews_image_ui,
 .coordviews-page #spatial_projection_image_ui {
   overflow: visible; max-height: none; margin-top: 10px;
-  transition: opacity .18s ease, transform .18s ease;
+  transition: opacity var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out);
 }
 .coordviews-page #coordviews_image_ui.cv-collapse,
 .coordviews-page #spatial_projection_image_ui.cv-collapse { max-height: 0; }
@@ -1044,7 +1044,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   opacity: 0; transform: translateY(-4px); pointer-events: none;
 }
 .coordviews-page .cv-imgbar-title {
-  font-weight: 650; color: var(--c-text); margin-right: 2px;
+  font-weight: 600; color: var(--c-text); margin-right: 2px;
 }
 .coordviews-page .cv-imgbar-heading {
   display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px;
@@ -1111,7 +1111,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-cbar.cv-shared-range .cv-grad,
 .coordviews-page .cv-cbar.cv-shared-range .cv-cbar-note { display: none; }
 .coordviews-page .cv-cbar.cv-shared-range #cv-cb0 {
-  color: var(--c-text-2); font-weight: 650;
+  color: var(--c-text-2); font-weight: 600;
 }
 .spatial-viz-surface {
   position: relative;
@@ -1154,7 +1154,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   overflow-x: auto !important; overflow-y: hidden !important; white-space: nowrap !important;
 }
 .coordviews-page .cv-topbar .selectize-control .selectize-input input,
-.coordviews-page .cv-topbar .selectize-dropdown { font-size: 14px !important; }
+.coordviews-page .cv-topbar .selectize-dropdown { font-size: 13px !important; }
 .coordviews-page .cv-topbar .selectize-control {
   height: auto; min-height: var(--c-toolbar-control-height);
 }
@@ -1180,7 +1180,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-selbar {
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
   align-items: center; gap: 8px 12px;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 .coordviews-page .cv-selcopy {
   display: flex; align-items: center; flex-wrap: nowrap; gap: 6px 8px;
@@ -1217,14 +1217,14 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   padding: 7px 10px;
   border: 1px solid var(--c-border); border-radius: 8px;
   background: var(--c-surface); color: var(--c-text-2); font-size: 12px;
-  transition: opacity .18s ease;
+  transition: opacity var(--motion-base) var(--ease-out);
 }
 .coordviews-page .cv-workspace-guide.cv-collapse {
   opacity: 0; visibility: hidden; pointer-events: none;
 }
 .coordviews-page .cv-workspace-kicker {
   display: inline-flex; align-items: center; gap: 5px;
-  color: var(--c-amber-700); font-size: 10.5px; font-weight: 750;
+  color: var(--c-amber-700); font-size: 11px; font-weight: 600;
   letter-spacing: .045em; text-transform: uppercase; white-space: nowrap;
 }
 .coordviews-page .cv-workspace-guide-text {
@@ -1240,7 +1240,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   display: inline-flex; align-items: center; gap: 6px;
   border: 1px solid var(--c-amber-200); border-radius: 6px;
   background: var(--c-amber-50); color: var(--c-amber-700);
-  font-family: inherit; font-size: 11.5px; font-weight: 650;
+  font-family: inherit; font-size: 11px; font-weight: 600;
 }
 .coordviews-page .cv-workspace-overview:hover { background: #fff1e6; }
 
@@ -1268,11 +1268,11 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 @media (max-width: 900px) { .coordviews-page .cv-readout { grid-template-columns: 1fr; } }
 .coordviews-page .cv-read-h {
-  font-size: 12.5px; font-weight: 650; margin-bottom: 9px;
+  font-size: 12px; font-weight: 600; margin-bottom: 9px;
 }
 .coordviews-page .cv-read-sub { font-weight: 400; color: var(--c-text-2); font-size: 11px; }
 .coordviews-page .cv-empty-sm {
-  color: var(--c-text-2); font-size: 12.5px; line-height: 1.6;
+  color: var(--c-text-2); font-size: 12px; line-height: 1.6;
   border: 1px dashed var(--c-border-2); border-radius: 8px;
   padding: 10px; background: var(--c-surface-2);
 }
@@ -1293,8 +1293,8 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--c-border);
 }
 .coordviews-page .cv-ctable th {
-  font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em;
-  color: var(--c-text-2); font-weight: 650;
+  font-size: 11px; text-transform: uppercase; letter-spacing: .03em;
+  color: var(--c-text-2); font-weight: 600;
 }
 .coordviews-page .cv-ctable td.num, .coordviews-page .cv-ctable th.num {
   text-align: right; font-variant-numeric: tabular-nums;
@@ -1311,15 +1311,15 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
    annotation rather than part of the sequence. */
 .coordviews-page .cv-cdr3-more {
   font-family: var(--cv-font, inherit);
-  font-size: 10px; color: var(--c-text-3); cursor: help;
+  font-size: 11px; color: var(--c-text-3); cursor: help;
 }
 .coordviews-page .cv-hint { font-size: 11px; color: var(--c-text-2); margin-top: 8px; }
 .coordviews-page .cv-field-summary { min-width: min(520px, 100%); }
 .coordviews-page .cv-field-desc {
-  margin: -2px 0 12px; color: var(--c-text-2); font-size: 11.5px; line-height: 1.45;
+  margin: -2px 0 12px; color: var(--c-text-2); font-size: 11px; line-height: 1.45;
 }
 .coordviews-page .cv-field-table-title {
-  margin-bottom: 7px; color: var(--c-text-2); font-size: 11px; font-weight: 650;
+  margin-bottom: 7px; color: var(--c-text-2); font-size: 11px; font-weight: 600;
 }
 .coordviews-page .cv-field-table-title span { margin-left: 6px; font-weight: 400; color: var(--c-text-2); }
 .coordviews-page .cv-field-table { display: grid; gap: 6px; }
@@ -1334,7 +1334,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-field-track.is-selected span { background: var(--c-amber); }
 .coordviews-page .cv-field-values { display: flex; gap: 8px; min-width: 70px; justify-content: flex-end; font-variant-numeric: tabular-nums; }
 .coordviews-page .cv-field-values span { color: var(--c-text-2); }
-.coordviews-page .cv-field-values b { color: var(--c-amber-700); font-weight: 650; }
+.coordviews-page .cv-field-values b { color: var(--c-amber-700); font-weight: 600; }
 
 /* Trekker's depth views form one analysis region below the linked workspace.
    It is present only for Trekker data and collapsed by default, so retaining
@@ -1344,7 +1344,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   border-radius: 12px; background: var(--c-surface); overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .025);
   margin-bottom: var(--cv-tk-anchor-space, 0px);
-  transition: margin-bottom .2s cubic-bezier(.4, 0, .2, 1);
+  transition: margin-bottom var(--motion-base) var(--ease-standard);
 }
 .coordviews-page .cv-tk-insights-toggle {
   width: 100%; min-height: 64px; padding: 12px 16px; border: 0;
@@ -1359,15 +1359,15 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 .coordviews-page .cv-tk-insights-toggle strong { font-size: 15px; }
 .coordviews-page .cv-tk-insights-toggle small {
-  grid-column: 2; color: var(--c-text-2); font-size: 11.5px;
+  grid-column: 2; color: var(--c-text-2); font-size: 11px;
   font-weight: 400;
 }
 .coordviews-page .cv-tk-insights-kicker {
-  color: var(--c-amber-700); font-size: 9.5px; font-weight: 750;
+  color: var(--c-amber-700); font-size: 9.5px; font-weight: 600;
   letter-spacing: .09em; text-transform: uppercase;
 }
 .coordviews-page .cv-tk-insights-toggle .fa-chevron-down {
-  color: var(--c-text-3); transition: transform .18s ease;
+  color: var(--c-text-3); transition: transform var(--motion-base) var(--ease-out);
 }
 .coordviews-page .cv-tk-insights-toggle.is-open .fa-chevron-down {
   transform: rotate(180deg);
@@ -1391,14 +1391,14 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 .coordviews-page .cv-tk-panel-stage {
   position: relative; min-height: 420px; overflow: hidden;
-  transition: height .2s cubic-bezier(.4, 0, .2, 1);
+  transition: height var(--motion-base) var(--ease-standard);
 }
 .coordviews-page .cv-tk-panel-stage.is-switching .cv-tk-panel {
   position: absolute; inset: 0 0 auto; width: 100%;
 }
 .coordviews-page .cv-tk-panel {
   padding-top: 14px; opacity: 1; transform: none;
-  transition: opacity .16s ease, transform .2s cubic-bezier(.4, 0, .2, 1);
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-base) var(--ease-standard);
 }
 .coordviews-page .cv-tk-panel.is-leaving {
   opacity: 0; transform: translateY(-5px); pointer-events: none;
@@ -1413,7 +1413,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   padding: 22px; border: 1px dashed #dedee2; border-radius: 8px;
   color: var(--c-text-2); text-align: center; font-size: 12px;
 }
-.coordviews-page .cv-tk-cell-content > h4 { margin: 0 0 2px; font-size: 16px; }
+.coordviews-page .cv-tk-cell-content > h4 { margin: 0 0 2px; font-size: 15px; }
 .coordviews-page .cv-tk-cell-bc {
   margin-bottom: 10px; color: var(--c-text-2);
   font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1469,17 +1469,17 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .cv-insight-modal .cv-insight-x {
   position: absolute; top: 10px; right: 12px; width: 28px; height: 28px;
   border: 0; border-radius: 6px; background: transparent; cursor: pointer;
-  color: var(--c-text-3); font-size: 20px; line-height: 1;
+  color: var(--c-text-3); font-size: 18px; line-height: 1;
 }
 .cv-insight-modal .cv-insight-x:hover { background: var(--c-surface-2); }
 .cv-insight-modal .cv-insight-kicker {
-  color: #35688f; font-size: 10.5px; font-weight: 750;
+  color: #35688f; font-size: 11px; font-weight: 600;
   letter-spacing: .08em; text-transform: uppercase;
 }
-.cv-insight-modal h4 { margin: 5px 34px 10px 0; font-size: 17px; }
+.cv-insight-modal h4 { margin: 5px 34px 10px 0; font-size: 15px; }
 .cv-insight-modal p { margin: 12px 0 0; color: var(--c-text-2); line-height: 1.55; }
 .cv-moran-modal-value {
-  font-size: 30px; font-weight: 700; color: #245779;
+  font-size: 28px; font-weight: 600; color: #245779;
   font-variant-numeric: tabular-nums;
 }
 .cv-evidence-modal {
@@ -1492,7 +1492,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .cv-evidence-modal .cv-insight-x {
   position: absolute; top: 10px; right: 12px; width: 30px; height: 30px;
   border: 0; border-radius: 6px; background: rgba(255,255,255,.9);
-  color: #555; cursor: pointer; font-size: 21px; line-height: 1;
+  color: #555; cursor: pointer; font-size: 24px; line-height: 1;
 }
 .cv-evidence-modal-cell {
   margin: 4px 38px 12px 0; color: var(--c-text-2);

@@ -580,7 +580,8 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   linked_open <- app$get_js(linked_geometry_js)
   expect_false(linked_open$collapsed)
   expect_gt(abs(linked_open$canvasWidth - linked_open$canvasHeight), 20)
-  expect_equal(linked_open$toggleWidth, 20, tolerance = 1)
+  ## The toggle is a 24px round button on the sidebar's edge.
+  expect_equal(linked_open$toggleWidth, 24, tolerance = 1)
   expect_lte(linked_open$toggleRight, linked_open$canvasLeft)
 
   toggle_style_js <- paste0(
@@ -590,7 +591,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "})()"
   )
   toggle_default <- app$get_js(toggle_style_js)
-  expect_identical(toggle_default$background, "rgb(236, 235, 235)")
+  expect_identical(toggle_default$background, "rgb(255, 255, 255)")
   expect_identical(toggle_default$color, "rgb(107, 107, 112)")
 
   sidebar_open <- app$get_js(paste0(

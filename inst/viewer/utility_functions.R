@@ -2672,11 +2672,12 @@ cerebroSelectionSummary <- function(
   }
 
   if (isTRUE(composition)) {
+    # The plot's colour first, so the card reads like the plot.
     comp_candidates <- unique(c(
-      cell_type_group,
       if (!is.null(color_variable) && color_variable %in% groups) {
         color_variable
       },
+      cell_type_group,
       groups
     ))
     comp_candidates <- comp_candidates[
@@ -2755,13 +2756,27 @@ cerebroSelectionSummary <- function(
           class = "cerebro-selection-composition-value",
           shiny::tags$span(
             class = "cerebro-selection-composition-count",
-            paste0(
-              formatC(count, format = "f", big.mark = ",", digits = 0),
-              " · "
-            )
+            formatC(count, format = "f", big.mark = ",", digits = 0)
           ),
-          paste0(round(percent), "%")
+          shiny::tags$b(paste0(round(percent), "%"))
         )
+      )
+    })
+    ## The whole selection in one bar, a segment per group: the summary that
+    ## stays when the card is collapsed.
+    stack <- lapply(names(shown_counts), function(label) {
+      count <- unname(shown_counts[[label]])
+      color <- if (identical(label, "Other")) {
+        "#aeb5bb"
+      } else {
+        unname(color_map[label])
+      }
+      if (is.null(color) || is.na(color) || !nzchar(color)) {
+        color <- "#aeb5bb"
+      }
+      shiny::tags$i(
+        style = paste0("flex-grow:", count, ";background:", color),
+        title = paste0(label, " ", round(100 * count / total_counted), "%")
       )
     })
     return(shiny::tags$div(
@@ -2796,6 +2811,11 @@ cerebroSelectionSummary <- function(
       shiny::tags$div(
         class = "cerebro-selection-composition-sub",
         paste0("Selected ", unit, " · by ", comp_group)
+      ),
+      shiny::tags$div(
+        class = "cerebro-selection-composition-stack",
+        `aria-hidden` = "true",
+        stack
       ),
       shiny::tags$div(
         class = "cerebro-selection-composition-rows",
@@ -3262,11 +3282,12 @@ prettifyTable <- function(
     ## Highlight colours pulled from the shared chart theme (mirrors the
     ## Viewer palette and cerebro_plotly_theme()), so the table
     ## heat/bars read as the same design system as the plots instead of the old
-    ## orange/red/pink mix. Magnitude ramps use the accent; magnitude bars use
-    ## the signal blue; logical up/down uses the up/down tokens.
+    ## orange/red/pink mix. Magnitude ramps and bars use the accent; logicals
+    ## render as badges (styled in custom.css).
     chart_theme <- tryCatch(cerebro_plotly_theme(), error = function(e) NULL)
     ramp_hi <- if (is.null(chart_theme)) "#f97316" else chart_theme$accent
-    bar_col <- if (is.null(chart_theme)) "#2f6fd6" else chart_theme$signal
+    ## Bars share the accent with the ramps: one warm signal per table.
+    bar_col <- ramp_hi
     up_col <- if (is.null(chart_theme)) "#4c9a6b" else chart_theme$up
     down_col <- if (is.null(chart_theme)) "#c05b5b" else chart_theme$down
 
@@ -3323,8 +3344,20 @@ prettifyTable <- function(
           table <- table %>%
             DT::formatStyle(
               i,
-              backgroundColor = DT::styleEqual(names(colors), colors),
-              fontWeight = 'bold'
+              ## A colour dot before the label instead of a full-cell fill:
+              ## the group colour stays, the text stays readable.
+              backgroundImage = DT::styleEqual(
+                names(colors),
+                sprintf(
+                  "radial-gradient(circle, %s 4px, transparent 4.5px)",
+                  colors
+                )
+              ),
+              backgroundRepeat = "no-repeat",
+              backgroundSize = "10px 10px",
+              backgroundPosition = "10px center",
+              paddingLeft = "26px",
+              fontWeight = "600"
             )
         }
       }
@@ -3338,14 +3371,21 @@ prettifyTable <- function(
     table <- bar(table, columns_percent, c(0, 1))
     table <- ramp(table, columns_only_numeric)
 
-    ## logicals
+    ## logicals: a small badge, green for TRUE, muted for FALSE.
     if (length(columns_logical)) {
-      table <- table %>%
-        DT::formatStyle(
-          columns_logical,
-          color = DT::styleEqual(c(TRUE, FALSE), c(up_col, down_col)),
-          fontWeight = DT::styleEqual(c(TRUE, FALSE), c('bold', 'normal'))
-        )
+      table$x$options$columnDefs <- c(
+        table$x$options$columnDefs,
+        list(list(
+          targets = as.integer(columns_logical - 1L),
+          render = DT::JS(
+            "function(d, t) {",
+            "  if (t !== 'display' || d === null) return d;",
+            "  var v = String(d).toLowerCase() === 'true';",
+            "  return '<span class=\"cn-bool cn-bool-' + v + '\">' + String(d).toLowerCase() + '</span>';",
+            "}"
+          )
+        ))
+      )
     }
 
     ## grouping variables and cell cycle assignments
@@ -7138,7 +7178,13 @@ cerebroResultPageServer <- function(
   ## viewerOutputTab()). Guarded so standalone testServer() tests stay lazy.
   outputOptions(output, id("table_or_text_UI"), priority = 10)
   outputOptions(output, id("table"), suspendWhenHidden = FALSE)
-  invisible(NULL)
+  ## Pages that add their own views of the same result (Marker genes'
+  ## overview) read these instead of the inputs, so they follow the table.
+  invisible(list(
+    result = selected_result,
+    subgroup = subgroup,
+    show_all = show_all
+  ))
 }
 
 ## Drop selected cells whose group the legend hides, so counts and the

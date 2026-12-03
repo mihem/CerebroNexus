@@ -272,6 +272,20 @@ tab_coordinated_views <- tabItem(
           tags$label("Background images"),
           tags$select(id = "cv-pick-bg", multiple = "multiple")
         ),
+        ## Cross-view highlighting is independent of the global cell tooltips. A
+        ## dropdown like the toolbar's other settings (cell_views.js reads "on"
+        ## and "off").
+        div(
+          class = "cv-ctl",
+          id = "cv-hover-ctl",
+          title = "Highlight the same cell in other linked plots. Cell tooltips are controlled in Preferences; clicking and selection remain available.",
+          selectInput(
+            "cv-hover",
+            label = "Cross-view highlight",
+            choices = c("On" = "on", "Off" = "off"),
+            selected = "on"
+          )
+        ),
         ## Mean/per-gene expression picker. Per-gene mode expands the linked
         ## spaces into a gene x space grid; the client enforces a 12-panel cap.
         div(
@@ -330,31 +344,19 @@ tab_coordinated_views <- tabItem(
               type = "button",
               class = "cv-seg-btn is-on",
               `data-mode` = "stack",
-              tags$span("Rank", tags$br(), "stack")
+              tags$span("Rank stack")
             ),
             tags$button(
               type = "button",
               class = "cv-seg-btn",
               `data-mode` = "bands",
-              tags$span("Expansion", tags$br(), "bands")
+              tags$span("Expansion bands")
             )
           )
         )
       ),
       div(
         class = "cv-actions-row",
-        ## Cross-view highlighting is independent of the global cell tooltips.
-        div(
-          class = "cv-linked-hover",
-          title = "Highlight the same cell in other linked plots. Cell tooltips are controlled in Preferences; clicking and selection remain available.",
-          shinyWidgets::materialSwitch(
-            inputId = "cv-hover",
-            label = "Cross-view highlight",
-            value = TRUE,
-            status = "primary",
-            inline = TRUE
-          )
-        ),
         ## Share and Settings stay together as the right-aligned action group.
         cerebroToolbarActions(
           cerebroSettingsButton(

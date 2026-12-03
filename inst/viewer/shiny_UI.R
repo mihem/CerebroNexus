@@ -69,7 +69,31 @@ boxTitle <- function(title) {
 
 ## Stored-result pages share a stable frame; only their demanded content is
 ## dynamic. This does not gate rendering or read any dataset contents.
-cerebroResultPage <- function(title, controls_id, result_id, info_id) {
+## `overview_id` adds an output above the result; `aside` is static UI shown
+## beside it (Marker genes' gene panel). Without them the frame is unchanged.
+cerebroResultPage <- function(
+  title,
+  controls_id,
+  result_id,
+  info_id,
+  overview_id = NULL,
+  aside = NULL
+) {
+  result <- uiOutput(result_id, class = "cerebro-result-slot")
+  if (!is.null(aside)) {
+    result <- div(
+      class = "cerebro-result-layout",
+      div(class = "cerebro-result-main", result),
+      aside
+    )
+  }
+  body <- div(
+    class = "cerebro-page-loading-region",
+    if (!is.null(overview_id)) {
+      uiOutput(overview_id, class = "cerebro-result-overview")
+    },
+    result
+  )
   tagList(
     div(class = "cerebro-viz-page-heading", h1(title)),
     uiOutput(
@@ -78,10 +102,7 @@ cerebroResultPage <- function(title, controls_id, result_id, info_id) {
     ),
     fluidRow(cerebroBox(
       title = tagList(boxTitle(title), cerebroInfoButton(info_id)),
-      div(
-        class = "cerebro-page-loading-region",
-        uiOutput(result_id, class = "cerebro-result-slot")
-      )
+      body
     ))
   )
 }
@@ -91,6 +112,7 @@ cerebroSettingsButton <- function(id, target) {
     type = "button",
     id = id,
     class = "cerebro-more-btn",
+    title = "Settings",
     `aria-expanded` = "false",
     `aria-controls` = target,
     `data-cerebro-drawer-target` = target,
