@@ -1380,19 +1380,22 @@ coordviews_selected_cells_ui <- renderUI({
           cerebroInfoButton("coordviews_selected_cells_table_info")
         ),
         tagList(
-          shinyWidgets::materialSwitch(
-            inputId = "coordviews_selected_cells_table_number_formatting",
-            label = "Automatically format numbers:",
-            value = TRUE,
-            status = "primary",
-            inline = TRUE
-          ),
-          shinyWidgets::materialSwitch(
-            inputId = "coordviews_selected_cells_table_color_highlighting",
-            label = "Highlight values with colours:",
-            value = TRUE,
-            status = "primary",
-            inline = TRUE
+          div(
+            class = "cn-table-switches",
+            shinyWidgets::materialSwitch(
+              inputId = "coordviews_selected_cells_table_number_formatting",
+              label = "Auto number format",
+              value = TRUE,
+              status = "primary",
+              inline = TRUE
+            ),
+            shinyWidgets::materialSwitch(
+              inputId = "coordviews_selected_cells_table_color_highlighting",
+              label = "Highlight values",
+              value = TRUE,
+              status = "primary",
+              inline = TRUE
+            )
           ),
           DT::dataTableOutput("coordviews_selected_cells_table")
         )

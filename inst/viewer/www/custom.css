@@ -4316,25 +4316,46 @@ body .btn:active:not(:disabled):not(.disabled) {
 }
 .cerebro-result-layout > .cerebro-result-main { min-width: 0; }
 
-/* Marker genes overview: subgroup rail, summary, volcano strip. */
-.cn-mk-overview { margin-bottom: 14px; }
-.cn-mk-rail {
+/* Stored-result table switches: one compact, right-aligned row. Each switch
+   carries an inline margin from shinyWidgets, so the gap replaces it. */
+.cn-result-switches {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 2px 2px 10px;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 20px;
+  padding-top: 4px;
+  padding-bottom: 8px;
+  font-size: 12.5px;
 }
-.cn-mk-rail-btn {
+.cn-result-switches .form-group { margin: 0 !important; }
+body .content-wrapper .cn-result-switches .material-switch label { font-size: 12.5px; }
+
+/* Marker genes overview: subgroup rail, summary, volcano strip. */
+.cn-mk-overview, .cn-result-overview { margin-bottom: 14px; }
+/* Segmented control: one inset track, the active group as a raised thumb. */
+.cn-mk-rail, .cn-result-rail {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+}
+.cn-mk-rail-btn, .cn-result-rail-btn {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--c-border-2);
-  border-radius: var(--r-pill);
-  background: var(--c-surface);
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  background: transparent;
   color: var(--c-text);
   font-size: 13px;
   font-weight: 500;
@@ -4342,22 +4363,27 @@ body .btn:active:not(:disabled):not(.disabled) {
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
               color var(--dur) var(--ease), transform var(--motion-fast) var(--ease);
 }
-.cn-mk-rail-btn:hover { background: var(--c-surface-2); }
-.cn-mk-rail-btn:active { transform: translateY(1px); }
-.cn-mk-rail-btn:focus-visible { outline: 2px solid var(--c-amber); outline-offset: 2px; }
-.cn-mk-rail-btn.is-active {
-  background: var(--c-amber-50);
-  border-color: var(--c-amber-300);
+.cn-mk-rail-btn:hover, .cn-result-rail-btn:hover { background: var(--c-surface-3); }
+.cn-mk-rail-btn:active, .cn-result-rail-btn:active { transform: translateY(1px); }
+.cn-mk-rail-btn:focus-visible, .cn-result-rail-btn:focus-visible { outline: 2px solid var(--c-amber); outline-offset: 2px; }
+.cn-mk-rail-btn.is-active, .cn-result-rail-btn.is-active {
+  background: var(--c-surface);
+  border-color: var(--c-amber-200);
   color: var(--c-amber-700);
+  box-shadow: var(--shadow-1);
 }
-.cn-mk-rail-count {
+.cn-mk-rail-count, .cn-result-rail-count {
+  font-family: var(--font-mono);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--c-text-3);
 }
-.cn-mk-rail-btn.is-active .cn-mk-rail-count { color: var(--c-amber-700); }
+.cn-mk-rail-btn.is-active .cn-mk-rail-count,
+.cn-result-rail-btn.is-active .cn-result-rail-count { color: var(--c-amber-700); }
 /* The rail replaces the subgroup dropdown, which stays mounted as its input. */
-#shiny-tab-markerGenes:has(.cn-mk-rail) .form-group:has(#marker_genes_table_select_group_level) {
+#shiny-tab-markerGenes:has(.cn-mk-rail) .form-group:has(#marker_genes_table_select_group_level),
+#shiny-tab-mostExpressedGenes:has(.cn-result-rail) .form-group:has(#most_expressed_genes_table_select_group_level),
+#shiny-tab-enrichedPathways:has(.cn-result-rail) .form-group:has(#enriched_pathways_table_select_group_level) {
   display: none;
 }
 /* The chart leads: four compact figures in a 2 x 2 block beside it, so the
@@ -4366,40 +4392,57 @@ body .btn:active:not(:disabled):not(.disabled) {
   display: grid;
   grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
   gap: 20px;
-  align-items: center;
+  align-items: stretch;
   padding: 6px 0 16px;
   border-bottom: 1px solid var(--c-border);
 }
+/* Stat tiles: hairline boxes, mono figures. */
 .cn-mk-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: center;
-  gap: 16px 14px;
-  padding-right: 18px;
-  border-right: 1px solid var(--c-border);
+  gap: 10px;
 }
-.cn-mk-stat { display: grid; gap: 1px; }
-.cn-mk-stat-label {
-  font-size: 12px;
-  font-weight: 500;
+.cn-mk-stat, .cn-result-stat {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+}
+.cn-mk-stat-label, .cn-result-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--c-text-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cn-mk-stat-value {
-  font-size: 18px;
+.cn-mk-stat-value, .cn-result-stat-value {
+  font-family: var(--font-mono);
+  font-size: 20px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   color: var(--c-text);
   line-height: 1.3;
 }
-.cn-mk-stat-detail {
-  font-size: 12px; color: var(--c-text-3);
+.cn-mk-stat-detail, .cn-result-stat-detail {
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--c-text-3);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.cn-mk-volcano { min-width: 0; }
+/* The volcano in its own inset well. */
+.cn-mk-volcano {
+  min-width: 0;
+  padding: 10px 14px 6px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
 .cn-mk-volcano-head {
   display: flex;
   justify-content: space-between;
@@ -4425,6 +4468,37 @@ body .btn:active:not(:disabled):not(.disabled) {
 .cn-mk-pt:hover, .cn-mk-pt.is-hover { fill-opacity: 1; r: 4.5; }
 .cn-mk-pt.is-selected { fill: var(--c-amber-700); fill-opacity: 1; r: 5.5; stroke: var(--c-white); stroke-width: 1.5; }
 .cn-mk-pt-label { fill: var(--c-text-2); font: 11px var(--font-sans); pointer-events: none; }
+/* "Showing N markers for X": a quiet chip under the overview. */
+.cn-mk-showing, .cn-result-showing { padding-top: 12px; }
+.cn-mk-showing-chip, .cn-result-showing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid var(--c-amber-200);
+  border-radius: var(--r-xs);
+  background: var(--c-amber-50);
+  color: var(--c-amber-700);
+  font-size: 12.5px;
+}
+.cn-mk-showing-chip::before, .cn-result-showing-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--c-amber);
+}
+.cn-mk-showing-chip strong, .cn-result-showing-chip strong { font-family: var(--font-mono); font-weight: 600; }
+
+/* Most expressed genes, Enriched pathways: the figures as one row of tiles. */
+.cn-result-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  padding: 6px 0 16px;
+  border-bottom: 1px solid var(--c-border);
+}
 
 /* Table rows open the panel; the inspected row keeps a warm tint. */
 #marker_genes_table .dataTables_scrollBody tbody tr { cursor: pointer; }
@@ -4514,13 +4588,7 @@ body #marker_genes_table table.dataTable > tbody > tr.cn-mk-row-selected > td:fi
 
 @media (max-width: 991px) {
   .cn-mk-overview-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .cn-mk-summary {
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    padding-right: 0;
-    padding-bottom: 12px;
-    border-right: 0;
-    border-bottom: 1px solid var(--c-border);
-  }
+  .cn-mk-summary { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .cerebro-result-layout.is-inspecting { grid-template-columns: minmax(0, 1fr); }
   .cerebro-result-layout.is-inspecting .cn-mk-panel { grid-row: 1; }
   .cn-mk-panel-inner { width: auto; position: static; }
@@ -4794,7 +4862,6 @@ body .btn-xs { min-height: 24px; padding: 2px 9px; font-size: 12px; border-radiu
 body .dataTables_wrapper .dt-buttons .btn { min-height: 28px; padding: 3px 11px; }
 body .dataTables_wrapper .dataTables_filter input { height: 28px; }
 .cerebro-selection-actions .btn { border-radius: var(--r-sm) !important; font-weight: 500; }
-.cn-mk-rail-btn { height: 28px; padding: 0 10px; font-weight: 500; }
 .cerebro-layout-segments button { border-radius: 6px; font-weight: 500; }
 body .coordviews-page .cv-tbtn { height: 24px; border-radius: 6px; }
 body .box .box-tools .btn-box-tool {
@@ -5578,3 +5645,196 @@ body #color_assignments_UI .form-control.cerebro-colour-pending {
    shows (once a panel is zoomed or panned); otherwise it may use the whole
    height, so a short panel keeps one column instead of wrapping into two. */
 .coordviews-page .cv-pane:not(:has(.cv-mini.is-on)) .cv-panebar { bottom: 6px; }
+
+/* Result page heading actions (Marker genes: Export view, Full screen). */
+.cerebro-viz-page-heading:has(.cerebro-page-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cerebro-page-actions { display: inline-flex; gap: 6px; }
+.cerebro-page-actions .btn {
+  height: 30px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+/* No full screen in this browser (www/result-page.js): no button for it.
+   More specific than `.cerebro-page-actions .btn`, which sets display. */
+.cn-no-fullscreen .cerebro-page-actions [data-cerebro-fullscreen] {
+  display: none;
+}
+#shiny-tab-markerGenes:fullscreen,
+.tab-pane:has([data-cerebro-fullscreen]):fullscreen {
+  overflow: auto;
+  padding: 16px 20px;
+  background: var(--c-bg);
+}
+
+/* Marker table: column-group band above the column names (a thead of its
+   own, built by the page script; DataTables never sizes or copies it). */
+body #marker_genes_table thead.cn-colgroup-head th {
+  position: relative;
+  height: 26px;
+  padding: 0 !important;
+  overflow: hidden;
+  background: var(--c-surface-2);
+  border-top: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 1px solid var(--c-border) !important;
+  border-left: 1px solid var(--c-border) !important;
+  cursor: default;
+}
+body #marker_genes_table thead.cn-colgroup-head th:first-child { border-left: 0 !important; }
+/* Positioned, so a long group name never widens its columns. */
+body #marker_genes_table thead.cn-colgroup-head .cn-colgroup-label {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  right: 6px;
+  transform: translateY(-50%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+}
+
+/* A result table's tools in one row (result-page.js): Column visibility and
+   Download at the left, the switches, the search at the right. */
+.cn-table-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 4px 0 8px;
+  font-size: 12.5px;
+}
+.cn-table-switches .form-group { margin: 0 !important; }
+body .content-wrapper .cn-table-switches .material-switch label { font-size: 12.5px; }
+body .cn-table-toolbar {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 2px 0 10px;
+}
+body .cn-table-toolbar > .dt-buttons {
+  float: none;
+  margin: 0 6px 0 0;
+}
+body .cn-table-toolbar > .dataTables_filter {
+  float: none;
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+body .cn-table-toolbar > .dataTables_filter label { margin: 0; }
+@media (max-width: 767px) {
+  body .cn-table-toolbar > .dataTables_filter { flex: 1 0 100%; margin-left: 0; }
+  body .cn-table-toolbar > .dataTables_filter input { width: 100% !important; }
+}
+
+/* A figure's label was cut ("MAX AVG_LOG…", "ON CELL SURF…") and a long value
+   broke at its minus ("1.57e−" / "236"): labels take a second line, values
+   keep one and shrink to their box. */
+.cn-mk-stat, .cn-result-stat { container-type: inline-size; }
+.cn-mk-stat-label, .cn-result-stat-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+.cn-mk-stat-value, .cn-result-stat-value {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(14px, 13cqi, 20px);
+}
+
+/* Most expressed genes' metric: a field as wide as its choice beside its
+   label, its explanation one quiet line (in full on hover), instead of a
+   full-width select over two lines of grey text. */
+.cn-meg-metric { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 6px; }
+.cn-meg-metric > .form-group { display: flex; align-items: center; gap: 8px; margin: 0; }
+.cn-meg-metric > .form-group > .control-label { margin: 0; color: var(--c-text-2); font-size: 12.5px; font-weight: 500; }
+.cn-meg-metric > .form-group > div { width: auto !important; min-width: 220px; }
+.cn-meg-metric > .shiny-panel-conditional,
+.cn-meg-metric > div:not(.form-group) { flex: 1 1 260px; min-width: 0; }
+body .cn-meg-metric p {
+  margin: 0 !important;
+  overflow: hidden;
+  color: var(--c-text-3) !important;
+  font-size: 12px !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body .cn-table-toolbar > .dt-buttons { margin-left: 0 !important; padding: 0; }
+body .cn-table-toolbar > .dataTables_filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+body .cn-table-toolbar > .dataTables_filter input {
+  width: 200px !important;
+  height: 30px;
+  margin: 0 !important;
+}
+
+/* A table's page size: the same field as the app's, not the browser's. */
+body .dataTables_wrapper .dataTables_length label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+body .dataTables_wrapper .dataTables_length select {
+  -webkit-appearance: none;
+  appearance: none;
+  width: auto !important;
+  min-width: 64px;
+  height: 30px;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-sm);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--c-text-2) 50%) calc(100% - 13px) 50% / 4px 4px no-repeat,
+    linear-gradient(135deg, var(--c-text-2) 50%, transparent 50%) calc(100% - 9px) 50% / 4px 4px no-repeat,
+    var(--c-surface);
+  color: var(--c-text);
+  font-size: 12.5px;
+}
+body .dataTables_wrapper .dataTables_length select:focus-visible {
+  outline: 2px solid var(--c-amber);
+  outline-offset: 1px;
+}
+/* In a result's row of columns the toolbar keeps the table's inset. */
+body .row > .cn-table-toolbar[class*="col-"] { padding-left: 15px; padding-right: 15px; }
+body .dataTables_wrapper .dataTables_length select {
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 28px;
+}
+body .cn-table-toolbar { gap: 8px 14px; }
+body .cn-table-toolbar > .dataTables_filter input { width: 160px !important; }
+body .dataTables_wrapper .dataTables_length select.form-control,
+body .dataTables_wrapper .dataTables_length select {
+  box-sizing: border-box;
+  height: 30px !important;
+  padding: 5px 26px 5px 10px !important;
+  line-height: 18px !important;
+}

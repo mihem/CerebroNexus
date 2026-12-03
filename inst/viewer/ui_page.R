@@ -250,7 +250,8 @@ ui <- dashboardPage(
       cerebro_js("background-model.js", defer = TRUE),
       cerebro_js("cell_views.js", defer = TRUE),
       cerebro_js("settings_drawer.js", defer = TRUE),
-      cerebro_js("specialist-view-state.js", defer = TRUE)
+      cerebro_js("specialist-view-state.js", defer = TRUE),
+      cerebro_js("result-page.js", defer = TRUE)
     ),
     tags$main(
       id = "main-content",
