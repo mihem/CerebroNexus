@@ -26,10 +26,19 @@ test_that("gene expression summary modes keep their intended series", {
     c("MS4A1", "CD3D")
   )
 
+  ## Ten genes are ten panels (no limit on the count); 3D is the mean.
   expect_identical(
     expressionSummarySpec(
       "separate",
       paste0("Gene", seq_len(10))
+    )$kind,
+    "separate"
+  )
+  expect_identical(
+    expressionSummarySpec(
+      "separate",
+      paste0("Gene", seq_len(10)),
+      dimensions = 3L
     )$kind,
     "mean"
   )
