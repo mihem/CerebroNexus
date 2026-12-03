@@ -2167,6 +2167,143 @@ body .shiny-spinner-output-container > .load-container {
   font-size: 15px;
   font-weight: 600;
 }
+
+/* -------------------------------------------------------------------------
+   Skeletons: a page that is still loading shows the shape of what is coming
+   in quiet grey, never an empty area or a lone spinner card.
+   ------------------------------------------------------------------------- */
+.cn-skel {
+  display: block;
+  border-radius: var(--r-sm);
+  background: linear-gradient(100deg, var(--c-surface-2) 30%, #fafafa 50%, var(--c-surface-2) 70%);
+  background-size: 300% 100%;
+  animation: cv-skeleton-shimmer 1.2s linear infinite;
+}
+/* The loader (ui_page.R, placed by viewer-shell.js) covers the region it
+   is placed in with that shape: legend chips over a plot in a plot page's
+   view, a result's rail, figures and table rows elsewhere. Its status is one
+   small line at the top right. */
+body .cerebro-page-loader {
+  inset: 0;
+  top: 0;
+  left: 0;
+  transform: none;
+  width: auto;
+  max-width: none;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: none;
+}
+.cerebro-cell-view-host > .cerebro-page-loader,
+.cerebro-viz-col > .cerebro-page-loader,
+.linked-views-page .cn-insp-main > .cerebro-page-loading-region > .cerebro-page-loader {
+  top: 0;
+}
+.cn-skel-plot-shape,
+.cn-skel-result-shape {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.cn-skel-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cn-skel-chip { height: 24px; border-radius: var(--r-pill); }
+.cn-skel-plot { flex: 1 1 auto; min-height: 200px; border-radius: var(--r-md); }
+.cn-skel-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.cn-skel-tile { height: 82px; border-radius: var(--r-md); }
+.cn-skel-lines { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.cn-skel-line { height: 22px; }
+.cn-skel-line:nth-child(3n + 2) { width: 92%; }
+.cn-skel-line:nth-child(3n) { width: 84%; }
+/* One shape at a time: a result's by default, a plot's in a plot page's
+   view (a cell view, its column, Linked views' region). */
+.cerebro-page-loader .cn-skel-plot-shape { display: none; }
+.cerebro-cell-view-host > .cerebro-page-loader .cn-skel-plot-shape,
+.cerebro-viz-col > .cerebro-page-loader .cn-skel-plot-shape,
+.linked-views-page .cerebro-page-loading-region > .cerebro-page-loader .cn-skel-plot-shape {
+  display: flex;
+}
+.cerebro-cell-view-host > .cerebro-page-loader .cn-skel-result-shape,
+.cerebro-viz-col > .cerebro-page-loader .cn-skel-result-shape,
+.linked-views-page .cerebro-page-loading-region > .cerebro-page-loader .cn-skel-result-shape {
+  display: none;
+}
+/* Over a result that is partly drawn (its table's filter row), the shape
+   stays on top. */
+body .cerebro-page-loader { z-index: 30; }
+body .cerebro-page-loader .cerebro-page-loader-copy {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+body .cerebro-page-loader .cerebro-page-loader-copy span {
+  color: var(--c-text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+body .cerebro-page-loader .cerebro-page-loader-spinner {
+  width: 14px;
+  height: 14px;
+  flex-basis: 14px;
+  border-width: 2px;
+}
+
+/* Until a page has drawn, the card it draws into already shows the shape:
+   the plot card shimmers under the canvas (the canvas covers it when it
+   paints) and an empty result shows grey rows, instead of a white card or a
+   spinner. The selection hint waits for the plot. */
+.cerebro-page-initializing .cerebro-cell-view-host {
+  background: linear-gradient(100deg, var(--c-surface-2) 30%, #fafafa 50%, var(--c-surface-2) 70%) 0 0 / 300% 100%;
+  animation: cv-skeleton-shimmer 1.2s linear infinite;
+  border-radius: var(--r-md);
+}
+.cerebro-page-initializing .cerebro-cell-view-host {
+  min-height: max(320px, calc(100vh - 96px));
+}
+.cerebro-page-initializing .cn-plot-actionbar { visibility: hidden; }
+/* The bar's fields arrive with the page (hidden until then): three grey pills
+   hold their place. */
+.cerebro-page-initializing .cn-page-bar { position: relative; min-height: 32px; }
+.cerebro-page-initializing .cn-page-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 130px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  box-shadow: 140px 0 0 var(--c-surface-2), 280px 0 0 var(--c-surface-2);
+  pointer-events: none;
+}
+body .cerebro-page-initializing .cerebro-result-slot:empty {
+  min-height: 220px;
+  border-radius: var(--r-md);
+  background:
+    linear-gradient(var(--c-surface-2), var(--c-surface-2)) 0 0 / 260px 24px no-repeat,
+    repeating-linear-gradient(
+      to bottom,
+      var(--c-surface-2) 0 22px,
+      transparent 22px 32px
+    ) 0 44px / 100% calc(100% - 44px) no-repeat;
+}
+body .cerebro-page-initializing .cerebro-result-slot:empty::before { content: none; }
 .cerebro-view-feedback {
   box-sizing: border-box;
   min-height: 44px;
@@ -2553,9 +2690,18 @@ body .shiny-bound-output {
   transition: opacity var(--dur) var(--ease);
 }
 body .recalculating { opacity: 1; }
+/* An output being recomputed keeps showing its last result at full strength;
+   a thin amber line running along its top edge says a new one is coming. */
 body .shiny-bound-output.cerebro-output-waiting {
-  opacity: 0.7;
-  box-shadow: inset 0 2px 0 var(--c-amber-200);
+  opacity: 1;
+  background-image: linear-gradient(90deg, transparent, var(--c-amber) 50%, transparent);
+  background-repeat: no-repeat;
+  background-size: 40% 2px;
+  animation: cn-output-refresh 1.1s var(--ease-standard) infinite;
+}
+@keyframes cn-output-refresh {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
 }
 
 /* -------------------------------------------------------------------------

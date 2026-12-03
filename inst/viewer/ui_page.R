@@ -229,7 +229,24 @@ ui <- dashboardPage(
     ##  - hla_motifs.*    : HLA association table and the node-size slider.
     tags$head(
       tags$style(HTML(
-        "html, body { background: #f7f7f9; } .cerebro-starting .wrapper { visibility: hidden; } #cerebro-startup { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #f7f7f9; color: #51545c; font: 16px Arial, sans-serif; transition: opacity .12s ease-out; } #cerebro-startup > div { text-align: center; } #cerebro-startup button { margin-top: 16px; } @media (prefers-reduced-motion: reduce) { #cerebro-startup { transition: none; } }"
+        paste(
+          "html, body { background: #f7f7f9; } .cerebro-starting .wrapper { visibility: hidden; }",
+          "#cerebro-startup { position: fixed; inset: 0; z-index: 2147483000; background: #f7f7f9; color: #51545c; font: 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; transition: opacity .12s ease-out; }",
+          ".cn-start-shell { position: absolute; inset: 0; display: grid; grid-template-columns: 230px 1fr; }",
+          ".cn-start-side { display: flex; flex-direction: column; gap: 18px; padding: 150px 24px 0; background: #fff; border-right: 1px solid #ececef; }",
+          ".cn-start-main { display: flex; flex-direction: column; gap: 22px; padding: 8px 18px 4px 10px; }",
+          ".cn-start-pills { display: flex; gap: 10px; }",
+          ".cn-start-bar, .cn-start-pill, .cn-start-card { display: block; background: linear-gradient(100deg, #ececef 30%, #f6f6f8 50%, #ececef 70%); background-size: 300% 100%; animation: cn-start-shimmer 1.2s linear infinite; }",
+          ".cn-start-bar { height: 12px; border-radius: 6px; }",
+          ".cn-start-pill { height: 32px; border-radius: 999px; }",
+          ".cn-start-card { flex: 1 1 auto; border-radius: 14px; background: #fff; border: 1px solid #ececef; animation: none; }",
+          ".cn-start-center { position: absolute; inset: 0 0 0 230px; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }",
+          ".cn-start-logo svg { width: 180px; height: auto; display: block; opacity: .9; }",
+          "#cerebro-startup button { margin-top: 4px; }",
+          "@keyframes cn-start-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }",
+          "@media (max-width: 767px) { .cn-start-shell { grid-template-columns: 1fr; } .cn-start-side { display: none; } .cn-start-center { left: 0; } }",
+          "@media (prefers-reduced-motion: reduce) { #cerebro-startup, .cn-start-bar, .cn-start-pill { transition: none; animation: none; } }"
+        )
       )),
       tags$script(HTML(
         "document.documentElement.classList.add('cerebro-starting');"
@@ -287,17 +304,54 @@ ui <- dashboardPage(
         `aria-live` = "polite",
         `aria-atomic` = "true"
       ),
+      ## A page still loading after a moment (viewer-shell.js) shows the shape
+      ## of what is coming instead of an empty area: legend chips over a plot,
+      ## or a result's rail, figures and table rows (custom.css picks one by
+      ## the region the loader is placed in), with one quiet line of status.
       tags$div(
         id = "cerebro-page-loader",
         class = "cerebro-page-loader",
         `aria-hidden` = "true",
         hidden = "hidden",
-        tags$span(
-          class = "cerebro-page-loader-spinner",
-          `aria-hidden` = "true"
+        tags$div(
+          class = "cn-skel-plot-shape",
+          tags$div(
+            class = "cn-skel-row",
+            lapply(c(84, 104, 72), function(width) {
+              tags$span(
+                class = "cn-skel cn-skel-chip",
+                style = sprintf("width:%dpx", width)
+              )
+            })
+          ),
+          tags$div(class = "cn-skel cn-skel-plot")
+        ),
+        tags$div(
+          class = "cn-skel-result-shape",
+          tags$div(
+            class = "cn-skel-row",
+            lapply(c(88, 104, 88), function(width) {
+              tags$span(
+                class = "cn-skel cn-skel-chip",
+                style = sprintf("width:%dpx", width)
+              )
+            })
+          ),
+          tags$div(
+            class = "cn-skel-tiles",
+            lapply(1:4, function(i) tags$span(class = "cn-skel cn-skel-tile"))
+          ),
+          tags$div(
+            class = "cn-skel-lines",
+            lapply(1:7, function(i) tags$span(class = "cn-skel cn-skel-line"))
+          )
         ),
         tags$span(
           class = "cerebro-page-loader-copy",
+          tags$span(
+            class = "cerebro-page-loader-spinner",
+            `aria-hidden` = "true"
+          ),
           tags$span(
             id = "cerebro-page-loader-detail",
             "Preparing data and visualisation…"
@@ -329,11 +383,41 @@ ui <- dashboardPage(
 )
 
 ui$children <- tagList(
+  ## The first paint: the app's frame in grey (sidebar, page bar and a plot
+  ## card) with the logo and a status line, so the page arrives into its own
+  ## shape. Styled inline in the head (custom.css is not loaded yet).
   tags$div(
     id = "cerebro-startup",
     tags$div(
+      class = "cn-start-shell",
+      `aria-hidden` = "true",
       tags$div(
-        style = "width:200px;margin:0 auto 24px",
+        class = "cn-start-side",
+        lapply(c(60, 82, 70, 76, 64, 80, 58, 72), function(width) {
+          tags$span(
+            class = "cn-start-bar",
+            style = sprintf("width:%d%%", width)
+          )
+        })
+      ),
+      tags$div(
+        class = "cn-start-main",
+        tags$div(
+          class = "cn-start-pills",
+          lapply(c(132, 148, 120), function(width) {
+            tags$span(
+              class = "cn-start-pill",
+              style = sprintf("width:%dpx", width)
+            )
+          })
+        ),
+        tags$div(class = "cn-start-card")
+      )
+    ),
+    tags$div(
+      class = "cn-start-center",
+      tags$div(
+        class = "cn-start-logo",
         `aria-hidden` = "true",
         HTML(paste(
           readLines(
