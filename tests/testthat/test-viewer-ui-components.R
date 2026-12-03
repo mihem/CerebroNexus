@@ -789,6 +789,24 @@ test_that("Data info, Gene expression, Colour management and About fixes", {
   )
 })
 
+test_that("motion eases out and nothing appears without a fade", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_false(grepl("ease-spring", css, fixed = TRUE))
+  expect_match(
+    css,
+    "\\.cn-figure-legend-open > \\.cn-lg:nth-of-type\\(n\\+4\\) \\{\\s*animation: cv-skeleton-in",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.cv-selbar:not\\(\\.cv-collapse\\) \\{\\s*animation: cerebro-pop-in",
+    perl = TRUE
+  )
+})
+
 test_that("phone layout, bar rows and the last page details", {
   read <- function(...) {
     paste(readLines(viewer_test_path(...), warn = FALSE), collapse = "\n")
