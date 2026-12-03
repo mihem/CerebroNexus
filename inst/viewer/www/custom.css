@@ -7311,8 +7311,8 @@ body .cn-page-bar .cerebro-groups-controls:not(:empty) {
 .cn-page-bar .cerebro-groups-controls > .row,
 .cn-page-bar .cerebro-groups-controls > .row > [class*="col-"],
 .cn-page-bar .cerebro-groups-controls .cerebro-groups-switches,
-.cn-page-bar .cerebro-result-controls > .row,
-.cn-page-bar .cerebro-result-controls > .row > [class*="col-"],
+.cn-page-bar .cerebro-result-controls .row,
+.cn-page-bar .cerebro-result-controls .row > [class*="col-"],
 .cn-page-bar .cerebro-result-controls > div:not(.form-group):not(.row) {
   display: contents;
 }
@@ -8359,6 +8359,129 @@ body .cn-page-bar-linked .cerebro-viz-page-meta {
 .cerebro-cap-note .btn-link { color: var(--c-amber-700); font-weight: 500; }
 .cerebro-cap-note .btn-link:hover { color: var(--c-amber); }
 
+/* A switch among the bar's fields (Groups' Show table, Trajectory's) is a
+   pill of the same height as they are, its label before the switch. */
+body .cn-page-bar .cerebro-viz-toolbar .cerebro-groups-switches {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  align-self: center;
+  height: 32px;
+  min-height: 0;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+}
+body .cn-page-bar .cerebro-groups-switches .material-switch label {
+  color: var(--c-text-2);
+  font-size: 12.5px;
+}
+body .cn-page-bar .cerebro-groups-switches .form-group,
+body .cn-page-bar .cerebro-groups-switches .shiny-input-container { margin: 0 !important; }
+
+/* Share that has nothing to share yet (HLA & TCR motifs before a network)
+   is left out instead of shown greyed. */
+body .cerebro-toolbar-share:disabled { display: none; }
+
+/* Immune repertoire's line on what a sub-tab shows: quiet text under the
+   tabs, not a grey box. */
+.ir-plot-help {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text-3);
+}
+.ir-plot-help-summary { margin: 0; font-size: 12.5px; }
+
+/* Gene ID conversion's IDs read as the data they are, not greyed. */
+#shiny-tab-geneIdConversion table.cn-gid-table td.cn-gid-id { color: var(--c-text); }
+
+/* Colour management's filter: a field of the bar's height with its icon. */
+.cn-colour-filter-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 260px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text-3);
+  font-size: 11px;
+}
+.cn-colour-filter {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--c-text);
+  font-size: 12.5px;
+}
+.cn-colour-filter-field:focus-within { border-color: var(--c-amber-300); box-shadow: 0 0 0 3px var(--c-amber-50); }
+
+/* Data info's page name, as on every page: in the sidebar, or shown with
+   the sidebar collapsed; kept for screen readers. */
+#shiny-tab-loadData > h1.cn-data-info-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+body.sidebar-collapse #shiny-tab-loadData > h1.cn-data-info-title {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
+/* About's links in the accent colour, as every link of the app. */
+.cn-about a:not(.cn-about-btn) { color: var(--c-amber-700); text-decoration: none; }
+.cn-about a:not(.cn-about-btn):hover { color: var(--c-amber); text-decoration: underline; }
+
+/* Gene expression before a gene is chosen: a quiet line at the top of the
+   plot says what the page is waiting for (gene-feedback.js marks it). */
+#shiny-tab-geneExpression.cerebro-expression-no-gene #expression_projection_cell_view_host { position: relative; }
+#shiny-tab-geneExpression.cerebro-expression-no-gene #expression_projection_cell_view_host::after {
+  content: "Choose a gene in the bar above to colour the cells by its expression.";
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--c-text-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+body .cn-page-bar .cerebro-viz-toolbar .cn-colour-filter-field {
+  display: inline-flex !important;
+  flex: 0 0 260px !important;
+  width: 260px !important;
+  max-width: 100%;
+}
+body .cn-page-bar .cn-colour-filter-field input.cn-colour-filter {
+  width: auto !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
 /* The composition card, on every page with a selection: compact. Its
    header is the drag grip, the count and the collapse button (the word
    "Composition" stays for screen readers); no "Selected cells · by ..."
@@ -8377,3 +8500,60 @@ body .cerebro-selection-composition-card { padding: 7px 10px 8px; }
 /* Above the selection bar, which floats over the bottom of the plot (the
    card anchored to a view is lifted the same way, cell_views.js). */
 body .cerebro-selection-composition-slot { bottom: 60px; }
+
+/* A phone. A chart's legend goes under the plot in rows, so the plot takes
+   the width (beside it, the legend's title was cut to "seurat_clu…"). */
+@media (max-width: 600px) {
+  .cerebro-chart { flex-direction: column; }
+  .cerebro-chart .cc-plot { flex: 1 1 auto; min-height: 0; }
+  .cerebro-chart .cc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    max-width: none;
+    max-height: 30%;
+    padding: 6px 4px 0;
+  }
+  .cerebro-chart .cc-legend-title { flex: 1 0 100%; }
+  /* Linked views' GPU note takes its own line under the meta. */
+  html.cerebro-panel-cap body .cn-page-bar-linked > .cerebro-cap-note {
+    flex: 1 0 100%;
+    margin-left: 0;
+    white-space: normal;
+  }
+  /* The selection bar and Linked views' hint sit under the plots instead of
+     over the last one. */
+  .cn-plot-actionbar {
+    position: static;
+    margin-top: 8px;
+    transform: none !important;
+  }
+}
+/* A Bootstrap row passed into the bar (display: contents) still had its
+   clearfix ::before / ::after, which became empty flex items: the bar's gap
+   before the first field moved it 8 px right of the others. */
+.cn-page-bar .row::before,
+.cn-page-bar .row::after,
+.cerebro-viz-toolbar .row::before,
+.cerebro-viz-toolbar .row::after {
+  content: none;
+  display: none;
+}
+/* A chart's legend entries on a phone sit side by side. */
+@media (max-width: 600px) {
+  .cerebro-chart .cc-legend-item { width: auto; flex: 0 0 auto; }
+}
+
+/* About's cards are as tall as what they hold. */
+.cn-about-grid { align-items: start; }
+
+/* HLA & TCR motifs' analysis download sits at the right end of its sub-tabs
+   row instead of on a row of its own above the network. */
+@media (min-width: 768px) {
+  #shiny-tab-hla_tcr_motifs .tab-content > .tab-pane > #hla_export_analysis {
+    float: right;
+    position: relative;
+    z-index: 2;
+    margin: -44px 0 0;
+  }
+}

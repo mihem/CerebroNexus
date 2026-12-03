@@ -88,3 +88,41 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 }());
+
+// The filter in Colour management's bar: a level shows while its name or
+// its colour contains what was typed; a group with none left is hidden.
+(function () {
+  'use strict';
+  function apply() {
+    var field = document.getElementById('cn-colour-filter');
+    var root = document.getElementById('color_assignments_UI');
+    if (!field || !root) return;
+    var query = field.value.trim().toLowerCase();
+    var boxes = root.querySelectorAll('.box');
+    Array.prototype.forEach.call(boxes, function (box) {
+      var title = (box.querySelector('.box-title') || {}).textContent || '';
+      var groupHit = query && title.toLowerCase().indexOf(query) >= 0;
+      var shown = 0;
+      Array.prototype.forEach.call(box.querySelectorAll('.form-group'), function (row) {
+        var label = (row.querySelector('label') || {}).textContent || '';
+        var input = row.querySelector('input');
+        var colour = input ? String(input.value || '') : '';
+        var hit = !query || groupHit ||
+          label.toLowerCase().indexOf(query) >= 0 ||
+          colour.toLowerCase().indexOf(query.replace(/^#/, '')) >= 0;
+        row.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+      var column = box.closest('[class*="col-"]') || box;
+      column.style.display = shown ? '' : 'none';
+    });
+  }
+  document.addEventListener('input', function (event) {
+    if (event.target && event.target.id === 'cn-colour-filter') apply();
+  });
+  if (window.jQuery) {
+    window.jQuery(document).on('shiny:value', function (event) {
+      if (event.target && event.target.id === 'color_assignments_UI') window.setTimeout(apply, 0);
+    });
+  }
+})();

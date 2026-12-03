@@ -708,3 +708,121 @@ test_that("Linked views' bar fits one row with its notes under it", {
     perl = TRUE
   )
 })
+
+test_that("smaller page fixes keep their shape", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## A switch in the bar is a pill of the fields' height.
+  expect_match(
+    css,
+    paste0(
+      "\\.cn-page-bar \\.cerebro-viz-toolbar \\.cerebro-groups-switches \\{",
+      "\\s*display: inline-flex !important;[^}]*height: 32px;[^}]*",
+      "border-radius: var\\(--r-pill\\);"
+    ),
+    perl = TRUE
+  )
+  ## Share with nothing to share is left out.
+  expect_match(
+    css,
+    "body \\.cerebro-toolbar-share:disabled \\{ display: none; \\}",
+    perl = TRUE
+  )
+  ## Immune repertoire's sub-tab line is quiet text.
+  expect_match(
+    css,
+    "\\.ir-plot-help \\{\\s*padding: 0;\\s*border: 0;\\s*background: transparent;",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "td\\.cn-gid-id \\{ color: var\\(--c-text\\); \\}",
+    perl = TRUE
+  )
+})
+
+test_that("Data info, Gene expression, Colour management and About fixes", {
+  read <- function(...) {
+    paste(readLines(viewer_test_path(...), warn = FALSE), collapse = "\n")
+  }
+  css <- read("www", "custom.css")
+  ## Data info's page name is hidden as every page's (kept for readers).
+  expect_match(
+    read("load_data", "UI.R"),
+    'tags$h1("Data info", class = "cn-data-info-title")',
+    fixed = TRUE
+  )
+  expect_match(
+    css,
+    "#shiny-tab-loadData > h1\\.cn-data-info-title \\{\\s*position: absolute;",
+    perl = TRUE
+  )
+  ## Gene expression says it waits for a gene.
+  expect_match(
+    css,
+    "\\.cerebro-expression-no-gene #expression_projection_cell_view_host::after \\{\\s*content: \"Choose a gene",
+    perl = TRUE
+  )
+  expect_match(
+    read("www", "gene-feedback.js"),
+    "pane.classList.toggle('cerebro-expression-no-gene', empty);",
+    fixed = TRUE
+  )
+  ## Colour management filters its levels by name or colour.
+  expect_match(
+    read("color_management", "UI.R"),
+    'id = "cn-colour-filter"',
+    fixed = TRUE
+  )
+  expect_match(
+    read("www", "colour-page.js"),
+    "colour.toLowerCase().indexOf(query.replace(/^#/, '')) >= 0",
+    fixed = TRUE
+  )
+  ## About's links in the accent colour.
+  expect_match(
+    css,
+    "\\.cn-about a:not\\(\\.cn-about-btn\\) \\{ color: var\\(--c-amber-700\\);",
+    perl = TRUE
+  )
+})
+
+test_that("phone layout, bar rows and the last page details", {
+  read <- function(...) {
+    paste(readLines(viewer_test_path(...), warn = FALSE), collapse = "\n")
+  }
+  css <- read("www", "custom.css")
+  ## A row passed into a bar drops its clearfix (an empty item before the
+  ## first field moved it right).
+  expect_match(
+    css,
+    "\\.cn-page-bar \\.row::before,\\s*\\.cn-page-bar \\.row::after,[\\s\\S]{0,120}content: none;",
+    perl = TRUE
+  )
+  ## A phone: chart legends under the plot, the selection bar under the
+  ## plots, the GPU note on its own line.
+  expect_match(
+    css,
+    "@media \\(max-width: 600px\\) \\{\\s*\\.cerebro-chart \\{ flex-direction: column; \\}",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.cn-plot-actionbar \\{\\s*position: static;\\s*margin-top: 8px;",
+    perl = TRUE
+  )
+  ## Gene ID conversion's tables have one Download menu.
+  expect_match(
+    read("gene_id_conversion", "server.R"),
+    'extend = "collection",\\s*text = "Download",',
+    perl = TRUE
+  )
+  expect_match(css, "\\.cn-about-grid \\{ align-items: start; \\}", perl = TRUE)
+  expect_match(
+    css,
+    "#hla_export_analysis \\{\\s*float: right;",
+    perl = TRUE
+  )
+})
