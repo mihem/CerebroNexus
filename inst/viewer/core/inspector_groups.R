@@ -464,8 +464,42 @@ projectionInspectorSelectionCard <- function(selection, variable = NULL) {
         }
       )
     },
+    projectionInspectorSelectionNote(shares),
     footer = if (is.data.frame(shares) && nrow(shares)) {
       "Selection % \u00b7 shown % (tick)"
     }
+  )
+}
+
+## One sentence that reads a selection's shares (projectionInspectorSelection-
+## Shares(), largest first): which level makes it up and how many times its
+## share of the cells shown that is. NULL when no level stands out (under half
+## the selection, or not 1.2 times its share).
+projectionInspectorSelectionNote <- function(shares) {
+  if (!is.data.frame(shares) || !nrow(shares)) {
+    return(NULL)
+  }
+  top <- shares[1L, , drop = FALSE]
+  selected <- top$pct_selected[[1L]]
+  shown <- top$pct_shown[[1L]]
+  if (!is.finite(selected) || !is.finite(shown) || shown <= 0) {
+    return(NULL)
+  }
+  ratio <- selected / shown
+  if (selected < 50 || ratio < 1.2) {
+    return(NULL)
+  }
+  htmltools::p(
+    class = "cn-insp-note",
+    if (selected >= 99.95) {
+      sprintf("Only %s, ", top$level[[1L]])
+    } else {
+      sprintf(
+        "Mostly %s (%s), ",
+        top$level[[1L]],
+        inspectorFormatPercent(selected)
+      )
+    },
+    sprintf("%.1f\u00d7 their share of the cells shown.", ratio)
   )
 }

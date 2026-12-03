@@ -459,9 +459,11 @@ body .cerebro-dataset-switcher .selectize-input {
   display: flex; align-items: center; flex-wrap: nowrap;
   min-height: 40px; padding-right: 28px !important;
 }
+/* The sidebar is narrow: a long data set name wraps rather than being cut. */
 body .cerebro-dataset-switcher .selectize-input > .item {
   display: block; flex: 0 1 auto; max-width: 100%;
-  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.35;
+  padding: 6px 0;
 }
 body .cerebro-dataset-switcher .selectize-dropdown .option {
   height: auto; max-height: none; line-height: 1.45;
@@ -1625,10 +1627,18 @@ body .selectize-dropdown .selectize-dropdown-content {
 body .selectize-dropdown .option {
   background: var(--c-white) !important;
   color: var(--c-text) !important;
-  overflow: hidden;
   padding: 7px 12px !important;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Never cut: an option longer than the widest list wraps. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A list is as wide as its longest option, never narrower than its field and
+   never wider than the window (control-width.js moves one that would run off
+   its right edge). */
+body .selectize-control > .selectize-dropdown {
+  width: max-content !important;
+  min-width: 100%;
+  max-width: min(560px, calc(100vw - 24px));
 }
 body .selectize-dropdown .option.active,
 body .selectize-dropdown .active {
@@ -2171,12 +2181,16 @@ body #expression_feedback.is-pending::before {
   right: auto;
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(560px, calc(100% - 24px));
-  padding: 14px 18px;
+  max-width: min(420px, calc(100% - 24px));
+  padding: 16px 20px;
   font-size: 13px;
+  line-height: 1.6;
   text-align: center;
-  color: var(--c-text);
-  border-color: var(--c-amber-700);
+  text-wrap: balance;
+  color: var(--c-text-2);
+  border-color: var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
 }
 body .cerebro-local-feedback.is-pending::before {
   width: 12px; height: 12px; vertical-align: -2px; margin-right: 6px;
@@ -3440,10 +3454,16 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
 
 /* Summary charts (www/cerebro-charts.js): SVG bars, Sankey, violins and lines;
    scatter points on a canvas under the SVG. */
+/* As tall as the window allows below a page's bar, a card's title and its
+   tabs (304 px in all), never lower than 400 px: a chart alone on a page
+   fills it, charts in a column take about a screen each (Groups,
+   Trajectory, Gene expression). A chart given its own height (inline, as
+   Immune repertoire's fill their box) keeps it. cerebro-charts.js redraws
+   on resize. */
 .cerebro-chart {
   position: relative;
   display: flex;
-  height: 400px;
+  height: max(400px, calc(100vh - 304px));
   width: 100%;
   color: var(--c-text);
 }
@@ -3688,49 +3708,6 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
   gap: 6px;
 }
 .cerebro-selection-table .cst-menu .cst-range input { width: 110px; }
-
-/* About tab: the logo sits at the right, the text wraps to its left. The text
-   keeps a readable measure so long lines never run up against the logo. */
-#about {
-  max-width: 820px;
-}
-.cerebro-about-logo {
-  float: right;
-  width: 340px;
-  max-width: 35%;
-  height: auto;
-  margin: 12px 24px 16px 32px;
-}
-@media (max-width: 767px) {
-  .cerebro-about-logo {
-    float: none;
-    display: block;
-    width: 200px;
-    max-width: 60%;
-    margin: 12px auto 16px;
-  }
-}
-
-/* About tab: a small coloured icon leads every heading, line and link. */
-.cerebro-about-ico {
-  display: inline-block;
-  width: 1.5em;
-  margin-right: 6px;
-  text-align: center;
-}
-.cerebro-about-ico-blue   { color: var(--c-blue); }
-.cerebro-about-ico-amber  { color: var(--c-amber); }
-.cerebro-about-ico-green  { color: var(--c-success); }
-.cerebro-about-ico-pink   { color: #e8527a; }
-.cerebro-about-ico-purple { color: #8a5cc2; }
-.cerebro-about-ico-teal   { color: #14a3a3; }
-.cerebro-about-ico-muted  { color: var(--c-text-3); }
-.cerebro-about-ico-dark   { color: var(--c-text); }
-#about ul.cerebro-about-links {
-  list-style: none;
-  padding-left: 0;
-}
-
 
 /* =========================================================================
    Toolbar fields on every page, one rule set.
@@ -4091,8 +4068,9 @@ body .selectize-dropdown.cerebro-ms-dropdown .selectize-dropdown-content {
 @media (max-width: 600px) {
   /* Two single choices share a row; a multiple choice, a switch and a button
      group keep a row of their own. */
-  body .cerebro-viz-toolbar .form-group:not(:has(.selectize-control.multi)):not(:has(select[multiple])):not(:has(> .checkbox)):not(.shiny-input-checkboxgroup):not(.shiny-input-radiogroup),
-  body .coordviews-page .cv-topbar .cv-ctl:not(.cv-multiselect-ctl) {
+  /* Not in the page bar (.cn-page-bar), whose pills keep their own width. */
+  body :not(.cn-page-bar) > .cerebro-viz-toolbar .form-group:not(:has(.selectize-control.multi)):not(:has(select[multiple])):not(:has(> .checkbox)):not(.shiny-input-checkboxgroup):not(.shiny-input-radiogroup),
+  body .coordviews-page :not(.cn-page-bar-linked) > .cv-topbar .cv-ctl:not(.cv-multiselect-ctl) {
     flex: 1 1 140px !important;
     width: auto !important;
     min-width: 0 !important;
@@ -5405,13 +5383,6 @@ body .coordviews-page .cv-filters > #cv-spatial-ctl {
   flex: 0 1 auto;
   min-width: 0;
 }
-/* A field of two-line options (HLA & TCR motifs: name, then what it means)
-   is as wide as its names; its open list is as wide as the explanations need
-   (--cerebro-fit-list, control-width.js), never narrower than the field. */
-body .form-group[style*="--cerebro-fit-list"] .selectize-dropdown {
-  width: var(--cerebro-fit-list) !important;
-  min-width: 100%;
-}
 /* A gene field grows with its chips (control-width.js), eased. */
 body .cerebro-viz-toolbar .form-group.cerebro-fit-grows,
 body .coordviews-page .cv-filters > .cv-ctl.cerebro-fit-grows {
@@ -5861,17 +5832,23 @@ body #color_assignments_UI .form-control.cerebro-colour-pending {
   gap: 6px;
   font-size: 12.5px;
 }
-/* No full screen in this browser (www/result-page.js): no button for it.
-   More specific than `.cerebro-page-actions .btn`, which sets display. */
-.cn-no-fullscreen .cerebro-page-actions [data-cerebro-fullscreen] {
-  display: none;
-}
-#shiny-tab-markerGenes:fullscreen,
 .tab-pane:has([data-cerebro-fullscreen]):fullscreen {
   overflow: auto;
   padding: 16px 20px;
   background: var(--c-bg);
 }
+/* Where the browser gives no full screen, the page fills the window instead
+   (www/result-page.js), over the header and the sidebar; Esc leaves. */
+.tab-pane.cn-page-maximized {
+  position: fixed !important;
+  inset: 0;
+  z-index: 1040;
+  overflow: auto;
+  padding: 16px 20px;
+  background: var(--c-bg);
+}
+html.cn-has-maximized-page,
+html.cn-has-maximized-page body { overflow: hidden; }
 
 /* Marker table: column-group band above the column names (a thead of its
    own, built by the page script; DataTables never sizes or copies it). */
@@ -6552,6 +6529,1048 @@ body .content-wrapper .cn-insp-select .selectize-input.focus {
   }
 }
 
+/* -------------------------------------------------------------------------
+   Projection, the plot first (overview/UI_projection.R).
+   One bar above the plot: title and info, the main controls as pills, the
+   layout switch and the actions. The legend and the plot share one card. The
+   selection status floats over the bottom of the plot: a quiet hint before a
+   selection, the selection and its actions after. Scoped to the classes this
+   page adds (.cn-page-bar, .cn-plot-card, .cn-plot-actionbar).
+   ------------------------------------------------------------------------- */
+.cn-page-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 44px;
+  margin: 0 0 10px;
+}
+body .cn-page-bar > .cerebro-viz-page-heading,
+body .cn-page-bar > .cerebro-viz-toolbar {
+  display: contents !important;
+}
+.cn-page-bar .cerebro-viz-page-heading h1 {
+  order: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* The description is the info's first line: not repeated beside the title. */
+.cn-page-bar .cerebro-viz-page-meta { display: none; }
+.cn-page-bar .cerebro-page-info-btn { order: 2; }
+.cn-page-bar .cerebro-viz-primary {
+  order: 3;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--c-border-2);
+}
+.cn-page-bar .cerebro-viz-primary {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Each control's output wrapper lets its field flow in the bar's row (a
+   hidden conditional keeps its inline display: none). */
+.cn-page-bar .cerebro-viz-primary > .shiny-html-output,
+.cn-page-bar .cerebro-viz-primary > .shiny-panel-conditional {
+  display: contents;
+}
+/* Other fields in the bar (checkboxes, numbers, text, chips): the label
+   beside the field, so everything sits on one line. */
+body .cn-page-bar .cerebro-viz-primary .form-group:not(:has(select:not([multiple]))) {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  width: auto !important;
+  flex: 0 1 auto !important;
+  margin: 0 !important;
+}
+body .cn-page-bar .cerebro-viz-primary .form-group:not(:has(select:not([multiple]))) > label {
+  margin: 0 !important;
+  color: var(--c-text-2);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.cn-page-bar > .cerebro-viz-page-heading > .cerebro-page-feedback {
+  order: 4;
+  margin-left: auto;
+}
+.cn-page-bar .cerebro-toolbar-actions {
+  order: 5;
+  align-self: center;
+  margin-left: 0;
+}
+/* The layout switch: its two buttons say what they are; no caption. */
+.cn-page-bar .cerebro-layout-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A control as a pill: its label, then its value, in one rounded field. */
+body .cn-page-bar .cerebro-viz-primary .form-group:has(select:not([multiple])) {
+  display: inline-flex !important;
+  align-items: center;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 32px;
+  margin: 0 !important;
+  padding: 0 0 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--c-border-2);
+  border-radius: 999px;
+  background: var(--c-surface);
+  transition: border-color var(--dur) var(--ease);
+}
+body .cn-page-bar .cerebro-viz-primary .form-group:has(select:not([multiple])):hover,
+body .cn-page-bar .cerebro-viz-primary .form-group:has(select:not([multiple])):focus-within {
+  border-color: var(--c-amber-300);
+}
+body .cn-page-bar .cerebro-viz-primary .form-group:has(select:not([multiple])) > label {
+  flex: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0;
+  color: var(--c-text-2);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+body .cn-page-bar .cerebro-viz-primary .form-group:has(select:not([multiple])) > div,
+body .cn-page-bar .cerebro-viz-primary .selectize-control.single {
+  width: max-content !important;
+  min-width: 0;
+}
+body .cn-page-bar .cerebro-viz-primary .selectize-control.single .selectize-input {
+  display: inline-flex !important;
+  align-items: center;
+  width: auto !important;
+  min-width: 48px;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 32px 0 6px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-weight: 600;
+}
+
+/* The legend and the plot in one card. */
+/* Its edge is drawn as a shadow and its panes keep their padding (their
+   border transparent), so the cell view sizes them as before: the card adds
+   no height under the plot. */
+.cn-plot-card {
+  box-sizing: border-box;
+  padding: 6px 4px 0;
+  border-radius: 12px;
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1px var(--c-border);
+}
+.cn-plot-card > .cerebro-cell-view-legend .cv-legend {
+  margin: 4px 8px 0;
+}
+.cn-plot-card > .cerebro-cell-view-legend .cv-lg {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  font-size: 12px;
+}
+.coordviews-page .cn-plot-card .cv-pane {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+/* One pane: the pills already name the embedding. */
+.cn-plot-card .cv-panes:not(:has(> .cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden))) .cv-ptitle {
+  visibility: hidden;
+}
+
+/* The selection status over the bottom of the plot, centred on the card. */
+.cn-plot-actionbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: right var(--motion-slow) var(--ease-standard);
+}
+@media (min-width: 992px) {
+  .cn-insp-split.is-open .cn-plot-actionbar { right: var(--c-inspector-room); }
+}
+.cn-plot-actionbar .cerebro-selection-status-slot {
+  margin: 0;
+  pointer-events: none;
+}
+.cn-plot-actionbar .cerebro-selection-status-slot > .cerebro-selection-status-guide,
+.cn-plot-actionbar .cerebro-selection-status-slot > .cerebro-selection-status-active {
+  justify-self: center;
+  min-height: 0;
+  border-left-width: 1px;
+  pointer-events: auto;
+}
+.cn-plot-actionbar .cerebro-selection-status-slot > .cerebro-selection-status-hidden {
+  pointer-events: none;
+}
+.cn-plot-actionbar .cerebro-selection-status-kicker { display: none; }
+.cn-plot-actionbar .cerebro-selection-status-guide {
+  padding: 5px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--c-text-2);
+  font-size: 12px;
+}
+.cn-plot-actionbar .cerebro-selection-status-active {
+  gap: 8px 12px;
+  padding: 6px 6px 6px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--c-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+}
+.cn-plot-actionbar .cerebro-selection-status-count { color: #ffffff; }
+.cn-plot-actionbar .cerebro-selection-status-profile {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+.cn-plot-actionbar .cerebro-selection-status-origin { color: rgba(255, 255, 255, 0.6); }
+.cn-plot-actionbar .cerebro-selection-actions { margin-left: 4px; }
+body .cn-plot-actionbar .cerebro-selection-actions .btn,
+body .cn-plot-actionbar .cerebro-selection-actions .cerebro-selection-action-clear {
+  height: 30px;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+body .cn-plot-actionbar .cerebro-selection-actions .btn:hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+}
+body .cn-plot-actionbar .cerebro-selection-actions .cerebro-selection-action-focus.is-on {
+  background: var(--c-amber) !important;
+  color: #ffffff !important;
+}
+
+/* -------------------------------------------------------------------------
+   The inspector as one layer (every page's): sections divided by hairlines
+   instead of cards in a card, titles in sentence case, figures in the body
+   face with tabular digits (sequences keep the monospace), the selection's
+   count as its headline.
+   ------------------------------------------------------------------------- */
+.cn-insp-inner { padding: 2px 18px 8px; }
+.cn-insp-title {
+  margin: 14px 0 2px;
+  font-size: 15px;
+  letter-spacing: -0.005em;
+  text-transform: none;
+}
+.cn-insp-title > i,
+.cn-insp-title > svg { display: none; }
+.cn-insp-card {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--c-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cn-insp-card:last-child { border-bottom: 0; }
+.cn-insp-card-head {
+  padding: 14px 0 8px;
+  border-radius: 0;
+}
+.cn-insp-card-title {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cn-insp-card-count {
+  margin-left: 4px;
+  font-family: inherit;
+  font-weight: 400;
+}
+.cn-insp-card-body {
+  padding: 0 0 16px;
+  font-size: 12.5px;
+}
+.cn-insp-card-foot {
+  margin: 10px 0 0;
+  padding: 0;
+  border-top: 0;
+  font-family: inherit;
+  font-size: 11.5px;
+}
+.cn-insp-num {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.cn-insp-label {
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cn-insp-row-label,
+.cn-insp-row > .cn-insp-num {
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.cn-insp-card[data-card="clones"] .cn-insp-row-label,
+.cn-insp-card[data-card="clusters"] .cn-insp-row-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.cn-insp-caption { font-size: 12px; }
+.cn-insp-lead > .cn-insp-num:first-child {
+  margin-right: 2px;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+/* A sentence that reads the selection (projectionInspectorSelectionNote()). */
+.cn-insp-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  line-height: 1.45;
+}
+
+/* A multiple-choice field (genes) in the bar: the same pill, its chips inside. */
+body .cn-page-bar .cerebro-viz-primary .form-group:has(select[multiple]) {
+  min-height: 32px;
+  padding: 0 4px 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--c-border-2);
+  border-radius: 16px;
+  background: var(--c-surface);
+}
+body .cn-page-bar .cerebro-viz-primary .form-group:has(select[multiple]):focus-within {
+  border-color: var(--c-amber-300);
+}
+body .cn-page-bar .cerebro-viz-primary .selectize-control.multi {
+  min-width: 160px;
+}
+body .cn-page-bar .cerebro-viz-primary .selectize-control.multi .selectize-input {
+  min-height: 30px !important;
+  padding: 3px 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* HLA & TCR motifs: the network's own legend sits inside the plot card's top
+   edge, as the cell views' legends do (the card keeps room for it). */
+.hla-motif-tab:has(> .hla-legend-row > *) .cn-plot-card { padding-top: 34px; }
+.hla-motif-tab > .hla-legend-row {
+  position: absolute;
+  top: 9px;
+  left: 14px;
+  right: 56px;
+  z-index: 3;
+  margin: 0;
+}
+
+/* Linked views: the same bar. Its own controls (.cv-ctl: a label and a
+   select) become the same pills; the filters keep their show/hide logic
+   (coordviews.js), so the topbar stays one flex item after the title. */
+body .cn-page-bar-linked > .cv-topbar {
+  order: 3;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 14px;
+  border: 0;
+  border-left: 1px solid var(--c-border-2);
+  border-radius: 0;
+  background: transparent;
+}
+body .cn-page-bar-linked .cv-topbar .cv-ctl {
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 32px;
+  padding: 0 0 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--c-border-2);
+  border-radius: 999px;
+  background: var(--c-surface);
+  transition: border-color var(--dur) var(--ease);
+}
+body .cn-page-bar-linked .cv-topbar .cv-multiselect-ctl { border-radius: 16px; padding-right: 4px; }
+body .cn-page-bar-linked .cv-topbar .cv-ctl:hover,
+body .cn-page-bar-linked .cv-topbar .cv-ctl:focus-within {
+  border-color: var(--c-amber-300);
+}
+body .cn-page-bar-linked .cv-topbar .cv-ctl > label {
+  flex: none;
+  margin: 0;
+  color: var(--c-text-2);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+body .cn-page-bar-linked .cv-topbar .cv-ctl > .selectize-control,
+body .cn-page-bar-linked .cv-topbar .cv-ctl > select,
+body .cn-page-bar-linked .cv-topbar .cv-ctl > .form-group {
+  width: max-content !important;
+  min-width: 0;
+  margin: 0 !important;
+}
+body .cn-page-bar-linked .cv-topbar .cv-multiselect-ctl > .selectize-control { min-width: 120px; }
+body .cn-page-bar-linked .cv-topbar .selectize-input,
+body .cn-page-bar-linked .cv-topbar .cv-ctl > select {
+  width: auto !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body .cn-page-bar-linked .cv-topbar .selectize-control.single .selectize-input {
+  display: inline-flex !important;
+  align-items: center;
+  min-width: 48px;
+  padding: 0 32px 0 6px !important;
+  font-weight: 600;
+}
+body .cn-page-bar-linked .cv-topbar .selectize-control.multi .selectize-input {
+  height: auto !important;
+  padding: 3px 6px !important;
+}
+body .cn-page-bar-linked .cv-topbar .cv-linked-hover { align-self: center; height: auto; }
+body .cn-page-bar-linked .cv-topbar .cerebro-toolbar-actions { align-self: center; }
+.cn-plot-actionbar > .cv-status-slot { margin: 0; }
+.cn-plot-actionbar > .cv-status-slot > * { pointer-events: auto; }
+/* Its meta line is live (cells and linked spaces, or why nothing is linked)
+   and cell_views.js reads its visibility: a quiet line under the bar. */
+body .cn-page-bar-linked .cerebro-viz-page-meta {
+  display: block;
+  order: 7;
+  flex: 1 0 100%;
+  margin: -2px 0 0;
+  color: var(--c-text-3);
+  font-size: 12px;
+}
+/* A Shiny select inside a .cv-ctl (Cross-view highlight): its label beside it. */
+body .cn-page-bar-linked .cv-topbar .cv-ctl > .form-group {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px;
+}
+body .cn-page-bar-linked .cv-topbar .cv-ctl > .form-group > label {
+  margin: 0 !important;
+  color: var(--c-text-2);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+body .cn-page-bar-linked .cv-topbar .cv-ctl .btn-group,
+body .cn-page-bar-linked .cv-topbar .cv-ctl .cerebro-segmented { margin-right: 3px; }
+/* A pill is as wide as its label and value, not the fitted field width. */
+body .coordviews-page .cn-page-bar-linked .cv-filters > .cv-ctl {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+/* No field scrolls sideways: a value shows whole, chips wrap. */
+body .coordviews-page .cn-page-bar-linked .cv-topbar .selectize-control .selectize-input {
+  overflow: visible !important;
+}
+body .coordviews-page .cn-page-bar-linked .cv-topbar .selectize-control.multi .selectize-input {
+  flex-wrap: wrap !important;
+  row-gap: 3px;
+}
+body .coordviews-page .cn-page-bar-linked .cv-topbar .selectize-input > .item {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* A view with nothing to draw (an empty or refused result) has nothing to
+   select: no floating selection hint over its message. */
+.cerebro-cell-view-host.cerebro-view-terminal ~ .cn-plot-actionbar { display: none; }
+
+/* Stored-result pages (cerebroResultPage(), shiny_UI.R): the same bar. Their
+   controls arrive as Bootstrap rows and columns, which pass their fields into
+   the bar's row; the result follows in a card with no header of its own. */
+/* As low as its pills once they arrive; the room the loading placeholder
+   keeps (min-height above) is only for an empty one. */
+body .cn-page-bar .cerebro-result-controls:not(:empty),
+body .cn-page-bar .cerebro-groups-controls:not(:empty) {
+  min-height: 0;
+  margin-bottom: 0;
+}
+.cn-page-bar .cerebro-groups-controls > .row,
+.cn-page-bar .cerebro-groups-controls > .row > [class*="col-"],
+.cn-page-bar .cerebro-groups-controls .cerebro-groups-switches,
+.cn-page-bar .cerebro-result-controls > .row,
+.cn-page-bar .cerebro-result-controls > .row > [class*="col-"],
+.cn-page-bar .cerebro-result-controls > div:not(.form-group):not(.row) {
+  display: contents;
+}
+.cn-page-bar > .cerebro-viz-page-heading > .cerebro-page-actions {
+  order: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.cn-page-bar-result + .row > [class*="col-"] > .box { margin-top: 0; }
+
+/* Linked views' Clonal layout in the bar: the same switch as Wide / Square
+   beside it (a grey track, the chosen choice lifted in white), its label a
+   quiet word before it, not a pill around the track. */
+body .coordviews-page .cn-page-bar-linked .cv-topbar #cv-clone-layout-ctl {
+  gap: 8px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+body .coordviews-page .cn-page-bar-linked .cv-seg {
+  gap: 2px;
+  height: 28px;
+  padding: 2px;
+}
+body .coordviews-page .cn-page-bar-linked .cv-seg-btn {
+  height: 24px;
+  padding: 0 9px;
+  color: var(--c-text-2);
+}
+body .coordviews-page .cn-page-bar-linked .cv-seg-btn.is-on { color: var(--c-text); }
+body .coordviews-page .cn-page-bar-linked #cv-clone-layout-ctl > label {
+  font-size: 12px;
+}
+
+/* About (about/UI.R, about/server.R): a hero with the logo, the name and its
+   version, what it is and where to go next; below, a grid of cards. */
+.cn-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 32px;
+  max-width: 1080px;
+  margin: 8px auto 0;
+  padding: 0 8px 32px;
+}
+.cn-about-logo {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  width: 168px;
+  height: auto;
+}
+.cn-about-body { display: contents; }
+.cn-about-hero {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  padding: 24px 0;
+}
+.cn-about-hero h1 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.cn-about-version {
+  padding: 2px 8px;
+  border: 1px solid var(--c-amber-200);
+  border-radius: 999px;
+  background: var(--c-amber-50);
+  color: var(--c-amber-700);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.cn-about-lede {
+  max-width: 560px;
+  margin: 0 0 18px;
+  color: var(--c-text-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.cn-about-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cn-about-btn,
+.cn-about-btn:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--c-border-2);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.cn-about-btn:hover,
+.cn-about-btn:focus-visible {
+  border-color: var(--c-amber-300);
+  color: var(--c-amber-700);
+  text-decoration: none;
+}
+.cn-about-btn.is-primary,
+.cn-about-btn.is-primary:visited {
+  border-color: var(--c-text);
+  background: var(--c-text);
+  color: var(--c-surface);
+}
+.cn-about-btn.is-primary:hover { color: var(--c-surface); opacity: 0.88; }
+.cn-about-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+.cn-about-card {
+  padding: 16px 18px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.cn-about-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cn-about-card h2 > i { color: var(--c-amber-700); font-size: 12px; }
+.cn-about-card p { margin: 0 0 6px; }
+.cn-about-card p:last-child { margin-bottom: 0; }
+.cn-about-people { margin: 0; padding: 0; list-style: none; color: var(--c-text); }
+.cn-about-cite {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border: 0;
+  border-left: 2px solid var(--c-amber-300);
+  border-radius: 0 6px 6px 0;
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .cn-about { grid-template-columns: minmax(0, 1fr); }
+  .cn-about-logo { grid-column: 1; grid-row: 1; width: 112px; justify-self: start; }
+  .cn-about-hero { grid-row: 2; padding-top: 8px; }
+  .cn-about-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The page's title repeats the sidebar's highlighted item, so the bar shows
+   it only when the sidebar is out of view: collapsed, closed on a phone, or
+   under the page in full screen (or filling the window, result-page.js).
+   Otherwise it stays the page's heading for screen readers only. The bar
+   then starts with its controls. */
+.cn-page-bar .cerebro-viz-page-heading h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.cn-page-bar .cerebro-viz-primary {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+body.sidebar-collapse .cn-page-bar .cerebro-viz-page-heading h1,
+.tab-pane:fullscreen .cn-page-bar .cerebro-viz-page-heading h1,
+.tab-pane.cn-page-maximized .cn-page-bar .cerebro-viz-page-heading h1 {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+body.sidebar-collapse .cn-page-bar .cerebro-viz-primary,
+.tab-pane:fullscreen .cn-page-bar .cerebro-viz-primary,
+.tab-pane.cn-page-maximized .cn-page-bar .cerebro-viz-primary {
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--c-border-2);
+}
+@media (max-width: 767px) {
+  body:not(.sidebar-open) .cn-page-bar .cerebro-viz-page-heading h1 {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+}
+
+/* Its info button joins the actions at the right end of the bar, sized and
+   drawn like them: the panel shape switch, info, then Share and Settings. */
+body .cn-page-bar .cerebro-page-info-btn {
+  order: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-text-2) !important;
+}
+body .cn-page-bar .cerebro-page-info-btn i { color: inherit; font-size: 12px; }
+body .cn-page-bar .cerebro-page-info-btn:hover,
+body .cn-page-bar .cerebro-page-info-btn:focus-visible {
+  border-color: var(--c-amber-300);
+  color: var(--c-amber-700) !important;
+}
+body .cn-page-bar .cerebro-page-info-btn .action-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.cn-page-bar > .cerebro-viz-page-heading > .cerebro-page-feedback {
+  order: 4;
+  margin-left: auto;
+}
+.cn-page-bar > .cerebro-viz-page-heading:has(> .cerebro-page-feedback:not([hidden])) > .cerebro-page-info-btn {
+  margin-left: 0;
+}
+.cn-page-bar .cerebro-toolbar-actions,
+.cn-page-bar > .cerebro-viz-page-heading > .cerebro-page-actions {
+  order: 6;
+  margin-left: 0;
+}
+
+/* A chosen segment looks the same everywhere: white on the grey track with
+   an amber edge and amber text, as the subgroup rail of the result pages. */
+body .cerebro-layout-segments button[aria-pressed="true"],
+body .coordviews-page .cv-seg-btn.is-on,
+body .coordviews-page .cn-page-bar-linked .cv-seg-btn.is-on {
+  border-color: var(--c-amber-200);
+  background: var(--c-surface);
+  color: var(--c-amber-700);
+  box-shadow: var(--shadow-1), inset 0 0 0 1px var(--c-amber-200);
+}
+body .cerebro-layout-segments button[aria-pressed="true"] .cerebro-layout-icon {
+  color: var(--c-amber-700);
+}
+
+/* Linked views: its topbar's fields and actions join the bar's one row, so
+   its info and the panel shape switch sit before Share and Settings as on
+   every other page. */
+body .coordviews-page .cn-page-bar-linked > .cv-topbar { display: contents; }
+body .coordviews-page .cn-page-bar-linked .cv-topbar .cv-ctl { order: 3; }
+body .coordviews-page .cn-page-bar-linked .cv-topbar .cv-topbar-right { order: 6; }
+body .coordviews-page .cn-page-bar-linked .cv-topbar .cerebro-toolbar-actions {
+  order: 6;
+  margin-left: 0;
+  align-self: center;
+}
+
+/* RGB co-expression in the bar: one pill (its label, then the three genes).
+   The channels inside are not pills of their own: each is its dot and its
+   gene, in equal columns that it fills, a hairline between them. */
+body .cn-page-bar .cerebro-viz-primary .cerebro-rgb-select .form-group {
+  height: auto;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+}
+body .cn-page-bar .cerebro-viz-primary .cerebro-rgb-select .selectize-control {
+  width: 100% !important;
+}
+body .cn-page-bar .cerebro-viz-primary .cerebro-rgb-select .selectize-control.single .selectize-input {
+  min-width: 0;
+  padding-left: 20px !important;
+  padding-right: 26px !important;
+}
+.cn-page-bar .cerebro-rgb-selects { gap: 0; }
+.cn-page-bar .cerebro-rgb-select + .cerebro-rgb-select {
+  border-left: 1px solid var(--c-border);
+}
+.cn-page-bar .cerebro-rgb-select::before {
+  top: 50%;
+  left: 8px;
+}
+body .cn-page-bar .cerebro-viz-primary .cerebro-rgb-select .form-group:has(select:not([multiple])),
+body .cn-page-bar .cerebro-viz-primary .cerebro-rgb-select .form-group:has(select:not([multiple])) > div {
+  width: 100% !important;
+}
+body .cn-page-bar .cerebro-viz-primary .cerebro-rgb-select .selectize-control.single .selectize-input::after {
+  right: 9px !important;
+}
+
+/* Immune repertoire's field groups pass their pills into the bar's row, so
+   they wrap with it instead of spilling out of a narrow group. */
+.cn-page-bar .cerebro-viz-primary .ir-flow-controls,
+.cn-page-bar .cerebro-viz-primary .ir-flow-control-item {
+  display: contents;
+}
+
+/* A phone: the title on its line (the sidebar is closed), the fields on a
+   full row below it, then the panel shape switch, info and the actions. */
+@media (max-width: 767px) {
+  .cerebro-viz-toolbar > .cerebro-viz-primary,
+  .cn-page-bar .cerebro-viz-primary {
+    flex: 1 1 100%;
+  }
+  .cn-page-bar .cerebro-viz-page-heading h1 { flex: 1 1 auto; }
+}
+
+/* Several plots in one view (genes as separate panels, several sections):
+   each plot is a card of its own, the legend above them all on the page;
+   the outer card steps back so the cards do not sit in a card. */
+.cn-plot-card:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden)) {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cn-plot-card:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden)) .cv-pane:not(.cv-hidden) {
+  border-color: transparent;
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1px var(--c-border);
+}
+.cn-plot-card:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden)) > .cerebro-cell-view-legend {
+  padding: 0 2px 6px;
+}
+
+/* Enlarge: one plot has nothing to enlarge; among several it shows on the
+   plot the pointer is over (or the keyboard is in), and on the one enlarged. */
+.cn-plot-card:not(:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden))) .cv-pane-head .cv-focus-btn {
+  display: none !important;
+}
+@media (hover: hover) {
+  .cn-plot-card .cv-pane:not(:hover):not(:focus-within):not(.cv-focus-primary) .cv-pane-head .cv-focus-btn:not(.is-on) {
+    opacity: 0;
+  }
+  .cn-plot-card .cv-pane-head .cv-focus-btn {
+    transition: opacity var(--motion-fast) var(--ease);
+  }
+}
+
+/* A colour scale is a legend chip like the categories': its range, the
+   gradient and what it measures, in one rounded line. */
+.cn-plot-card .cerebro-cell-view-legend .cv-cbar {
+  width: max-content;
+  max-width: 100%;
+  gap: 8px;
+  height: 24px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-size: 12px;
+}
+.cn-plot-card .cerebro-cell-view-legend .cv-grad {
+  flex: 0 0 120px;
+  height: 8px;
+  border: 0;
+  border-radius: 4px;
+}
+.cn-plot-card .cerebro-cell-view-legend .cv-cbar-note { color: var(--c-text); }
+
+/* When the fields wrap onto a second row, the switch, info and actions stay
+   on the first row with them, not centred on the two. */
+.cn-page-bar { align-items: flex-start; }
+.cn-page-bar > .cerebro-viz-page-heading > .cerebro-page-feedback {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+.cn-page-bar .cerebro-viz-page-heading h1 { line-height: 32px; }
+/* A note in the bar (a gene not found, the mean shown instead of panels) is
+   a pill like the fields beside it. */
+.cn-page-bar .cerebro-gene-validation {
+  align-self: auto;
+  height: 32px;
+  min-height: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+}
+body .cn-page-bar .cerebro-toolbar-actions,
+body .coordviews-page .cn-page-bar-linked .cv-topbar .cerebro-toolbar-actions {
+  align-self: flex-start;
+}
+
+/* One plot: its header row holds nothing visible (the title is the page's,
+   Enlarge has nothing to enlarge), so it takes no height. It overlays the
+   plot's top edge for the rare button it may show (Trekker's info), and the
+   plot starts right under the legend (cell_views.js measures the pane's
+   chrome, so the canvas takes the room). */
+.cn-plot-card:not(:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden))) > .cv-panes {
+  padding-top: 0;
+}
+.cn-plot-card:not(:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden))) .cv-pane:not(.cv-hidden) {
+  position: relative;
+  padding-top: 4px;
+}
+.cn-plot-card:not(:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden))) .cv-pane:not(.cv-hidden) > .cv-pane-head {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  margin: 0;
+  pointer-events: none;
+}
+.cn-plot-card:not(:has(.cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden))) .cv-pane:not(.cv-hidden) > .cv-pane-head > * {
+  pointer-events: auto;
+}
+
+/* A legend of more than 30 entries (cell_views.js LEGEND_LONG,
+   figure-legend.js LONG_COUNT): collapsed, the first three and "Show more"
+   right after them; open, every entry and "Show less" at the end, a very
+   long list scrolling within 40% of the window. */
+body .coordviews-page .cv-legend.cv-legend-long,
+body .cn-figure-legend.cn-figure-legend-long {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+body .coordviews-page .cv-legend.cv-legend-long:not(.cv-legend-open) > .cv-lg:nth-of-type(n+4),
+body .cn-figure-legend.cn-figure-legend-long:not(.cn-figure-legend-open) > .cn-lg:nth-of-type(n+4) {
+  display: none;
+}
+body .coordviews-page .cv-legend.cv-legend-long.cv-legend-open,
+body .cn-figure-legend.cn-figure-legend-long.cn-figure-legend-open {
+  max-height: 40vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+body .coordviews-page .cv-legend-more,
+body .cn-figure-legend-more,
+body .coordviews-page .cv-legend-open .cv-legend-more,
+body .cn-figure-legend-open .cn-figure-legend-more {
+  position: static;
+  height: 24px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px dashed var(--c-border-2);
+  border-radius: 999px;
+  background: var(--c-surface);
+  box-shadow: none;
+  color: var(--c-text-2);
+  font-size: 12px;
+  line-height: 22px;
+}
+
+/* The Linked views hint's close button, in its top right corner. */
+body .coordviews-page .cv-workspace-guide { position: relative; padding-right: 36px; }
+.coordviews-page .cv-workspace-close {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--c-text-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+.coordviews-page .cv-workspace-close:hover,
+.coordviews-page .cv-workspace-close:focus-visible {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+/* A phone: the sidebar opens from the menu button, a square with three bars
+   at the top left (the rule above in the phone section). The round edge
+   button of a desktop sidebar, defined later for every width, is not for a
+   phone: its position, size, shape, chevron and hover scale are undone. */
+@media (max-width: 767px) {
+  html body.skin-blue .main-header .navbar .sidebar-toggle,
+  html body.skin-blue.sidebar-collapse .main-header .navbar .sidebar-toggle {
+    top: 8px;
+    left: 8px;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    background: var(--c-surface);
+    color: var(--c-text);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    opacity: 1;
+  }
+  html body.skin-blue .main-header .navbar .sidebar-toggle:hover {
+    transform: none;
+    background: var(--c-surface);
+    color: var(--c-amber-700);
+  }
+  html body.skin-blue .main-header .sidebar-toggle::before,
+  html body.skin-blue.sidebar-collapse .main-header .sidebar-toggle::before {
+    width: 18px;
+    height: 14px;
+    margin: 0;
+    border: 0;
+    transform: none;
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 / 18px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) 0 6px / 18px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) 0 12px / 18px 2px no-repeat;
+  }
+}
+
+/* The bar's panel shape switch is the bar's size on a touch screen too
+   (32 px, as info, Share and Settings beside it), not the 40-44 px a lone
+   segmented control takes there. */
+@media (pointer: coarse) {
+  body .cn-page-bar .cerebro-layout-segments button {
+    min-height: 0;
+    height: 24px;
+  }
+}
+
 /* A result table's tools in one row (result-page.js): Column visibility and
    Download at the left, the switches, the search at the right. */
 .cn-table-switches {
@@ -6683,3 +7702,78 @@ body .dataTables_wrapper .dataTables_length select {
   padding: 5px 26px 5px 10px !important;
   line-height: 18px !important;
 }
+
+/* Linked views' bar on one row: the projection field with its chips is as
+   tall as the other fields (32 px), its chips small. */
+body .cn-page-bar-linked .cv-topbar .selectize-control.multi .selectize-input.has-items {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: nowrap;
+  height: 32px !important;
+  min-height: 0 !important;
+  padding: 0 8px !important;
+  overflow: hidden;
+}
+body .cn-page-bar-linked .cv-topbar .selectize-control.multi .selectize-input > .item {
+  height: 22px;
+  margin: 0 4px 0 0 !important;
+  padding: 0 4px 0 8px !important;
+  line-height: 20px;
+  font-size: 12.5px;
+}
+body .cn-page-bar-linked .cv-topbar .selectize-control.multi .selectize-input > input {
+  min-width: 2px;
+  height: 22px;
+}
+body .cn-page-bar-linked .cv-topbar .cv-ctl {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 0;
+}
+/* The projection field is as wide as its chips. */
+body .cn-page-bar-linked #cv-proj-ctl .selectize-control,
+body .cn-page-bar-linked #cv-proj-ctl .form-group,
+body .cn-page-bar-linked #cv-proj-ctl .form-group > div {
+  width: auto !important;
+  min-width: 0 !important;
+}
+body .cn-page-bar-linked #cv-proj-ctl .selectize-input > input { width: 4px !important; }
+body .coordviews-page .cn-page-bar-linked .cv-topbar #cv-clone-layout-ctl {
+  align-items: center;
+  height: 32px;
+}
+body .coordviews-page .cn-page-bar-linked #cv-clone-layout-ctl > label {
+  margin: 0;
+  line-height: 1;
+}
+body .cn-page-bar-linked { column-gap: 8px; }
+
+/* Under Linked views' controls, one line: the live meta at the left, the
+   note of a browser without a GPU at the right (a zero-height break puts
+   both below the controls). */
+body .cn-page-bar-linked::after {
+  content: "";
+  order: 7;
+  flex: 0 0 100%;
+  height: 0;
+}
+body .cn-page-bar-linked .cerebro-viz-page-meta {
+  order: 8;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.cerebro-panel-cap body .cn-page-bar-linked > .cerebro-cap-note {
+  order: 9;
+  flex: 0 0 auto;
+  margin: -2px 0 0 auto;
+  color: var(--c-text-3);
+  white-space: nowrap;
+}
+body .cn-page-bar-linked .cerebro-viz-page-meta {
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cerebro-cap-note .btn-link { color: var(--c-amber-700); font-weight: 500; }
+.cerebro-cap-note .btn-link:hover { color: var(--c-amber); }

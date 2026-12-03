@@ -4160,6 +4160,18 @@
       }, 240);
     }
   }
+  // The workspace hint ("Drag in any view...") shows on every visit to Linked
+  // views until its close button is clicked; that is remembered in this
+  // browser. It is not shown while a view is enlarged.
+  var GUIDE_CLOSED_KEY = 'cerebro_linked_guide_closed';
+  var guideClosed = false;
+  try { guideClosed = window.localStorage.getItem(GUIDE_CLOSED_KEY) === '1'; } catch (error) { /* no storage */ }
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest || !event.target.closest('#cv-workspace-close')) return;
+    guideClosed = true;
+    try { window.localStorage.setItem(GUIDE_CLOSED_KEY, '1'); } catch (error) { /* no storage */ }
+    renderWorkspaceGuide();
+  });
   function renderWorkspaceGuide() {
     var guide = $('cv-workspace-guide');
     var text = $('cv-workspace-guide-text');
@@ -4182,7 +4194,10 @@
       }
       if (overview) overview.style.display = 'none';
     }
-    revealEl(guide, !!D && !active);
+    // An enlarged view needs no strip: its own Restore button (top right of
+    // the view) goes back, and a strip floating over the plots covered the
+    // enlarged view's bottom and, on a phone, the other views.
+    revealEl(guide, !!D && !active && !focusPanel && !guideClosed);
   }
   // Clearing is a global cohort action, so expose one compact control only
   // while a selection or Trekker neighbourhood exists.
@@ -6380,7 +6395,16 @@
       return;
     }
     if (fld) {   // Trekker physical / meta field → viridis colourbar (min..max)
-      renderColorbar(true, fld.max, fld.label, fld.min);
+      // Several panels (one per gene) on one scale: the bar is theirs, not
+      // the first panel's gene.
+      var shownLabels = {};
+      panels.forEach(function (panel) {
+        if (!panel.spaceId || !panel.pane || panel.pane.classList.contains('cv-hidden')) return;
+        var f = fieldOf(panel);
+        if (f && f.label) shownLabels[f.label] = true;
+      });
+      var shared = Object.keys(shownLabels).length > 1;
+      renderColorbar(true, fld.max, shared ? 'Expression · shared scale' : fld.label, fld.min);
       appendEvidenceLegend();
       return;
     }
@@ -6476,16 +6500,17 @@
     }
     shownLegendKey = legendKey;
     appendEvidenceLegend();
-    // Hundreds of groups (the Allen atlas's 338 subclasses) would push the
-    // plots off the page: a long legend keeps three rows, scrolls, and opens
-    // in full on request.
+    // More than LEGEND_LONG groups: the legend shows the first three and
+    // "Show more"; open, every group (a very long list scrolls) and "Show less".
     if (g.levels.length > LEGEND_LONG) {
       L.classList.add('cv-legend-long');
       L.classList.toggle('cv-legend-open', legendOpen);
       var more = document.createElement('button');
       more.type = 'button';
       more.className = 'cv-legend-more';
-      more.textContent = legendOpen ? 'Show less' : 'Show all ' + g.levels.length;
+      more.textContent = legendOpen ? 'Show less' : 'Show more';
+      more.title = legendOpen ? 'Show the first three groups'
+        : 'Show all ' + g.levels.length + ' groups';
       more.setAttribute('aria-expanded', legendOpen ? 'true' : 'false');
       more.onclick = function (event) {
         event.stopPropagation();
@@ -6496,7 +6521,7 @@
       L.appendChild(more);
     }
   }
-  var LEGEND_LONG = 24, legendOpen = false, shownLegendKey = null;
+  var LEGEND_LONG = 30, legendOpen = false, shownLegendKey = null;
 
   // ---- hover tooltip -------------------------------------------------------
   // Three depths, and each is reached deliberately from the one before:

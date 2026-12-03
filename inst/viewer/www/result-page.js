@@ -1,7 +1,7 @@
-// Stored-result pages (Most expressed genes, Enriched pathways): the heading's
-// full-screen button and the subgroup rail of the overview. One delegated
+// Stored-result pages (Marker genes, Most expressed genes, Enriched pathways):
+// the heading's full-screen button and the subgroup rail of the overview. One delegated
 // listener each, so buttons and rails drawn later by the server need no setup.
-// Marker genes keeps its own page script.
+// Marker genes keeps its own page script for the rest of its page.
 (function () {
   'use strict';
 
@@ -11,37 +11,72 @@
   function target(button) {
     return document.getElementById(button.getAttribute('data-cerebro-fullscreen'));
   }
+
+  // Full screen, or the page filling the window where the browser does not
+  // give full screen: some embedded browsers report it available but never
+  // answer the request (nor refuse it), so the button seemed to do nothing.
+  var maximized = null;
+  var fallbackTimer = null;
+  var FALLBACK_MS = 300;
+  function active() { return document.fullscreenElement || maximized; }
   // Full screen of a page one of these buttons opened.
-  function ownFullscreen() {
-    var el = document.fullscreenElement;
+  function own(el) {
     return !!el && !!el.id &&
       !!document.querySelector('[data-cerebro-fullscreen="' + el.id + '"]');
   }
-
-  function sync() {
-    if (!document.fullscreenEnabled) {
-      document.documentElement.classList.add('cn-no-fullscreen');
+  function changed() {
+    sync();
+    window.dispatchEvent(new CustomEvent('cerebro:page-fullscreen', {
+      detail: { page: active() && active().id }
+    }));
+    if (window.jQuery && jQuery.fn.dataTable) {
+      setTimeout(function () {
+        jQuery.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
+      }, 0);
+    }
+  }
+  function maximize(page) {
+    clearTimeout(fallbackTimer);
+    if (maximized === page) return;
+    if (maximized) maximized.classList.remove('cn-page-maximized');
+    maximized = page;
+    if (page) page.classList.add('cn-page-maximized');
+    document.documentElement.classList.toggle('cn-has-maximized-page', !!page);
+    changed();
+  }
+  function exit() {
+    clearTimeout(fallbackTimer);
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    maximize(null);
+  }
+  function enter(page) {
+    if (!document.fullscreenEnabled || !page.requestFullscreen) {
+      maximize(page);
       return;
     }
-    buttons().forEach(function (button) {
-      var on = !!document.fullscreenElement && document.fullscreenElement === target(button);
-      button.setAttribute('aria-pressed', on ? 'true' : 'false');
-      var icon = button.querySelector('i');
-      if (icon) {
-        icon.classList.toggle('fa-expand', !on);
-        icon.classList.toggle('fa-compress', on);
-      }
-    });
+    page.requestFullscreen().catch(function () { maximize(page); });
+    fallbackTimer = setTimeout(function () {
+      if (document.fullscreenElement !== page) maximize(page);
+    }, FALLBACK_MS);
   }
-
   function toggle(button) {
     var page = target(button);
     if (!page) return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(function () {});
-    } else if (page.requestFullscreen) {
-      page.requestFullscreen().catch(function () {});
-    }
+    if (active()) exit(); else enter(page);
+  }
+  window.CerebroPageFullscreen = Object.freeze({ active: active, exit: exit });
+
+  function sync() {
+    var on = active();
+    buttons().forEach(function (button) {
+      var pressed = !!on && on === target(button);
+      button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+      var icon = button.querySelector('i');
+      if (icon) {
+        icon.classList.toggle('fa-expand', !pressed);
+        icon.classList.toggle('fa-compress', pressed);
+      }
+    });
   }
 
   function selectLevel(id, level) {
@@ -67,21 +102,24 @@
     selectLevel(rail.getAttribute('data-select'), level.getAttribute('data-level'));
   });
 
-  // Tables measure their columns again once the page has its new size.
   document.addEventListener('fullscreenchange', function () {
-    sync();
-    if (window.jQuery && jQuery.fn.dataTable) {
-      setTimeout(function () {
-        jQuery.fn.dataTable.tables({ visible: true, api: true }).columns.adjust();
-      }, 0);
+    // Full screen came after all (a slow answer): it replaces the fallback.
+    if (document.fullscreenElement && maximized) {
+      maximized.classList.remove('cn-page-maximized');
+      maximized = null;
+      document.documentElement.classList.remove('cn-has-maximized-page');
     }
+    changed();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && maximized) exit();
   });
   sync();
 
-  // Modals live outside the page, so they would open behind full screen.
+  // Modals live outside the page, so they would open behind it.
   if (window.jQuery) {
     jQuery(document).on('show.bs.modal', function () {
-      if (ownFullscreen()) document.exitFullscreen().catch(function () {});
+      if (own(active())) exit();
     });
   }
 })();

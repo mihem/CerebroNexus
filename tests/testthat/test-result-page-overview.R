@@ -458,14 +458,47 @@ test_that("review fixes: metric column, distinct genes, NA subgroup, rows", {
   expect_match(all, "4</strong>\\s*rows across all subgroups", perl = TRUE)
 })
 
-test_that("the no-full-screen rule outranks the action button display", {
+test_that("full screen falls back to filling the window", {
+  ## Some embedded browsers report full screen available but never answer
+  ## the request: after a short wait the page fills the window instead, and
+  ## Esc or the button leaves either.
+  js <- paste(
+    readLines(viewer_test_path("www", "result-page.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    js,
+    paste0(
+      "requestFullscreen\\(\\)\\.catch\\(function \\(\\) \\{ maximize\\(page\\); \\}\\);",
+      "[\\s\\S]{0,120}document\\.fullscreenElement !== page\\) maximize\\(page\\)"
+    ),
+    perl = TRUE
+  )
+  expect_match(
+    js,
+    "event\\.key === 'Escape' && maximized\\) exit\\(\\)",
+    perl = TRUE
+  )
   css <- paste(
     readLines(viewer_test_path("www/custom.css"), warn = FALSE),
     collapse = "\n"
   )
   expect_match(
     css,
-    "\\.cn-no-fullscreen \\.cerebro-page-actions \\[data-cerebro-fullscreen\\][\\s\\S]{0,20}display: none",
+    "\\.tab-pane\\.cn-page-maximized \\{\\s*position: fixed !important;\\s*inset: 0;",
     perl = TRUE
   )
+  expect_no_match(css, "cn-no-fullscreen", fixed = TRUE)
+
+  ## Marker genes uses the same button, not a copy of its own.
+  ui <- paste(
+    readLines(viewer_test_path("marker_genes", "UI.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    ui,
+    'id = "marker_genes_fullscreen",\\s*`data-cerebro-fullscreen` = "shiny-tab-markerGenes"',
+    perl = TRUE
+  )
+  expect_no_match(ui, "requestFullscreen", fixed = TRUE)
 })

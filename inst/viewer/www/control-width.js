@@ -6,7 +6,7 @@
 // its value, or its chips and room to type one more, from FIELD_MIN up.
 (function () {
   "use strict";
-  var FIELD_MIN = 140, FIELD_MAX = 320, MULTI_MAX = 360;
+  var FIELD_MIN = 140, FIELD_MAX = 480, MULTI_MAX = 360;
   var OPEN_SINGLE_MAX = 240, TYPING_ROOM = 72, MEASURE_LIMIT = 300;
   var HOSTS = ".cerebro-viz-toolbar, .coordviews-page .cv-topbar, " +
     ".cerebro-result-controls, .cerebro-groups-controls, .cn-figure-card";
@@ -61,11 +61,10 @@
     var style = getComputedStyle(shown);
     var font = style.font || (style.fontSize + " " + style.fontFamily);
     // Two-line options ("name|explanation", HLA & TCR motifs): the field shows
-    // the name only, so it is as wide as the longest name; the open list
-    // needs room for the explanation line too (--cerebro-fit-list).
+    // the name only, so it is as wide as the longest name (the open list sizes
+    // itself to its options, custom.css).
     var twoLine = !!(instance && instance.$control[0].querySelector("[data-two-line]"));
-    var detailFont = "11px " + style.fontFamily;
-    var longest = 0, detail = 0;
+    var longest = 0;
     texts.forEach(function (text) {
       if (!twoLine) {
         longest = Math.max(longest, textWidth(text, font));
@@ -73,7 +72,6 @@
       }
       var parts = String(text == null ? "" : text).split("|");
       longest = Math.max(longest, textWidth(parts[0], font));
-      if (parts[1]) detail = Math.max(detail, textWidth(parts[1], detailFont));
     });
     // Padding, border and the caret around the text (toolbars already pad the
     // right for the caret); a chosen value of a multiple field is a chip with
@@ -92,13 +90,6 @@
     var width = Math.ceil(Math.max(longest + chrome, labelWidth));
     width = Math.max(FIELD_MIN, Math.min(multiple ? MULTI_MAX : FIELD_MAX, width));
     box.style.setProperty("--cerebro-fit-width", width + "px");
-    if (twoLine) {
-      // The option's own padding (10 px a side) around the explanation.
-      var list = Math.ceil(Math.min(FIELD_MAX, Math.max(width, detail + 24)));
-      box.style.setProperty("--cerebro-fit-list", list + "px");
-    } else {
-      box.style.removeProperty("--cerebro-fit-list");
-    }
   }
 
   // A list that cannot be measured whole: as wide as what it shows now. A
@@ -153,6 +144,14 @@
       instance.on("option_remove", again);
       instance.on("option_clear", again);
       instance.on("initialize", again);
+      // A list as wide as its longest option (custom.css) stays in the window.
+      instance.on("dropdown_open", function (dropdown) {
+        var el = dropdown && dropdown[0];
+        if (!el) return;
+        el.style.marginLeft = "";
+        var over = el.getBoundingClientRect().right - (window.innerWidth - 12);
+        if (over > 0) el.style.marginLeft = -Math.ceil(over) + "px";
+      });
       // An open list follows what it shows.
       if (openList(select)) {
         instance.on("item_add", again);

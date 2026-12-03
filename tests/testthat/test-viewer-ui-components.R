@@ -12,7 +12,27 @@ test_that("visualization toolbars render their selection status and actions", {
       coordinated_views = "#cv-selbar",
       ".cerebro-selection-status-slot"
     )
-    expect_equal(toolbar$find(status)$length(), 1L, info = page)
+    ## One bar holds the title and the controls; the selection status floats
+    ## over the plot, not in the toolbar.
+    bar <- ui$find(".cn-page-bar")
+    expect_equal(bar$length(), 1L, info = page)
+    expect_equal(bar$find("h1")$length(), 1L, info = page)
+    expect_equal(bar$find(".cerebro-toolbar-actions")$length(), 1L, info = page)
+    expect_equal(
+      ui$find(".cn-plot-actionbar")$find(status)$length(),
+      1L,
+      info = page
+    )
+    expect_equal(toolbar$find(status)$length(), 0L, info = page)
+    ## A single plot and its legend share one card (Linked views keeps a card
+    ## per panel).
+    if (page != "coordinated_views") {
+      expect_gte(
+        ui$find(".cerebro-cell-view-surface.cn-plot-card")$length(),
+        1L,
+        label = page
+      )
+    }
 
     actions <- toolbar$find(".cerebro-toolbar-actions")
     expect_equal(actions$length(), 1L, info = page)
@@ -59,7 +79,8 @@ test_that("Linked views renders its heading and status outside the canvases", {
   ui <- htmltools::tagQuery(viewer_ui_test_pages()$coordinated_views)
   expect_equal(ui$find("h1")$length(), 1L)
   expect_equal(ui$find("#cv-meta")$length(), 1L)
-  expect_equal(ui$find(".cv-topbar #cv-selbar")$length(), 1L)
+  expect_equal(ui$find(".cn-page-bar #cv-meta")$length(), 1L)
+  expect_equal(ui$find(".cn-plot-actionbar #cv-selbar")$length(), 1L)
   expect_equal(ui$find(".cv-panes #cv-selbar")$length(), 0L)
   expect_gt(ui$find(".cv-pane")$length(), 0L)
   expect_equal(
@@ -99,4 +120,381 @@ test_that("Linked settings expose the shared display and data controls", {
   }
   share <- ui$find("#cv-config-open")$selectedTags()[[1]]
   expect_identical(share$attribs[["data-view-id"]], "linked_views")
+})
+
+test_that("an empty view shows a quiet message and no selection hint", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    css,
+    paste0(
+      "\\.cerebro-cell-view-host\\.cerebro-view-terminal ~ ",
+      "\\.cn-plot-actionbar \\{ display: none; \\}"
+    ),
+    perl = TRUE
+  )
+  empty <- regmatches(
+    css,
+    regexpr(
+      "\\.cerebro-local-feedback\\.is-empty \\{[^}]*\\}",
+      css,
+      perl = TRUE
+    )
+  )
+  expect_match(empty, "border-color: var(--c-border);", fixed = TRUE)
+  expect_match(empty, "color: var(--c-text-2);", fixed = TRUE)
+  expect_no_match(empty, "amber", fixed = TRUE)
+})
+
+test_that("Linked views fields never scroll sideways", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    css,
+    paste0(
+      "\\.cn-page-bar-linked \\.cv-topbar \\.selectize-control ",
+      "\\.selectize-input \\{\\s*overflow: visible !important;"
+    ),
+    perl = TRUE
+  )
+  ## Its meta line stays visible: cell_views.js reads it to know the
+  ## workspace is on screen.
+  expect_match(
+    css,
+    "\\.cn-page-bar-linked \\.cerebro-viz-page-meta \\{\\s*display: block;",
+    perl = TRUE
+  )
+})
+
+test_that("tool pages and About take the page bar and the card layout", {
+  for (page in c("color_management", "gene_id_conversion")) {
+    ui <- paste(
+      readLines(viewer_test_path(page, "UI.R"), warn = FALSE),
+      collapse = "\n"
+    )
+    expect_match(
+      ui,
+      'class = "cn-page-bar",[\\s\\S]{0,40}cerebroVizPageHeader\\(',
+      perl = TRUE,
+      info = page
+    )
+  }
+  gid <- paste(
+    readLines(viewer_test_path("gene_id_conversion", "UI.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    gid,
+    'class = "cerebro-viz-primary",[\\s\\S]{0,40}"geneIdConversion_organism"',
+    perl = TRUE
+  )
+
+  about <- paste(
+    readLines(viewer_test_path("about", "server.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  for (part in c("cn-about-hero", "cn-about-version", "cn-about-grid")) {
+    expect_match(about, part, fixed = TRUE)
+  }
+  ## A link ends where its sentence's punctuation begins.
+  expect_match(about, '.noWS = "outside"', fixed = TRUE)
+})
+
+test_that("a result page's bar is as low as its pills", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## The loading room of the controls (min-height 90 px) and their margin
+  ## below would make the bar twice as tall as the plot pages' bar.
+  expect_match(
+    css,
+    paste0(
+      "\\.cn-page-bar \\.cerebro-result-controls:not\\(:empty\\),\\s*",
+      "body \\.cn-page-bar \\.cerebro-groups-controls:not\\(:empty\\) \\{",
+      "\\s*min-height: 0;\\s*margin-bottom: 0;"
+    ),
+    perl = TRUE
+  )
+})
+
+test_that("the bar shows the title only while the sidebar is out of view", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Screen readers keep the heading; the eye gets it back when the sidebar
+  ## is collapsed or the page is in full screen (or fills the window).
+  expect_match(
+    css,
+    paste0(
+      "\\.cn-page-bar \\.cerebro-viz-page-heading h1 \\{\\s*",
+      "position: absolute;\\s*width: 1px;"
+    ),
+    perl = TRUE
+  )
+  for (state in c(
+    "body\\.sidebar-collapse \\.cn-page-bar",
+    "\\.tab-pane:fullscreen \\.cn-page-bar",
+    "\\.tab-pane\\.cn-page-maximized \\.cn-page-bar"
+  )) {
+    expect_match(
+      css,
+      paste0(state, " \\.cerebro-viz-page-heading h1"),
+      perl = TRUE,
+      info = state
+    )
+  }
+  ## Info sits with the actions: the switch, info, then Share and Settings.
+  expect_match(
+    css,
+    "body \\.cn-page-bar \\.cerebro-page-info-btn \\{\\s*order: 5;",
+    perl = TRUE
+  )
+  ## A chosen segment looks like the subgroup rail's chosen chip.
+  expect_match(
+    css,
+    paste0(
+      "body \\.cerebro-layout-segments button\\[aria-pressed=\"true\"\\],",
+      "[\\s\\S]{0,200}color: var\\(--c-amber-700\\);"
+    ),
+    perl = TRUE
+  )
+
+  ## Its accessible name says what it is about, without the title beside it.
+  ui <- paste(
+    readLines(viewer_test_path("shiny_UI.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_equal(
+    lengths(regmatches(
+      ui,
+      gregexpr("`aria-label` = paste\\(\"About\", title\\)", ui, perl = TRUE)
+    )),
+    2L
+  )
+})
+
+test_that("Groups takes the bar, and several plots each get a card", {
+  groups <- paste(
+    readLines(viewer_test_path("groups", "UI.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    groups,
+    paste0(
+      'class = "cn-page-bar cn-page-bar-result",[\\s\\S]{0,200}',
+      '"groups_controls_UI",\\s*class = "cerebro-groups-controls cerebro-viz-primary"'
+    ),
+    perl = TRUE
+  )
+
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  several <- "\\.cn-plot-card:has\\(\\.cv-pane:not\\(\\.cv-hidden\\) ~ \\.cv-pane:not\\(\\.cv-hidden\\)\\)"
+  ## The outer card steps back and each plot is a card.
+  expect_match(
+    css,
+    paste0(several, " \\{\\s*padding: 0;\\s*background: transparent;"),
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    paste0(
+      several,
+      " \\.cv-pane:not\\(\\.cv-hidden\\) \\{[^}]*box-shadow: inset 0 0 0 1px var\\(--c-border\\);"
+    ),
+    perl = TRUE
+  )
+  ## One plot has nothing to enlarge.
+  expect_match(
+    css,
+    paste0(
+      "\\.cn-plot-card:not\\(:has\\(\\.cv-pane:not\\(\\.cv-hidden\\) ~ ",
+      "\\.cv-pane:not\\(\\.cv-hidden\\)\\)\\) \\.cv-pane-head \\.cv-focus-btn \\{",
+      "\\s*display: none !important;"
+    ),
+    perl = TRUE
+  )
+
+  ## A scale shared by several genes is not named after the first one.
+  js <- paste(
+    readLines(viewer_test_path("www", "cell_views.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(js, "shared scale' : fld.label", fixed = TRUE)
+})
+
+test_that("a single plot starts right under its legend", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Its empty header row takes no height (it overlays the plot's top edge).
+  expect_match(
+    css,
+    paste0(
+      "\\.cn-plot-card:not\\(:has\\(\\.cv-pane:not\\(\\.cv-hidden\\) ~ ",
+      "\\.cv-pane:not\\(\\.cv-hidden\\)\\)\\) \\.cv-pane:not\\(\\.cv-hidden\\) > ",
+      "\\.cv-pane-head \\{\\s*position: absolute;"
+    ),
+    perl = TRUE
+  )
+})
+
+test_that("a legend of more than 30 entries shows three and Show more", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Collapsed: entries from the fourth on are hidden, in both legends.
+  expect_match(
+    css,
+    paste0(
+      "\\.cv-legend\\.cv-legend-long:not\\(\\.cv-legend-open\\) > ",
+      "\\.cv-lg:nth-of-type\\(n\\+4\\),\\s*",
+      "body \\.cn-figure-legend\\.cn-figure-legend-long:not\\(",
+      "\\.cn-figure-legend-open\\) > \\.cn-lg:nth-of-type\\(n\\+4\\) \\{",
+      "\\s*display: none;"
+    ),
+    perl = TRUE
+  )
+  js <- paste(
+    readLines(viewer_test_path("www", "cell_views.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(js, "var LEGEND_LONG = 30,", fixed = TRUE)
+  expect_match(
+    js,
+    "legendOpen ? 'Show less' : 'Show more'",
+    fixed = TRUE
+  )
+})
+
+test_that("the Linked views hint shows until it is closed", {
+  ui <- htmltools::tagQuery(viewer_ui_test_pages()$coordinated_views)
+  close <- ui$find("#cv-workspace-guide > #cv-workspace-close")
+  expect_equal(close$length(), 1L)
+  expect_identical(
+    close$selectedTags()[[1L]]$attribs[["aria-label"]],
+    "Close this hint"
+  )
+  js <- paste(
+    readLines(viewer_test_path("www", "cell_views.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Only the close is remembered (not the showing); nothing floats over
+  ## the plots while a view is enlarged (its Restore button goes back).
+  expect_match(
+    js,
+    "var GUIDE_CLOSED_KEY = 'cerebro_linked_guide_closed';",
+    fixed = TRUE
+  )
+  expect_match(
+    js,
+    "guideClosed = true;\n    try { window.localStorage.setItem(GUIDE_CLOSED_KEY, '1');",
+    fixed = TRUE
+  )
+  expect_no_match(js, "GUIDE_SEEN_KEY", fixed = TRUE)
+  expect_match(
+    js,
+    "revealEl(guide, !!D && !active && !focusPanel && !guideClosed);",
+    fixed = TRUE
+  )
+})
+
+test_that("charts take the window's height unless given their own", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## The base rule of every summary chart (cerebro-charts.js); a chart with
+  ## an inline height (Immune repertoire's fill their box) keeps it.
+  expect_match(
+    css,
+    paste0(
+      "\\.cerebro-chart \\{\\s*position: relative;\\s*display: flex;\\s*",
+      "height: max\\(400px, calc\\(100vh - 304px\\)\\);"
+    ),
+    perl = TRUE
+  )
+  expect_no_match(css, "#shiny-tab-groups .cerebro-chart {", fixed = TRUE)
+})
+
+test_that("a phone gets the menu button and bar-sized switches", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## The desktop's round edge button is undone on a phone, after it.
+  edge <- regexpr(
+    "html body\\.skin-blue \\.main-header \\.navbar \\.sidebar-toggle \\{\\s*left: 214px;",
+    css,
+    perl = TRUE
+  )
+  phone <- regexpr(
+    paste0(
+      "@media \\(max-width: 767px\\) \\{\\s*",
+      "html body\\.skin-blue \\.main-header \\.navbar \\.sidebar-toggle,\\s*",
+      "html body\\.skin-blue\\.sidebar-collapse \\.main-header \\.navbar \\.sidebar-toggle \\{",
+      "\\s*top: 8px;\\s*left: 8px;\\s*width: 40px;\\s*height: 40px;"
+    ),
+    css,
+    perl = TRUE
+  )
+  expect_gt(edge, 0)
+  expect_gt(phone, edge)
+  expect_match(
+    css,
+    paste0(
+      "@media \\(pointer: coarse\\) \\{\\s*",
+      "body \\.cn-page-bar \\.cerebro-layout-segments button \\{",
+      "\\s*min-height: 0;\\s*height: 24px;"
+    ),
+    perl = TRUE
+  )
+})
+
+test_that("Linked views' bar fits one row with its notes under it", {
+  ui <- paste(
+    readLines(viewer_test_path("coordinated_views", "UI.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## The GPU note is in the bar (beside the meta line), not above it.
+  expect_match(
+    ui,
+    'class = "cn-page-bar cn-page-bar-linked",\\s*cerebroPanelCapNote\\(\\),',
+    perl = TRUE
+  )
+  expect_match(ui, 'label = "Highlight",', fixed = TRUE)
+  expect_match(
+    ui,
+    'tags$label("Clones", title = "Clonal layout")',
+    fixed = TRUE
+  )
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    css,
+    "body \\.cn-page-bar-linked::after \\{\\s*content: \"\";\\s*order: 7;\\s*flex: 0 0 100%;",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.cn-page-bar-linked > \\.cerebro-cap-note \\{\\s*order: 9;",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.selectize-control\\.multi \\.selectize-input\\.has-items \\{[^}]*height: 32px !important;",
+    perl = TRUE
+  )
 })

@@ -311,9 +311,10 @@ test_that("a repertoire figure's legend sits above its card", {
   expect_match(js, "toggle: function () { item.click(); }", fixed = TRUE)
   expect_match(js, "Plotly.relayout(gd, { showlegend: false })", fixed = TRUE)
   expect_match(js, 'visible: item.off ? true : "legendonly"', fixed = TRUE)
-  ## Many entries keep three rows behind a "Show all" button.
-  expect_match(js, '"Show all " + items.length', fixed = TRUE)
-  expect_match(js, 'slot.scrollHeight > LONG_HEIGHT', fixed = TRUE)
+  ## More than 30 entries: the first three and "Show more".
+  expect_match(js, 'slot._open ? "Show less" : "Show more"', fixed = TRUE)
+  expect_match(js, "items.length > LONG_COUNT", fixed = TRUE)
+  expect_match(js, "var LONG_COUNT = 30;", fixed = TRUE)
   css <- paste(
     readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
     collapse = "\n"

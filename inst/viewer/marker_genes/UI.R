@@ -238,27 +238,6 @@ marker_genes_script <- tags$script(HTML(
     if (!wasOpen) adjustTables();
   }
 
-  // Full screen takes the whole page, so its heading (and this button to
-  // leave again) and the method controls stay in view.
-  function toggleFullscreen() {
-    var r = root();
-    if (!r) return;
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (r.requestFullscreen) r.requestFullscreen().catch(function () {});
-  }
-  function syncFullscreen() {
-    var button = document.getElementById('marker_genes_fullscreen');
-    if (!button) return;
-    if (!document.fullscreenEnabled) { button.style.display = 'none'; return; }
-    var on = !!document.fullscreenElement && document.fullscreenElement === root();
-    button.setAttribute('aria-pressed', on ? 'true' : 'false');
-    var icon = button.querySelector('i');
-    if (icon) {
-      icon.classList.toggle('fa-expand', !on);
-      icon.classList.toggle('fa-compress', on);
-    }
-  }
-
   // The volcano as a PNG: the inline SVG with its CSS-given look copied onto
   // each element, drawn at twice its size on the well's background.
   var EXPORT_STYLES = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity',
@@ -435,7 +414,6 @@ marker_genes_script <- tags$script(HTML(
   document.addEventListener('click', function (event) {
     var r = root();
     if (!r || !r.contains(event.target)) return;
-    if (event.target.closest('#marker_genes_fullscreen')) { toggleFullscreen(); return; }
     if (event.target.closest('#marker_genes_export')) { exportVolcano(); return; }
     var rail = event.target.closest('.cn-mk-rail-btn');
     if (rail) {
@@ -457,7 +435,8 @@ marker_genes_script <- tags$script(HTML(
     var go = event.target.closest('.cn-mk-open-gene');
     if (go && window.Shiny) {
       var gene = go.getAttribute('data-gene');
-      if (document.fullscreenElement) document.exitFullscreen();
+      // Leave the page's full screen (www/result-page.js) for Gene expression.
+      if (window.CerebroPageFullscreen) window.CerebroPageFullscreen.exit();
       // The server opens the tab; the gene goes in once that tab's selector
       // has its gene list (it is built the first time the tab opens).
       Shiny.setInputValue(
@@ -486,23 +465,18 @@ marker_genes_script <- tags$script(HTML(
     });
   });
 
-  // Tables measure their columns again once the page has its new size.
-  document.addEventListener('fullscreenchange', function () {
-    syncFullscreen();
+  // Tables and the volcano measure again once the page has its new size
+  // (full screen or filling the window, www/result-page.js).
+  window.addEventListener('cerebro:page-fullscreen', function () {
     adjustTables();
     layoutVolcano();
   });
-  syncFullscreen();
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && openKey) close();
   });
 
   if (window.jQuery) {
-    // Modals live outside the page, so they would open behind full screen.
-    jQuery(document).on('show.bs.modal', function () {
-      if (document.fullscreenElement) document.exitFullscreen();
-    });
     // A new overview (other subgroup, method or data set) keeps the panel only
     // while its row is still there; a redrawn table page gets its mark back.
     jQuery(document).on('shiny:value', function (event) {
@@ -554,6 +528,7 @@ tab_marker_genes <- tabItem(
         type = "button",
         class = "btn btn-default",
         id = "marker_genes_fullscreen",
+        `data-cerebro-fullscreen` = "shiny-tab-markerGenes",
         title = "Full screen",
         `aria-label` = "Full screen",
         `aria-pressed` = "false",

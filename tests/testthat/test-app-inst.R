@@ -1045,9 +1045,12 @@ test_that("{shinytest2} recording: about", {
   app$set_inputs(sidebar = "about")
   app$wait_for_idle(timeout = 10000)
 
-  about_text <- retry_get_value(app, output = "about")
-  expect_false(is.null(about_text))
-  expect_true(nchar(about_text) > 0)
+  about <- retry_get_value(app, output = "about")
+  expect_false(is.null(about))
+  ## A rendered UI: its HTML holds the hero and the cards.
+  about_html <- if (is.list(about)) about$html else about
+  expect_match(about_html, "cn-about-hero", fixed = TRUE)
+  expect_match(about_html, "cn-about-card", fixed = TRUE)
 })
 
 test_that("createShinyApp bundles a working app", {

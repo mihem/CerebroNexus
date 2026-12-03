@@ -51,22 +51,28 @@ gene_id_conversion_script <- tags$script(HTML(
 
 tab_gene_id_conversion <- tabItem(
   tabName = "geneIdConversion",
-  cerebroVizPageHeader(
-    "Gene ID conversion",
-    "geneIdConversion_info",
-    "Map Gencode, Ensembl and Havana IDs to gene symbols, or convert a list at once."
-  ),
   div(
-    class = "cerebro-viz-toolbar cn-gid-toolbar",
-    selectInput(
-      "geneIdConversion_organism",
-      "Organism",
-      choices = c("Mouse" = "mouse", "Human" = "human")
+    class = "cn-page-bar",
+    cerebroVizPageHeader(
+      "Gene ID conversion",
+      "geneIdConversion_info",
+      "Map Gencode, Ensembl and Havana IDs to gene symbols, or convert a list at once."
     ),
-    selectInput(
-      "geneIdConversion_scope",
-      "Genes",
-      choices = c("All genes" = "all", "In this data set" = "dataset")
+    div(
+      class = "cerebro-viz-toolbar cn-gid-toolbar",
+      div(
+        class = "cerebro-viz-primary",
+        selectInput(
+          "geneIdConversion_organism",
+          "Organism",
+          choices = c("Mouse" = "mouse", "Human" = "human")
+        ),
+        selectInput(
+          "geneIdConversion_scope",
+          "Genes",
+          choices = c("All genes" = "all", "In this data set" = "dataset")
+        )
+      )
     )
   ),
   fluidRow(

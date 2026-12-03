@@ -179,7 +179,8 @@ test_that("a result page without overview or panel keeps its frame", {
   scope <- new.env(parent = asNamespace("shiny"))
   scope$cerebroBox <- function(title, ...) shiny::div(class = "box", ...)
   scope$boxTitle <- function(title) title
-  scope$cerebroInfoButton <- function(id) NULL
+  scope$cerebroInfoButton <- function(id, ...) NULL
+  scope$cerebroIcon <- function(name) NULL
   environment(page) <- scope
   plain <- as.character(page("Enriched pathways", "c", "r", "i"))
   expect_no_match(plain, "cerebro-result-layout", fixed = TRUE)
@@ -241,7 +242,8 @@ test_that("result pages can carry heading actions", {
   scope <- new.env(parent = asNamespace("shiny"))
   scope$cerebroBox <- function(title, ...) shiny::div(class = "box", ...)
   scope$boxTitle <- function(title) title
-  scope$cerebroInfoButton <- function(id) NULL
+  scope$cerebroInfoButton <- function(id, ...) NULL
+  scope$cerebroIcon <- function(name) NULL
   environment(page) <- scope
   html <- as.character(page(
     "T",
@@ -253,6 +255,13 @@ test_that("result pages can carry heading actions", {
   expect_match(
     html,
     'cerebro-viz-page-heading[\\s\\S]{0,80}<h1>T</h1>[\\s\\S]{0,120}cerebro-page-actions[\\s\\S]{0,60}id="act"',
+    perl = TRUE
+  )
+  ## One bar: the title, the controls and the actions; the result's box has
+  ## no header repeating the title.
+  expect_match(
+    html,
+    'cn-page-bar cn-page-bar-result[\\s\\S]{0,120}<h1>T</h1>[\\s\\S]*cerebro-page-actions[\\s\\S]*cerebro-result-controls cerebro-viz-primary" id="c"',
     perl = TRUE
   )
   no_act <- as.character(page("T", "c", "r", "i"))

@@ -322,7 +322,8 @@ test_that("Projection's plot sits in the overview inspector layout", {
     ui,
     paste0(
       "cerebroInspectorLayout\\([\\s\\S]{0,40}\"overview_inspector\"",
-      "[\\s\\S]{0,200}main = cerebroCellViewOutput\\(\"overview_projection\"\\)"
+      "[\\s\\S]{0,200}main = tagList\\([\\s\\S]{0,40}",
+      "cerebroCellViewOutput\\(\"overview_projection\", card = TRUE\\)"
     ),
     perl = TRUE
   )
@@ -385,4 +386,95 @@ test_that("a closed projection inspector builds nothing", {
     "renderUI\\(\\{[\\s\\S]{0,20}req\\(overview_inspector_is_open\\(\\)\\)",
     perl = TRUE
   )
+})
+
+test_that("Projection puts its plot first: one bar, a plot card, a floating selection", {
+  page <- viewer_ui_test_pages()$overview
+  query <- htmltools::tagQuery(page)
+  ## The title and the toolbar share one bar.
+  expect_equal(
+    query$find(".cn-page-bar > .cerebro-viz-page-heading")$length(),
+    1L
+  )
+  expect_equal(query$find(".cn-page-bar > .cerebro-viz-toolbar")$length(), 1L)
+  ## The selection status sits over the plot, not in the toolbar.
+  expect_equal(
+    query$find(
+      ".cn-insp-main > .cn-plot-actionbar #overview_projection_selection_active"
+    )$length(),
+    1L
+  )
+  expect_equal(
+    query$find(".cerebro-viz-toolbar .cerebro-selection-status-slot")$length(),
+    0L
+  )
+  ## The legend and the plot share one card.
+  expect_equal(
+    query$find(
+      "#overview_projection_cell_view_host > .cerebro-cell-view-surface.cn-plot-card"
+    )$length(),
+    1L
+  )
+  scope <- viewer_ui_test_env()
+  plain <- as.character(scope$cerebroCellViewOutput("x"))
+  expect_no_match(plain, "cn-plot-card", fixed = TRUE)
+
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    css,
+    "body \\.cn-page-bar > \\.cerebro-viz-page-heading,\\s*body \\.cn-page-bar > \\.cerebro-viz-toolbar \\{\\s*display: contents !important;",
+    perl = TRUE
+  )
+  ## The card's edge takes no room: the cell view sizes its panes as before.
+  expect_match(
+    css,
+    "\\.cn-plot-card \\{[^}]*box-shadow: inset 0 0 0 1px var\\(--c-border\\);",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.cn-insp-split\\.is-open \\.cn-plot-actionbar \\{ right: var\\(--c-inspector-room\\); \\}",
+    perl = TRUE
+  )
+  js <- paste(
+    readLines(viewer_test_path("www", "inspector.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    js,
+    'span(main.querySelectorAll(".cn-plot-card"), false);',
+    fixed = TRUE
+  )
+})
+
+test_that("the selection card reads its shares in one sentence", {
+  f <- projection_inspector_env()
+  only <- f$projectionInspectorSelectionShares(
+    c("T", "T", "T"),
+    c(rep("B", 6), rep("T", 3), "M")
+  )
+  expect_identical(
+    as.character(f$projectionInspectorSelectionNote(only)),
+    as.character(htmltools::p(
+      class = "cn-insp-note",
+      "Only T, ",
+      "3.3\u00d7 their share of the cells shown."
+    ))
+  )
+  mostly <- f$projectionInspectorSelectionShares(
+    c("T", "T", "T", "B"),
+    c(rep("B", 6), rep("T", 3), "M")
+  )
+  expect_match(
+    as.character(f$projectionInspectorSelectionNote(mostly)),
+    "Mostly T \\(75\\.0%\\), [\\s\\S]{0,12}2\\.5\u00d7 their share",
+    perl = TRUE
+  )
+  ## Nothing stands out: no sentence.
+  even <- f$projectionInspectorSelectionShares(c("B", "T"), c("B", "T"))
+  expect_null(f$projectionInspectorSelectionNote(even))
+  expect_null(f$projectionInspectorSelectionNote(NULL))
 })

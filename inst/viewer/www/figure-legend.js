@@ -11,8 +11,9 @@
   window.cerebroFigureLegend = true;
 
   var SLOT = "[data-figure-legend]";
-  // Three rows of entries (26 px each with the gap).
-  var LONG_HEIGHT = 70;
+  // More entries than this: the first three and "Show more" (as the cell
+  // view's legend, cell_views.js LEGEND_LONG).
+  var LONG_COUNT = 30;
   var frame = 0;
 
   function esc(text) {
@@ -114,15 +115,16 @@
     slot.hidden = !items.length;
     // A sub-tab not shown cannot be measured: measure again once it is.
     if (!slot.getClientRects().length) slot._key = null;
-    // A legend of many entries keeps three rows; its button opens the rest,
-    // which then scroll (as the cell view's legend does).
-    if (items.length && slot.scrollHeight > LONG_HEIGHT) {
+    // A legend of many entries shows the first three; its button opens the
+    // rest, which scroll when very many (as the cell view's legend does).
+    if (items.length > LONG_COUNT) {
       slot.classList.add("cn-figure-legend-long");
       slot.classList.toggle("cn-figure-legend-open", !!slot._open);
       var more = document.createElement("button");
       more.type = "button";
       more.className = "cn-figure-legend-more";
-      more.textContent = slot._open ? "Show less" : "Show all " + items.length;
+      more.textContent = slot._open ? "Show less" : "Show more";
+      more.title = slot._open ? "Show the first three" : "Show all " + items.length;
       more.setAttribute("aria-expanded", slot._open ? "true" : "false");
       slot.appendChild(more);
     }

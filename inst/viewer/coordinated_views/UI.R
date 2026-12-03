@@ -218,397 +218,312 @@ tab_coordinated_views <- tabItem(
   tabName = "coordinated_views",
   div(
     class = "coordviews-page linked-views-page cv-workspace-pending",
-    cerebroVizPageHeader(
-      "Linked views",
-      "coordinated_views_info",
-      "Load a single-cell data set to explore its modalities together.",
-      meta_id = "cv-meta"
-    ),
-    ## ---- horizontal control bar (the layout fix) ------------------------ ##
-    cerebroPanelCapNote(),
-    div(
-      class = "cv-topbar",
-      div(
-        class = "cv-filters",
-        ## Projections are a multi-select. Every selected embedding receives its
-        ## own linked card in the same responsive grid as Spatial, Trekker and TCR.
-        ## All coordinates already travel in the bundle, so this stays client-side.
-        div(
-          class = "cv-ctl cv-multiselect-ctl",
-          id = "cv-proj-ctl",
-          tags$label("Projection", `for` = "cv-pick-proj"),
-          tags$select(id = "cv-pick-proj", multiple = "multiple")
-        ),
-        ## Spatial sections are a multi-select. Every selected section receives an
-        ## independent linked canvas; all sections still share colour, filtering,
-        ## brushing and hover state.
-        div(
-          class = "cv-ctl cv-multiselect-ctl",
-          id = "cv-spatial-ctl",
-          style = "display:none",
-          tags$label("Sections"),
-          tags$select(id = "cv-pick-spatial", multiple = "multiple")
-        ),
-        ## How many panels a row holds, as on Spatial's grid.
-        div(
-          class = "cv-ctl",
-          id = "cv-columns-ctl",
-          tags$label("Columns", `for` = "coordviews_columns"),
-          cerebroColumnsInput("coordviews_columns", label = NULL)
-        ),
-        ## Data, then what colours it: the order of every page's toolbar.
-        div(
-          class = "cv-ctl",
-          tags$label("Colour by", `for` = "cv-pick-color"),
-          tags$select(id = "cv-pick-color")
-        ),
-        ## The picture behind each shown section, one item per section as on
-        ## Spatial's grid; shown when a section has pictures. None takes them all
-        ## away.
-        div(
-          class = "cv-ctl cv-multiselect-ctl",
-          id = "cv-bg-pick-ctl",
-          style = "display:none",
-          tags$label("Background images"),
-          tags$select(id = "cv-pick-bg", multiple = "multiple")
-        ),
-        ## Cross-view highlighting is independent of the global cell tooltips. A
-        ## dropdown like the toolbar's other settings (cell_views.js reads "on"
-        ## and "off").
-        div(
-          class = "cv-ctl",
-          id = "cv-hover-ctl",
-          title = "Highlight the same cell in other linked plots. Cell tooltips are controlled in Preferences; clicking and selection remain available.",
-          selectInput(
-            "cv-hover",
-            label = "Cross-view highlight",
-            choices = c("On" = "on", "Off" = "off"),
-            selected = "on"
-          )
-        ),
-        ## Mean/per-gene expression picker. Per-gene mode expands the linked
-        ## spaces into a gene x space grid; the client enforces a 12-panel cap.
-        div(
-          class = "cv-ctl",
-          id = "cv-gene-ctl",
-          style = "display:none",
-          tags$label("Gene(s)"),
-          selectizeInput(
-            "coordviews_gene",
-            label = NULL,
-            choices = NULL,
-            multiple = TRUE,
-            options = list(
-              maxOptions = 1000,
-              placeholder = "select genes...",
-              create = FALSE,
-              plugins = list("remove_button"),
-              loadThrottle = 300
-            )
-          )
-        ),
-        div(
-          class = "cv-ctl",
-          id = "cv-gene-panel-color-ctl",
-          style = "display:none",
-          tags$label("Panel colours"),
-          tags$select(
-            id = "cv-gene-panel-color",
-            tags$option(value = "shared", "Shared scale"),
-            tags$option(value = "distinct", "Distinct colours")
-          )
-        ),
-        ## Three-gene co-expression: one gene per RGB channel, shown only in
-        ## "Co-expression (RGB)" mode.
-        div(
-          class = "cv-ctl cv-rgb-ctl",
-          id = "cv-rgb-ctl",
-          style = "display:none",
-          cerebroRgbGeneFields(paste0("coordviews_gene_", c("r", "g", "b")))
-        ),
-        ## Clonal-panel layout switch. Shown only when the data set carries an
-        ## immune axis (a "clone" space). The clone panel's X/Y are abstract, so
-        ## unlike UMAP/Spatial it draws labelled axes and can be re-laid-out
-        ## client-side between representations without touching the server.
-        div(
-          ## cv-collapse (opacity 0) as the initial hidden state so the FIRST reveal
-          ## also fades in, matching subsequent switches (revealEl toggles it).
-          class = "cv-ctl cv-collapse",
-          id = "cv-clone-layout-ctl",
-          style = "display:none",
-          tags$label("Clonal layout"),
-          div(
-            class = "cv-seg",
-            id = "cv-clone-layout",
-            tags$button(
-              type = "button",
-              class = "cv-seg-btn is-on",
-              `data-mode` = "stack",
-              tags$span("Rank stack")
-            ),
-            tags$button(
-              type = "button",
-              class = "cv-seg-btn",
-              `data-mode` = "bands",
-              tags$span("Expansion bands")
-            )
-          )
-        )
-      ),
-      div(
-        class = "cv-actions-row",
-        ## Share and Settings stay together as the right-aligned action group.
-        cerebroToolbarActions(
-          cerebroSettingsButton(
-            "cv-more-btn",
-            "cv-more"
-          ),
-          cerebroShareButton(
-            "linked_views",
-            id = "cv-config-open",
-            class = "cv-config-open cv-share-open cerebro-toolbar-share",
-            title = "The linked workspace is waiting for its plots"
-          )
-        ),
-        ## Right-aligned global filter/subsample readout. Cohort actions belong to
-        ## the Active cohort bar below, not to this settings row.
-        div(
-          class = "cv-topbar-right",
-          ## Live "showing N / M cells" readout — hidden unless a filter/subsample
-          ## reduces the view, so filtering is visible even when the panels are
-          ## coloured by a different variable than the one being filtered.
-          tags$span(class = "cv-shown", id = "cv-shown")
-        )
-      ),
 
-      ## ---- shared advanced-settings drawer ----------------------------- ##
-      ## The app-wide drawer owns viewport placement, scrolling, spacing and
-      ## responsive layout. Linked views supplies only its page-specific controls.
-      cerebroSettingsDrawer(
-        "cv-more",
+    ## ---- horizontal control bar (the layout fix) ------------------------ ##
+    ## The note of a browser without a GPU sits at the right of the bar's
+    ## meta line (custom.css), not on a row of its own above the bar.
+    div(
+      class = "cn-page-bar cn-page-bar-linked",
+      cerebroPanelCapNote(),
+      cerebroVizPageHeader(
+        "Linked views",
+        "coordinated_views_info",
+        "Load a single-cell data set to explore its modalities together.",
+        meta_id = "cv-meta"
+      ),
+      div(
+        class = "cv-topbar",
         div(
-          class = "coordviews-page",
-          cerebroSettingsSection(
-            "Appearance",
-            tagList(
-              viewerPointSizeWithAuto(
-                sliderInput(
-                  "cv-ps",
-                  label = "Point size",
-                  min = 1,
-                  max = 20,
-                  step = 1,
-                  value = 5
-                ),
-                "cv-ps-auto"
-              ),
-              sliderInput(
-                "cv-opacity",
-                label = "Point opacity",
-                min = 0.1,
-                max = 1,
-                step = 0.1,
-                value = 1
-              ),
-              checkboxInput(
-                "cv-labels",
-                "Group labels",
-                value = FALSE
-              ),
-              checkboxInput(
-                "cv-borders",
-                "Draw border around cells",
-                value = FALSE
-              ),
-              checkboxInput(
-                "cv-picture-outline",
-                "Outline points on dark pictures",
-                value = TRUE
-              ),
-              checkboxInput(
-                "cv-square-plots",
-                "Keep plots square",
-                value = FALSE
+          class = "cv-filters",
+          ## Projections are a multi-select. Every selected embedding receives its
+          ## own linked card in the same responsive grid as Spatial, Trekker and TCR.
+          ## All coordinates already travel in the bundle, so this stays client-side.
+          div(
+            class = "cv-ctl cv-multiselect-ctl",
+            id = "cv-proj-ctl",
+            tags$label("Projection", `for` = "cv-pick-proj"),
+            tags$select(id = "cv-pick-proj", multiple = "multiple")
+          ),
+          ## Spatial sections are a multi-select. Every selected section receives an
+          ## independent linked canvas; all sections still share colour, filtering,
+          ## brushing and hover state.
+          div(
+            class = "cv-ctl cv-multiselect-ctl",
+            id = "cv-spatial-ctl",
+            style = "display:none",
+            tags$label("Sections"),
+            tags$select(id = "cv-pick-spatial", multiple = "multiple")
+          ),
+          ## How many panels a row holds, as on Spatial's grid.
+          div(
+            class = "cv-ctl",
+            id = "cv-columns-ctl",
+            tags$label("Columns", `for` = "coordviews_columns"),
+            cerebroColumnsInput("coordviews_columns", label = NULL)
+          ),
+          ## Data, then what colours it: the order of every page's toolbar.
+          div(
+            class = "cv-ctl",
+            tags$label("Colour by", `for` = "cv-pick-color"),
+            tags$select(id = "cv-pick-color")
+          ),
+          ## The picture behind each shown section, one item per section as on
+          ## Spatial's grid; shown when a section has pictures. None takes them all
+          ## away.
+          div(
+            class = "cv-ctl cv-multiselect-ctl",
+            id = "cv-bg-pick-ctl",
+            style = "display:none",
+            tags$label("Background images"),
+            tags$select(id = "cv-pick-bg", multiple = "multiple")
+          ),
+          ## Cross-view highlighting is independent of the global cell tooltips. A
+          ## dropdown like the toolbar's other settings (cell_views.js reads "on"
+          ## and "off").
+          div(
+            class = "cv-ctl",
+            id = "cv-hover-ctl",
+            title = "Highlight the same cell in other linked plots. Cell tooltips are controlled in Preferences; clicking and selection remain available.",
+            selectInput(
+              "cv-hover",
+              label = "Highlight",
+              choices = c("On" = "on", "Off" = "off"),
+              selected = "on"
+            )
+          ),
+          ## Mean/per-gene expression picker. Per-gene mode expands the linked
+          ## spaces into a gene x space grid; the client enforces a 12-panel cap.
+          div(
+            class = "cv-ctl",
+            id = "cv-gene-ctl",
+            style = "display:none",
+            tags$label("Gene(s)"),
+            selectizeInput(
+              "coordviews_gene",
+              label = NULL,
+              choices = NULL,
+              multiple = TRUE,
+              options = list(
+                maxOptions = 1000,
+                placeholder = "select genes...",
+                create = FALSE,
+                plugins = list("remove_button"),
+                loadThrottle = 300
               )
             )
           ),
-          cerebroSettingsSection(
-            "Data",
-            tagList(
-              sliderInput(
-                "cv-pct",
-                label = "Show % of cells",
-                min = 10,
-                max = 100,
-                step = 10,
-                value = 100
-              ),
-              shiny::tagAppendAttributes(
-                selectInput(
-                  "cv-clip",
-                  label = "Colour range",
-                  choices = c(
-                    "Full range" = "0",
-                    "1-99%" = "0.01",
-                    "2-98%" = "0.02",
-                    "5-95%" = "0.05"
-                  ),
-                  selected = "0.01",
-                  selectize = FALSE
-                ),
-                id = "cv-clip-ctl",
-                style = "display:none"
-              )
+          div(
+            class = "cv-ctl",
+            id = "cv-gene-panel-color-ctl",
+            style = "display:none",
+            tags$label("Panel colours"),
+            tags$select(
+              id = "cv-gene-panel-color",
+              tags$option(value = "shared", "Shared scale"),
+              tags$option(value = "distinct", "Distinct colours")
             )
           ),
-          shiny::tagAppendAttributes(
-            cerebroSettingsSection(
-              "Background image",
-              viewerBackgroundImageEditor("cv", uiOutput("coordviews_image_ui"))
+          ## Three-gene co-expression: one gene per RGB channel, shown only in
+          ## "Co-expression (RGB)" mode.
+          div(
+            class = "cv-ctl cv-rgb-ctl",
+            id = "cv-rgb-ctl",
+            style = "display:none",
+            cerebroRgbGeneFields(paste0("coordviews_gene_", c("r", "g", "b")))
+          ),
+          ## Clonal-panel layout switch. Shown only when the data set carries an
+          ## immune axis (a "clone" space). The clone panel's X/Y are abstract, so
+          ## unlike UMAP/Spatial it draws labelled axes and can be re-laid-out
+          ## client-side between representations without touching the server.
+          div(
+            ## cv-collapse (opacity 0) as the initial hidden state so the FIRST reveal
+            ## also fades in, matching subsequent switches (revealEl toggles it).
+            class = "cv-ctl cv-collapse",
+            id = "cv-clone-layout-ctl",
+            style = "display:none",
+            tags$label("Clones", title = "Clonal layout"),
+            div(
+              class = "cv-seg",
+              id = "cv-clone-layout",
+              tags$button(
+                type = "button",
+                class = "cv-seg-btn is-on",
+                `data-mode` = "stack",
+                tags$span("Rank stack")
+              ),
+              tags$button(
+                type = "button",
+                class = "cv-seg-btn",
+                `data-mode` = "bands",
+                tags$span("Expansion bands")
+              )
+            )
+          )
+        ),
+        div(
+          class = "cv-actions-row",
+          ## Share and Settings stay together as the right-aligned action group.
+          cerebroToolbarActions(
+            cerebroSettingsButton(
+              "cv-more-btn",
+              "cv-more"
             ),
-            style = "display:none"
+            cerebroShareButton(
+              "linked_views",
+              id = "cv-config-open",
+              class = "cv-config-open cv-share-open cerebro-toolbar-share",
+              title = "The linked workspace is waiting for its plots"
+            )
           ),
-          shiny::tagAppendAttributes(
+          ## Right-aligned global filter/subsample readout. Cohort actions belong to
+          ## the Active cohort bar below, not to this settings row.
+          div(
+            class = "cv-topbar-right",
+            ## Live "showing N / M cells" readout — hidden unless a filter/subsample
+            ## reduces the view, so filtering is visible even when the panels are
+            ## coloured by a different variable than the one being filtered.
+            tags$span(class = "cv-shown", id = "cv-shown")
+          )
+        ),
+
+        ## ---- shared advanced-settings drawer ----------------------------- ##
+        ## The app-wide drawer owns viewport placement, scrolling, spacing and
+        ## responsive layout. Linked views supplies only its page-specific controls.
+        cerebroSettingsDrawer(
+          "cv-more",
+          div(
+            class = "coordviews-page",
             cerebroSettingsSection(
-              "Spatial mapping",
-              div(
-                class = "cv-trekker cerebro-settings-contents",
-                id = "cv-trekker-ctl",
-                style = "display:none",
-                sliderInput(
-                  "cv-dissolve",
-                  label = "Dissolve least-confident (%)",
-                  min = 0,
-                  max = 95,
-                  step = 5,
-                  value = 0
-                ),
-                shiny::tagAppendAttributes(
+              "Appearance",
+              tagList(
+                viewerPointSizeWithAuto(
                   sliderInput(
-                    "cv-niche",
-                    label = "Niche radius (µm)",
-                    min = 50,
-                    max = 500,
-                    step = 25,
-                    value = 250
+                    "cv-ps",
+                    label = "Point size",
+                    min = 1,
+                    max = 20,
+                    step = 1,
+                    value = 5
                   ),
-                  id = "cv-niche-wrap"
+                  "cv-ps-auto"
+                ),
+                sliderInput(
+                  "cv-opacity",
+                  label = "Point opacity",
+                  min = 0.1,
+                  max = 1,
+                  step = 0.1,
+                  value = 1
                 ),
                 checkboxInput(
-                  "cv-evidence",
-                  label = "Mark positioning evidence",
+                  "cv-labels",
+                  "Group labels",
+                  value = FALSE
+                ),
+                checkboxInput(
+                  "cv-borders",
+                  "Draw border around cells",
+                  value = FALSE
+                ),
+                checkboxInput(
+                  "cv-picture-outline",
+                  "Outline points on dark pictures",
+                  value = TRUE
+                ),
+                checkboxInput(
+                  "cv-square-plots",
+                  "Keep plots square",
                   value = FALSE
                 )
               )
             ),
-            style = "display:none"
-          ),
-          cerebroSettingsSection(
-            "Group filters",
-            div(
-              class = "cv-ctl cv-filters cerebro-group-filters",
-              div(class = "cv-filters-row", id = "cv-filters-row")
-            )
-          )
-        )
-      ),
-
-      ## ---- linked-workspace guide / active cohort -------------------------- ##
-      ## The quiet opening guide makes the two defining interactions discoverable.
-      ## The guide stays visible; the active cohort appears beneath it.
-      div(
-        class = "cv-status-slot",
-        div(
-          class = "cv-workspace-guide cv-collapse",
-          id = "cv-workspace-guide",
-          tags$span(
-            class = "cv-workspace-kicker",
-            icon("link"),
-            "Linked workspace"
-          ),
-          tags$span(
-            class = "cv-workspace-guide-text",
-            id = "cv-workspace-guide-text",
-            "Drag in any view to create an active cohort. Use Enlarge to make one view bigger while the others stay linked."
-          ),
-          div(
-            class = "cv-workspace-actions",
-            tags$button(
-              type = "button",
-              class = "cv-workspace-overview",
-              id = "cv-workspace-overview",
-              style = "display:none",
-              icon("table-cells-large"),
-              "Back to overview"
+            cerebroSettingsSection(
+              "Data",
+              tagList(
+                sliderInput(
+                  "cv-pct",
+                  label = "Show % of cells",
+                  min = 10,
+                  max = 100,
+                  step = 10,
+                  value = 100
+                ),
+                shiny::tagAppendAttributes(
+                  selectInput(
+                    "cv-clip",
+                    label = "Colour range",
+                    choices = c(
+                      "Full range" = "0",
+                      "1-99%" = "0.01",
+                      "2-98%" = "0.02",
+                      "5-95%" = "0.05"
+                    ),
+                    selected = "0.01",
+                    selectize = FALSE
+                  ),
+                  id = "cv-clip-ctl",
+                  style = "display:none"
+                )
+              )
+            ),
+            shiny::tagAppendAttributes(
+              cerebroSettingsSection(
+                "Background image",
+                viewerBackgroundImageEditor(
+                  "cv",
+                  uiOutput("coordviews_image_ui")
+                )
+              ),
+              style = "display:none"
+            ),
+            shiny::tagAppendAttributes(
+              cerebroSettingsSection(
+                "Spatial mapping",
+                div(
+                  class = "cv-trekker cerebro-settings-contents",
+                  id = "cv-trekker-ctl",
+                  style = "display:none",
+                  sliderInput(
+                    "cv-dissolve",
+                    label = "Dissolve least-confident (%)",
+                    min = 0,
+                    max = 95,
+                    step = 5,
+                    value = 0
+                  ),
+                  shiny::tagAppendAttributes(
+                    sliderInput(
+                      "cv-niche",
+                      label = "Niche radius (µm)",
+                      min = 50,
+                      max = 500,
+                      step = 25,
+                      value = 250
+                    ),
+                    id = "cv-niche-wrap"
+                  ),
+                  checkboxInput(
+                    "cv-evidence",
+                    label = "Mark positioning evidence",
+                    value = FALSE
+                  )
+                )
+              ),
+              style = "display:none"
+            ),
+            cerebroSettingsSection(
+              "Group filters",
+              div(
+                class = "cv-ctl cv-filters cerebro-group-filters",
+                div(class = "cv-filters-row", id = "cv-filters-row")
+              )
             )
           )
         ),
 
-        ## Active cohort: the shared state all lenses are describing.
-        div(
-          class = paste(
-            "cv-selbar cv-collapse",
-            "cerebro-selection-status-active"
-          ),
-          id = "cv-selbar",
-          div(
-            class = "cv-selcopy",
-            tags$span(
-              class = "cerebro-selection-status-kicker",
-              id = "cv-sel-kicker",
-              "Active cohort"
-            ),
-            tags$span(
-              class = "cerebro-selection-status-count",
-              id = "cv-seltext",
-              "—"
-            ),
-            tags$span(
-              class = "cerebro-selection-status-profile",
-              id = "cv-selprofile",
-              ""
-            ),
-            tags$span(
-              class = "cerebro-selection-status-origin",
-              id = "cv-selorigin",
-              ""
-            ),
-            tags$span(
-              class = "cerebro-selection-status-origin",
-              id = "cv-selcoverage",
-              ""
-            )
-          ),
-          ## Clearing affects the whole cohort, so it remains a single compact
-          ## action beside the shared status rather than repeating in every pane.
-          div(
-            class = paste(
-              "cv-selactions cv-collapse",
-              "cerebro-selection-actions"
-            ),
-            id = "cv-selactions",
-            style = "display:none",
-            tags$button(
-              id = "cv-zsel",
-              class = paste(
-                "btn btn-xs btn-default",
-                "cerebro-selection-action-focus"
-              ),
-              `aria-pressed` = "false",
-              icon("crop-simple"),
-              tags$span("Focus")
-            ),
-            tags$button(
-              id = "cv-clear",
-              class = paste(
-                "btn btn-xs btn-default",
-                "cerebro-selection-action-clear"
-              ),
-              icon("eraser"),
-              tags$span("Clear")
-            )
-          )
-        )
+        ## ---- linked-workspace guide / active cohort -------------------------- ##
+        ## The quiet opening guide makes the two defining interactions discoverable.
+        ## The guide stays visible; the active cohort appears beneath it.
       )
     ),
 
@@ -634,45 +549,158 @@ tab_coordinated_views <- tabItem(
     cerebroInspectorLayout(
       "coordviews_inspector",
       title = "Linked views inspector",
-      main = div(
-        class = "cerebro-page-loading-region",
+      main = tagList(
         div(
-          class = "cv-panes",
-          cv_pane("A"),
-          cv_pane("B"),
-          cv_pane("C"),
-          cv_pane("D"),
-          ## ---- single-cell detail card ------------------------------------- ##
-          ## Clicking a cell promotes its hover tooltip into this: the same facts,
-          ## uncut, parked in the middle of the panel grid instead of chasing the
-          ## pointer — so a barcode can be copied and a full CDR3 read while the
-          ## panels stay usable. Absolutely positioned, so it never enters the grid.
-          ## The outer element owns the centring, the inner one owns the fly-in
-          ## transform; keeping those on separate elements means neither has to
-          ## reconstruct the other's translate.
+          class = "cerebro-page-loading-region",
           div(
-            class = "cv-card-pos",
-            id = "cv-card-pos",
+            class = "cv-panes",
+            cv_pane("A"),
+            cv_pane("B"),
+            cv_pane("C"),
+            cv_pane("D"),
+            ## ---- single-cell detail card ------------------------------------- ##
+            ## Clicking a cell promotes its hover tooltip into this: the same facts,
+            ## uncut, parked in the middle of the panel grid instead of chasing the
+            ## pointer — so a barcode can be copied and a full CDR3 read while the
+            ## panels stay usable. Absolutely positioned, so it never enters the grid.
+            ## The outer element owns the centring, the inner one owns the fly-in
+            ## transform; keeping those on separate elements means neither has to
+            ## reconstruct the other's translate.
             div(
-              class = "cv-card",
-              id = "cv-card",
-              role = "dialog",
-              `aria-label` = "Cell details",
+              class = "cv-card-pos",
+              id = "cv-card-pos",
               div(
-                class = "cv-card-head",
+                class = "cv-card",
+                id = "cv-card",
+                role = "dialog",
+                `aria-label` = "Cell details",
                 div(
-                  tags$div(class = "cv-card-title", id = "cv-card-title", "—"),
-                  tags$div(class = "cv-card-bc", id = "cv-card-bc", "")
+                  class = "cv-card-head",
+                  div(
+                    tags$div(
+                      class = "cv-card-title",
+                      id = "cv-card-title",
+                      "—"
+                    ),
+                    tags$div(class = "cv-card-bc", id = "cv-card-bc", "")
+                  ),
+                  tags$button(
+                    type = "button",
+                    class = "cv-card-x",
+                    id = "cv-card-x",
+                    `aria-label` = "Close",
+                    HTML("&times;")
+                  )
                 ),
+                div(class = "cv-card-body", id = "cv-card-body")
+              )
+            )
+          )
+        ),
+        div(
+          class = "cn-plot-actionbar",
+          div(
+            class = "cv-status-slot",
+            div(
+              class = "cv-workspace-guide cv-collapse",
+              id = "cv-workspace-guide",
+              tags$span(
+                class = "cv-workspace-kicker",
+                icon("link"),
+                "Linked workspace"
+              ),
+              tags$span(
+                class = "cv-workspace-guide-text",
+                id = "cv-workspace-guide-text",
+                "Drag in any view to create an active cohort. Use Enlarge to make one view bigger while the others stay linked."
+              ),
+              div(
+                class = "cv-workspace-actions",
                 tags$button(
                   type = "button",
-                  class = "cv-card-x",
-                  id = "cv-card-x",
-                  `aria-label` = "Close",
-                  HTML("&times;")
+                  class = "cv-workspace-overview",
+                  id = "cv-workspace-overview",
+                  style = "display:none",
+                  icon("table-cells-large"),
+                  "Back to overview"
                 )
               ),
-              div(class = "cv-card-body", id = "cv-card-body")
+              ## The hint shows until this closes it, for good in this
+              ## browser (cell_views.js, renderWorkspaceGuide()).
+              tags$button(
+                type = "button",
+                class = "cv-workspace-close",
+                id = "cv-workspace-close",
+                title = "Close",
+                `aria-label` = "Close this hint",
+                icon("xmark")
+              )
+            ),
+
+            ## Active cohort: the shared state all lenses are describing.
+            div(
+              class = paste(
+                "cv-selbar cv-collapse",
+                "cerebro-selection-status-active"
+              ),
+              id = "cv-selbar",
+              div(
+                class = "cv-selcopy",
+                tags$span(
+                  class = "cerebro-selection-status-kicker",
+                  id = "cv-sel-kicker",
+                  "Active cohort"
+                ),
+                tags$span(
+                  class = "cerebro-selection-status-count",
+                  id = "cv-seltext",
+                  "—"
+                ),
+                tags$span(
+                  class = "cerebro-selection-status-profile",
+                  id = "cv-selprofile",
+                  ""
+                ),
+                tags$span(
+                  class = "cerebro-selection-status-origin",
+                  id = "cv-selorigin",
+                  ""
+                ),
+                tags$span(
+                  class = "cerebro-selection-status-origin",
+                  id = "cv-selcoverage",
+                  ""
+                )
+              ),
+              ## Clearing affects the whole cohort, so it remains a single compact
+              ## action beside the shared status rather than repeating in every pane.
+              div(
+                class = paste(
+                  "cv-selactions cv-collapse",
+                  "cerebro-selection-actions"
+                ),
+                id = "cv-selactions",
+                style = "display:none",
+                tags$button(
+                  id = "cv-zsel",
+                  class = paste(
+                    "btn btn-xs btn-default",
+                    "cerebro-selection-action-focus"
+                  ),
+                  `aria-pressed` = "false",
+                  icon("crop-simple"),
+                  tags$span("Focus")
+                ),
+                tags$button(
+                  id = "cv-clear",
+                  class = paste(
+                    "btn btn-xs btn-default",
+                    "cerebro-selection-action-clear"
+                  ),
+                  icon("eraser"),
+                  tags$span("Clear")
+                )
+              )
             )
           )
         )

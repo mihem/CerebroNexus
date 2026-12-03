@@ -96,20 +96,33 @@ cerebroResultPage <- function(
     },
     result
   )
+  ## One bar, as on the plot pages (.cn-page-bar): the title and its info,
+  ## the result's controls as pills, the actions. The result follows in a
+  ## card without a header of its own.
   tagList(
     div(
-      class = "cerebro-viz-page-heading",
-      h1(title),
-      if (!is.null(actions)) div(class = "cerebro-page-actions", actions)
+      class = "cn-page-bar cn-page-bar-result",
+      div(
+        class = "cerebro-viz-page-heading",
+        h1(title),
+        cerebroInfoButton(
+          info_id,
+          label = "Info",
+          icon = cerebroIcon("circle-info"),
+          class = "cerebro-page-info-btn",
+          `aria-label` = paste("About", title)
+        ),
+        if (!is.null(actions)) div(class = "cerebro-page-actions", actions)
+      ),
+      div(
+        class = "cerebro-viz-toolbar",
+        uiOutput(
+          controls_id,
+          class = "cerebro-result-controls cerebro-viz-primary"
+        )
+      )
     ),
-    uiOutput(
-      controls_id,
-      class = "cerebro-result-controls cerebro-viz-toolbar"
-    ),
-    fluidRow(cerebroBox(
-      title = tagList(boxTitle(title), cerebroInfoButton(info_id)),
-      body
-    ))
+    fluidRow(cerebroBox(title = NULL, body, collapsible = FALSE))
   )
 }
 
@@ -160,7 +173,8 @@ cerebroVizPageHeader <- function(title, info_id, subtitle, meta_id = NULL) {
       info_id,
       label = "Info",
       icon = cerebroIcon("circle-info"),
-      class = "cerebro-page-info-btn"
+      class = "cerebro-page-info-btn",
+      `aria-label` = paste("About", title)
     )
   )
 }
@@ -200,12 +214,21 @@ cerebroSettingsDrawer <- function(id, ...) {
   )
 }
 
-cerebroCellViewOutput <- function(id) {
+## `card`: the legend and the plot share one card (custom.css,
+## .cn-plot-card): the legend sits inside its top edge and the pane draws no
+## frame or title of its own when it is the only one.
+cerebroCellViewOutput <- function(id, card = FALSE) {
   div(
     id = paste0(id, "_cell_view_host"),
     class = "coordviews-page cerebro-cell-view-host cerebro-page-loading-region",
     `data-cell-view-id` = id,
-    div(class = "cerebro-cell-view-surface", `aria-live` = "polite"),
+    div(
+      class = paste(
+        c("cerebro-cell-view-surface", if (card) "cn-plot-card"),
+        collapse = " "
+      ),
+      `aria-live` = "polite"
+    ),
     shiny::uiOutput(
       paste0(id, "_composition"),
       class = "cerebro-selection-composition-slot"

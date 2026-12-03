@@ -196,7 +196,9 @@
       }
     }
     if (main) {
-      span(main.querySelectorAll(".cv-pane:not(.cv-hidden)"), true);
+      // A plot whose legend and panes share one card (.cn-plot-card): the card.
+      span(main.querySelectorAll(".cn-plot-card"), false);
+      if (!isFinite(top)) span(main.querySelectorAll(".cv-pane:not(.cv-hidden)"), true);
       // A sub-tab without a cell plot (Immune repertoire's figures): its
       // figure card, else the content of the tab shown, below its tab bar.
       if (!isFinite(top)) span(main.querySelectorAll(".cn-figure-card"), false);

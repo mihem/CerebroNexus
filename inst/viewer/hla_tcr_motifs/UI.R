@@ -14,11 +14,7 @@
 
 tab_hla_tcr_motifs <- tabItem(
   tabName = "hla_tcr_motifs",
-  cerebroVizPageHeader(
-    "HLA & TCR Motifs",
-    "hla_visualizations_info",
-    "Exploratory HLA context and association — not inferred restriction."
-  ),
+
   fluidRow(
     class = "cerebro-viz-row cerebro-viz-top-layout",
     column(
@@ -26,49 +22,52 @@ tab_hla_tcr_motifs <- tabItem(
       offset = 0,
       class = "cerebro-viz-toolbar-col",
       div(
-        class = "cerebro-viz-toolbar",
+        class = "cn-page-bar",
+        cerebroVizPageHeader(
+          "HLA & TCR Motifs",
+          "hla_visualizations_info",
+          "Exploratory HLA context and association — not inferred restriction."
+        ),
         div(
-          class = "cerebro-viz-primary",
-          uiOutput("hla_parameters_ui")
-        ),
-        cerebroToolbarActions(
-          cerebroSettingsButton("hla_more_button", "hla_more"),
-          cerebroShareButton("hla_motif_network")
-        ),
-        tagAppendAttributes(
-          cerebroSettingsDrawer(
-            "hla_more",
-            ## Appearance, Analysis, Group filters: the order of the other
-            ## pages' drawers.
-            cerebroSettingsSection(
-              "Appearance",
-              uiOutput("hla_additional_params_ui"),
-              cerebroInfoButton("hla_additional_parameters_info")
-            ),
-            cerebroSettingsSection(
-              "Analysis",
-              uiOutput("hla_more_parameters_ui")
-            ),
-            cerebroSettingsSection(
-              "Group filters",
-              uiOutput("hla_group_filters_ui"),
-              cerebroInfoButton("hla_group_filters_info")
-            ),
-            cerebroSettingsSection(
-              "Evidence status",
-              div(
-                class = "cerebro-settings-full",
-                uiOutput("hla_status_ui")
-              ),
-              cerebroInfoButton("hla_status_info")
-            )
+          class = "cerebro-viz-toolbar",
+          div(
+            class = "cerebro-viz-primary",
+            uiOutput("hla_parameters_ui")
           ),
-          `data-cerebro-drawer-sticky-in-page` = ""
-        ),
-        cerebroSelectionStatus(
-          "hla_motif_network",
-          "hla_selected_count",
-          portable = FALSE
+          cerebroToolbarActions(
+            cerebroSettingsButton("hla_more_button", "hla_more"),
+            cerebroShareButton("hla_motif_network")
+          ),
+          tagAppendAttributes(
+            cerebroSettingsDrawer(
+              "hla_more",
+              ## Appearance, Analysis, Group filters: the order of the other
+              ## pages' drawers.
+              cerebroSettingsSection(
+                "Appearance",
+                uiOutput("hla_additional_params_ui"),
+                cerebroInfoButton("hla_additional_parameters_info")
+              ),
+              cerebroSettingsSection(
+                "Analysis",
+                uiOutput("hla_more_parameters_ui")
+              ),
+              cerebroSettingsSection(
+                "Group filters",
+                uiOutput("hla_group_filters_ui"),
+                cerebroInfoButton("hla_group_filters_info")
+              ),
+              cerebroSettingsSection(
+                "Evidence status",
+                div(
+                  class = "cerebro-settings-full",
+                  uiOutput("hla_status_ui")
+                ),
+                cerebroInfoButton("hla_status_info")
+              )
+            ),
+            `data-cerebro-drawer-sticky-in-page` = ""
+          )
         )
       )
     ),
@@ -90,7 +89,15 @@ tab_hla_tcr_motifs <- tabItem(
               main = tags$div(
                 class = "hla-motif-tab",
                 uiOutput("hla_legend_ui", class = "hla-legend-row"),
-                cerebroCellViewOutput("hla_motif_network")
+                cerebroCellViewOutput("hla_motif_network", card = TRUE),
+                div(
+                  class = "cn-plot-actionbar",
+                  cerebroSelectionStatus(
+                    "hla_motif_network",
+                    "hla_selected_count",
+                    portable = FALSE
+                  )
+                )
               )
             ),
             uiOutput("hla_motif_note"),
