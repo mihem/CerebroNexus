@@ -87,6 +87,19 @@ ui <- dashboardPage(
       HTML("&times;")
     ),
     uiOutput("crb_file_selector_UI", class = "cerebro-dataset-switcher"),
+    ## Opens the palette that jumps to a page or a gene (www/command-palette.js;
+    ## also Cmd+K or Ctrl+K anywhere).
+    tags$button(
+      type = "button",
+      class = "cn-cmdk-trigger",
+      `data-command-palette` = "",
+      `aria-haspopup` = "dialog",
+      `aria-label` = "Search pages and genes",
+      title = "Go to a page or gene",
+      tags$i(class = "fas fa-magnifying-glass", `aria-hidden` = "true"),
+      tags$span(class = "cn-cmdk-trigger-label", "Search"),
+      tags$kbd(class = "cn-cmdk-trigger-key", "\u2318K")
+    ),
     ## In the order of a usual analysis: the data set, then exploring its
     ## cells, the stored results, the specialised analyses the data set has,
     ## and the tools. Labelled groups (cerebroNavHeader()); Data info stands
@@ -282,6 +295,7 @@ ui <- dashboardPage(
       cerebro_js("gene-feedback.js", defer = TRUE),
       cerebro_js("inspector.js", defer = TRUE),
       cerebro_js("selection-actions.js", defer = TRUE),
+      cerebro_js("command-palette.js", defer = TRUE),
       cerebro_js("figure-legend.js", defer = TRUE),
       cerebro_js("view-feedback.js", defer = TRUE),
       cerebro_js("cerebro-charts.js", defer = TRUE),

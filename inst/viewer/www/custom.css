@@ -7856,6 +7856,156 @@ body .coordviews-page .cv-workspace-guide { position: relative; padding-right: 3
 }
 
 /* -------------------------------------------------------------------------
+   Command palette (command-palette.js): Cmd+K or the sidebar's search button
+   opens a box that jumps to a page or a gene.
+   ------------------------------------------------------------------------- */
+.cn-cmdk-trigger {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  height: 32px;
+  margin: 2px 12px 8px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+.cn-cmdk-trigger > i { font-size: 11px; }
+.cn-cmdk-trigger-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-cmdk-trigger:hover,
+.cn-cmdk-trigger:focus-visible {
+  border-color: var(--c-border-2);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+}
+.cn-cmdk-trigger:focus-visible { outline: 2px solid var(--c-amber); outline-offset: 1px; }
+.cn-cmdk kbd,
+.cn-cmdk-trigger-key {
+  display: inline-block;
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1px solid var(--c-border);
+  border-radius: 4px;
+  background: var(--c-surface);
+  box-shadow: none;
+  color: var(--c-text-3);
+  font: 500 10.5px/1.5 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  text-align: center;
+}
+body.sidebar-collapse .cn-cmdk-trigger { visibility: hidden; }
+
+.cn-cmdk {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  background: rgba(17, 17, 26, 0.24);
+  animation: cn-cmdk-fade var(--motion-fast) var(--ease-out);
+}
+.cn-cmdk[hidden] { display: none; }
+.cn-cmdk-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(580px, 100%);
+  max-height: min(520px, 76vh);
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-3);
+  animation: cerebro-pop-in var(--motion-fast) var(--ease-out);
+}
+.cn-cmdk-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--c-border);
+  color: var(--c-text-3);
+}
+.cn-cmdk-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--c-text);
+  font-size: 15px;
+}
+.cn-cmdk-input::placeholder { color: var(--c-text-3); }
+.cn-cmdk-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+.cn-cmdk-section {
+  padding: 10px 10px 4px;
+  color: var(--c-text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.cn-cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--c-text);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.cn-cmdk-item > i {
+  width: 16px;
+  color: var(--c-text-2);
+  font-size: 12.5px;
+  text-align: center;
+}
+.cn-cmdk-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-cmdk-label mark { padding: 0; background: none; color: var(--c-amber-700); font-weight: 600; }
+.cn-cmdk-meta { color: var(--c-text-3); font-size: 12px; white-space: nowrap; }
+.cn-cmdk-item.is-active { background: var(--c-amber-50); }
+.cn-cmdk-item.is-active > i { color: var(--c-amber-700); }
+.cn-cmdk-empty { padding: 28px 12px; color: var(--c-text-3); text-align: center; }
+.cn-cmdk-foot {
+  display: flex;
+  gap: 16px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+  font-size: 11.5px;
+}
+.cn-cmdk-foot kbd { margin-right: 3px; }
+@keyframes cn-cmdk-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (pointer: coarse) {
+  .cn-cmdk-foot { display: none; }
+  .cn-cmdk-item { min-height: 44px; }
+}
+
+/* -------------------------------------------------------------------------
    The selection bar, every page: a compact light pill as wide as what it
    says (the count, the main group's share, Linked views' cells per space),
    with small Focus and Clear, centred low over the plot. It was a dark bar
