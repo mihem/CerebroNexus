@@ -1323,6 +1323,49 @@ coordviews_selected_rows <- reactive({
   if (length(rows)) rows else NULL
 })
 
+## A selection carried here from another page (www/selection-actions.js) by
+## cell name, when the browser has no cell names of its own (no client
+## selection spec): the names become the panels' rows (metadata order, 0-based)
+## and go back to the panels as one selection.
+observeEvent(input[["coordviews_select_cells_request"]], {
+  request <- input[["coordviews_select_cells_request"]]
+  current <- viewer_loaded_dataset_context()
+  if (
+    !is.list(request) ||
+      !viewerDatasetContextEqual(request$dataset_context, current)
+  ) {
+    return()
+  }
+  rows <- which(cv_saved_view_cells() %in% as.character(unlist(request$cells)))
+  session$sendCustomMessage(
+    "cerebro_linked_select_rows",
+    list(
+      rows = as.integer(rows - 1L),
+      source = request$source,
+      dataset_context = current
+    )
+  )
+})
+
+## The names of the cells selected here, for a next step that takes them to
+## another page or a file (www/selection-actions.js) when the browser has no
+## cell names of its own.
+observeEvent(input[["coordviews_selected_names_request"]], {
+  request <- input[["coordviews_selected_names_request"]]
+  rows <- coordviews_selected_rows()
+  session$sendCustomMessage(
+    "cerebro_linked_selected_names",
+    list(
+      nonce = request$nonce,
+      cells = if (length(rows)) {
+        as.character(cv_saved_view_cells()[rows])
+      } else {
+        character()
+      }
+    )
+  )
+})
+
 ## Boxes appear only while a selection exists (same gating as the Overview tab).
 ## Shiny re-runs this renderUI on every selection change (same as Overview), which
 ## would reset the "Variable to compare" dropdown each lasso — so seed it from the

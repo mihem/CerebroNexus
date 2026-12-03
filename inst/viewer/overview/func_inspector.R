@@ -65,15 +65,25 @@ projectionInspectorViewCard <- function(view) {
           ))
         )
       },
+      ## One row for the cells drawn: the "% of cells" setting only shows
+      ## beside the count when it leaves cells out (at 100 % the count says
+      ## all of it).
       if (length(view$n_shown) && length(view$n_total)) {
         row(
           "Cells shown",
           inspectorNum(projectionInspectorCount(view$n_shown)),
           " / ",
-          inspectorNum(projectionInspectorCount(view$n_total))
+          inspectorNum(projectionInspectorCount(view$n_total)),
+          if (length(view$percentage) && view$percentage < 100) {
+            htmltools::span(
+              class = "cn-insp-muted-inline",
+              " \u00b7 ",
+              inspectorNum(sprintf("%g%%", view$percentage)),
+              " sampled"
+            )
+          }
         )
-      },
-      if (length(view$percentage)) {
+      } else if (length(view$percentage)) {
         row(
           "% of cells",
           inspectorNum(sprintf("%g%%", view$percentage))

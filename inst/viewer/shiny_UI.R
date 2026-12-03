@@ -258,12 +258,17 @@ cerebroCellViewOutput <- function(id, card = FALSE) {
 ## default to a round toggle on the plot's right edge; the browser reports
 ## the state as input `<id>_open`, so the server builds the body only while
 ## the panel is open. `body` defaults to the output `<id>_UI`.
+## `selection_card`: whether the panel has a Selection card of the plot's
+## cells. Such a panel opens on a new selection (inspector.js) and takes the
+## floating composition card's place (custom.css); FALSE for one that reads
+## something else (genes, motifs).
 cerebroInspectorLayout <- function(
   id,
   main,
   title,
   body = shiny::uiOutput(paste0(id, "_UI")),
-  icon = "bar-chart"
+  icon = "bar-chart",
+  selection_card = TRUE
 ) {
   body_id <- paste0(id, "_body")
   div(
@@ -273,6 +278,7 @@ cerebroInspectorLayout <- function(
       id = id,
       class = "cn-insp-panel",
       `data-cn-inspector` = id,
+      `data-selection-card` = if (isTRUE(selection_card)) "true" else "false",
       `data-title` = title,
       `aria-label` = title,
       tags$button(

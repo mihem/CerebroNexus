@@ -6504,17 +6504,18 @@ body .content-wrapper .cn-insp-select .selectize-input.focus {
 .cerebro-no-gpu .cn-insp-no-gpu-note {
   display: inline;
 }
-/* The Selection card carries the floating composition card's numbers: while
-   the Projection, Trajectory or Spatial inspector is open beside the plot that
-   card stays hidden on the page. Stacked under the plot (narrow windows) it is
-   out of view, so the card stays. */
+/* The Selection card carries the selection's numbers: while an inspector
+   with one is open beside the plot, the status bar says only how many
+   cells, with Focus and Clear
+   (not again the main group's share or the view it was drawn in). An
+   inspector without such a card (data-selection-card="false": Gene
+   expression's genes, HLA & TCR motifs' motifs) leaves them. Stacked under the plot (narrow
+   windows) the card is out of view, so both stay. */
 @media (min-width: 992px) {
-  .cn-insp-split.is-open:has(> #overview_inspector)
-    .cerebro-selection-composition-slot,
-  .cn-insp-split.is-open:has(> #trajectory_inspector)
-    .cerebro-selection-composition-slot,
-  .cn-insp-split.is-open:has(> #spatial_inspector)
-    .cerebro-selection-composition-slot {
+  .cn-insp-split.is-open:not(:has(> [data-selection-card="false"]))
+    .cerebro-selection-status-profile,
+  .cn-insp-split.is-open:not(:has(> [data-selection-card="false"]))
+    .cerebro-selection-status-origin {
     display: none !important;
   }
 }
@@ -6913,6 +6914,73 @@ body .cn-plot-actionbar .cerebro-selection-actions .cerebro-selection-action-foc
   font-size: 24px;
   letter-spacing: -0.02em;
 }
+/* What to do next with a selection (inspectorSelectionActions(),
+   selection-actions.js): a short list of quiet rows, icon then label, each
+   lighting amber on hover like the menu. */
+.cn-insp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--c-border);
+}
+.cn-insp-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--c-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.cn-insp-action > i {
+  width: 14px;
+  color: var(--c-text-2);
+  font-size: 12px;
+  text-align: center;
+  transition: color var(--dur) var(--ease);
+}
+.cn-insp-action > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cn-insp-action::after {
+  content: "\2192";
+  margin-left: auto;
+  color: var(--c-text-3);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.cn-insp-action[data-selection-action="download"]::after { content: none; }
+.cn-insp-action:hover,
+.cn-insp-action:focus-visible {
+  background: var(--c-amber-50);
+  color: var(--c-amber-700);
+}
+.cn-insp-action:hover > i,
+.cn-insp-action:focus-visible > i { color: var(--c-amber-700); }
+.cn-insp-action:hover::after,
+.cn-insp-action:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+.cn-insp-action:focus-visible {
+  outline: 2px solid var(--c-amber);
+  outline-offset: -2px;
+}
+
 /* A sentence that reads the selection (projectionInspectorSelectionNote()). */
 .cn-insp-note {
   margin: 10px 0 0;
@@ -7641,6 +7709,153 @@ body .coordviews-page .cv-workspace-guide { position: relative; padding-right: 3
   }
 }
 
+/* -------------------------------------------------------------------------
+   The selection bar, every page: a compact light pill as wide as what it
+   says (the count, the main group's share, Linked views' cells per space),
+   with small Focus and Clear, centred low over the plot. It was a dark bar
+   as wide as Linked views' hint, which shares its slot.
+   ------------------------------------------------------------------------- */
+.cn-plot-actionbar { bottom: 14px; }
+.cn-plot-actionbar > .cv-status-slot { justify-items: center; }
+/* The bar's room: the plot's width less a margin each side (the pill's own
+   width follows what it holds, so its limit sits here). */
+.cn-plot-actionbar > .cerebro-selection-status-slot,
+.cn-plot-actionbar > .cv-status-slot { max-width: calc(100% - 24px); }
+body .cn-plot-actionbar .cerebro-selection-status-slot > .cerebro-selection-status-active,
+body .coordviews-page .cn-plot-actionbar .cv-status-slot > .cv-selbar {
+  display: inline-flex !important;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%;
+  height: 36px;
+  min-height: 0;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--c-border-2);
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(17, 17, 26, 0.1);
+  color: var(--c-text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* The count arrives in an output of its own (a block): its pieces stay on
+   the pill's one line. */
+body .cn-plot-actionbar .cerebro-selection-status-active > .cerebro-selection-status-count {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 8px;
+  min-width: auto;
+  max-width: none;
+  white-space: nowrap;
+}
+body .coordviews-page .cn-plot-actionbar .cv-selcopy {
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: 8px;
+}
+body .cn-plot-actionbar .cerebro-selection-status-count,
+body .cn-plot-actionbar .cerebro-selection-status-active b,
+body .coordviews-page .cn-plot-actionbar #cv-seltext {
+  color: var(--c-text);
+  font-weight: 600;
+}
+body .cn-plot-actionbar .cerebro-selection-status-profile,
+body .coordviews-page .cn-plot-actionbar .cv-coverage-item {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+/* Where the selection was drawn: the Selection card and the outline say so. */
+body .cn-plot-actionbar .cerebro-selection-status-origin,
+body .coordviews-page .cn-plot-actionbar #cv-selorigin { display: none !important; }
+body .cn-plot-actionbar .cerebro-selection-actions,
+body .coordviews-page .cn-plot-actionbar .cv-selactions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  margin-left: 2px !important;
+  width: auto;
+}
+body .cn-plot-actionbar .cerebro-selection-actions .btn,
+body .cn-plot-actionbar .cerebro-selection-actions .cerebro-selection-action-clear,
+body .coordviews-page .cn-plot-actionbar .cv-selactions button {
+  height: 28px;
+  min-height: 0;
+  padding: 0 10px;
+  border: 0 !important;
+  border-radius: var(--r-pill) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--c-text) !important;
+  font-size: 12px;
+  font-weight: 500;
+}
+body .cn-plot-actionbar .cerebro-selection-actions .btn:hover,
+body .coordviews-page .cn-plot-actionbar .cv-selactions button:hover {
+  background: var(--c-surface-2) !important;
+}
+body .cn-plot-actionbar .cerebro-selection-actions .cerebro-selection-action-focus.is-on,
+body .coordviews-page .cn-plot-actionbar .cv-selactions button.is-on {
+  background: var(--c-amber-50) !important;
+  color: var(--c-amber-700) !important;
+}
+
+/* A phone has room for the count and the two actions: the main group's
+   share is the Selection card's, and Linked views' cells per space scroll
+   within the pill. */
+@media (max-width: 600px) {
+  body .cn-plot-actionbar .cerebro-selection-status-profile { display: none !important; }
+  body .coordviews-page .cn-plot-actionbar .cv-selcopy { flex: 0 1 auto; overflow: hidden; }
+  body .coordviews-page .cn-plot-actionbar .cv-selbar { padding-left: 12px; }
+}
+
+/* The selection bar can be dragged (viewer-shell.js) by anything but its
+   buttons and chips: a grip of dots at its left end says so. */
+@media (min-width: 601px) {
+  body .cn-plot-actionbar .cerebro-selection-status-slot > .cerebro-selection-status-active,
+  body .coordviews-page .cn-plot-actionbar .cv-status-slot > .cv-selbar {
+    position: relative;
+    padding-left: 24px;
+    cursor: grab;
+    user-select: none;
+  }
+  body .cn-plot-actionbar .cerebro-selection-status-active::before,
+  body .coordviews-page .cn-plot-actionbar .cv-selbar::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    width: 6px;
+    height: 12px;
+    margin-top: -6px;
+    background: radial-gradient(circle, var(--c-text-3) 1px, transparent 1.4px) 0 0 / 3px 3px;
+    opacity: 0.7;
+  }
+  body .cn-plot-actionbar .cerebro-selection-status-active button,
+  body .coordviews-page .cn-plot-actionbar .cv-selbar button { cursor: pointer; }
+  .cn-plot-actionbar.is-dragging .cerebro-selection-status-active,
+  .cn-plot-actionbar.is-dragging .cv-selbar {
+    cursor: grabbing;
+    box-shadow: 0 8px 24px rgba(17, 17, 26, 0.16);
+  }
+  /* Moved, it stays where it was put, not sliding with the inspector. */
+  .cn-plot-actionbar.is-moved { transition: none; }
+}
+
 /* A result table's tools in one row (result-page.js): Column visibility and
    Download at the left, the switches, the search at the right. */
 .cn-table-switches {
@@ -7847,3 +8062,22 @@ body .cn-page-bar-linked .cerebro-viz-page-meta {
 }
 .cerebro-cap-note .btn-link { color: var(--c-amber-700); font-weight: 500; }
 .cerebro-cap-note .btn-link:hover { color: var(--c-amber); }
+
+/* The composition card, on every page with a selection: compact. Its
+   header is the drag grip, the count and the collapse button (the word
+   "Composition" stays for screen readers); no "Selected cells · by ..."
+   line: the colours are the plot's. */
+body .cerebro-selection-composition-slot { width: min(240px, calc(100% - 24px)); }
+body .cerebro-selection-composition-card { padding: 7px 10px 8px; }
+.cerebro-selection-composition-head > strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cerebro-selection-composition-sub { display: none !important; }
+/* Above the selection bar, which floats over the bottom of the plot (the
+   card anchored to a view is lifted the same way, cell_views.js). */
+body .cerebro-selection-composition-slot { bottom: 60px; }

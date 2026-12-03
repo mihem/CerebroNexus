@@ -1252,6 +1252,145 @@
     }
   });
 
+  // The selection bar floats over the bottom of the plot and can cover data
+  // there: drag it by anything but its buttons and chips (a move of a few
+  // pixels, so a click stays a click) anywhere over the plot; each page keeps
+  // its place for the session, and a double click puts it back.
+  ready(function () {
+    var BAR = ".cn-plot-actionbar";
+    var PILL = ".cerebro-selection-status-active, .cv-selbar";
+    var NOT_HANDLE = "button, a, input, select, .cerebro-selection-status-profile, .cv-coverage-item";
+    var EDGE = 8;
+    var START = 3;
+    var drag = null;
+    var pending = false;
+
+    function enabled() {
+      return !window.matchMedia("(max-width: 600px)").matches;
+    }
+    function keyOf(bar) {
+      var pane = bar.closest(".tab-pane[id^='shiny-tab-']");
+      return "cerebro.selbar." + (pane ? pane.id : "page");
+    }
+    function pillOf(bar) {
+      var pills = bar.querySelectorAll(PILL);
+      for (var i = 0; i < pills.length; i++) {
+        if (pills[i].getClientRects().length && getComputedStyle(pills[i]).visibility !== "hidden") {
+          return pills[i];
+        }
+      }
+      return null;
+    }
+    function offsetOf(bar) {
+      return { x: parseFloat(bar.dataset.dx) || 0, y: parseFloat(bar.dataset.dy) || 0 };
+    }
+    // Moves the bar by (x, y) from its place, keeping the pill inside the
+    // plot area (the bar's positioned parent).
+    function apply(bar, x, y, save) {
+      var frame = bar.offsetParent;
+      var pill = pillOf(bar);
+      if (!frame || !pill) return;
+      var current = offsetOf(bar);
+      var f = frame.getBoundingClientRect();
+      var r = pill.getBoundingClientRect();
+      var baseLeft = r.left - current.x;
+      var baseTop = r.top - current.y;
+      x = Math.max(f.left + EDGE - baseLeft, Math.min(f.right - EDGE - r.width - baseLeft, x));
+      y = Math.max(f.top + EDGE - baseTop, Math.min(f.bottom - EDGE - r.height - baseTop, y));
+      bar.dataset.dx = String(Math.round(x));
+      bar.dataset.dy = String(Math.round(y));
+      bar.style.transform = x || y ? "translate(" + Math.round(x) + "px, " + Math.round(y) + "px)" : "";
+      bar.classList.toggle("is-moved", !!(x || y));
+      if (save) {
+        try {
+          window.sessionStorage.setItem(keyOf(bar), JSON.stringify({ x: Math.round(x), y: Math.round(y) }));
+        } catch (ignore) {}
+      }
+    }
+    function restore(bar) {
+      if (!enabled()) {
+        bar.style.transform = "";
+        bar.classList.remove("is-moved");
+        return;
+      }
+      var saved = null;
+      try { saved = JSON.parse(window.sessionStorage.getItem(keyOf(bar)) || "null"); } catch (ignore) {}
+      if (saved && pillOf(bar)) apply(bar, Number(saved.x) || 0, Number(saved.y) || 0, false);
+    }
+    function restoreAll() {
+      if (pending) return;
+      pending = true;
+      window.requestAnimationFrame(function () {
+        pending = false;
+        Array.prototype.forEach.call(document.querySelectorAll(BAR), function (bar) {
+          if (bar.getClientRects().length) restore(bar);
+        });
+      });
+    }
+
+    document.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0 || !enabled()) return;
+      var target = event.target;
+      var pill = target.closest && target.closest(PILL);
+      var bar = pill && pill.closest(BAR);
+      if (!bar || target.closest(NOT_HANDLE)) return;
+      var start = offsetOf(bar);
+      drag = {
+        bar: bar, pill: pill, pointerId: event.pointerId,
+        x0: event.clientX, y0: event.clientY, dx: start.x, dy: start.y, moving: false
+      };
+    });
+    document.addEventListener("pointermove", function (event) {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      var mx = event.clientX - drag.x0;
+      var my = event.clientY - drag.y0;
+      if (!drag.moving) {
+        if (Math.abs(mx) < START && Math.abs(my) < START) return;
+        drag.moving = true;
+        drag.bar.classList.add("is-dragging");
+        if (drag.pill.setPointerCapture) {
+          try { drag.pill.setPointerCapture(drag.pointerId); } catch (ignore) {}
+        }
+      }
+      apply(drag.bar, drag.dx + mx, drag.dy + my, false);
+      event.preventDefault();
+    });
+    function finish(event) {
+      if (!drag || (event && event.pointerId != null && drag.pointerId !== event.pointerId)) return;
+      var done = drag;
+      drag = null;
+      if (!done.moving) return;
+      done.bar.classList.remove("is-dragging");
+      if (done.pill.hasPointerCapture && done.pill.hasPointerCapture(done.pointerId)) {
+        done.pill.releasePointerCapture(done.pointerId);
+      }
+      var o = offsetOf(done.bar);
+      apply(done.bar, o.x, o.y, true);
+    }
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (name) {
+      document.addEventListener(name, finish);
+    });
+    window.addEventListener("blur", function () { finish(null); });
+    document.addEventListener("dblclick", function (event) {
+      var pill = event.target.closest && event.target.closest(PILL);
+      var bar = pill && pill.closest(BAR);
+      if (!bar || event.target.closest(NOT_HANDLE)) return;
+      apply(bar, 0, 0, true);
+    });
+    window.addEventListener("resize", restoreAll);
+    // The pill changes width with each selection, and the plot area with the
+    // inspector: the bar is kept inside again.
+    if (window.jQuery) {
+      window.jQuery(document).on("shown.bs.tab shiny:value", restoreAll);
+    }
+    window.addEventListener("cerebro:specialist-state", restoreAll);
+    window.addEventListener("cerebro:linkedviews-selection", restoreAll);
+    document.addEventListener("transitionend", function (event) {
+      if (event.target && event.target.classList &&
+          event.target.classList.contains("cn-insp-panel")) restoreAll();
+    });
+  });
+
   // Colour management makes a colour picker for every level of every group:
   // hundreds of them, which the browser took more than a second to make at
   // once. The page sends them pending (color_picker() in

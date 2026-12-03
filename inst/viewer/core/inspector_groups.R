@@ -391,7 +391,11 @@ projectionInspectorGroupsCard <- function(groups, variable) {
   )
 }
 
-projectionInspectorSelectionCard <- function(selection, variable = NULL) {
+projectionInspectorSelectionCard <- function(
+  selection,
+  variable = NULL,
+  actions = NULL
+) {
   if (
     is.null(selection) || (!selection$n && !isTRUE(selection$n_not_shown > 0L))
   ) {
@@ -465,9 +469,67 @@ projectionInspectorSelectionCard <- function(selection, variable = NULL) {
       )
     },
     projectionInspectorSelectionNote(shares),
+    actions,
     footer = if (is.data.frame(shares) && nrow(shares)) {
       "Selection % \u00b7 shown % (tick)"
     }
+  )
+}
+
+## The level most of a selection belongs to (its shares come largest first),
+## or NULL.
+inspectorSelectionTopLevel <- function(selection) {
+  shares <- selection$shares
+  if (!is.data.frame(shares) || !nrow(shares) || !"level" %in% names(shares)) {
+    return(NULL)
+  }
+  level <- as.character(shares$level[[1L]])
+  if (is.na(level) || !nzchar(level)) NULL else level
+}
+
+## What to do next with a selection, as buttons under the Selection card.
+## www/selection-actions.js runs them in the browser with the cells of the
+## view `view` (a cell view id; NULL for Linked views): Marker genes of the
+## level most of the selection belongs to, Gene expression and Linked views
+## with the same cells selected, and the cells' IDs as a CSV file. `skip`
+## leaves out the page's own action.
+inspectorSelectionActions <- function(
+  view = NULL,
+  variable = NULL,
+  level = NULL,
+  skip = character()
+) {
+  button <- function(action, icon, label, ...) {
+    htmltools::tags$button(
+      type = "button",
+      class = "cn-insp-action",
+      `data-selection-action` = action,
+      `data-view` = view,
+      ...,
+      htmltools::tags$i(class = icon, `aria-hidden` = "true"),
+      htmltools::span(label)
+    )
+  }
+  htmltools::div(
+    class = "cn-insp-actions",
+    role = "group",
+    `aria-label` = "Next steps for the selection",
+    if (!"markers" %in% skip && length(level)) {
+      button(
+        "markers",
+        "fas fa-list-ul",
+        paste("Marker genes of", level),
+        `data-group-var` = variable,
+        `data-level` = level
+      )
+    },
+    if (!"expression" %in% skip) {
+      button("expression", "fas fa-signal", "Gene expression of these cells")
+    },
+    if (!"linked" %in% skip) {
+      button("linked", "fas fa-link", "Show in Linked views")
+    },
+    button("download", "fas fa-download", "Download cell IDs")
   )
 }
 

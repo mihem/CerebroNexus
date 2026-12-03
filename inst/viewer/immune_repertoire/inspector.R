@@ -243,7 +243,11 @@ irInspectorClonesCard <- function(top, n_clonotypes = NULL) {
   )
 }
 
-irInspectorSelectionCard <- function(selection, receptor) {
+irInspectorSelectionCard <- function(
+  selection,
+  receptor,
+  actions = NULL
+) {
   if (is.null(selection) || !selection$n) {
     return(inspectorCard(
       "selection",
@@ -316,6 +320,7 @@ irInspectorSelectionCard <- function(selection, receptor) {
         )
       )
     },
+    actions,
     footer = if (is.data.frame(shares) && nrow(shares)) {
       "Selection % \u00b7 all cells % (tick)"
     }
@@ -459,7 +464,11 @@ output[["ir_inspector_UI"]] <- renderUI({
     inspectorSafeCard(
       "selection",
       "Selection",
-      irInspectorSelectionCard(ir_inspector_selection(), receptor),
+      irInspectorSelectionCard(
+        ir_inspector_selection(),
+        receptor,
+        actions = inspectorSelectionActions("ir_clonalUMAP_projection")
+      ),
       quiet = TRUE
     )
   )

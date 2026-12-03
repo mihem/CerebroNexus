@@ -23,24 +23,25 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   }
 
   # Box most of the Projection canvas, as the brush reads a drag.
-  select_projection <- function() {
+  ## A box selection over most of a page's single view. Pages whose
+  ## inspector reads the selection show no floating composition card, so the
+  ## status bar's active state says the selection arrived.
+  select_projection <- function(tab = "overview") {
+    pane <- paste0("#shiny-tab-", tab, " .cv-pane:not(.cv-hidden)")
     app$wait_for_js(
       paste0(
-        "document.querySelector('#shiny-tab-overview ",
-        ".cv-pane:not(.cv-hidden) canvas:not(.cv-mini)')",
+        "document.querySelector('",
+        pane,
+        " canvas:not(.cv-mini)')",
         "?.getBoundingClientRect().width > 100"
       ),
       timeout = 30000
     )
-    app$click(
-      selector = paste0(
-        "#shiny-tab-overview .cv-pane:not(.cv-hidden) ",
-        ".cv-tbtn[data-act='box']"
-      )
-    )
+    app$click(selector = paste0(pane, " .cv-tbtn[data-act='box']"))
     app$run_js(paste0(
-      "(() => {const pane=document.querySelector('#shiny-tab-overview ",
-      ".cv-pane:not(.cv-hidden)');const r=pane.querySelector('canvas:not(.cv-mini)')",
+      "(() => {const pane=document.querySelector('",
+      pane,
+      "');const r=pane.querySelector('canvas:not(.cv-mini)')",
       ".getBoundingClientRect();const at=(f,b)=>({bubbles:true,button:0,buttons:b,pointerId:1,isPrimary:true,",
       "pointerType:'mouse',clientX:r.left+r.width*f,clientY:r.top+r.height*f});",
       "pane.dispatchEvent(new PointerEvent('pointerdown',at(.08,0)));",
@@ -49,8 +50,11 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     ))
     app$wait_for_js(
       paste0(
-        "document.querySelector('#shiny-tab-overview ",
-        ".cerebro-selection-composition-drag')?.getClientRects().length > 0"
+        "Array.from(document.querySelectorAll('#shiny-tab-",
+        tab,
+        " .cerebro-selection-status-active')).some(e => ",
+        "!e.classList.contains('cerebro-selection-status-hidden') && ",
+        "e.getClientRects().length > 0)"
       ),
       timeout = 10000
     )
@@ -228,9 +232,10 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   ))
   expect_true(linked_actions$shareBefore)
   expect_true(linked_actions$settingsRightmost)
-  ## On a phone the active-cohort bar wraps: the count, the profile and the
-  ## origin must not be squeezed into each other (the count once shrank to a
-  ## few pixels and its text ran over the chips), and nothing sticks out.
+  ## On a phone the bar keeps the count (the profile is the Selection card's,
+  ## the origin is never shown): what it shows must not be squeezed into each
+  ## other (the count once shrank to a few pixels and its text ran over the
+  ## chips), and nothing sticks out.
   app$get_chromote_session()$set_viewport_size(width = 390, height = 800)
   app$wait_for_js("window.innerWidth === 390", timeout = 10000)
   phone_status <- app$get_js(paste0(
@@ -250,7 +255,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "inside:rects.every(r=>r.right<=br.right+1&&r.left>=br.left-1)};",
     "})()"
   ))
-  expect_gte(phone_status$count, 2L)
+  expect_gte(phone_status$count, 1L)
   expect_false(phone_status$overlap)
   expect_true(phone_status$textFits)
   expect_true(phone_status$inside)
@@ -438,6 +443,19 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "s.textContent='.content-wrapper::-webkit-scrollbar{width:17px}';",
     "document.head.appendChild(s);})()"
   ))
+  ## The selection above opened Linked views' inspector (a new selection
+  ## does); this checks the panes' own fit, so the column is closed.
+  app$run_js(paste0(
+    "(() => {const t=document.querySelector('#shiny-tab-coordinated_views ",
+    ".cn-insp-split.is-open .cn-insp-toggle');if(t)t.click();})()"
+  ))
+  app$wait_for_js(
+    paste0(
+      "!document.querySelector('#shiny-tab-coordinated_views .cn-insp-split.is-open') && ",
+      "!document.documentElement.classList.contains('cerebro-sidebar-moving')"
+    ),
+    timeout = 5000
+  )
   app$get_chromote_session()$set_viewport_size(width = 1143, height = 733)
   app$wait_for_js(
     "window.innerWidth === 1143 && window.innerHeight === 733",
@@ -832,6 +850,22 @@ test_that("shared selection actions and layouts survive navigation and resize", 
       ),
       timeout = 30000
     )
+    ## A selection made above opened the page's inspector; the plot card
+    ## lines up with the bar when the column is closed.
+    app$run_js(paste0(
+      "(() => {const t=document.querySelector('#shiny-tab-",
+      tab_name,
+      " .cn-insp-split.is-open .cn-insp-toggle');if(t)t.click();})()"
+    ))
+    app$wait_for_js(
+      paste0(
+        "!document.querySelector('#shiny-tab-",
+        tab_name,
+        " .cn-insp-split.is-open') && ",
+        "!document.documentElement.classList.contains('cerebro-sidebar-moving')"
+      ),
+      timeout = 5000
+    )
     layout <- app$get_js(top_layout_js(tab_name))
     expect_lte(layout$paramBottom, layout$vizTop + 1)
     expect_lt(abs(layout$paramLeft - layout$vizLeft), 1)
@@ -1091,12 +1125,25 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "window.innerWidth === 1200 && window.innerHeight === 800",
     timeout = 10000
   )
-  select_projection()
+  ## The card is the same on every page; Gene expression's is dragged here.
+  app$click(selector = 'a[href="#shiny-tab-geneExpression"]')
+  app$wait_for_js(
+    "window.cerebroSpecialistViews.get('expression_projection')?.ready()",
+    timeout = 30000
+  )
+  select_projection("geneExpression")
+  app$wait_for_js(
+    paste0(
+      "document.querySelector('#shiny-tab-geneExpression ",
+      ".cerebro-selection-composition-drag')?.getClientRects().length > 0"
+    ),
+    timeout = 10000
+  )
   app$wait_for_idle(timeout = 10000)
   card_before <- app$get_js(paste0(
-    "(() => {const r=document.querySelector('#shiny-tab-overview ",
+    "(() => {const r=document.querySelector('#shiny-tab-geneExpression ",
     ".cerebro-selection-composition-slot').getBoundingClientRect();",
-    "const h=document.querySelector('#shiny-tab-overview ",
+    "const h=document.querySelector('#shiny-tab-geneExpression ",
     ".cerebro-selection-composition-head').getBoundingClientRect();",
     "return {left:r.left,top:r.top,x:h.left+h.width/2,y:h.top+h.height/2};})()"
   ))
@@ -1109,13 +1156,13 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   )
   app$wait_for_js(
     paste0(
-      "document.querySelector('#shiny-tab-overview ",
+      "document.querySelector('#shiny-tab-geneExpression ",
       ".cerebro-selection-composition-slot').dataset.dragged === 'true'"
     ),
     timeout = 5000
   )
   card_after <- app$get_js(paste0(
-    "(() => {const s=document.querySelector('#shiny-tab-overview ",
+    "(() => {const s=document.querySelector('#shiny-tab-geneExpression ",
     ".cerebro-selection-composition-slot');const f=s.parentElement.getBoundingClientRect();",
     "const r=s.getBoundingClientRect();return {left:r.left,top:r.top,",
     "inside:r.left>=f.left&&r.top>=f.top&&r.right<=f.right&&r.bottom<=f.bottom};})()"
@@ -1128,7 +1175,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   # the card's position catches a stale drag handler after blur/cancel/capture loss.
   for (ending in c("pointercancel", "blur", "lostpointercapture")) {
     start <- app$get_js(paste0(
-      "(() => {const h=document.querySelector('#shiny-tab-overview ",
+      "(() => {const h=document.querySelector('#shiny-tab-geneExpression ",
       ".cerebro-selection-composition-head');const r=h.getBoundingClientRect();",
       "h.addEventListener('pointerdown',e=>{window.__dragPointer=e.pointerId;},{once:true});",
       "return {x:r.left+r.width/2,y:r.top+r.height/2};})()"
@@ -1156,7 +1203,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     )
     position <- function() {
       app$get_js(
-        "(() => {const r=document.querySelector('#shiny-tab-overview .cerebro-selection-composition-slot').getBoundingClientRect();return {x:r.x,y:r.y};})()"
+        "(() => {const r=document.querySelector('#shiny-tab-geneExpression .cerebro-selection-composition-slot').getBoundingClientRect();return {x:r.x,y:r.y};})()"
       )
     }
     before_cancel <- position()
@@ -1164,7 +1211,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
       ending,
       pointercancel = "document.dispatchEvent(new PointerEvent('pointercancel',{pointerId:window.__dragPointer,bubbles:true}))",
       blur = "window.dispatchEvent(new Event('blur'))",
-      lostpointercapture = "document.querySelector('#shiny-tab-overview .cerebro-selection-composition-head').releasePointerCapture(window.__dragPointer)"
+      lostpointercapture = "document.querySelector('#shiny-tab-geneExpression .cerebro-selection-composition-head').releasePointerCapture(window.__dragPointer)"
     ))
     mouse(
       type = "mouseMoved",
@@ -1178,7 +1225,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     )
     expect_equal(position(), before_cancel, tolerance = 1, info = ending)
     expect_false(app$get_js(
-      "document.querySelector('#shiny-tab-overview .cerebro-selection-composition-head').hasPointerCapture(window.__dragPointer)"
+      "document.querySelector('#shiny-tab-geneExpression .cerebro-selection-composition-head').hasPointerCapture(window.__dragPointer)"
     ))
     mouse(
       type = "mouseReleased",
@@ -1196,7 +1243,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     timeout = 10000
   )
   mobile_card <- app$get_js(paste0(
-    "(() => {const s=document.querySelector('#shiny-tab-overview ",
+    "(() => {const s=document.querySelector('#shiny-tab-geneExpression ",
     ".cerebro-selection-composition-slot');const h=s.querySelector(",
     "'.cerebro-selection-composition-drag');return {position:getComputedStyle(s).position,",
     "handle:getComputedStyle(h).display};})()"
@@ -1205,6 +1252,10 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   expect_identical(mobile_card$handle, "none")
 
   app$get_chromote_session()$set_viewport_size(width = 1200, height = 800)
+  app$click(selector = 'a[href="#shiny-tab-overview"]')
+  app$wait_for_js(paste0(projection, "?.ready()"), timeout = 30000)
+  select_projection()
+
   projection_share <- '#shiny-tab-overview .cerebro-toolbar-share'
   # A click picks a cell; it must keep the brushed outline.
   app$run_js(paste0(

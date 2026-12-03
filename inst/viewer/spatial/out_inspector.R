@@ -31,7 +31,15 @@ output[["spatial_inspector_UI"]] <- renderUI({
     inspectorSafeCard(
       "selection",
       "Selection",
-      projectionInspectorSelectionCard(spatial_inspector_selection(), variable),
+      projectionInspectorSelectionCard(
+        spatial_inspector_selection(),
+        variable,
+        actions = inspectorSelectionActions(
+          "spatial_projection",
+          variable,
+          inspectorSelectionTopLevel(spatial_inspector_selection())
+        )
+      ),
       quiet = TRUE
     ),
     inspectorSafeCard(

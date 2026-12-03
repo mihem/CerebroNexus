@@ -205,7 +205,11 @@ linkedInspectorGroupsCard <- function(groups, mode, genes = character()) {
   )
 }
 
-linkedInspectorSelectionCard <- function(selection, variable = NULL) {
+linkedInspectorSelectionCard <- function(
+  selection,
+  variable = NULL,
+  actions = NULL
+) {
   if (is.null(selection) || !selection$n) {
     return(inspectorCard(
       "selection",
@@ -265,6 +269,7 @@ linkedInspectorSelectionCard <- function(selection, variable = NULL) {
         }
       )
     },
+    actions,
     footer = if (is.data.frame(shares) && nrow(shares)) {
       "Selection % \u00b7 all cells % (tick)"
     }
@@ -441,7 +446,12 @@ output[["coordviews_inspector_UI"]] <- renderUI({
       "Selection",
       linkedInspectorSelectionCard(
         coordviews_inspector_selection(),
-        mode$label
+        mode$label,
+        actions = inspectorSelectionActions(
+          variable = mode$label,
+          level = inspectorSelectionTopLevel(coordviews_inspector_selection()),
+          skip = "linked"
+        )
       ),
       quiet = TRUE
     ),

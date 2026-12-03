@@ -570,6 +570,107 @@ test_that("the data set field stays one row and its list fits the sidebar", {
   )
 })
 
+test_that("the selection bar is a compact pill and no card floats over views", {
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Light, one row, as wide as what it holds; its room is set on its slot.
+  expect_match(
+    css,
+    paste0(
+      "\\.cv-status-slot > \\.cv-selbar \\{\\s*display: inline-flex !important;",
+      "[\\s\\S]{0,200}width: auto;\\s*max-width: 100%;\\s*height: 36px;",
+      "[\\s\\S]{0,200}background: rgba\\(255, 255, 255, 0\\.94\\);"
+    ),
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    paste0(
+      "\\.cn-plot-actionbar > \\.cerebro-selection-status-slot,\\s*",
+      "\\.cn-plot-actionbar > \\.cv-status-slot \\{ max-width: calc\\(100% - 24px\\); \\}"
+    ),
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "\\.cerebro-selection-status-origin,[\\s\\S]{0,80}#cv-selorigin \\{ display: none !important; \\}",
+    perl = TRUE
+  )
+  ## The composition card stays on every page, compact: no title or
+  ## "Selected cells" line, above the bar, and off a view made small.
+  expect_false(grepl(
+    "data-selection-card=\"false\"\\]\\)\\) \\.cerebro-selection-composition-slot \\{\\s*display: none",
+    css,
+    perl = TRUE
+  ))
+  expect_match(
+    css,
+    "\\.cerebro-selection-composition-sub \\{ display: none !important; \\}",
+    perl = TRUE
+  )
+  expect_match(
+    css,
+    "body \\.cerebro-selection-composition-slot \\{ bottom: 60px; \\}",
+    perl = TRUE
+  )
+  cv <- paste(
+    readLines(viewer_test_path("www", "cell_views.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    cv,
+    "if \\(hit && focusPanel && !hit\\.pane\\.classList\\.contains\\('cv-focus-primary'\\)\\)",
+    perl = TRUE
+  )
+  expect_match(cv, "var COMPOSITION_LIFT = 60;", fixed = TRUE)
+})
+
+test_that("the selection bar can be dragged off the data", {
+  js <- paste(
+    readLines(viewer_test_path("www", "viewer-shell.js"), warn = FALSE),
+    collapse = "\n"
+  )
+  ## Dragged by anything but its buttons and chips, after a few pixels (a
+  ## click stays a click); kept inside the plot; one place per page for the
+  ## session; a double click puts it back.
+  expect_match(
+    js,
+    'var NOT_HANDLE = "button, a, input, select, .cerebro-selection-status-profile, .cv-coverage-item";',
+    fixed = TRUE
+  )
+  expect_match(
+    js,
+    "if \\(Math\\.abs\\(mx\\) < START && Math\\.abs\\(my\\) < START\\) return;",
+    perl = TRUE
+  )
+  expect_match(
+    js,
+    "x = Math\\.max\\(f\\.left \\+ EDGE - baseLeft, Math\\.min\\(f\\.right - EDGE - r\\.width - baseLeft, x\\)\\);",
+    perl = TRUE
+  )
+  expect_match(
+    js,
+    '"cerebro.selbar." + (pane ? pane.id : "page")',
+    fixed = TRUE
+  )
+  expect_match(
+    js,
+    'addEventListener\\("dblclick"[\\s\\S]{0,300}apply\\(bar, 0, 0, true\\);',
+    perl = TRUE
+  )
+  css <- paste(
+    readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    css,
+    "\\.cv-status-slot > \\.cv-selbar \\{\\s*position: relative;\\s*padding-left: 24px;\\s*cursor: grab;",
+    perl = TRUE
+  )
+})
+
 test_that("Linked views' bar fits one row with its notes under it", {
   ui <- paste(
     readLines(viewer_test_path("coordinated_views", "UI.R"), warn = FALSE),

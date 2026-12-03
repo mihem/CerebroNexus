@@ -86,6 +86,7 @@ tab_hla_tcr_motifs <- tabItem(
             cerebroInspectorLayout(
               "hla_inspector",
               title = "Motifs inspector",
+              selection_card = FALSE,
               main = tags$div(
                 class = "hla-motif-tab",
                 uiOutput("hla_legend_ui", class = "hla-legend-row"),

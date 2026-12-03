@@ -4285,7 +4285,13 @@
     });
     var host = panels[0] && panels[0].pane && panels[0].pane.parentElement;
     if (host) host.classList.toggle('cv-has-focus', !!focusPanel);
+    // The card follows the views' new places once they have moved.
+    clearTimeout(compositionAnchorTimer);
+    compositionAnchorTimer = setTimeout(function () {
+      if (!singleActive) anchorComposition(null);
+    }, 450);
   }
+  var compositionAnchorTimer = 0;
   // Promote one lens without leaving the linked workspace. The focused pane
   // grows; every other pane remains visible as context and keeps its viewport.
   function setFocusPanel(key) {
@@ -5214,8 +5220,17 @@
     });
     if (shown.length < 2) return null;
     var hit = shown.filter(function (p) { return p.spaceId === selectionSourceSpace; })[0];
+    // A view made small by Enlarge has no room for the card: it waits over
+    // the enlarged view instead.
+    if (hit && focusPanel && !hit.pane.classList.contains('cv-focus-primary')) {
+      var primary = shown.filter(function (p) {
+        return p.pane.classList.contains('cv-focus-primary');
+      })[0];
+      if (primary) return primary.pane;
+    }
     return hit ? hit.pane : null;
   }
+  var COMPOSITION_LIFT = 60;
   function anchorCompositionSlot(slot, pane) {
     if (!slot || !slot.parentElement) return;
     var key = pane ? String(selectionSourceSpace) : '';
@@ -5229,7 +5244,8 @@
     var frame = slot.parentElement.getBoundingClientRect(), r = pane.getBoundingClientRect();
     slot.style.left = Math.round(r.left - frame.left + 12) + 'px';
     slot.style.top = 'auto';
-    slot.style.bottom = Math.round(frame.bottom - r.bottom + 12) + 'px';
+    // Above the selection bar, which floats over the bottom of the plot.
+    slot.style.bottom = Math.round(frame.bottom - r.bottom + COMPOSITION_LIFT) + 'px';
     slot.style.maxWidth = Math.max(120, Math.round(r.width - 24)) + 'px';
   }
   function anchorComposition(id) {
@@ -15591,8 +15607,57 @@
     });
   }
 
+  // Selects the cells with these IDs (selection-actions.js carries a
+  // selection here from another page). Linked views holds cell names only
+  // when a frame brought them; otherwise they come from the selection spec's
+  // canonical cell names, the rows its selection table reads. False while
+  // Linked views is not the open, loaded workspace or the names are not yet
+  // to be had (the caller asks again).
+  function selectLinkedCells(ids, source) {
+    if (!D || singleActive || !Array.isArray(ids)) return false;
+    var wanted = new Set(ids.map(String));
+    function pick(names) {
+      if (singleActive) return;
+      var picked = new Set();
+      for (var i = 0; i < names.length; i++) {
+        if (wanted.has(String(names[i]))) picked.add(i);
+      }
+      setSelection(picked, source || 'Another page');
+    }
+    if (Array.isArray(D.cells) && D.cells.length === D.n) {
+      pick(D.cells);
+      return true;
+    }
+    var spec = selectionSpec;
+    if (spec && spec.cell_names && sameDatasetContext(spec.dataset_context, D.dataset_context)) {
+      fetchCellNames(spec.cell_names, linkedBundleResourceIdentity(D))
+        .then(function (loaded) { pick(loaded.names); })
+        .catch(function () {});
+      return true;
+    }
+    // No names in the browser: the server turns them into rows
+    // ('cerebro_linked_select_rows' below).
+    if (typeof Shiny === 'undefined' || !Shiny.setInputValue) return false;
+    Shiny.setInputValue('coordviews_select_cells_request', {
+      cells: ids.map(String), source: source || 'Another page',
+      dataset_context: D.dataset_context, nonce: Date.now()
+    }, { priority: 'event' });
+    return true;
+  }
+  function receiveLinkedSelectRows(message) {
+    if (!message || !D || singleActive || !Array.isArray(message.rows) ||
+        !sameDatasetContext(message.dataset_context, D.dataset_context)) return;
+    var picked = new Set();
+    message.rows.forEach(function (row) {
+      row = Number(row);
+      if (row >= 0 && row < D.n) picked.add(row);
+    });
+    setSelection(picked, message.source || 'Another page');
+  }
+
   window.cerebroLinkedViewsState = Object.freeze({
     ready: function () { return workspaceSummary().ready; },
+    selectCells: selectLinkedCells,
     capture: exportWorkspace,
     apply: applyWorkspace,
     summary: workspaceSummary,
@@ -15637,6 +15702,7 @@
     });
     var tooltipControl = $('hover_info_in_projections_checkbox');
     if (tooltipControl) cellTooltipsOn = tooltipControl.checked;
+    Shiny.addCustomMessageHandler('cerebro_linked_select_rows', receiveLinkedSelectRows);
     Shiny.addCustomMessageHandler('cerebro_cell_tooltips', function (message) {
       if (message) setCellTooltips(!!message.enabled);
     });

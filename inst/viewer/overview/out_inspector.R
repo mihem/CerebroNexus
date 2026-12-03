@@ -19,7 +19,12 @@ output[["overview_inspector_UI"]] <- renderUI({
       "Selection",
       projectionInspectorSelectionCard(
         overview_inspector_selection(),
-        variable
+        variable,
+        actions = inspectorSelectionActions(
+          "overview_projection",
+          variable,
+          inspectorSelectionTopLevel(overview_inspector_selection())
+        )
       ),
       quiet = TRUE
     ),

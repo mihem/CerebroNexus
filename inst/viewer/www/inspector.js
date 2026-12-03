@@ -262,7 +262,67 @@
   window.addEventListener("resize", alignSoon);
   if (window.jQuery) {
     window.jQuery(document).on("shown.bs.tab shiny:value", alignSoon);
+    // A slide on the page just left ends now: the page opened lays itself out
+    // at once instead of waiting for a column it cannot see.
+    window.jQuery(document).on("shown.bs.tab", slideEnd);
   }
+
+  // A new selection opens the page's inspector, whose Selection card reads it
+  // and offers what to do next (selection-actions.js). Only when the column
+  // sits beside the plot (wide windows), once per selection: closing it while
+  // the selection lasts keeps it closed until the next one.
+  var selectionCounts = {};
+  var closedOnSelection = {};
+  // Only an inspector with a Selection card of cells (data-selection-card,
+  // cerebroInspectorLayout()); one that reads genes or motifs stays as it is.
+  function activePanel() {
+    var panel = document.querySelector(".tab-pane.active " + PANEL);
+    return panel && panel.getAttribute("data-selection-card") !== "false" ? panel : null;
+  }
+  // `viewId`: the single view that reported (its host is
+  // "<viewId>_cell_view_host"), or null for Linked views. A view reports
+  // again when its page is left or Linked views loads; only a report from
+  // the page on screen counts.
+  function selectionChanged(count, viewId) {
+    var panel = activePanel();
+    if (!panel) return;
+    var pane = panel.closest(".tab-pane");
+    if (viewId) {
+      var host = document.getElementById(viewId + "_cell_view_host");
+      if (!host || !pane || !pane.contains(host)) return;
+    } else if (!pane || !pane.querySelector(".linked-views-page, #cv-selbar")) {
+      return;
+    }
+    var id = panelId(panel);
+    var before = selectionCounts[id] || 0;
+    selectionCounts[id] = count;
+    if (!count) {
+      closedOnSelection[id] = false;
+      return;
+    }
+    if (before || closedOnSelection[id] || isOpen(panel)) return;
+    if (matches("(max-width: 991px)")) return;
+    watch(panel);
+    align(panel);
+    setOpen(panel, true, false);
+    send(id + "_open", true);
+  }
+  window.addEventListener("cerebro:specialist-state", function (event) {
+    var detail = event.detail || {};
+    if (!detail.viewId) return;
+    selectionChanged(Number(detail.selectedCells) || 0, String(detail.viewId));
+  });
+  window.addEventListener("cerebro:linkedviews-selection", function (event) {
+    var detail = event.detail || {};
+    selectionChanged(Number(detail.selectedCells) || 0, null);
+  });
+  document.addEventListener("click", function (event) {
+    var toggle = event.target && event.target.closest && event.target.closest(".cn-insp-toggle");
+    var panel = toggle && toggle.closest(PANEL);
+    if (!panel) return;
+    var id = panelId(panel);
+    if (selectionCounts[id] && !isOpen(panel)) closedOnSelection[id] = true;
+  });
 
   function init() {
     var all = panels();

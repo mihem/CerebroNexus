@@ -108,6 +108,7 @@ tab_gene_expression <- tabItem(
         cerebroInspectorLayout(
           "expression_inspector",
           title = "Expression inspector",
+          selection_card = FALSE,
           main = tagList(
             div(
               id = "expression_feedback",

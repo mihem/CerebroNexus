@@ -339,32 +339,33 @@ test_that("Projection's plot sits in the overview inspector layout", {
   expect_equal(query$find("#overview_inspector_UI")$length(), 1L)
 })
 
-test_that("the composition card hides beside an open inspector with a Selection card", {
+test_that("the bar's share stays in the Selection card beside an open inspector", {
   css <- paste(
     readLines(viewer_test_path("www", "custom.css"), warn = FALSE),
     collapse = "\n"
   )
-  expect_match(
-    css,
-    paste0(
-      "@media \\(min-width: 992px\\) \\{[\\s\\S]{0,20}",
-      "\\.cn-insp-split\\.is-open:has\\(> #overview_inspector\\)",
-      "[\\s\\S]{0,300}\\.cerebro-selection-composition-slot \\{",
-      "[\\s\\S]{0,40}display: none !important;"
-    ),
-    perl = TRUE
+  ## Beside an open inspector with a Selection card of cells, the status bar
+  ## leaves out the main group's share and the view it was drawn in; the
+  ## composition card stays on every page.
+  open_with_card <- paste0(
+    "\\.cn-insp-split\\.is-open:not\\(:has\\(> ",
+    "\\[data-selection-card=\"false\"\\]\\)\\)\\s*"
   )
-  for (id in c("trajectory_inspector", "spatial_inspector")) {
+  for (target in c(
+    "cerebro-selection-status-profile",
+    "cerebro-selection-status-origin"
+  )) {
     expect_match(
       css,
-      paste0(
-        "\\.cn-insp-split\\.is-open:has\\(> #",
-        id,
-        "\\)[\\s\\S]{0,20}\\.cerebro-selection-composition-slot"
-      ),
+      paste0(open_with_card, "\\.", target),
       perl = TRUE
     )
   }
+  expect_false(grepl(
+    paste0(open_with_card, "\\.cerebro-selection-composition-slot"),
+    css,
+    perl = TRUE
+  ))
 })
 
 test_that("a closed projection inspector builds nothing", {

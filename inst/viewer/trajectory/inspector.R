@@ -219,7 +219,7 @@ trajectoryInspectorStatesCard <- function(states) {
   )
 }
 
-trajectoryInspectorSelectionCard <- function(selection) {
+trajectoryInspectorSelectionCard <- function(selection, actions = NULL) {
   if (is.null(selection) || !selection$n) {
     return(inspectorCard(
       "selection",
@@ -285,6 +285,7 @@ trajectoryInspectorSelectionCard <- function(selection) {
         }
       )
     },
+    actions,
     footer = if (is.data.frame(shares) && nrow(shares)) {
       "Selection % \u00b7 trajectory % (tick)"
     }
@@ -388,7 +389,10 @@ output[["trajectory_inspector_UI"]] <- renderUI({
     inspectorSafeCard(
       "selection",
       "Selection",
-      trajectoryInspectorSelectionCard(trajectory_inspector_selection()),
+      trajectoryInspectorSelectionCard(
+        trajectory_inspector_selection(),
+        actions = inspectorSelectionActions("trajectory_projection")
+      ),
       quiet = TRUE
     )
   )
