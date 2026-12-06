@@ -18,7 +18,7 @@ documentation](https://www.mheming.com/CerebroNexus/).
 - **Trajectories:** pseudotime along a fitted path
 - **Share:** one `.crb` file or a ready-to-host Shiny app
 
-  
+\
 
 [TABLE]
 
@@ -26,21 +26,18 @@ documentation](https://www.mheming.com/CerebroNexus/).
 
 From CRAN:
 
-``` r
-install.packages("CerebroNexus")
-```
+\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"CerebroNexus"``)`
 
 The development version from GitHub:
 
-``` r
-remotes::install_github("mihem/CerebroNexus")
-```
+\
+`remotes``::``install_github``(``"mihem/CerebroNexus"``)`
 
 The Builder (below) also needs a few suggested packages:
 
-``` r
-install.packages(c("Seurat", "callr", "processx", "ps"))
-```
+\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"Seurat"``, ``"callr"``, ``"processx"``, ``"ps"``)``)`
 
 ### Optional packages
 
@@ -50,26 +47,24 @@ HLA pages, gene set enrichment and marker annotation. A feature that
 needs a missing package says which one and how to install it. To install
 all of them at once:
 
-``` r
-install.packages(c(
-  "Seurat", "callr", "processx", "ps", "digest", "readxl", "arrow",
-  "ggplot2", "ggdendro", "patchwork", "igraph", "stringdist", "msigdbr",
-  "httr", "future.apply", "pbapply", "png", "jpeg"
-))
-install.packages("BiocManager")
-BiocManager::install(c(
-  "SingleCellExperiment", "HDF5Array", "rhdf5", "anndataR",
-  "scRepertoire", "GSVA", "qvalue"
-))
-```
+\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(`\
+`  ``"Seurat"``, ``"callr"``, ``"processx"``, ``"ps"``, ``"digest"``, ``"readxl"``, ``"arrow"``,`\
+`  ``"ggplot2"``, ``"ggdendro"``, ``"patchwork"``, ``"igraph"``, ``"stringdist"``, ``"msigdbr"``,`\
+`  ``"httr"``, ``"future.apply"``, ``"pbapply"``, ``"png"``, ``"jpeg"`\
+`)``)`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"BiocManager"``)`\
+`BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(`\
+`  ``"SingleCellExperiment"``, ``"HDF5Array"``, ``"rhdf5"``, ``"anndataR"``,`\
+`  ``"scRepertoire"``, ``"GSVA"``, ``"qvalue"`\
+`)``)`
 
 ## 2. Build an app for your own data
 
 **Without writing code**, open the Builder in your browser:
 
-``` r
-CerebroNexus::launchCerebroBuilder()
-```
+\
+`CerebroNexus``::`[`launchCerebroBuilder`](https://www.mheming.com/CerebroNexus/reference/launchCerebroBuilder.md)`(``)`
 
 Add your data files, choose the groups and content, and build a `.crb`
 file or a standalone App. See [Build a data set without writing
@@ -77,25 +72,24 @@ code](https://www.mheming.com/CerebroNexus/articles/build_a_data_set_by_pointing
 
 **From a script:**
 
-``` r
-library(CerebroNexus)
-
-# Seurat, SingleCellExperiment, AnnData (.h5ad / .zarr), MuData (.h5mu)
-# or SpatialData
-convertSeuratToCerebro(
-  seurat_file = "my_seurat.rds",
-  result_dir = "output",
-  groups = c("sample", "cluster")
-)
-convertSCEToCerebro(sce, "output", groups = "cluster")
-convertH5adToCerebro("my_data.h5ad", "output", groups = "cell_type")
-convertSpatialDataToCerebro("my_data.zarr", "output", groups = "cell_type")
-
-createShinyApp(
-  cerebro_data = c("My dataset" = "output/cerebro_my_seurat.crb"),
-  result_dir = "my_app"
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+`# Seurat, SingleCellExperiment, AnnData (.h5ad / .zarr), MuData (.h5mu)`\
+`# or SpatialData`\
+[`convertSeuratToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertSeuratToCerebro.md)`(`\
+`  seurat_file ``=`` ``"my_seurat.rds"``,`\
+`  result_dir ``=`` ``"output"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"cluster"``)`\
+`)`\
+[`convertSCEToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertSCEToCerebro.md)`(``sce``, ``"output"``, groups ``=`` ``"cluster"``)`\
+[`convertH5adToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertH5adToCerebro.md)`(``"my_data.h5ad"``, ``"output"``, groups ``=`` ``"cell_type"``)`\
+[`convertSpatialDataToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertSpatialDataToCerebro.md)`(``"my_data.zarr"``, ``"output"``, groups ``=`` ``"cell_type"``)`\
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"My dataset"`` ``=`` ``"output/cerebro_my_seurat.crb"``)``,`\
+`  result_dir ``=`` ``"my_app"`\
+`)`
 
 No Python is needed to read AnnData or SpatialData; see the vignette
 [From your analysis to an interactive

@@ -44,28 +44,27 @@ the object’s `@misc` slot, where
 [`exportFromSeurat()`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)
 picks them up. This example uses `pbmc_small`, which ships with Seurat:
 
-``` r
-library(Seurat)
-library(CerebroNexus)
-
-data("pbmc_small")
-seurat <- UpdateSeuratObject(pbmc_small)
-seurat$seurat_clusters <- seurat$RNA_snn_res.1
-
-seurat <- getMostExpressedGenes(
-  seurat,
-  assay = "RNA",
-  groups = c("seurat_clusters", "groups")
-)
-seurat <- getMarkerGenes(
-  seurat,
-  assay = "RNA",
-  organism = "hg",
-  groups = c("seurat_clusters", "groups"),
-  name = "cerebro_seurat",
-  only_pos = TRUE
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`Seurat`](https://satijalab.org/seurat)`)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+[`data`](https://rdrr.io/r/utils/data.html)`(``"pbmc_small"``)`\
+`seurat`` ``<-`` `[`UpdateSeuratObject`](https://satijalab.github.io/seurat-object/reference/UpdateSeuratObject.html)`(``pbmc_small``)`\
+`seurat``$``seurat_clusters`` ``<-`` ``seurat``$``RNA_snn_res.1`\
+\
+`seurat`` ``<-`` `[`getMostExpressedGenes`](https://www.mheming.com/CerebroNexus/reference/getMostExpressedGenes.md)`(`\
+`  ``seurat``,`\
+`  assay ``=`` ``"RNA"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"seurat_clusters"``, ``"groups"``)`\
+`)`\
+`seurat`` ``<-`` `[`getMarkerGenes`](https://www.mheming.com/CerebroNexus/reference/getMarkerGenes.md)`(`\
+`  ``seurat``,`\
+`  assay ``=`` ``"RNA"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"seurat_clusters"``, ``"groups"``)``,`\
+`  name ``=`` ``"cerebro_seurat"``,`\
+`  only_pos ``=`` ``TRUE`\
+`)`
 
 For enriched pathways, run
 [`getEnrichedPathways()`](https://www.mheming.com/CerebroNexus/reference/getEnrichedPathways.md)
@@ -95,48 +94,47 @@ pathways are lists of methods, each a list of tables named by grouping
 variable. Extra material holds `tables` (data frames) and `plots`
 (ggplot2 objects):
 
-``` r
-my_markers <- data.frame(
-  seurat_clusters = c("0", "1"),
-  gene = c("CD3E", "MS4A1"),
-  score = c(2.1, 1.7)
-)
-seurat@misc$marker_genes$my_method <- list(seurat_clusters = my_markers)
-
-my_pathways <- data.frame(
-  seurat_clusters = "0",
-  term = "T cell activation",
-  p_value = 0.001
-)
-seurat@misc$enriched_pathways$my_enrichment <- list(
-  seurat_clusters = my_pathways
-)
-
-seurat@misc$extra_material <- list(
-  tables = list(
-    cell_counts = as.data.frame(table(cluster = seurat$seurat_clusters))
-  ),
-  plots = list(
-    dot_plot = DotPlot(
-      seurat,
-      features = c("CD3E", "MS4A1", "LYZ"),
-      group.by = "seurat_clusters"
-    )
-  )
-)
-
-exportFromSeurat(
-  seurat,
-  assay = "RNA",
-  slot = "data",
-  file = "pbmc_tables.crb",
-  experiment_name = "pbmc",
-  organism = "hg",
-  groups = c("seurat_clusters", "groups"),
-  nUMI = "nCount_RNA",
-  nGene = "nFeature_RNA"
-)
-```
+\
+`my_markers`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`  seurat_clusters ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"0"``, ``"1"``)``,`\
+`  gene ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD3E"``, ``"MS4A1"``)``,`\
+`  score ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``2.1``, ``1.7``)`\
+`)`\
+`seurat``@``misc``$``marker_genes``$``my_method`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``seurat_clusters ``=`` ``my_markers``)`\
+\
+`my_pathways`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`  seurat_clusters ``=`` ``"0"``,`\
+`  term ``=`` ``"T cell activation"``,`\
+`  p_value ``=`` ``0.001`\
+`)`\
+`seurat``@``misc``$``enriched_pathways``$``my_enrichment`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  seurat_clusters ``=`` ``my_pathways`\
+`)`\
+\
+`seurat``@``misc``$``extra_material`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  tables ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    cell_counts ``=`` `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(`[`table`](https://rdrr.io/r/base/table.html)`(``cluster ``=`` ``seurat``$``seurat_clusters``)``)`\
+`  ``)``,`\
+`  plots ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    dot_plot ``=`` `[`DotPlot`](https://satijalab.org/seurat/reference/DotPlot.html)`(`\
+`      ``seurat``,`\
+`      features ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD3E"``, ``"MS4A1"``, ``"LYZ"``)``,`\
+`      group.by ``=`` ``"seurat_clusters"`\
+`    ``)`\
+`  ``)`\
+`)`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``seurat``,`\
+`  assay ``=`` ``"RNA"``,`\
+`  slot ``=`` ``"data"``,`\
+`  file ``=`` ``"pbmc_tables.crb"``,`\
+`  experiment_name ``=`` ``"pbmc"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"seurat_clusters"``, ``"groups"``)``,`\
+`  nUMI ``=`` ``"nCount_RNA"``,`\
+`  nGene ``=`` ``"nFeature_RNA"`\
+`)`
 
 A marker gene table may have any name and any columns. An enriched
 pathways table is kept only when its name is one of the exported
@@ -149,22 +147,21 @@ Data sets from scanpy or SingleCellExperiment have no `@misc` slot. Add
 tables and plots to the `.crb` file instead, with the methods of the
 Cerebro object:
 
-``` r
-library(ggplot2)
-
-crb <- readCerebro("pbmc_tables.crb")
-cells <- crb$getMetaData()
-
-crb$addExtraTable(
-  "cells_per_cluster",
-  as.data.frame(table(cluster = cells$seurat_clusters))
-)
-crb$addExtraPlot(
-  "cells_per_cluster",
-  ggplot(cells, aes(seurat_clusters)) + geom_bar()
-)
-saveCerebro(crb, "pbmc_tables.crb")
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`ggplot2`](https://ggplot2.tidyverse.org)`)`\
+\
+`crb`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``"pbmc_tables.crb"``)`\
+`cells`` ``<-`` ``crb``$``getMetaData``(``)`\
+\
+`crb``$``addExtraTable``(`\
+`  ``"cells_per_cluster"``,`\
+`  `[`as.data.frame`](https://rdrr.io/r/base/as.data.frame.html)`(`[`table`](https://rdrr.io/r/base/table.html)`(``cluster ``=`` ``cells``$``seurat_clusters``)``)`\
+`)`\
+`crb``$``addExtraPlot``(`\
+`  ``"cells_per_cluster"``,`\
+`  `[`ggplot`](https://ggplot2.tidyverse.org/reference/ggplot.html)`(``cells``, `[`aes`](https://ggplot2.tidyverse.org/reference/aes.html)`(``seurat_clusters``)``)`` ``+`` `[`geom_bar`](https://ggplot2.tidyverse.org/reference/geom_bar.html)`(``)`\
+`)`\
+[`saveCerebro`](https://www.mheming.com/CerebroNexus/reference/saveCerebro.md)`(``crb``, ``"pbmc_tables.crb"``)`
 
 `addMarkerGenes()`, `addEnrichedPathways()` and
 `addMostExpressedGenes()` add the other tables; see
@@ -179,9 +176,8 @@ tables](https://www.mheming.com/CerebroNexus/articles/create_a_self_contained_sh
 
 ## Open the result
 
-``` r
-launchCerebro(crb_file_to_load = "pbmc_tables.crb")
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` ``"pbmc_tables.crb"``)`
 
 ## See also
 

@@ -4,7 +4,7 @@
 
 A Cerebro app is the end of a chain:
 
-``` text
+```
 Seurat assay -> complete expression matrix -> .crb (+ optional sidecar)
              -> self-contained app bundle -> interactive analyses
 ```
@@ -29,7 +29,7 @@ linked topic guides for commands and troubleshooting.
 
 Seurat v5 can represent one logical layer as several physical layers:
 
-``` text
+```
 RNA
 ├── data.donor_a
 └── data.donor_b
@@ -49,7 +49,7 @@ explanation instead of silently becoming normalized data.
 Every operation that describes the complete object applies the same
 final check:
 
-``` text
+```
 unique matrix cells == unique Seurat object cells
 ```
 
@@ -69,17 +69,16 @@ clonotype. That only works if barcode identity is unique.
 
 The canonical structure is:
 
-``` r
-repertoire <- list(
-  donorA = data.frame(
-    barcode = c("donorA_AAAC-1", "donorA_TTGC-1"),
-    CTgene = c("TRAV1.TRAJ1", "IGHV1.IGHJ1"),
-    CTnt = c("TGT...", "TGC..."),
-    CTaa = c("CAV...", "CAR..."),
-    CTstrict = c("TRAV1;CAV...", "IGHV1;CAR...")
-  )
-)
-```
+\
+`repertoire`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  donorA ``=`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`    barcode ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"donorA_AAAC-1"``, ``"donorA_TTGC-1"``)``,`\
+`    CTgene ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"TRAV1.TRAJ1"``, ``"IGHV1.IGHJ1"``)``,`\
+`    CTnt ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"TGT..."``, ``"TGC..."``)``,`\
+`    CTaa ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CAV..."``, ``"CAR..."``)``,`\
+`    CTstrict ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"TRAV1;CAV..."``, ``"IGHV1;CAR..."``)`\
+`  ``)`\
+`)`
 
 The contract requires:
 
@@ -131,7 +130,7 @@ and module use.
 
 An export can produce:
 
-``` text
+```
 embedded -> dataset.crb
 h5       -> dataset.crb + dataset.h5
 ```
@@ -250,7 +249,7 @@ and the Viewer all reject a `.crb` that
 
 The message is the same everywhere:
 
-``` text
+```
 The Cerebro data file 'x.crb' uses a retired format: <reason>.
 Convert it once with CerebroNexus::convertCerebro().
 ```
@@ -266,9 +265,8 @@ sidecar of another type than `"file"`) cannot be converted; re-export it
 from the source Seurat object with
 `exportFromSeurat(expression_matrix_mode = "h5")`.
 
-``` r
-CerebroNexus::convertCerebro("old_dataset.crb")
-```
+\
+`CerebroNexus``::`[`convertCerebro`](https://www.mheming.com/CerebroNexus/reference/convertCerebro.md)`(``"old_dataset.crb"``)`
 
 ## What errors versus warnings mean
 

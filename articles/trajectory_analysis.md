@@ -13,10 +13,9 @@ changes.
 
 ## Quick start
 
-``` r
-library(CerebroNexus)
-launchCerebro()
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``)`
 
 1.  Launch CerebroNexus and load a `.crb` file with trajectory data
 2.  If trajectory data is present, **Trajectory** appears in the sidebar
@@ -69,25 +68,24 @@ trajectory stored in it, and
 [`exportFromSeurat()`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)
 writes it to the `.crb` file.
 
-``` r
-library(CerebroNexus)
-
-seurat_object <- extractMonocleTrajectory(
-  monocle_object,
-  seurat_object,
-  trajectory_name = "my_trajectory"
-)
-
-exportFromSeurat(
-  seurat_object,
-  file = "my_data.crb",
-  experiment_name = "my_experiment",
-  organism = "hg",
-  groups = c("sample", "seurat_clusters"),
-  nUMI = "nCount_RNA",
-  nGene = "nFeature_RNA"
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+`seurat_object`` ``<-`` `[`extractMonocleTrajectory`](https://www.mheming.com/CerebroNexus/reference/extractMonocleTrajectory.md)`(`\
+`  ``monocle_object``,`\
+`  ``seurat_object``,`\
+`  trajectory_name ``=`` ``"my_trajectory"`\
+`)`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``seurat_object``,`\
+`  file ``=`` ``"my_data.crb"``,`\
+`  experiment_name ``=`` ``"my_experiment"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"seurat_clusters"``)``,`\
+`  nUMI ``=`` ``"nCount_RNA"``,`\
+`  nGene ``=`` ``"nFeature_RNA"`\
+`)`
 
 `monocle_object` is a Monocle 2 `CellDataSet` after `orderCells()`. With
 monocle 2.38.0 and a current igraph (tested with 2.3.4), `orderCells()`

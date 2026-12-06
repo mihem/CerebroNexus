@@ -19,11 +19,10 @@ service for untrusted users.
 
 ## Launch the installed Builder
 
-``` r
-# Open the local point-and-click Builder.
-library(CerebroNexus)
-launchCerebroBuilder()
-```
+\
+`# Open the local point-and-click Builder.`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+[`launchCerebroBuilder`](https://www.mheming.com/CerebroNexus/reference/launchCerebroBuilder.md)`(``)`
 
 The launcher opens a browser on a free local port. Use
 `launchCerebroBuilder(port = 7799)` to choose a port or
@@ -46,10 +45,9 @@ session ends.
 To host such a demonstration, for example on Shiny Server, set the
 option in the app file:
 
-``` r
-options(CerebroNexus.builder.examples_only = TRUE)
-shiny::shinyAppDir(system.file("builder", package = "CerebroNexus"))
-```
+\
+[`options`](https://rdrr.io/r/base/options.html)`(``CerebroNexus.builder.examples_only ``=`` ``TRUE``)`\
+`shiny``::`[`shinyAppDir`](https://rdrr.io/pkg/shiny/man/shinyApp.html)`(`[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"builder"``, package ``=`` ``"CerebroNexus"``)``)`
 
 Run this way, the Builder has no access token, so anyone who reaches the
 address can use it. Every session starts background R processes and

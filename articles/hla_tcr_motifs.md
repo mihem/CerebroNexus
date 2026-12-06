@@ -66,20 +66,19 @@ Before the step-by-step, here is the whole thing at a glance. Only
 two HLA fields — and everything else is ordinary Seurat plus a little
 data-faking:
 
-``` r
-# ... build an ordinary Seurat object `seurat` with cells + a UMAP   (Steps 1-3)
-# ... build `ir_data` (receptors) and `hla_wide` (genotypes)         (Steps 1 & 4)
-
-seurat <- addImmuneRepertoire(seurat, tcr = ir_data) # receptors -> motif network
-seurat@misc$hla_typing             <- hla_wide     # genotypes  -> HLA context
-seurat@misc$hla_typing_source_type <- "synthetic"  # provenance -> honest labelling
-
-exportFromSeurat(seurat, file = "demo_hla_tcr_toy.crb",
-                 experiment_name = "toy_hla_tcr", organism = "hg",
-                 groups = c("sample", "cell_type"))
-
-launchCerebro(crb_file_to_load = "demo_hla_tcr_toy.crb")  # the page appears in the sidebar
-```
+\
+`` # ... build an ordinary Seurat object `seurat` with cells + a UMAP   (Steps 1-3) ``\
+`` # ... build `ir_data` (receptors) and `hla_wide` (genotypes)         (Steps 1 & 4) ``\
+\
+`seurat`` ``<-`` `[`addImmuneRepertoire`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)`(``seurat``, tcr ``=`` ``ir_data``)`` ``# receptors -> motif network`\
+`seurat``@``misc``$``hla_typing``             ``<-`` ``hla_wide``     ``# genotypes  -> HLA context`\
+`seurat``@``misc``$``hla_typing_source_type`` ``<-`` ``"synthetic"``  ``# provenance -> honest labelling`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(``seurat``, file ``=`` ``"demo_hla_tcr_toy.crb"``,`\
+`                 experiment_name ``=`` ``"toy_hla_tcr"``, organism ``=`` ``"hg"``,`\
+`                 groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"cell_type"``)``)`\
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` ``"demo_hla_tcr_toy.crb"``)``  ``# the page appears in the sidebar`
 
 The rest of this guide fills in each piece and shows you the data at
 every step.
@@ -102,13 +101,12 @@ picks all three up automatically. We build them one at a time.
 
 ### Setup
 
-``` r
-library(Matrix)
-library(Seurat)
-library(CerebroNexus)
-
-set.seed(1) # makes every random step below reproducible
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`Matrix`](https://codeberg.org/jaganmn/Matrix)`)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`Seurat`](https://satijalab.org/seurat)`)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+[`set.seed`](https://rdrr.io/r/base/Random.html)`(``1``)`` ``# makes every random step below reproducible`
 
 ### Step 1 — donors and their HLA genotypes
 
@@ -122,36 +120,34 @@ gene (`HLA-A_1`, `HLA-A_2`, …), which is how a genotyping spreadsheet
 usually looks. Keeping a `donor_id` column is what makes the app count
 at the donor level.
 
-``` r
-donors <- sprintf("D%02d", 1:12)
-
-a1 <- c(rep("A*02:01", 6), "A*01:01", "A*03:01", "A*01:01", "A*03:01", "A*11:01", "A*24:02")
-a2 <- c("A*01:01", "A*03:01", "A*11:01", "A*24:02", "A*01:01", "A*03:01",
-        "A*02:01", "A*02:01", "A*03:01", "A*01:01", "A*24:02", "A*11:01")
-drb1_1 <- c(rep("DRB1*15:01", 5), "DRB1*03:01", "DRB1*04:01", "DRB1*07:01",
-            "DRB1*01:01", "DRB1*13:01", "DRB1*11:01", "DRB1*04:01")
-drb1_2 <- c("DRB1*03:01", "DRB1*04:01", "DRB1*07:01", "DRB1*01:01", "DRB1*13:01",
-            "DRB1*15:01", "DRB1*11:01", "DRB1*04:01", "DRB1*03:01", "DRB1*07:01",
-            "DRB1*01:01", "DRB1*13:01")
-
-hla_wide <- data.frame(
-  sample   = donors,
-  donor_id = donors,
-  "HLA-A_1" = a1, "HLA-A_2" = a2,
-  "HLA-B_1" = rep(c("B*07:02", "B*08:01"), 6),
-  "HLA-B_2" = rep(c("B*44:02", "B*35:01"), 6),
-  "HLA-C_1" = rep(c("C*07:01", "C*05:01"), 6),
-  "HLA-C_2" = rep(c("C*04:01", "C*06:02"), 6),
-  "HLA-DRB1_1" = drb1_1, "HLA-DRB1_2" = drb1_2,
-  check.names = FALSE, stringsAsFactors = FALSE
-)
-```
+\
+`donors`` ``<-`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"D%02d"``, ``1``:``12``)`\
+\
+`a1`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(`[`rep`](https://rdrr.io/r/base/rep.html)`(``"A*02:01"``, ``6``)``, ``"A*01:01"``, ``"A*03:01"``, ``"A*01:01"``, ``"A*03:01"``, ``"A*11:01"``, ``"A*24:02"``)`\
+`a2`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"A*01:01"``, ``"A*03:01"``, ``"A*11:01"``, ``"A*24:02"``, ``"A*01:01"``, ``"A*03:01"``,`\
+`        ``"A*02:01"``, ``"A*02:01"``, ``"A*03:01"``, ``"A*01:01"``, ``"A*24:02"``, ``"A*11:01"``)`\
+`drb1_1`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(`[`rep`](https://rdrr.io/r/base/rep.html)`(``"DRB1*15:01"``, ``5``)``, ``"DRB1*03:01"``, ``"DRB1*04:01"``, ``"DRB1*07:01"``,`\
+`            ``"DRB1*01:01"``, ``"DRB1*13:01"``, ``"DRB1*11:01"``, ``"DRB1*04:01"``)`\
+`drb1_2`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"DRB1*03:01"``, ``"DRB1*04:01"``, ``"DRB1*07:01"``, ``"DRB1*01:01"``, ``"DRB1*13:01"``,`\
+`            ``"DRB1*15:01"``, ``"DRB1*11:01"``, ``"DRB1*04:01"``, ``"DRB1*03:01"``, ``"DRB1*07:01"``,`\
+`            ``"DRB1*01:01"``, ``"DRB1*13:01"``)`\
+\
+`hla_wide`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`  sample   ``=`` ``donors``,`\
+`  donor_id ``=`` ``donors``,`\
+`  ``"HLA-A_1"`` ``=`` ``a1``, ``"HLA-A_2"`` ``=`` ``a2``,`\
+`  ``"HLA-B_1"`` ``=`` `[`rep`](https://rdrr.io/r/base/rep.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"B*07:02"``, ``"B*08:01"``)``, ``6``)``,`\
+`  ``"HLA-B_2"`` ``=`` `[`rep`](https://rdrr.io/r/base/rep.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"B*44:02"``, ``"B*35:01"``)``, ``6``)``,`\
+`  ``"HLA-C_1"`` ``=`` `[`rep`](https://rdrr.io/r/base/rep.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"C*07:01"``, ``"C*05:01"``)``, ``6``)``,`\
+`  ``"HLA-C_2"`` ``=`` `[`rep`](https://rdrr.io/r/base/rep.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"C*04:01"``, ``"C*06:02"``)``, ``6``)``,`\
+`  ``"HLA-DRB1_1"`` ``=`` ``drb1_1``, ``"HLA-DRB1_2"`` ``=`` ``drb1_2``,`\
+`  check.names ``=`` ``FALSE``, stringsAsFactors ``=`` ``FALSE`\
+`)`
 
 **Look at what you built** — one row per donor, the first few columns:
 
-``` r
-head(hla_wide[, 1:6], 4)
-```
+\
+[`head`](https://rdrr.io/r/utils/head.html)`(``hla_wide``[``, ``1``:``6``]``, ``4``)`
 
     #>   sample donor_id HLA-A_1 HLA-A_2 HLA-B_1 HLA-B_2
     #> 1    D01      D01 A*02:01 A*01:01 B*07:02 B*44:02
@@ -179,22 +175,20 @@ split into five cell types. We put the class-I story in CD8 T cells and
 the class-II story in CD4 T / Treg, which keeps the biology
 self-consistent later.
 
-``` r
-comp <- c(`CD8 T` = 24, `CD4 T` = 20, Treg = 6, B = 6, Mono = 4) # 60 cells / donor
-meta <- do.call(rbind, lapply(donors, function(d) {
-  data.frame(sample = d, cell_type = rep(names(comp), comp), stringsAsFactors = FALSE)
-}))
-meta$barcode <- sprintf("%s_%04d", meta$sample, seq_len(nrow(meta)))
-rownames(meta) <- meta$barcode
-```
+\
+`comp`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``` `CD8 T`  ```=`` ``24``` , `CD4 T`  ```=`` ``20``, Treg ``=`` ``6``, B ``=`` ``6``, Mono ``=`` ``4``)`` ``# 60 cells / donor`\
+`meta`` ``<-`` `[`do.call`](https://rdrr.io/r/base/do.call.html)`(``rbind``, `[`lapply`](https://rdrr.io/r/base/lapply.html)`(``donors``, ``function``(``d``)`` ``{`\
+`  `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``sample ``=`` ``d``, cell_type ``=`` `[`rep`](https://rdrr.io/r/base/rep.html)`(`[`names`](https://rdrr.io/r/base/names.html)`(``comp``)``, ``comp``)``, stringsAsFactors ``=`` ``FALSE``)`\
+`}``)``)`\
+`meta``$``barcode`` ``<-`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"%s_%04d"``, ``meta``$``sample``, `[`seq_len`](https://rdrr.io/r/base/seq.html)`(`[`nrow`](https://rdrr.io/r/base/nrow.html)`(``meta``)``)``)`\
+[`rownames`](https://rdrr.io/r/base/colnames.html)`(``meta``)`` ``<-`` ``meta``$``barcode`
 
 **Look at what you built** — a plain cell table plus the overall
 composition:
 
-``` r
-head(meta, 3)
-table(meta$cell_type)
-```
+\
+[`head`](https://rdrr.io/r/utils/head.html)`(``meta``, ``3``)`\
+[`table`](https://rdrr.io/r/base/table.html)`(``meta``$``cell_type``)`
 
     #>          sample cell_type  barcode
     #> D01_0001    D01     CD8 T D01_0001
@@ -215,38 +209,37 @@ friendlier if a few real gene symbols are searchable. So we fake Poisson
 counts, bump each cell type’s own markers, and attach a toy UMAP by hand
 — no real clustering run is required.
 
-``` r
-markers <- c("CD8A", "CD8B", "CD3D", "CD4", "IL7R", "FOXP3", "IL2RA",
-             "MS4A1", "CD79A", "CD14", "LYZ")
-genes <- c(markers, sprintf("GENE%04d", seq_len(600 - length(markers))))
-counts <- matrix(rpois(length(genes) * nrow(meta), lambda = 0.2),
-                 nrow = length(genes), dimnames = list(genes, meta$barcode))
-
-# lift each cell type's own markers so the types separate in the toy UMAP
-lift <- list(`CD8 T` = c("CD8A", "CD8B", "CD3D"), `CD4 T` = c("CD4", "IL7R", "CD3D"),
-             Treg = c("FOXP3", "IL2RA", "CD3D"), B = c("MS4A1", "CD79A"),
-             Mono = c("CD14", "LYZ"))
-for (ct in names(lift)) {
-  cols <- which(meta$cell_type == ct)
-  counts[lift[[ct]], cols] <- counts[lift[[ct]], cols] +
-    rpois(length(lift[[ct]]) * length(cols), lambda = 8)
-}
-counts <- as(counts, "CsparseMatrix")
-
-seurat <- CreateSeuratObject(counts = counts, meta.data = meta)
-seurat <- NormalizeData(seurat, verbose = FALSE)
-
-# a toy 2-D embedding: one Gaussian blob per cell type
-centres <- rbind(`CD8 T` = c(-5, 4), `CD4 T` = c(5, 4), Treg = c(6, -3),
-                 B = c(-6, -4), Mono = c(0, -6))
-emb <- centres[meta$cell_type, ] + matrix(rnorm(nrow(meta) * 2, sd = 0.8), ncol = 2)
-colnames(emb) <- c("UMAP_1", "UMAP_2"); rownames(emb) <- meta$barcode
-seurat[["umap"]] <- CreateDimReducObject(embeddings = emb, key = "UMAP_", assay = "RNA")
-
-# exportFromSeurat reads nUMI / nGene columns by default; provide them
-seurat$nUMI  <- seurat$nCount_RNA
-seurat$nGene <- seurat$nFeature_RNA
-```
+\
+`markers`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD8A"``, ``"CD8B"``, ``"CD3D"``, ``"CD4"``, ``"IL7R"``, ``"FOXP3"``, ``"IL2RA"``,`\
+`             ``"MS4A1"``, ``"CD79A"``, ``"CD14"``, ``"LYZ"``)`\
+`genes`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``markers``, `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"GENE%04d"``, `[`seq_len`](https://rdrr.io/r/base/seq.html)`(``600`` ``-`` `[`length`](https://rdrr.io/r/base/length.html)`(``markers``)``)``)``)`\
+`counts`` ``<-`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`rpois`](https://rdrr.io/r/stats/Poisson.html)`(`[`length`](https://rdrr.io/r/base/length.html)`(``genes``)`` ``*`` `[`nrow`](https://rdrr.io/r/base/nrow.html)`(``meta``)``, lambda ``=`` ``0.2``)``,`\
+`                 nrow ``=`` `[`length`](https://rdrr.io/r/base/length.html)`(``genes``)``, dimnames ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``genes``, ``meta``$``barcode``)``)`\
+\
+`# lift each cell type's own markers so the types separate in the toy UMAP`\
+`lift`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``` `CD8 T`  ```=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD8A"``, ``"CD8B"``, ``"CD3D"``)``` , `CD4 T`  ```=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD4"``, ``"IL7R"``, ``"CD3D"``)``,`\
+`             Treg ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"FOXP3"``, ``"IL2RA"``, ``"CD3D"``)``, B ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"MS4A1"``, ``"CD79A"``)``,`\
+`             Mono ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD14"``, ``"LYZ"``)``)`\
+`for`` ``(``ct`` ``in`` `[`names`](https://rdrr.io/r/base/names.html)`(``lift``)``)`` ``{`\
+`  ``cols`` ``<-`` `[`which`](https://rdrr.io/r/base/which.html)`(``meta``$``cell_type`` ``==`` ``ct``)`\
+`  ``counts``[``lift``[[``ct``]``]``, ``cols``]`` ``<-`` ``counts``[``lift``[[``ct``]``]``, ``cols``]`` ``+`\
+`    `[`rpois`](https://rdrr.io/r/stats/Poisson.html)`(`[`length`](https://rdrr.io/r/base/length.html)`(``lift``[[``ct``]``]``)`` ``*`` `[`length`](https://rdrr.io/r/base/length.html)`(``cols``)``, lambda ``=`` ``8``)`\
+`}`\
+`counts`` ``<-`` `[`as`](https://rdrr.io/r/methods/as.html)`(``counts``, ``"CsparseMatrix"``)`\
+\
+`seurat`` ``<-`` `[`CreateSeuratObject`](https://satijalab.github.io/seurat-object/reference/CreateSeuratObject.html)`(``counts ``=`` ``counts``, meta.data ``=`` ``meta``)`\
+`seurat`` ``<-`` `[`NormalizeData`](https://satijalab.org/seurat/reference/NormalizeData.html)`(``seurat``, verbose ``=`` ``FALSE``)`\
+\
+`# a toy 2-D embedding: one Gaussian blob per cell type`\
+`centres`` ``<-`` `[`rbind`](https://rdrr.io/r/base/cbind.html)`(``` `CD8 T`  ```=`` `[`c`](https://rdrr.io/r/base/c.html)`(``-``5``, ``4``)``` , `CD4 T`  ```=`` `[`c`](https://rdrr.io/r/base/c.html)`(``5``, ``4``)``, Treg ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``6``, ``-``3``)``,`\
+`                 B ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``-``6``, ``-``4``)``, Mono ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``-``6``)``)`\
+`emb`` ``<-`` ``centres``[``meta``$``cell_type``, ``]`` ``+`` `[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`rnorm`](https://rdrr.io/r/stats/Normal.html)`(`[`nrow`](https://rdrr.io/r/base/nrow.html)`(``meta``)`` ``*`` ``2``, sd ``=`` ``0.8``)``, ncol ``=`` ``2``)`\
+[`colnames`](https://rdrr.io/r/base/colnames.html)`(``emb``)`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"UMAP_1"``, ``"UMAP_2"``)``; `[`rownames`](https://rdrr.io/r/base/colnames.html)`(``emb``)`` ``<-`` ``meta``$``barcode`\
+`seurat``[[``"umap"``]``]`` ``<-`` `[`CreateDimReducObject`](https://satijalab.github.io/seurat-object/reference/CreateDimReducObject.html)`(``embeddings ``=`` ``emb``, key ``=`` ``"UMAP_"``, assay ``=`` ``"RNA"``)`\
+\
+`# exportFromSeurat reads nUMI / nGene columns by default; provide them`\
+`seurat``$``nUMI``  ``<-`` ``seurat``$``nCount_RNA`\
+`seurat``$``nGene`` ``<-`` ``seurat``$``nFeature_RNA`
 
 At this point `seurat` is an ordinary Seurat object with 600 genes, 720
 cells, a `umap` reduction, and our `sample` / `cell_type` labels —
@@ -262,31 +255,29 @@ repeatedly pick an existing member and change a single interior letter.
 Because each new member is one edit from its parent, the whole family is
 automatically Hamming-1 connected.
 
-``` r
-AA <- strsplit("ACDEFGHIKLMNPQRSTVWY", "")[[1]]         # the 20 amino acids
-rand_cdr3 <- function(len) paste0("CASS", paste(sample(AA, len - 5, TRUE), collapse = ""), "F")
-
-make_family <- function(n, len = 15) {
-  members <- rand_cdr3(len)
-  while (length(members) < n) {
-    base <- members[sample.int(length(members), 1)]     # pick an existing member
-    chars <- strsplit(base, "")[[1]]
-    pos <- sample(5:(len - 1), 1)                        # choose an interior position
-    chars[pos] <- sample(setdiff(AA, chars[pos]), 1)     # mutate it
-    cand <- paste(chars, collapse = "")
-    if (!cand %in% members) members <- c(members, cand)
-  }
-  members
-}
-```
+\
+`AA`` ``<-`` `[`strsplit`](https://rdrr.io/r/base/strsplit.html)`(``"ACDEFGHIKLMNPQRSTVWY"``, ``""``)``[[``1``]``]``         ``# the 20 amino acids`\
+`rand_cdr3`` ``<-`` ``function``(``len``)`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"CASS"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(`[`sample`](https://rdrr.io/r/base/sample.html)`(``AA``, ``len`` ``-`` ``5``, ``TRUE``)``, collapse ``=`` ``""``)``, ``"F"``)`\
+\
+`make_family`` ``<-`` ``function``(``n``, ``len`` ``=`` ``15``)`` ``{`\
+`  ``members`` ``<-`` ``rand_cdr3``(``len``)`\
+`  ``while`` ``(`[`length`](https://rdrr.io/r/base/length.html)`(``members``)`` ``<`` ``n``)`` ``{`\
+`    ``base`` ``<-`` ``members``[`[`sample.int`](https://rdrr.io/r/base/sample.html)`(`[`length`](https://rdrr.io/r/base/length.html)`(``members``)``, ``1``)``]``     ``# pick an existing member`\
+`    ``chars`` ``<-`` `[`strsplit`](https://rdrr.io/r/base/strsplit.html)`(``base``, ``""``)``[[``1``]``]`\
+`    ``pos`` ``<-`` `[`sample`](https://rdrr.io/r/base/sample.html)`(``5``:``(``len`` ``-`` ``1``)``, ``1``)``                        ``# choose an interior position`\
+`    ``chars``[``pos``]`` ``<-`` `[`sample`](https://rdrr.io/r/base/sample.html)`(`[`setdiff`](https://rdrr.io/r/base/sets.html)`(``AA``, ``chars``[``pos``]``)``, ``1``)``     ``# mutate it`\
+`    ``cand`` ``<-`` `[`paste`](https://rdrr.io/r/base/paste.html)`(``chars``, collapse ``=`` ``""``)`\
+`    ``if`` ``(``!``cand`` `[`%in%`](https://rdrr.io/r/base/match.html)` ``members``)`` ``members`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``members``, ``cand``)`\
+`  ``}`\
+`  ``members`\
+`}`
 
 **See a family** — one call returns a clump of near-identical CDR3s
 (each differs from an earlier one by a single amino acid, shown in
 **bold**):
 
-``` r
-make_family(6)
-```
+\
+`make_family``(``6``)`
 
     #> CASSQLHKRFKQF F F
     #> CASSQLHKRFKQF P F   <- last-but-one letter F -> P
@@ -304,43 +295,42 @@ the CD4 T cells of `DRB1*15:01` carriers (class II); family 6 is
 scattered over random donors so it will come out “Mixed”. Each family
 gets its own V gene so the page’s *split-by-V* option keeps them apart.
 
-``` r
-fam_spec <- list(
-  list(size = 12, v = "TRBV20-1", lineage = "CD8 T", donors = donors[1:6]),
-  list(size = 10, v = "TRBV28",   lineage = "CD8 T", donors = donors[1:6]),
-  list(size = 9,  v = "TRBV19",   lineage = "CD8 T", donors = donors[1:6]),
-  list(size = 8,  v = "TRBV7-9",  lineage = "CD8 T", donors = donors[1:6]),
-  list(size = 8,  v = "TRBV5-1",  lineage = "CD4 T", donors = donors[1:5]),
-  list(size = 7,  v = "TRBV9",    lineage = "CD4 T", donors = donors[c(3, 7, 9, 11)])
-)
-
-# eligible cells (T cells, ~90% receptor coverage), drawn from a per-(donor, lineage) pool
-t_meta <- meta[meta$cell_type %in% c("CD8 T", "CD4 T", "Treg"), ]
-t_meta <- t_meta[runif(nrow(t_meta)) < 0.90, ]
-pool <- split(t_meta$barcode, list(t_meta$sample, t_meta$cell_type), drop = TRUE)
-take <- function(donor, lineage) {                 # hand out one free cell, then remove it
-  key <- paste(donor, lineage, sep = ".")
-  if (is.null(pool[[key]]) || length(pool[[key]]) == 0) return(NA_character_)
-  bc <- pool[[key]][1]; pool[[key]] <<- pool[[key]][-1]; bc
-}
-
-assign <- data.frame(barcode = character(), v_gene = character(), cdr3 = character())
-for (fs in fam_spec) {
-  cdr3s <- make_family(fs$size)
-  for (i in seq_along(cdr3s)) {
-    d <- fs$donors[(i - 1) %% length(fs$donors) + 1]
-    bc <- take(d, fs$lineage)
-    if (!is.na(bc)) assign <- rbind(assign, data.frame(barcode = bc, v_gene = fs$v, cdr3 = cdr3s[i]))
-  }
-}
-# every other T cell with a receptor gets a random singleton — the polyclonal background
-bg <- setdiff(t_meta$barcode, assign$barcode)
-assign <- rbind(assign, data.frame(
-  barcode = bg,
-  v_gene = sample(sprintf("TRBV%d-1", 2:29), length(bg), TRUE),
-  cdr3 = vapply(sample(12:17, length(bg), TRUE), rand_cdr3, character(1))
-))
-```
+\
+`fam_spec`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  `[`list`](https://rdrr.io/r/base/list.html)`(``size ``=`` ``12``, v ``=`` ``"TRBV20-1"``, lineage ``=`` ``"CD8 T"``, donors ``=`` ``donors``[``1``:``6``]``)``,`\
+`  `[`list`](https://rdrr.io/r/base/list.html)`(``size ``=`` ``10``, v ``=`` ``"TRBV28"``,   lineage ``=`` ``"CD8 T"``, donors ``=`` ``donors``[``1``:``6``]``)``,`\
+`  `[`list`](https://rdrr.io/r/base/list.html)`(``size ``=`` ``9``,  v ``=`` ``"TRBV19"``,   lineage ``=`` ``"CD8 T"``, donors ``=`` ``donors``[``1``:``6``]``)``,`\
+`  `[`list`](https://rdrr.io/r/base/list.html)`(``size ``=`` ``8``,  v ``=`` ``"TRBV7-9"``,  lineage ``=`` ``"CD8 T"``, donors ``=`` ``donors``[``1``:``6``]``)``,`\
+`  `[`list`](https://rdrr.io/r/base/list.html)`(``size ``=`` ``8``,  v ``=`` ``"TRBV5-1"``,  lineage ``=`` ``"CD4 T"``, donors ``=`` ``donors``[``1``:``5``]``)``,`\
+`  `[`list`](https://rdrr.io/r/base/list.html)`(``size ``=`` ``7``,  v ``=`` ``"TRBV9"``,    lineage ``=`` ``"CD4 T"``, donors ``=`` ``donors``[`[`c`](https://rdrr.io/r/base/c.html)`(``3``, ``7``, ``9``, ``11``)``]``)`\
+`)`\
+\
+`# eligible cells (T cells, ~90% receptor coverage), drawn from a per-(donor, lineage) pool`\
+`t_meta`` ``<-`` ``meta``[``meta``$``cell_type`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD8 T"``, ``"CD4 T"``, ``"Treg"``)``, ``]`\
+`t_meta`` ``<-`` ``t_meta``[`[`runif`](https://rdrr.io/r/stats/Uniform.html)`(`[`nrow`](https://rdrr.io/r/base/nrow.html)`(``t_meta``)``)`` ``<`` ``0.90``, ``]`\
+`pool`` ``<-`` `[`split`](https://rdrr.io/r/base/split.html)`(``t_meta``$``barcode``, `[`list`](https://rdrr.io/r/base/list.html)`(``t_meta``$``sample``, ``t_meta``$``cell_type``)``, drop ``=`` ``TRUE``)`\
+`take`` ``<-`` ``function``(``donor``, ``lineage``)`` ``{``                 ``# hand out one free cell, then remove it`\
+`  ``key`` ``<-`` `[`paste`](https://rdrr.io/r/base/paste.html)`(``donor``, ``lineage``, sep ``=`` ``"."``)`\
+`  ``if`` ``(`[`is.null`](https://rdrr.io/r/base/NULL.html)`(``pool``[[``key``]``]``)`` ``||`` `[`length`](https://rdrr.io/r/base/length.html)`(``pool``[[``key``]``]``)`` ``==`` ``0``)`` `[`return`](https://rdrr.io/r/base/function.html)`(``NA_character_``)`\
+`  ``bc`` ``<-`` ``pool``[[``key``]``]``[``1``]``; ``pool``[[``key``]``]`` ``<<-`` ``pool``[[``key``]``]``[``-``1``]``; ``bc`\
+`}`\
+\
+`assign`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``barcode ``=`` `[`character`](https://rdrr.io/r/base/character.html)`(``)``, v_gene ``=`` `[`character`](https://rdrr.io/r/base/character.html)`(``)``, cdr3 ``=`` `[`character`](https://rdrr.io/r/base/character.html)`(``)``)`\
+`for`` ``(``fs`` ``in`` ``fam_spec``)`` ``{`\
+`  ``cdr3s`` ``<-`` ``make_family``(``fs``$``size``)`\
+`  ``for`` ``(``i`` ``in`` `[`seq_along`](https://rdrr.io/r/base/seq.html)`(``cdr3s``)``)`` ``{`\
+`    ``d`` ``<-`` ``fs``$``donors``[``(``i`` ``-`` ``1``)`` `[`%%`](https://rdrr.io/r/base/Arithmetic.html)` `[`length`](https://rdrr.io/r/base/length.html)`(``fs``$``donors``)`` ``+`` ``1``]`\
+`    ``bc`` ``<-`` ``take``(``d``, ``fs``$``lineage``)`\
+`    ``if`` ``(``!`[`is.na`](https://rdrr.io/r/base/NA.html)`(``bc``)``)`` ``assign`` ``<-`` `[`rbind`](https://rdrr.io/r/base/cbind.html)`(``assign``, `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``barcode ``=`` ``bc``, v_gene ``=`` ``fs``$``v``, cdr3 ``=`` ``cdr3s``[``i``]``)``)`\
+`  ``}`\
+`}`\
+`# every other T cell with a receptor gets a random singleton — the polyclonal background`\
+`bg`` ``<-`` `[`setdiff`](https://rdrr.io/r/base/sets.html)`(``t_meta``$``barcode``, ``assign``$``barcode``)`\
+`assign`` ``<-`` `[`rbind`](https://rdrr.io/r/base/cbind.html)`(``assign``, `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`  barcode ``=`` ``bg``,`\
+`  v_gene ``=`` `[`sample`](https://rdrr.io/r/base/sample.html)`(`[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"TRBV%d-1"``, ``2``:``29``)``, `[`length`](https://rdrr.io/r/base/length.html)`(``bg``)``, ``TRUE``)``,`\
+`  cdr3 ``=`` `[`vapply`](https://rdrr.io/r/base/lapply.html)`(`[`sample`](https://rdrr.io/r/base/sample.html)`(``12``:``17``, `[`length`](https://rdrr.io/r/base/length.html)`(``bg``)``, ``TRUE``)``, ``rand_cdr3``, `[`character`](https://rdrr.io/r/base/character.html)`(``1``)``)`\
+`)``)`
 
 The last move is to pack these assignments into the shape `scRepertoire`
 (and therefore the page) expects. Each chain of a cell is one
@@ -348,24 +338,22 @@ underscore-joined slot, and *within* a chain the gene names are
 dot-joined as `V.J.C`; the CDR3 amino acids live in a parallel `CTaa`
 string. Here every cell has a single TRB chain:
 
-``` r
-tcr <- merge(assign, meta[, c("barcode", "sample")], by = "barcode")
-tcr$CTgene   <- sprintf("%s.TRBJ2-7.TRBC2", tcr$v_gene) # V.J.C
-tcr$CTaa     <- tcr$cdr3                                 # the CDR3 amino acids
-tcr$CTnt     <- NA_character_
-tcr$CTstrict <- sprintf("%s;%s", tcr$v_gene, tcr$cdr3)
-
-ir_cols <- c("barcode", "CTgene", "CTnt", "CTaa", "CTstrict")
-ir_data <- lapply(split(tcr, tcr$sample), function(df) df[, ir_cols, drop = FALSE])
-```
+\
+`tcr`` ``<-`` `[`merge`](https://rdrr.io/r/base/merge.html)`(``assign``, ``meta``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"barcode"``, ``"sample"``)``]``, by ``=`` ``"barcode"``)`\
+`tcr``$``CTgene``   ``<-`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"%s.TRBJ2-7.TRBC2"``, ``tcr``$``v_gene``)`` ``# V.J.C`\
+`tcr``$``CTaa``     ``<-`` ``tcr``$``cdr3``                                 ``# the CDR3 amino acids`\
+`tcr``$``CTnt``     ``<-`` ``NA_character_`\
+`tcr``$``CTstrict`` ``<-`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"%s;%s"``, ``tcr``$``v_gene``, ``tcr``$``cdr3``)`\
+\
+`ir_cols`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"barcode"``, ``"CTgene"``, ``"CTnt"``, ``"CTaa"``, ``"CTstrict"``)`\
+`ir_data`` ``<-`` `[`lapply`](https://rdrr.io/r/base/lapply.html)`(`[`split`](https://rdrr.io/r/base/split.html)`(``tcr``, ``tcr``$``sample``)``, ``function``(``df``)`` ``df``[``, ``ir_cols``, drop ``=`` ``FALSE``]``)`
 
 **Look at what you built** — a named list, one table per sample, holding
 five columns:
 
-``` r
-names(ir_data)          # one entry per donor
-head(ir_data[["D01"]], 3)
-```
+\
+[`names`](https://rdrr.io/r/base/names.html)`(``ir_data``)``          ``# one entry per donor`\
+[`head`](https://rdrr.io/r/utils/head.html)`(``ir_data``[[``"D01"``]``]``, ``3``)`
 
     #> [1] "D01" "D02" "D03" ... "D12"
     #>
@@ -386,19 +374,18 @@ Attach the repertoire through its checked API, add the two HLA fields,
 and export. This is the moment the plain Seurat object becomes an
 HLA-aware Cerebro file.
 
-``` r
-seurat <- addImmuneRepertoire(seurat, tcr = ir_data)
-seurat@misc$hla_typing             <- hla_wide
-seurat@misc$hla_typing_source_type <- "synthetic"   # be honest about provenance
-
-exportFromSeurat(
-  seurat,
-  file            = "demo_hla_tcr_toy.crb",
-  experiment_name = "toy_hla_tcr",
-  organism        = "hg",
-  groups          = c("sample", "cell_type")
-)
-```
+\
+`seurat`` ``<-`` `[`addImmuneRepertoire`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)`(``seurat``, tcr ``=`` ``ir_data``)`\
+`seurat``@``misc``$``hla_typing``             ``<-`` ``hla_wide`\
+`seurat``@``misc``$``hla_typing_source_type`` ``<-`` ``"synthetic"``   ``# be honest about provenance`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``seurat``,`\
+`  file            ``=`` ``"demo_hla_tcr_toy.crb"``,`\
+`  experiment_name ``=`` ``"toy_hla_tcr"``,`\
+`  organism        ``=`` ``"hg"``,`\
+`  groups          ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"cell_type"``)`\
+`)`
 
 That writes a ~200 KB `.crb`. You can inspect it without opening the
 app, and this is where you *feel* the transformation the export
@@ -406,10 +393,9 @@ performed. The wide genotype table you wrote in Step 1 has become a tidy
 **long** table — one row per donor × gene × copy — with the `HLA-`
 prefix normalised back on and provenance stamped:
 
-``` r
-crb <- readCerebro("demo_hla_tcr_toy.crb")
-head(crb$getHLATyping()[, c("sample", "donor_id", "locus", "copy", "allele", "source_type")], 4)
-```
+\
+`crb`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``"demo_hla_tcr_toy.crb"``)`\
+[`head`](https://rdrr.io/r/utils/head.html)`(``crb``$``getHLATyping``(``)``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"donor_id"``, ``"locus"``, ``"copy"``, ``"allele"``, ``"source_type"``)``]``, ``4``)`
 
     #>  sample donor_id locus copy      allele source_type
     #>     D01      D01 HLA-A    1 HLA-A*02:01   synthetic
@@ -420,11 +406,10 @@ head(crb$getHLATyping()[, c("sample", "donor_id", "locus", "copy", "allele", "so
 Notice `A*02:01` came back as `HLA-A*02:01`: the app normalises whatever
 spelling you feed it. And the receptors really do form a network:
 
-``` r
-seg <- CerebroNexus:::hla_parse_ir_segments(crb$immune_repertoire, "TRB")
-g <- CerebroNexus:::hla_build_motif_graph(seg, by_v = TRUE, min_nodes = 6)
-c(nodes = igraph::gorder(g), edges = igraph::gsize(g), families = igraph::components(g)$no)
-```
+\
+`seg`` ``<-`` ``CerebroNexus``:::`[`hla_parse_ir_segments`](https://www.mheming.com/CerebroNexus/reference/hla_parse_ir_segments.md)`(``crb``$``immune_repertoire``, ``"TRB"``)`\
+`g`` ``<-`` ``CerebroNexus``:::`[`hla_build_motif_graph`](https://www.mheming.com/CerebroNexus/reference/hla_build_motif_graph.md)`(``seg``, by_v ``=`` ``TRUE``, min_nodes ``=`` ``6``)`\
+[`c`](https://rdrr.io/r/base/c.html)`(``nodes ``=`` ``igraph``::`[`gorder`](https://r.igraph.org/reference/gorder.html)`(``g``)``, edges ``=`` ``igraph``::`[`gsize`](https://r.igraph.org/reference/gsize.html)`(``g``)``, families ``=`` ``igraph``::`[`components`](https://r.igraph.org/reference/components.html)`(``g``)``$``no``)`
 
     #>    nodes    edges families
     #>       54       49        6
@@ -439,22 +424,20 @@ wraps a self-contained app directory around one or more `.crb` files.
 Its **arguments are how you preconfigure the app** — the welcome text,
 colours, whether users may upload their own data, and so on.
 
-``` r
-createShinyApp(
-  cerebro_data    = "demo_hla_tcr_toy.crb",
-  result_dir      = "hla_app",              # the app bundle is written here
-  welcome_message = "Synthetic HLA & TCR demo",
-  show_upload_ui  = TRUE,                    # let users also upload their own .crb
-  launch_browser  = TRUE
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data    ``=`` ``"demo_hla_tcr_toy.crb"``,`\
+`  result_dir      ``=`` ``"hla_app"``,              ``# the app bundle is written here`\
+`  welcome_message ``=`` ``"Synthetic HLA & TCR demo"``,`\
+`  show_upload_ui  ``=`` ``TRUE``,                    ``# let users also upload their own .crb`\
+`  launch_browser  ``=`` ``TRUE`\
+`)`
 
 For a quick look without building a bundle, launch straight from the
 file:
 
-``` r
-launchCerebro(crb_file_to_load = "demo_hla_tcr_toy.crb")
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` ``"demo_hla_tcr_toy.crb"``)`
 
 Either way, once the data set loads, an **HLA & TCR Motifs** item
 appears in the sidebar — it shows up only because a TRB chain was
@@ -587,10 +570,9 @@ has cells with barcodes, a `sample` (donor) column in `@meta.data`, and
 ideally a `cell_type` column and a UMAP. If you can already export it to
 Cerebro today, you are set; the two slots below are the only additions.
 
-``` r
-seurat # e.g. 20,000 cells, an RNA/SCT assay, a umap reduction
-head(seurat@meta.data[, c("sample", "cell_type")])
-```
+\
+`seurat`` ``# e.g. 20,000 cells, an RNA/SCT assay, a umap reduction`\
+[`head`](https://rdrr.io/r/utils/head.html)`(``seurat``@``meta.data``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"cell_type"``)``]``)`
 
 The column that matters for HLA counting is `sample`: it is the key that
 joins a cell to its donor’s genotype, so **the `sample` values in
@@ -608,28 +590,26 @@ turns those into exactly the per-sample list of `CTgene` / `CTaa` /
 `CTnt` / `CTstrict` tables Cerebro stores — so its output *is* the
 `immune_repertoire` slot, with no reshaping:
 
-``` r
-library(scRepertoire)
-contig_list <- lapply(sample_dirs, function(d) {
-  read.csv(file.path(d, "filtered_contig_annotations.csv"))
-})
-combined <- combineTCR(contig_list, samples = donor_ids) # a list named by donor
-
-seurat <- addImmuneRepertoire(seurat, tcr = combined)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`scRepertoire`](https://www.borch.dev/uploads/scRepertoire/)`)`\
+`contig_list`` ``<-`` `[`lapply`](https://rdrr.io/r/base/lapply.html)`(``sample_dirs``, ``function``(``d``)`` ``{`\
+`  `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(`[`file.path`](https://rdrr.io/r/base/file.path.html)`(``d``, ``"filtered_contig_annotations.csv"``)``)`\
+`}``)`\
+`combined`` ``<-`` `[`combineTCR`](https://www.borch.dev/uploads/scRepertoire/reference/combineTCR.html)`(``contig_list``, samples ``=`` ``donor_ids``)`` ``# a list named by donor`\
+\
+`seurat`` ``<-`` `[`addImmuneRepertoire`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)`(``seurat``, tcr ``=`` ``combined``)`
 
 [`addImmuneRepertoire()`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)
 also takes the contig files directly, doing the
 [`combineTCR()`](https://www.borch.dev/uploads/scRepertoire/reference/combineTCR.html)
 step for you:
 
-``` r
-seurat <- addImmuneRepertoire(
-  seurat,
-  tcr = file.path(sample_dirs, "filtered_contig_annotations.csv"),
-  sample_names = donor_ids
-)
-```
+\
+`seurat`` ``<-`` `[`addImmuneRepertoire`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)`(`\
+`  ``seurat``,`\
+`  tcr ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``sample_dirs``, ``"filtered_contig_annotations.csv"``)``,`\
+`  sample_names ``=`` ``donor_ids`\
+`)`
 
 The page reads two things out of each row: the V gene (the first
 dot-separated token of `CTgene`) and the CDR3 amino acids (`CTaa`).
@@ -657,22 +637,20 @@ from being mistaken for a lab call:
 The table can be the **wide** shape a spreadsheet exports (one row per
 donor, two columns per gene) …
 
-``` r
-hla_wide <- read.csv("my_hla_typing.csv", check.names = FALSE) # check.names is mandatory
-head(hla_wide)
-#>   sample HLA-A_1 HLA-A_2 HLA-B_1 HLA-B_2 HLA-C_1 HLA-C_2 HLA-DRB1_1 HLA-DRB1_2
-#>   donorA A*02:01 A*01:01 B*07:02 B*44:02 C*07:01 C*05:01 DRB1*15:01 DRB1*03:01
-#>   donorB A*03:01 A*24:02 B*08:01 B*35:01 C*04:01 C*06:02 DRB1*04:01 DRB1*07:01
-```
+\
+`hla_wide`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``"my_hla_typing.csv"``, check.names ``=`` ``FALSE``)`` ``# check.names is mandatory`\
+[`head`](https://rdrr.io/r/utils/head.html)`(``hla_wide``)`\
+`#>   sample HLA-A_1 HLA-A_2 HLA-B_1 HLA-B_2 HLA-C_1 HLA-C_2 HLA-DRB1_1 HLA-DRB1_2`\
+`#>   donorA A*02:01 A*01:01 B*07:02 B*44:02 C*07:01 C*05:01 DRB1*15:01 DRB1*03:01`\
+`#>   donorB A*03:01 A*24:02 B*08:01 B*35:01 C*04:01 C*06:02 DRB1*04:01 DRB1*07:01`
 
 … or the **long** shape (one row per donor × gene × copy) if that is
 what your lab delivers. Either is accepted. Attach it and record where
 it came from:
 
-``` r
-seurat@misc$hla_typing             <- hla_wide
-seurat@misc$hla_typing_source_type <- "genotyped" # or "imputed"
-```
+\
+`seurat``@``misc``$``hla_typing``             ``<-`` ``hla_wide`\
+`seurat``@``misc``$``hla_typing_source_type`` ``<-`` ``"genotyped"`` ``# or "imputed"`
 
 `check.names = FALSE` is mandatory: R’s default renames `HLA-A_1` to
 `HLA.A_1`, and the reader matches on the literal `HLA-`, so the rename
@@ -686,15 +664,14 @@ same allele.
 
 The same call as any Cerebro export; the three slots ride along:
 
-``` r
-exportFromSeurat(
-  seurat,
-  file            = "my_study.crb",
-  experiment_name = "my_study",
-  organism        = "hg",
-  groups          = c("sample", "cell_type")
-)
-```
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``seurat``,`\
+`  file            ``=`` ``"my_study.crb"``,`\
+`  experiment_name ``=`` ``"my_study"``,`\
+`  organism        ``=`` ``"hg"``,`\
+`  groups          ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"cell_type"``)`\
+`)`
 
 Then `launchCerebro(crb_file_to_load = "my_study.crb")`, or wrap a
 shareable bundle with
@@ -764,35 +741,34 @@ they were would inflate any apparent contrast.
 
 ## Session info
 
-``` r
-sessionInfo()
-#> R version 4.6.2 (2026-10-29)
-#> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 26.04.1 LTS
-#> 
-#> Matrix products: default
-#> BLAS/LAPACK: /nix/store/rcqarsssrqbj4js5rxppiabc2d6hjfm0-blas-3/lib/libblas.so.3;  LAPACK version 3.12.0
-#> 
-#> locale:
-#>  [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
-#>  [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
-#>  [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
-#>  [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
-#>  [9] LC_ADDRESS=C               LC_TELEPHONE=C            
-#> [11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
-#> 
-#> time zone: Etc/UTC
-#> tzcode source: system (glibc)
-#> 
-#> attached base packages:
-#> [1] stats     graphics  grDevices utils     datasets  methods   base     
-#> 
-#> loaded via a namespace (and not attached):
-#>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    
-#>  [5] xfun_0.62         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  
-#>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       
-#> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4
-#> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     
-#> [21] evaluate_1.0.5    yaml_2.3.12       otel_0.3.0        jsonlite_2.0.0   
-#> [25] rlang_1.3.0       fs_2.1.0          htmlwidgets_1.6.4
-```
+\
+[`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
+`#> R version 4.6.2 (2026-10-29)`\
+`#> Platform: x86_64-pc-linux-gnu`\
+`#> Running under: Ubuntu 26.04.1 LTS`\
+`#> `\
+`#> Matrix products: default`\
+`#> BLAS/LAPACK: /nix/store/ng27llpbryivpkczdy0yf5kx76kiq9b7-blas-3/lib/libblas.so.3;  LAPACK version 3.12.0`\
+`#> `\
+`#> locale:`\
+`#>  [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              `\
+`#>  [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    `\
+`#>  [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   `\
+`#>  [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 `\
+`#>  [9] LC_ADDRESS=C               LC_TELEPHONE=C            `\
+`#> [11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       `\
+`#> `\
+`#> time zone: Etc/UTC`\
+`#> tzcode source: system (glibc)`\
+`#> `\
+`#> attached base packages:`\
+`#> [1] stats     graphics  grDevices utils     datasets  methods   base     `\
+`#> `\
+`#> loaded via a namespace (and not attached):`\
+`#>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    `\
+`#>  [5] xfun_0.63         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  `\
+`#>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       `\
+`#> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4`\
+`#> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     `\
+`#> [21] evaluate_1.0.5    yaml_2.3.12       otel_0.3.0        jsonlite_2.0.0   `\
+`#> [25] rlang_1.3.0       fs_2.1.0          htmlwidgets_1.6.4`

@@ -35,10 +35,9 @@ output into per-cell clonotype annotations. CerebroNexus depends on it
 as a mandatory `Imports`, so a standard install already provides it (via
 Bioconductor):
 
-``` r
-# Bioconductor
-BiocManager::install("scRepertoire")
-```
+\
+`# Bioconductor`\
+`BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(``"scRepertoire"``)`
 
 Installation and namespace loading are separate: `scRepertoire` is
 required for standard installations and exported apps that expose the
@@ -70,13 +69,12 @@ The steps below summarise just what CerebroNexus needs.
 Read the `filtered_contig_annotations.csv` produced by Cell Ranger for
 each sample. TCR and BCR are separate libraries, so load each one:
 
-``` r
-library(scRepertoire)
-
-# one filtered_contig_annotations.csv per sample
-tcr_contigs <- lapply(tcr_paths, read.csv) # T-cell receptor contigs
-bcr_contigs <- lapply(bcr_paths, read.csv) # B-cell receptor contigs
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`scRepertoire`](https://www.borch.dev/uploads/scRepertoire/)`)`\
+\
+`# one filtered_contig_annotations.csv per sample`\
+`tcr_contigs`` ``<-`` `[`lapply`](https://rdrr.io/r/base/lapply.html)`(``tcr_paths``, ``read.csv``)`` ``# T-cell receptor contigs`\
+`bcr_contigs`` ``<-`` `[`lapply`](https://rdrr.io/r/base/lapply.html)`(``bcr_paths``, ``read.csv``)`` ``# B-cell receptor contigs`
 
 ### Step 2 — combine contigs into clonotypes
 
@@ -87,10 +85,9 @@ collapse contigs into per-cell clonotypes and add the standard `CTgene`
 / `CTnt` / `CTaa` / `CTstrict` columns. Use the matching function for
 each receptor type:
 
-``` r
-combined_tcr <- combineTCR(tcr_contigs, samples = sample_names)
-combined_bcr <- combineBCR(bcr_contigs, samples = sample_names)
-```
+\
+`combined_tcr`` ``<-`` `[`combineTCR`](https://www.borch.dev/uploads/scRepertoire/reference/combineTCR.html)`(``tcr_contigs``, samples ``=`` ``sample_names``)`\
+`combined_bcr`` ``<-`` `[`combineBCR`](https://www.borch.dev/uploads/scRepertoire/reference/combineBCR.html)`(``bcr_contigs``, samples ``=`` ``sample_names``)`
 
 ### Step 3 — attach to the Seurat object and export
 
@@ -109,23 +106,22 @@ it stores it, so a wrong shape or barcodes that reach no cell are
 reported here rather than turning into an empty Immune repertoire page
 later:
 
-``` r
-library(CerebroNexus)
-
-seurat_object <- addImmuneRepertoire(
-  seurat_object,
-  tcr = combined_tcr,
-  bcr = combined_bcr
-)
-
-exportFromSeurat(
-  seurat_object,
-  file = "my_data.crb",
-  experiment_name = "my_experiment",
-  organism = "hg",
-  groups = c("sample", "seurat_clusters")
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+`seurat_object`` ``<-`` `[`addImmuneRepertoire`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)`(`\
+`  ``seurat_object``,`\
+`  tcr ``=`` ``combined_tcr``,`\
+`  bcr ``=`` ``combined_bcr`\
+`)`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``seurat_object``,`\
+`  file ``=`` ``"my_data.crb"``,`\
+`  experiment_name ``=`` ``"my_experiment"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"seurat_clusters"``)`\
+`)`
 
 One thing to watch: `combineTCR(samples = )` and
 `combineBCR(samples = )` prefix every barcode with the sample name. The
@@ -145,13 +141,12 @@ cell is removed; a repertoire with no matching cell at all is an error.
 For Cell Ranger files you may name the path vector instead of sharing
 one `sample_names` vector between receptor types:
 
-``` r
-seurat_object <- addImmuneRepertoire(
-  seurat_object,
-  tcr = c(donorA = tcr_a, donorB = tcr_b),
-  bcr = c(donorA = bcr_a)
-)
-```
+\
+`seurat_object`` ``<-`` `[`addImmuneRepertoire`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)`(`\
+`  ``seurat_object``,`\
+`  tcr ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``donorA ``=`` ``tcr_a``, donorB ``=`` ``tcr_b``)``,`\
+`  bcr ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``donorA ``=`` ``bcr_a``)`\
+`)`
 
 CSV inputs require either a named path vector or an explicit
 `sample_names` argument. CerebroNexus does not guess biological sample
@@ -207,17 +202,16 @@ argument controls this:
 - `"always"`: externalise for any expression storage;
 - `"never"`: keep the repertoire inside the `.crb`.
 
-``` r
-exportFromSeurat(
-  seurat_object,
-  file = "my_data.crb",
-  experiment_name = "my_experiment",
-  organism = "hg",
-  groups = c("sample", "seurat_clusters"),
-  expression_matrix_mode = "h5",
-  immune_sidecar = "always"
-)
-```
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``seurat_object``,`\
+`  file ``=`` ``"my_data.crb"``,`\
+`  experiment_name ``=`` ``"my_experiment"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"seurat_clusters"``)``,`\
+`  expression_matrix_mode ``=`` ``"h5"``,`\
+`  immune_sidecar ``=`` ``"always"`\
+`)`
 
 The sidecar must travel with the `.crb`: keep the two files in one
 directory when moving them, and

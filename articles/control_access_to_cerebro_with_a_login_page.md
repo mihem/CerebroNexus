@@ -40,11 +40,10 @@ one invalid login locally.
 
 Install the optional provider:
 
-``` r
-# R console — run this once to install and load the authentication tools.
-install.packages("shinymanager")
-library(CerebroNexus)
-```
+\
+`# R console — run this once to install and load the authentication tools.`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"shinymanager"``)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`
 
 Generate a database passphrase from the operating system random source
 on a trusted Linux machine:
@@ -67,69 +66,65 @@ sudo install -d -m 0755 -o "$USER" -g "$(id -g)" /srv/cerebro/apps
 
 Create the environment file outside the App directory:
 
-``` r
-# R console — run this to create the external env file with private permissions.
-secret_file <- "/srv/cerebro/private/viewer-auth.env"
-stopifnot(!file.exists(secret_file))
-
-old_umask <- Sys.umask("077")
-tryCatch(
-  {
-    stopifnot(file.create(secret_file))
-    writeLines(
-      "CEREBRO_AUTH_PASSPHRASE=replace-with-the-random-value",
-      secret_file
-    )
-  },
-  finally = Sys.umask(old_umask)
-)
-Sys.chmod(secret_file, "0600")
-```
+\
+`# R console — run this to create the external env file with private permissions.`\
+`secret_file`` ``<-`` ``"/srv/cerebro/private/viewer-auth.env"`\
+[`stopifnot`](https://rdrr.io/r/base/stopifnot.html)`(``!`[`file.exists`](https://rdrr.io/r/base/files.html)`(``secret_file``)``)`\
+\
+`old_umask`` ``<-`` `[`Sys.umask`](https://rdrr.io/r/base/files2.html)`(``"077"``)`\
+[`tryCatch`](https://rdrr.io/r/base/conditions.html)`(`\
+`  ``{`\
+`    `[`stopifnot`](https://rdrr.io/r/base/stopifnot.html)`(`[`file.create`](https://rdrr.io/r/base/files.html)`(``secret_file``)``)`\
+`    `[`writeLines`](https://rdrr.io/r/base/writeLines.html)`(`\
+`      ``"CEREBRO_AUTH_PASSPHRASE=replace-with-the-random-value"``,`\
+`      ``secret_file`\
+`    ``)`\
+`  ``}``,`\
+`  finally ``=`` `[`Sys.umask`](https://rdrr.io/r/base/files2.html)`(``old_umask``)`\
+`)`\
+[`Sys.chmod`](https://rdrr.io/r/base/files2.html)`(``secret_file``, ``"0600"``)`
 
 Create the encrypted database:
 
-``` r
-# R console — run this to create the encrypted user database.
-readRenviron(secret_file)
-accounts <- data.frame(
-  user = c("alice", "bob"),
-  password = c("alice-login-password", "bob-login-password"),
-  admin = c(TRUE, FALSE),
-  stringsAsFactors = FALSE
-)
-
-shinymanager::create_db(
-  credentials_data = accounts,
-  sqlite_path = "/srv/cerebro/private/credentials.sqlite",
-  passphrase = Sys.getenv("CEREBRO_AUTH_PASSPHRASE")
-)
-rm(accounts)
-```
+\
+`# R console — run this to create the encrypted user database.`\
+[`readRenviron`](https://rdrr.io/r/base/readRenviron.html)`(``secret_file``)`\
+`accounts`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`  user ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"alice"``, ``"bob"``)``,`\
+`  password ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"alice-login-password"``, ``"bob-login-password"``)``,`\
+`  admin ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``TRUE``, ``FALSE``)``,`\
+`  stringsAsFactors ``=`` ``FALSE`\
+`)`\
+\
+`shinymanager``::`[`create_db`](https://rdrr.io/pkg/shinymanager/man/create_db.html)`(`\
+`  credentials_data ``=`` ``accounts``,`\
+`  sqlite_path ``=`` ``"/srv/cerebro/private/credentials.sqlite"``,`\
+`  passphrase ``=`` `[`Sys.getenv`](https://rdrr.io/r/base/Sys.getenv.html)`(``"CEREBRO_AUTH_PASSPHRASE"``)`\
+`)`\
+[`rm`](https://rdrr.io/r/base/rm.html)`(``accounts``)`
 
 Build the protected Viewer:
 
-``` r
-# R console — run this to build the login-protected Viewer.
-createShinyApp(
-  cerebro_data = c("My dataset" = "output/cerebro_my_dataset.crb"),
-  result_dir = "/srv/cerebro/apps/my_app",
-  port = 3838,
-  auth = list(
-    credentials = "/srv/cerebro/private/credentials.sqlite",
-    passphrase_env = "CEREBRO_AUTH_PASSPHRASE",
-    timeout_minutes = 15
-  )
-)
-```
+\
+`# R console — run this to build the login-protected Viewer.`\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"My dataset"`` ``=`` ``"output/cerebro_my_dataset.crb"``)``,`\
+`  result_dir ``=`` ``"/srv/cerebro/apps/my_app"``,`\
+`  port ``=`` ``3838``,`\
+`  auth ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    credentials ``=`` ``"/srv/cerebro/private/credentials.sqlite"``,`\
+`    passphrase_env ``=`` ``"CEREBRO_AUTH_PASSPHRASE"``,`\
+`    timeout_minutes ``=`` ``15`\
+`  ``)`\
+`)`
 
 Start the Viewer and clear the process variable when finished:
 
-``` r
-# R console — run this to start the generated App locally.
-readRenviron("/srv/cerebro/private/viewer-auth.env")
-shiny::runApp("/srv/cerebro/apps/my_app")
-Sys.unsetenv("CEREBRO_AUTH_PASSPHRASE")
-```
+\
+`# R console — run this to start the generated App locally.`\
+[`readRenviron`](https://rdrr.io/r/base/readRenviron.html)`(``"/srv/cerebro/private/viewer-auth.env"``)`\
+`shiny``::`[`runApp`](https://rdrr.io/pkg/shiny/man/runApp.html)`(``"/srv/cerebro/apps/my_app"``)`\
+[`Sys.unsetenv`](https://rdrr.io/r/base/Sys.setenv.html)`(``"CEREBRO_AUTH_PASSPHRASE"``)`
 
 ## What goes where
 
@@ -201,11 +196,10 @@ and an invalid login fails, then stop the R process with Ctrl+C.
 
 Every new R process must load the external secret:
 
-``` r
-# R console — run this in every local App process.
-readRenviron("/srv/cerebro/private/viewer-auth.env")
-shiny::runApp("/srv/cerebro/apps/my_app")
-```
+\
+`# R console — run this in every local App process.`\
+[`readRenviron`](https://rdrr.io/r/base/readRenviron.html)`(``"/srv/cerebro/private/viewer-auth.env"``)`\
+`shiny``::`[`runApp`](https://rdrr.io/pkg/shiny/man/runApp.html)`(``"/srv/cerebro/apps/my_app"``)`
 
 Check one valid and one invalid login in a private browser window.
 Repeat the check on the real HTTPS URL.
@@ -285,11 +279,10 @@ release.
 
 Transfer the App and secret through separate encrypted channels, then:
 
-``` r
-# R console — run this on the destination host to start the copied App.
-readRenviron("/protected/path/viewer-auth.env")
-shiny::runApp("/srv/cerebronexus/my_app")
-```
+\
+`# R console — run this on the destination host to start the copied App.`\
+[`readRenviron`](https://rdrr.io/r/base/readRenviron.html)`(``"/protected/path/viewer-auth.env"``)`\
+`shiny``::`[`runApp`](https://rdrr.io/pkg/shiny/man/runApp.html)`(``"/srv/cerebronexus/my_app"``)`
 
 Validate login before retiring the old deployment.
 
@@ -339,7 +332,7 @@ address in that header, the one the proxy saw. Set it only when every
 request passes through the proxy, because clients can send the header
 themselves.
 
-``` nginx
+```
 # nginx — the location that proxies the Viewer, WebSocket included.
 location / {
   proxy_pass http://127.0.0.1:3838;

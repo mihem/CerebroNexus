@@ -119,17 +119,16 @@ slot on `Cerebro`).
 
 ### Setup
 
-``` r
-library(Seurat)
-library(Matrix)
-pkgload::load_all(".", quiet = TRUE)   # in-tree class with add/getTrekker()
-set.seed(42)
-
-SAMPLE <- "Mouse_Brain_TrekkerU_C"
-BASE   <- Sys.getenv("TREKKER_OUTPUT_DIR")
-f      <- function(suffix) file.path(BASE, paste0(SAMPLE, suffix))
-N_CELLS <- 2500L                       # down-sampled nucleus count
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`Seurat`](https://satijalab.org/seurat)`)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`Matrix`](https://codeberg.org/jaganmn/Matrix)`)`\
+`pkgload``::`[`load_all`](https://pkgload.r-lib.org/reference/load_all.html)`(``"."``, quiet ``=`` ``TRUE``)``   ``# in-tree class with add/getTrekker()`\
+[`set.seed`](https://rdrr.io/r/base/Random.html)`(``42``)`\
+\
+`SAMPLE`` ``<-`` ``"Mouse_Brain_TrekkerU_C"`\
+`BASE``   ``<-`` `[`Sys.getenv`](https://rdrr.io/r/base/Sys.getenv.html)`(``"TREKKER_OUTPUT_DIR"``)`\
+`f``      ``<-`` ``function``(``suffix``)`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``BASE``, `[`paste0`](https://rdrr.io/r/base/paste.html)`(``SAMPLE``, ``suffix``)``)`\
+`N_CELLS`` ``<-`` ``2500L``                       ``# down-sampled nucleus count`
 
 ### Step 1 — read the vendor outputs
 
@@ -138,22 +137,21 @@ The object carries a legacy `SlideSeq` `@images` entry that predates the
 it errors. We never use `@images` (coordinates come from the CSV), so we
 drop it up front to make the object subsettable.
 
-``` r
-so <- readRDS(f("_ConfPositioned_seurat_spatial.rds"))
-DefaultAssay(so) <- "SCT"
-so@images <- list()                    # coordinates come from the CSV, not here
-bc_all <- colnames(so)
-
-# canonical coordinates (µm) — the vendor Location CSV is the authority
-loc <- read.csv(f("_Location_ConfPositionedNuclei.csv"))
-names(loc)[1] <- "barcode"
-loc <- loc[match(bc_all, loc$barcode), ]
-cx  <- loc$SPATIAL_1
-cy  <- loc$SPATIAL_2
-
-um   <- Embeddings(so, "umap")
-clab <- as.integer(as.character(so@meta.data$seurat_clusters))   # 0-based cluster id
-```
+\
+`so`` ``<-`` `[`readRDS`](https://rdrr.io/r/base/readRDS.html)`(``f``(``"_ConfPositioned_seurat_spatial.rds"``)``)`\
+[`DefaultAssay`](https://satijalab.github.io/seurat-object/reference/DefaultAssay.html)`(``so``)`` ``<-`` ``"SCT"`\
+`so``@``images`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``)``                    ``# coordinates come from the CSV, not here`\
+`bc_all`` ``<-`` `[`colnames`](https://rdrr.io/r/base/colnames.html)`(``so``)`\
+\
+`# canonical coordinates (µm) — the vendor Location CSV is the authority`\
+`loc`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``f``(``"_Location_ConfPositionedNuclei.csv"``)``)`\
+[`names`](https://rdrr.io/r/base/names.html)`(``loc``)``[``1``]`` ``<-`` ``"barcode"`\
+`loc`` ``<-`` ``loc``[`[`match`](https://rdrr.io/r/base/match.html)`(``bc_all``, ``loc``$``barcode``)``, ``]`\
+`cx``  ``<-`` ``loc``$``SPATIAL_1`\
+`cy``  ``<-`` ``loc``$``SPATIAL_2`\
+\
+`um``   ``<-`` `[`Embeddings`](https://satijalab.github.io/seurat-object/reference/Embeddings.html)`(``so``, ``"umap"``)`\
+`clab`` ``<-`` `[`as.integer`](https://rdrr.io/r/base/integer.html)`(`[`as.character`](https://rdrr.io/r/base/character.html)`(``so``@``meta.data``$``seurat_clusters``)``)``   ``# 0-based cluster id`
 
 ### Step 2 — cell types
 
@@ -162,14 +160,13 @@ marker z-score argmax over canonical mouse-brain markers, and hard-coded
 (indexed by cluster id) so the build is deterministic. Clusters without
 a clear marker winner are honestly left `Neuron`, not over-called.
 
-``` r
-# Snap25/Slc17a7 -> ExN, Gad1/Gad2 -> InN, Plp1/Mbp -> Oligo, Aqp4/Gfap -> Astro,
-# Cx3cr1/C1qa/Csf1r -> Micro, Pdgfra -> OPC, Prox1 -> DG
-CELLTYPE_BY_CLUSTER <- c(
-  "ExN", "InN", "Oligo", "ExN", "Astro", "InN", "DG", "ExN", "ExN",
-  "Neuron", "OPC", "Micro", "Neuron", "DG", "ExN", "Neuron", "ExN", "Neuron"
-)
-```
+\
+`# Snap25/Slc17a7 -> ExN, Gad1/Gad2 -> InN, Plp1/Mbp -> Oligo, Aqp4/Gfap -> Astro,`\
+`# Cx3cr1/C1qa/Csf1r -> Micro, Pdgfra -> OPC, Prox1 -> DG`\
+`CELLTYPE_BY_CLUSTER`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(`\
+`  ``"ExN"``, ``"InN"``, ``"Oligo"``, ``"ExN"``, ``"Astro"``, ``"InN"``, ``"DG"``, ``"ExN"``, ``"ExN"``,`\
+`  ``"Neuron"``, ``"OPC"``, ``"Micro"``, ``"Neuron"``, ``"DG"``, ``"ExN"``, ``"Neuron"``, ``"ExN"``, ``"Neuron"`\
+`)`
 
 ### Step 3 — positioning QC and upstream Moran’s I
 
@@ -178,17 +175,16 @@ own field names; a metric that is absent stays absent (never replaced by
 0). The Moran’s I table is the vendor’s — labelled “Upstream” on the
 page and never mixed with Cerebro’s own.
 
-``` r
-sm <- read.csv(f("_summary_metrics.csv"))
-mv <- setNames(as.character(sm$Value), sm$Metrics)
-# qc <- list(sample_id = mv[["Sample_ID"]], tile_id = mv[["Tile_ID"]],
-#            total_nuclei = ..., conf = ..., pct_2plus = ...,
-#            o_1 = ..., salv_2 = ..., salv_3 = ..., n_0 = ..., ...)   # see the script
-
-mi <- read.table(f("_variable_features_spatial_moransi.txt"),
-                 header = TRUE, sep = "\t")
-mi <- mi[order(-mi$MoransI_observed), ]                 # top spatially variable genes
-```
+\
+`sm`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``f``(``"_summary_metrics.csv"``)``)`\
+`mv`` ``<-`` `[`setNames`](https://rdrr.io/r/stats/setNames.html)`(`[`as.character`](https://rdrr.io/r/base/character.html)`(``sm``$``Value``)``, ``sm``$``Metrics``)`\
+`# qc <- list(sample_id = mv[["Sample_ID"]], tile_id = mv[["Tile_ID"]],`\
+`#            total_nuclei = ..., conf = ..., pct_2plus = ...,`\
+`#            o_1 = ..., salv_2 = ..., salv_3 = ..., n_0 = ..., ...)   # see the script`\
+\
+`mi`` ``<-`` `[`read.table`](https://rdrr.io/r/utils/read.table.html)`(``f``(``"_variable_features_spatial_moransi.txt"``)``,`\
+`                 header ``=`` ``TRUE``, sep ``=`` ``"\t"``)`\
+`mi`` ``<-`` ``mi``[`[`order`](https://rdrr.io/r/base/order.html)`(``-``mi``$``MoransI_observed``)``, ``]``                 ``# top spatially variable genes`
 
 ### Step 4 — positioning-evidence images
 
@@ -198,19 +194,18 @@ barcode, so `<BC16>-1` is the object barcode. Each image is down-scaled
 and base64-embedded so the whole demo — expression *and* evidence —
 stays in the one self-contained `.crb`.
 
-``` r
-ev_dir  <- file.path(BASE, "cell_bc_plots")
-ev_file <- list.files(file.path(ev_dir, "cells_1_coordinates_assigned"),
-                      pattern = "\\.jpe?g$", full.names = TRUE)
-ev_bc   <- paste0(sub("\\.jpe?g$", "", basename(ev_file)), "-1")
-
-encode_jpeg <- function(path, max_px = 620L, quality = 68L) {
-  img <- magick::image_read(path)
-  img <- magick::image_resize(img, paste0(max_px, "x", max_px, ">"))
-  raw <- magick::image_write(img, format = "jpeg", quality = quality)
-  paste0("data:image/jpeg;base64,", base64enc::base64encode(raw))
-}
-```
+\
+`ev_dir``  ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``BASE``, ``"cell_bc_plots"``)`\
+`ev_file`` ``<-`` `[`list.files`](https://rdrr.io/r/base/list.files.html)`(`[`file.path`](https://rdrr.io/r/base/file.path.html)`(``ev_dir``, ``"cells_1_coordinates_assigned"``)``,`\
+`                      pattern ``=`` ``"\\.jpe?g$"``, full.names ``=`` ``TRUE``)`\
+`ev_bc``   ``<-`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(`[`sub`](https://rdrr.io/r/base/grep.html)`(``"\\.jpe?g$"``, ``""``, `[`basename`](https://rdrr.io/r/base/basename.html)`(``ev_file``)``)``, ``"-1"``)`\
+\
+`encode_jpeg`` ``<-`` ``function``(``path``, ``max_px`` ``=`` ``620L``, ``quality`` ``=`` ``68L``)`` ``{`\
+`  ``img`` ``<-`` ``magick``::`[`image_read`](https://docs.ropensci.org/magick/reference/editing.html)`(``path``)`\
+`  ``img`` ``<-`` ``magick``::`[`image_resize`](https://docs.ropensci.org/magick/reference/transform.html)`(``img``, `[`paste0`](https://rdrr.io/r/base/paste.html)`(``max_px``, ``"x"``, ``max_px``, ``">"``)``)`\
+`  ``raw`` ``<-`` ``magick``::`[`image_write`](https://docs.ropensci.org/magick/reference/editing.html)`(``img``, format ``=`` ``"jpeg"``, quality ``=`` ``quality``)`\
+`  `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"data:image/jpeg;base64,"``, ``base64enc``::`[`base64encode`](https://rdrr.io/pkg/base64enc/man/base64.html)`(``raw``)``)`\
+`}`
 
 ### Step 5 — sample nuclei and retain a demo gene panel
 
@@ -223,16 +218,15 @@ myelination and upstream Moran genes and filling the remaining budget by
 normalized-expression variance. This narrows gene search; it does not
 recompute UMAP, QC or per-cell scores, or alter retained values.
 
-``` r
-strat <- integer(0)
-for (lv in sort(unique(clab))) {
-  w <- which(clab == lv)
-  k <- max(1L, round(N_CELLS * length(w) / length(clab)))
-  strat <- c(strat, sample(w, min(k, length(w))))
-}
-idx    <- sort(unique(c(strat, match(ev_bc, bc_all))))   # + the evidence nuclei
-sub_bc <- bc_all[idx]
-```
+\
+`strat`` ``<-`` `[`integer`](https://rdrr.io/r/base/integer.html)`(``0``)`\
+`for`` ``(``lv`` ``in`` `[`sort`](https://rdrr.io/r/base/sort.html)`(`[`unique`](https://rdrr.io/r/base/unique.html)`(``clab``)``)``)`` ``{`\
+`  ``w`` ``<-`` `[`which`](https://rdrr.io/r/base/which.html)`(``clab`` ``==`` ``lv``)`\
+`  ``k`` ``<-`` `[`max`](https://rdrr.io/r/base/Extremes.html)`(``1L``, `[`round`](https://rdrr.io/r/base/Round.html)`(``N_CELLS`` ``*`` `[`length`](https://rdrr.io/r/base/length.html)`(``w``)`` ``/`` `[`length`](https://rdrr.io/r/base/length.html)`(``clab``)``)``)`\
+`  ``strat`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``strat``, `[`sample`](https://rdrr.io/r/base/sample.html)`(``w``, `[`min`](https://rdrr.io/r/base/Extremes.html)`(``k``, `[`length`](https://rdrr.io/r/base/length.html)`(``w``)``)``)``)`\
+`}`\
+`idx``    ``<-`` `[`sort`](https://rdrr.io/r/base/sort.html)`(`[`unique`](https://rdrr.io/r/base/unique.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``strat``, `[`match`](https://rdrr.io/r/base/match.html)`(``ev_bc``, ``bc_all``)``)``)``)``   ``# + the evidence nuclei`\
+`sub_bc`` ``<-`` ``bc_all``[``idx``]`
 
 ### Step 6 — export a Cerebro object and attach the `trekker` slot
 
@@ -242,22 +236,21 @@ We build an ordinary `Cerebro` object with
 this is what powers gene colouring on the page. Then we attach a
 `trekker` slot with everything else the bespoke page needs.
 
-``` r
-sub <- subset(so, cells = sub_bc)
-sub$celltype <- CELLTYPE_BY_CLUSTER[as.integer(as.character(sub$seurat_clusters)) + 1L]
-sub$cluster  <- factor(as.integer(as.character(sub$seurat_clusters)))
-sub$nUMI <- sub$nCount_SCT; sub$nGene <- sub$nFeature_SCT
-sub <- DietSeurat(sub, assays = "SCT", dimreducs = "umap")   # drop dense scale.data
-
-exportFromSeurat(
-  sub, assay = "SCT", slot = "data",
-  file = "inst/extdata/examples/demo_trekker.crb",
-  experiment_name = "Trekker mouse brain (TrekkerU_C, demo)",
-  organism = "mm",
-  groups = c("cluster", "celltype"), main_group = "celltype",
-  nUMI = "nUMI", nGene = "nGene"
-)
-```
+\
+`sub`` ``<-`` `[`subset`](https://rdrr.io/r/base/subset.html)`(``so``, cells ``=`` ``sub_bc``)`\
+`sub``$``celltype`` ``<-`` ``CELLTYPE_BY_CLUSTER``[`[`as.integer`](https://rdrr.io/r/base/integer.html)`(`[`as.character`](https://rdrr.io/r/base/character.html)`(``sub``$``seurat_clusters``)``)`` ``+`` ``1L``]`\
+`sub``$``cluster``  ``<-`` `[`factor`](https://rdrr.io/r/base/factor.html)`(`[`as.integer`](https://rdrr.io/r/base/integer.html)`(`[`as.character`](https://rdrr.io/r/base/character.html)`(``sub``$``seurat_clusters``)``)``)`\
+`sub``$``nUMI`` ``<-`` ``sub``$``nCount_SCT``; ``sub``$``nGene`` ``<-`` ``sub``$``nFeature_SCT`\
+`sub`` ``<-`` `[`DietSeurat`](https://satijalab.org/seurat/reference/DietSeurat.html)`(``sub``, assays ``=`` ``"SCT"``, dimreducs ``=`` ``"umap"``)``   ``# drop dense scale.data`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``sub``, assay ``=`` ``"SCT"``, slot ``=`` ``"data"``,`\
+`  file ``=`` ``"inst/extdata/examples/demo_trekker.crb"``,`\
+`  experiment_name ``=`` ``"Trekker mouse brain (TrekkerU_C, demo)"``,`\
+`  organism ``=`` ``"mm"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"cluster"``, ``"celltype"``)``, main_group ``=`` ``"celltype"``,`\
+`  nUMI ``=`` ``"nUMI"``, nGene ``=`` ``"nGene"`\
+`)`
 
 The `trekker` slot holds the page’s content. Every vector is
 [`unname()`](https://rdrr.io/r/base/unname.html)d — a *named* R vector
@@ -266,45 +259,42 @@ these positionally as arrays. The `barcodes` field lets the server pull
 a gene’s expression aligned to these exact points, regardless of the
 expression matrix’s internal column order.
 
-``` r
-trekker <- list(
-  meta       = list(n_cells = length(idx), n_cells_full = length(bc_all),
-                    n_genes_obj = nrow(so), unit = "um (per manual; not declared)"),
-  qc         = qc,                                  # vendor field names (Step 3)
-  barcodes   = unname(sub_bc),                      # SAME order as the arrays below
-  x = unname(round(cx[idx], 2)), y = unname(round(cy[idx], 2)),   # canonical µm
-  ux = unname(round(um[idx, 1], 3)), uy = unname(round(um[idx, 2], 3)),  # UMAP
-  clusters   = unname(clab[idx]),
-  celltype   = CELLTYPE_BY_CLUSTER,                 # cluster id -> label
-  moran      = moran,                               # upstream vendor Moran's I
-  evidence   = evidence,                            # {cell, bc, img=base64}
-  qc_examples = qc_examples                         # one image per excluded class
-)
-
-crb <- readCerebro("inst/extdata/examples/demo_trekker.crb")
-crb$addTrekker(trekker)
-source("data-raw/demo_gene_panel.R")
-save_demo_crb(crb, "inst/extdata/examples/demo_trekker.crb")
-```
+\
+`trekker`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  meta       ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``n_cells ``=`` `[`length`](https://rdrr.io/r/base/length.html)`(``idx``)``, n_cells_full ``=`` `[`length`](https://rdrr.io/r/base/length.html)`(``bc_all``)``,`\
+`                    n_genes_obj ``=`` `[`nrow`](https://rdrr.io/r/base/nrow.html)`(``so``)``, unit ``=`` ``"um (per manual; not declared)"``)``,`\
+`  qc         ``=`` ``qc``,                                  ``# vendor field names (Step 3)`\
+`  barcodes   ``=`` `[`unname`](https://rdrr.io/r/base/unname.html)`(``sub_bc``)``,                      ``# SAME order as the arrays below`\
+`  x ``=`` `[`unname`](https://rdrr.io/r/base/unname.html)`(`[`round`](https://rdrr.io/r/base/Round.html)`(``cx``[``idx``]``, ``2``)``)``, y ``=`` `[`unname`](https://rdrr.io/r/base/unname.html)`(`[`round`](https://rdrr.io/r/base/Round.html)`(``cy``[``idx``]``, ``2``)``)``,   ``# canonical µm`\
+`  ux ``=`` `[`unname`](https://rdrr.io/r/base/unname.html)`(`[`round`](https://rdrr.io/r/base/Round.html)`(``um``[``idx``, ``1``]``, ``3``)``)``, uy ``=`` `[`unname`](https://rdrr.io/r/base/unname.html)`(`[`round`](https://rdrr.io/r/base/Round.html)`(``um``[``idx``, ``2``]``, ``3``)``)``,  ``# UMAP`\
+`  clusters   ``=`` `[`unname`](https://rdrr.io/r/base/unname.html)`(``clab``[``idx``]``)``,`\
+`  celltype   ``=`` ``CELLTYPE_BY_CLUSTER``,                 ``# cluster id -> label`\
+`  moran      ``=`` ``moran``,                               ``# upstream vendor Moran's I`\
+`  evidence   ``=`` ``evidence``,                            ``# {cell, bc, img=base64}`\
+`  qc_examples ``=`` ``qc_examples``                         ``# one image per excluded class`\
+`)`\
+\
+`crb`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``"inst/extdata/examples/demo_trekker.crb"``)`\
+`crb``$``addTrekker``(``trekker``)`\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/demo_gene_panel.R"``)`\
+`save_demo_crb``(``crb``, ``"inst/extdata/examples/demo_trekker.crb"``)`
 
 The whole build is one command:
 
-``` r
-# TREKKER_OUTPUT_DIR=/path/.../output Rscript data-raw/build_trekker_demo.R
-# -> inst/extdata/examples/demo_trekker.crb  (2,536 nuclei x 100 genes,
-#                                         50 embedded evidence images)
-# The shipped file is then cut to 1,000 nuclei x 100 genes with
-# data-raw/subsample_demos.R.
-```
+\
+`# TREKKER_OUTPUT_DIR=/path/.../output Rscript data-raw/build_trekker_demo.R`\
+`# -> inst/extdata/examples/demo_trekker.crb  (2,536 nuclei x 100 genes,`\
+`#                                         50 embedded evidence images)`\
+`# The shipped file is then cut to 1,000 nuclei x 100 genes with`\
+`# data-raw/subsample_demos.R.`
 
 ## Load it in the app
 
 The bundled app already lists the demo, so it is one dropdown click:
 
-``` r
-shiny::runApp(system.file("app.R", package = "CerebroNexus"))
-# choose "Mouse brain (Trekker)" in the "Select dataset:" switcher
-```
+\
+`shiny``::`[`runApp`](https://rdrr.io/pkg/shiny/man/runApp.html)`(`[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"app.R"``, package ``=`` ``"CerebroNexus"``)``)`\
+`# choose "Mouse brain (Trekker)" in the "Select dataset:" switcher`
 
 To host your own Trekker `.crb`, pass it to
 [`createShinyApp()`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md).
@@ -361,35 +351,34 @@ See `data-raw/trekker.md` for the full design notes and
 Visium, see [Spatial Transcriptomics
 Analysis](https://www.mheming.com/CerebroNexus/articles/spatial_analysis.md).
 
-``` r
-sessionInfo()
-#> R version 4.6.2 (2026-10-29)
-#> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 26.04.1 LTS
-#> 
-#> Matrix products: default
-#> BLAS/LAPACK: /nix/store/rcqarsssrqbj4js5rxppiabc2d6hjfm0-blas-3/lib/libblas.so.3;  LAPACK version 3.12.0
-#> 
-#> locale:
-#>  [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
-#>  [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
-#>  [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
-#>  [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
-#>  [9] LC_ADDRESS=C               LC_TELEPHONE=C            
-#> [11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
-#> 
-#> time zone: Etc/UTC
-#> tzcode source: system (glibc)
-#> 
-#> attached base packages:
-#> [1] stats     graphics  grDevices utils     datasets  methods   base     
-#> 
-#> loaded via a namespace (and not attached):
-#>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    
-#>  [5] xfun_0.62         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  
-#>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       
-#> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4
-#> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     
-#> [21] evaluate_1.0.5    yaml_2.3.12       otel_0.3.0        jsonlite_2.0.0   
-#> [25] rlang_1.3.0       fs_2.1.0          htmlwidgets_1.6.4
-```
+\
+[`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
+`#> R version 4.6.2 (2026-10-29)`\
+`#> Platform: x86_64-pc-linux-gnu`\
+`#> Running under: Ubuntu 26.04.1 LTS`\
+`#> `\
+`#> Matrix products: default`\
+`#> BLAS/LAPACK: /nix/store/ng27llpbryivpkczdy0yf5kx76kiq9b7-blas-3/lib/libblas.so.3;  LAPACK version 3.12.0`\
+`#> `\
+`#> locale:`\
+`#>  [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              `\
+`#>  [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    `\
+`#>  [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   `\
+`#>  [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 `\
+`#>  [9] LC_ADDRESS=C               LC_TELEPHONE=C            `\
+`#> [11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       `\
+`#> `\
+`#> time zone: Etc/UTC`\
+`#> tzcode source: system (glibc)`\
+`#> `\
+`#> attached base packages:`\
+`#> [1] stats     graphics  grDevices utils     datasets  methods   base     `\
+`#> `\
+`#> loaded via a namespace (and not attached):`\
+`#>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    `\
+`#>  [5] xfun_0.63         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  `\
+`#>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       `\
+`#> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4`\
+`#> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     `\
+`#> [21] evaluate_1.0.5    yaml_2.3.12       otel_0.3.0        jsonlite_2.0.0   `\
+`#> [25] rlang_1.3.0       fs_2.1.0          htmlwidgets_1.6.4`

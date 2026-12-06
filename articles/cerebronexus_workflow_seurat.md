@@ -43,14 +43,13 @@ to `seurat_clusters`, the column name Seurat uses in a standard
 analysis. With your own data, load your object instead and use your own
 column names.
 
-``` r
-library(Seurat)
-library(CerebroNexus)
-
-data('pbmc_small')
-seurat <- UpdateSeuratObject(pbmc_small)
-seurat$seurat_clusters <- seurat$RNA_snn_res.1
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`Seurat`](https://satijalab.org/seurat)`)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+[`data`](https://rdrr.io/r/utils/data.html)`(``'pbmc_small'``)`\
+`seurat`` ``<-`` `[`UpdateSeuratObject`](https://satijalab.github.io/seurat-object/reference/UpdateSeuratObject.html)`(``pbmc_small``)`\
+`seurat``$``seurat_clusters`` ``<-`` ``seurat``$``RNA_snn_res.1`
 
 ## CerebroNexus functions
 
@@ -65,13 +64,12 @@ ribosomal transcripts of all transcripts using the
 [`addPercentMtRibo()`](https://www.mheming.com/CerebroNexus/reference/addPercentMtRibo.md)
 function.
 
-``` r
-seurat <- addPercentMtRibo(
-  seurat,
-  organism = 'hg',
-  gene_nomenclature = 'name'
-)
-```
+\
+`seurat`` ``<-`` `[`addPercentMtRibo`](https://www.mheming.com/CerebroNexus/reference/addPercentMtRibo.md)`(`\
+`  ``seurat``,`\
+`  organism ``=`` ``'hg'``,`\
+`  gene_nomenclature ``=`` ``'name'`\
+`)`
 
 ### Get most expressed genes
 
@@ -79,13 +77,12 @@ Another interesting perspective is to look at the 100 most expressed
 genes for every group. This can help in understanding the
 transcriptional activity of a given cell population.
 
-``` r
-seurat <- getMostExpressedGenes(
-  seurat,
-  assay = 'RNA',
-  groups = c('seurat_clusters','groups')
-)
-```
+\
+`seurat`` ``<-`` `[`getMostExpressedGenes`](https://www.mheming.com/CerebroNexus/reference/getMostExpressedGenes.md)`(`\
+`  ``seurat``,`\
+`  assay ``=`` ``'RNA'``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``'seurat_clusters'``,``'groups'``)`\
+`)`
 
 ### Identify marker genes
 
@@ -99,16 +96,15 @@ function which internally uses the
 function but also stores the results in the Seurat object under the
 `misc` slot.
 
-``` r
-seurat <- getMarkerGenes(
-  seurat,
-  assay = 'RNA',
-  organism = 'hg',
-  groups = c('seurat_clusters','groups'),
-  name = 'cerebro_seurat',
-  only_pos = TRUE
-)
-```
+\
+`seurat`` ``<-`` `[`getMarkerGenes`](https://www.mheming.com/CerebroNexus/reference/getMarkerGenes.md)`(`\
+`  ``seurat``,`\
+`  assay ``=`` ``'RNA'``,`\
+`  organism ``=`` ``'hg'``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``'seurat_clusters'``,``'groups'``)``,`\
+`  name ``=`` ``'cerebro_seurat'``,`\
+`  only_pos ``=`` ``TRUE`\
+`)`
 
 ### Perform pathway enrichment on marker genes
 
@@ -121,14 +117,13 @@ the Seurat object under the `misc` slot. All we have to do is provide
 the name that we specified in
 [`getMarkerGenes()`](https://www.mheming.com/CerebroNexus/reference/getMarkerGenes.md).
 
-``` r
-seurat <- getEnrichedPathways(
-  seurat,
-  marker_genes_input = 'cerebro_seurat',
-  adj_p_cutoff = 0.01,
-  max_terms = 100
-)
-```
+\
+`seurat`` ``<-`` `[`getEnrichedPathways`](https://www.mheming.com/CerebroNexus/reference/getEnrichedPathways.md)`(`\
+`  ``seurat``,`\
+`  marker_genes_input ``=`` ``'cerebro_seurat'``,`\
+`  adj_p_cutoff ``=`` ``0.01``,`\
+`  max_terms ``=`` ``100`\
+`)`
 
 ### Gene set enrichment
 
@@ -147,21 +142,19 @@ the Bioconductor packages
 and
 [qvalue](https://bioconductor.org/packages/release/bioc/html/qvalue.html):
 
-``` r
-install.packages('BiocManager')
-BiocManager::install(c('GSVA', 'qvalue'))
-```
+\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``'BiocManager'``)`\
+`BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``'GSVA'``, ``'qvalue'``)``)`
 
-``` r
-example_gene_set <- system.file("extdata/example_gene_set.gmt", package = "CerebroNexus")
-
-seurat <- performGeneSetEnrichmentAnalysis(
-  seurat,
-  assay = 'RNA',
-  GMT_file = example_gene_set,
-  groups = c('seurat_clusters','groups')
-)
-```
+\
+`example_gene_set`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/example_gene_set.gmt"``, package ``=`` ``"CerebroNexus"``)`\
+\
+`seurat`` ``<-`` `[`performGeneSetEnrichmentAnalysis`](https://www.mheming.com/CerebroNexus/reference/performGeneSetEnrichmentAnalysis.md)`(`\
+`  ``seurat``,`\
+`  assay ``=`` ``'RNA'``,`\
+`  GMT_file ``=`` ``example_gene_set``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``'seurat_clusters'``,``'groups'``)`\
+`)`
 
 ## Optional extras
 
@@ -200,23 +193,22 @@ Finally, we use CerebroNexus
 to export our Seurat object to a `.crb` file which can be loaded into
 CerebroNexus.
 
-``` r
-crb_file <- paste0('cerebro_pbmc_seurat_', Sys.Date(), '.crb')
-
-exportFromSeurat(
-  seurat,
-  assay = 'RNA',
-  slot = 'data',
-  file = crb_file,
-  experiment_name = 'pbmc',
-  organism = 'hg',
-  groups = c('seurat_clusters','groups'),
-  nUMI = 'nCount_RNA',
-  nGene = 'nFeature_RNA',
-  add_all_meta_data = TRUE,
-  verbose = FALSE
-)
-```
+\
+`crb_file`` ``<-`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``'cerebro_pbmc_seurat_'``, `[`Sys.Date`](https://rdrr.io/r/base/Sys.time.html)`(``)``, ``'.crb'``)`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``seurat``,`\
+`  assay ``=`` ``'RNA'``,`\
+`  slot ``=`` ``'data'``,`\
+`  file ``=`` ``crb_file``,`\
+`  experiment_name ``=`` ``'pbmc'``,`\
+`  organism ``=`` ``'hg'``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``'seurat_clusters'``,``'groups'``)``,`\
+`  nUMI ``=`` ``'nCount_RNA'``,`\
+`  nGene ``=`` ``'nFeature_RNA'``,`\
+`  add_all_meta_data ``=`` ``TRUE``,`\
+`  verbose ``=`` ``FALSE`\
+`)`
 
 By default the expression matrix is embedded in the `.crb`. For large
 data sets, add `expression_matrix_mode = "h5"` to write the matrix to a
@@ -229,9 +221,8 @@ datasets](https://www.mheming.com/CerebroNexus/articles/million_cell_crb_artifac
 
 Open the file in the Viewer:
 
-``` r
-launchCerebro(crb_file_to_load = crb_file)
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` ``crb_file``)`
 
 The pages **Marker genes**, **Most expressed genes** and **Enriched
 pathways** show the tables computed above:
@@ -278,6 +269,5 @@ troubleshooting steps.
 
 ## Session info
 
-``` r
-sessionInfo()
-```
+\
+[`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`

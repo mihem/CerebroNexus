@@ -33,26 +33,25 @@ Copy these lines into R. They install CerebroNexus and Seurat, turn a
 small Seurat object that comes with CerebroNexus (80 blood cells from
 10x Genomics) into a `.crb` file, and open it in the Viewer:
 
-``` r
-install.packages("CerebroNexus") # or remotes::install_github("mihem/CerebroNexus")
-install.packages("Seurat")
-
-library(CerebroNexus)
-
-seurat_file <- system.file(
-  "extdata", "examples", "pbmc_seurat.rds",
-  package = "CerebroNexus"
-)
-crb_file <- convertSeuratToCerebro(
-  seurat_file,
-  result_dir = tempdir(),
-  experiment_name = "PBMC example",
-  organism = "Human",
-  groups = c("seurat_clusters", "sample")
-)
-
-launchCerebro(crb_file_to_load = crb_file)
-```
+\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"CerebroNexus"``)`` ``# or remotes::install_github("mihem/CerebroNexus")`\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"Seurat"``)`\
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+`seurat_file`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(`\
+`  ``"extdata"``, ``"examples"``, ``"pbmc_seurat.rds"``,`\
+`  package ``=`` ``"CerebroNexus"`\
+`)`\
+`crb_file`` ``<-`` `[`convertSeuratToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertSeuratToCerebro.md)`(`\
+`  ``seurat_file``,`\
+`  result_dir ``=`` `[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``,`\
+`  experiment_name ``=`` ``"PBMC example"``,`\
+`  organism ``=`` ``"Human"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"seurat_clusters"``, ``"sample"``)`\
+`)`\
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` ``crb_file``)`
 
 [`launchCerebro()`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)
 opens the Viewer in your browser. The address it prints in the R console
@@ -63,14 +62,13 @@ a terminal.
 A larger example, 1,000 blood cells from 10x Genomics, also comes with
 CerebroNexus:
 
-``` r
-launchCerebro(
-  crb_file_to_load = system.file(
-    "extdata", "examples", "example.crb",
-    package = "CerebroNexus"
-  )
-)
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(`\
+`  crb_file_to_load ``=`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(`\
+`    ``"extdata"``, ``"examples"``, ``"example.crb"``,`\
+`    package ``=`` ``"CerebroNexus"`\
+`  ``)`\
+`)`
 
 ![The Gene expression page of the Viewer. A UMAP of 1,000 blood cells is
 coloured by the expression of MS4A1, which is high in one large group of
@@ -87,10 +85,9 @@ type. The sidebar lists the pages this data set has.
 
 ## With the Builder
 
-``` r
-library(CerebroNexus)
-launchCerebroBuilder()
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+[`launchCerebroBuilder`](https://www.mheming.com/CerebroNexus/reference/launchCerebroBuilder.md)`(``)`
 
 The Builder opens in your browser. It needs a few suggested packages,
 such as Seurat; see the [installation
@@ -157,19 +154,18 @@ R](https://www.mheming.com/CerebroNexus/articles/cerebronexus_workflow_seurat.md
 
 ### From a SingleCellExperiment
 
-``` r
-sce_file <- system.file(
-  "extdata", "examples", "pbmc_SCE.rds",
-  package = "CerebroNexus"
-)
-convertSCEToCerebro(
-  sce_file,
-  result_dir = tempdir(),
-  assay = "logcounts",
-  organism = "Human",
-  groups = c("cluster", "sample")
-)
-```
+\
+`sce_file`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(`\
+`  ``"extdata"``, ``"examples"``, ``"pbmc_SCE.rds"``,`\
+`  package ``=`` ``"CerebroNexus"`\
+`)`\
+[`convertSCEToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertSCEToCerebro.md)`(`\
+`  ``sce_file``,`\
+`  result_dir ``=`` `[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``,`\
+`  assay ``=`` ``"logcounts"``,`\
+`  organism ``=`` ``"Human"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"cluster"``, ``"sample"``)`\
+`)`
 
 ### From an AnnData file
 
@@ -177,17 +173,16 @@ CerebroNexus comes without an `.h5ad` file, so this example first writes
 one from the `.crb` file of the quick start (see [Back to
 scanpy](#back-to-scanpy)):
 
-``` r
-h5ad_file <- file.path(tempdir(), "pbmc.h5ad")
-exportToH5ad(crb_file, h5ad_file)
-
-convertH5adToCerebro(
-  h5ad_file,
-  result_dir = tempdir(),
-  organism = "Human",
-  groups = c("seurat_clusters", "sample")
-)
-```
+\
+`h5ad_file`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"pbmc.h5ad"``)`\
+[`exportToH5ad`](https://www.mheming.com/CerebroNexus/reference/exportToH5ad.md)`(``crb_file``, ``h5ad_file``)`\
+\
+[`convertH5adToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertH5adToCerebro.md)`(`\
+`  ``h5ad_file``,`\
+`  result_dir ``=`` `[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``,`\
+`  organism ``=`` ``"Human"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"seurat_clusters"``, ``"sample"``)`\
+`)`
 
 AnnData files are read natively with `rhdf5`; no Python is needed. This
 takes what scanpy stored, not only the matrix:
@@ -208,17 +203,16 @@ when the index holds Ensembl IDs.
 
 The example is a tiny synthetic store of 50 cells:
 
-``` r
-spatialdata_file <- system.file(
-  "extdata", "examples", "small_spatialdata.zip",
-  package = "CerebroNexus"
-)
-convertSpatialDataToCerebro(
-  spatialdata_file,
-  result_dir = tempdir(),
-  groups = "cell_type"
-)
-```
+\
+`spatialdata_file`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(`\
+`  ``"extdata"``, ``"examples"``, ``"small_spatialdata.zip"``,`\
+`  package ``=`` ``"CerebroNexus"`\
+`)`\
+[`convertSpatialDataToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertSpatialDataToCerebro.md)`(`\
+`  ``spatialdata_file``,`\
+`  result_dir ``=`` `[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``,`\
+`  groups ``=`` ``"cell_type"`\
+`)`
 
 The cell table, the coordinates and the tissue pictures are read from
 the store, with one spatial section per region. Coordinates come from
@@ -232,9 +226,8 @@ Because `.crb` is the hub, the formats also convert into each other: a
 Seurat object can be written as `.h5ad` for scanpy, an `.h5ad` file can
 be turned into a SingleCellExperiment, and so on.
 
-``` r
-exportToH5ad(crb_file, "pbmc_back.h5ad")
-```
+\
+[`exportToH5ad`](https://www.mheming.com/CerebroNexus/reference/exportToH5ad.md)`(``crb_file``, ``"pbmc_back.h5ad"``)`
 
 ``` python
 import anndata as ad

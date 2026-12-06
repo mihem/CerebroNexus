@@ -35,21 +35,20 @@ This guide explains:
 For an ordinary in-memory Seurat v5 object split by sample, use the same
 export call as for an unsplit object:
 
-``` r
-library(CerebroNexus)
-
-exportFromSeurat(
-  object,
-  assay = "RNA",
-  slot = "data",
-  file = "experiment.crb",
-  experiment_name = "experiment",
-  organism = "hg",
-  groups = c("sample", "seurat_clusters"),
-  nUMI = "nCount_RNA",
-  nGene = "nFeature_RNA"
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``object``,`\
+`  assay ``=`` ``"RNA"``,`\
+`  slot ``=`` ``"data"``,`\
+`  file ``=`` ``"experiment.crb"``,`\
+`  experiment_name ``=`` ``"experiment"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"seurat_clusters"``)``,`\
+`  nUMI ``=`` ``"nCount_RNA"``,`\
+`  nGene ``=`` ``"nFeature_RNA"`\
+`)`
 
 CerebroNexus resolves a unique sample partition, joins only the
 requested logical layer, checks that the result contains every object
@@ -74,7 +73,7 @@ You do need to intervene when:
 
 An ordinary normalized assay may contain:
 
-``` text
+```
 RNA
 ├── counts
 └── data
@@ -84,25 +83,23 @@ Both layers usually cover the complete object.
 
 Inspect them with:
 
-``` r
-SeuratObject::Layers(object[["RNA"]])
-SeuratObject::Cells(object[["RNA"]], layer = "data")
-```
+\
+`SeuratObject``::`[`Layers`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(``object``[[``"RNA"``]``]``)`\
+`SeuratObject``::`[`Cells`](https://satijalab.github.io/seurat-object/reference/Cells.html)`(``object``[[``"RNA"``]``]``, layer ``=`` ``"data"``)`
 
 ### Split by sample
 
 After:
 
-``` r
-object[["RNA"]] <- split(
-  object[["RNA"]],
-  f = object$sample
-)
-```
+\
+`object``[[``"RNA"``]``]`` ``<-`` `[`split`](https://rdrr.io/r/base/split.html)`(`\
+`  ``object``[[``"RNA"``]``]``,`\
+`  f ``=`` ``object``$``sample`\
+`)`
 
 the assay may contain:
 
-``` text
+```
 RNA
 ├── counts.sample_a
 ├── counts.sample_b
@@ -141,7 +138,7 @@ data contract; they must not differ in which errors they catch.
 
 Names that begin with `data` can mean very different things:
 
-``` text
+```
 data.sample_a       a real sample split
 data.sample_b       a real sample split
 data.imputed        a custom full-cell matrix
@@ -199,19 +196,18 @@ supports custom split roots without teaching CerebroNexus the word
 An exact physical layer request is authoritative. For example, this
 export request deliberately names one sample layer:
 
-``` r
-exportFromSeurat(
-  object,
-  assay = "RNA",
-  slot = "data.sample_b",
-  file = "sample_b.crb",
-  experiment_name = "sample B",
-  organism = "hg",
-  groups = "sample",
-  nUMI = "nCount_RNA",
-  nGene = "nFeature_RNA"
-)
-```
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``object``,`\
+`  assay ``=`` ``"RNA"``,`\
+`  slot ``=`` ``"data.sample_b"``,`\
+`  file ``=`` ``"sample_b.crb"``,`\
+`  experiment_name ``=`` ``"sample B"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` ``"sample"``,`\
+`  nUMI ``=`` ``"nCount_RNA"``,`\
+`  nGene ``=`` ``"nFeature_RNA"`\
+`)`
 
 The resolver honours `data.sample_b`. It does not join the layer away
 and return all samples while resolving the request.
@@ -243,19 +239,18 @@ resulting matrix.
 
 Custom logical layers can be resolved by request:
 
-``` r
-exportFromSeurat(
-  object,
-  assay = "RNA",
-  slot = "ambient",
-  file = "ambient.crb",
-  experiment_name = "ambient example",
-  organism = "hg",
-  groups = "sample",
-  nUMI = "nCount_RNA",
-  nGene = "nFeature_RNA"
-)
-```
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  ``object``,`\
+`  assay ``=`` ``"RNA"``,`\
+`  slot ``=`` ``"ambient"``,`\
+`  file ``=`` ``"ambient.crb"``,`\
+`  experiment_name ``=`` ``"ambient example"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` ``"sample"``,`\
+`  nUMI ``=`` ``"nCount_RNA"``,`\
+`  nGene ``=`` ``"nFeature_RNA"`\
+`)`
 
 If `ambient.sample_a` and `ambient.sample_b` uniquely partition all
 assay cells, the result is complete.
@@ -274,7 +269,7 @@ is intended, so CerebroNexus stops and asks you to request
 
 Suppose one assay contains both:
 
-``` text
+```
 data.sample_a + data.sample_b
 data.batch_1  + data.batch_2
 ```
@@ -400,22 +395,21 @@ When a source layer lives on disk, CerebroNexus stops with a
 materialisation recipe. Materialise **every layer**, not only the first
 layer matching the request:
 
-``` r
-assay <- "RNA"
-
-for (layer in SeuratObject::Layers(object[[assay]])) {
-  SeuratObject::LayerData(
-    object[[assay]],
-    layer = layer
-  ) <- methods::as(
-    SeuratObject::LayerData(
-      object[[assay]],
-      layer = layer
-    ),
-    "dgCMatrix"
-  )
-}
-```
+\
+`assay`` ``<-`` ``"RNA"`\
+\
+`for`` ``(``layer`` ``in`` ``SeuratObject``::`[`Layers`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(``object``[[``assay``]``]``)``)`` ``{`\
+`  ``SeuratObject``::`[`LayerData`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(`\
+`    ``object``[[``assay``]``]``,`\
+`    layer ``=`` ``layer`\
+`  ``)`` ``<-`` ``methods``::`[`as`](https://rdrr.io/r/methods/as.html)`(`\
+`    ``SeuratObject``::`[`LayerData`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(`\
+`      ``object``[[``assay``]``]``,`\
+`      layer ``=`` ``layer`\
+`    ``)``,`\
+`    ``"dgCMatrix"`\
+`  ``)`\
+`}`
 
 Then rerun the CerebroNexus operation.
 
@@ -474,80 +468,72 @@ a memory-appropriate preprocessing environment before exporting.
 
 ### 1. List physical layers
 
-``` r
-SeuratObject::Layers(object[["RNA"]])
-```
+\
+`SeuratObject``::`[`Layers`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(``object``[[``"RNA"``]``]``)`
 
 ### 2. Count cells in each layer
 
-``` r
-vapply(
-  SeuratObject::Layers(object[["RNA"]]),
-  function(layer) {
-    length(SeuratObject::Cells(object[["RNA"]], layer = layer))
-  },
-  integer(1)
-)
-```
+\
+[`vapply`](https://rdrr.io/r/base/lapply.html)`(`\
+`  ``SeuratObject``::`[`Layers`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(``object``[[``"RNA"``]``]``)``,`\
+`  ``function``(``layer``)`` ``{`\
+`    `[`length`](https://rdrr.io/r/base/length.html)`(``SeuratObject``::`[`Cells`](https://satijalab.github.io/seurat-object/reference/Cells.html)`(``object``[[``"RNA"``]``]``, layer ``=`` ``layer``)``)`\
+`  ``}``,`\
+`  `[`integer`](https://rdrr.io/r/base/integer.html)`(``1``)`\
+`)`
 
 ### 3. Inspect memberships
 
-``` r
-SeuratObject::Cells(
-  object[["RNA"]],
-  layer = "data.sample_a"
-)
-```
+\
+`SeuratObject``::`[`Cells`](https://satijalab.github.io/seurat-object/reference/Cells.html)`(`\
+`  ``object``[[``"RNA"``]``]``,`\
+`  layer ``=`` ``"data.sample_a"`\
+`)`
 
 Compare them with:
 
-``` r
-SeuratObject::Cells(object)
-```
+\
+`SeuratObject``::`[`Cells`](https://satijalab.github.io/seurat-object/reference/Cells.html)`(``object``)`
 
 ### 4. Check whether an exact root already exists
 
-``` r
-"data" %in% SeuratObject::Layers(object[["RNA"]])
-```
+\
+`"data"`` `[`%in%`](https://rdrr.io/r/base/match.html)` ``SeuratObject``::`[`Layers`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(``object``[[``"RNA"``]``]``)`
 
 If true, CerebroNexus reads exact `data` and does not join prefix
 siblings.
 
 ### 5. Inspect Seurat’s prefix candidates
 
-``` r
-SeuratObject::Layers(
-  object[["RNA"]],
-  search = "data"
-)
-```
+\
+`SeuratObject``::`[`Layers`](https://satijalab.github.io/seurat-object/reference/Layers.html)`(`\
+`  ``object``[[``"RNA"``]``]``,`\
+`  search ``=`` ``"data"`\
+`)`
 
 These are the layers Seurat may consider when joining the `data` root.
 
 ### 6. Join manually when you know the intended semantics
 
-``` r
-object[["RNA"]] <- SeuratObject::JoinLayers(
-  object[["RNA"]],
-  layers = "data",
-  new = "data"
-)
-```
+\
+`object``[[``"RNA"``]``]`` ``<-`` ``SeuratObject``::`[`JoinLayers`](https://satijalab.github.io/seurat-object/reference/SplitLayers.html)`(`\
+`  ``object``[[``"RNA"``]``]``,`\
+`  layers ``=`` ``"data"``,`\
+`  new ``=`` ``"data"`\
+`)`
 
 Before doing this, rename or remove unrelated prefix layers. Seurat’s
 prefix lookup may otherwise include custom names such as `dataBackup`.
 
 Always verify:
 
-``` r
-stopifnot(
-  setequal(
-    SeuratObject::Cells(object),
-    SeuratObject::Cells(object[["RNA"]], layer = "data")
-  )
-)
-```
+\
+[`stopifnot`](https://rdrr.io/r/base/stopifnot.html)`(`\
+`  `[`setequal`](https://rdrr.io/r/base/sets.html)`(`\
+`    ``SeuratObject``::`[`Cells`](https://satijalab.github.io/seurat-object/reference/Cells.html)`(``object``)``,`\
+`    ``SeuratObject``::`[`Cells`](https://satijalab.github.io/seurat-object/reference/Cells.html)`(``object``[[``"RNA"``]``]``, layer ``=`` ``"data"``)`\
+`  ``)`\
+`)`
 
 ## Reading common errors
 
@@ -621,6 +607,5 @@ workflow discovers files by name alone.
 
 ## Session information
 
-``` r
-sessionInfo()
-```
+\
+[`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`

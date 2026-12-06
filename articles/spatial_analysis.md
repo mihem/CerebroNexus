@@ -20,24 +20,23 @@ Images are declared per dataset, per spatial entry (the name of the
 Seurat image, `availableSpatial()`), and per image label; alignment goes
 in `spatial_image_settings` under the same three names:
 
-``` r
-library(CerebroNexus)
-
-createShinyApp(
-  cerebro_data = c("My spatial sample" = "path/to/sample_spatial.crb"),
-  result_dir = "cerebro_app",
-  spatial_images = list(
-    "My spatial sample" = list(
-      slice1 = c("H&E" = "path/to/sample_histology.png")
-    )
-  ),
-  spatial_image_settings = list(
-    "My spatial sample" = list(
-      slice1 = list("H&E" = list(flip_y = TRUE, scale_x = 0.9))
-    )
-  )
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"My spatial sample"`` ``=`` ``"path/to/sample_spatial.crb"``)``,`\
+`  result_dir ``=`` ``"cerebro_app"``,`\
+`  spatial_images ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"My spatial sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`      slice1 ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"H&E"`` ``=`` ``"path/to/sample_histology.png"``)`\
+`    ``)`\
+`  ``)``,`\
+`  spatial_image_settings ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"My spatial sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`      slice1 ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``"H&E"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``flip_y ``=`` ``TRUE``, scale_x ``=`` ``0.9``)``)`\
+`    ``)`\
+`  ``)`\
+`)`
 
 The dataset names of `spatial_images` and `spatial_image_settings` must
 match the names of `cerebro_data`, and the spatial entry names must
@@ -162,21 +161,20 @@ Spatial data must be embedded in the `.crb` file by the export pipeline.
 (`object@images`, covering Visium / Xenium / FOV) and stores the
 coordinates and expression — no special flag is required.
 
-``` r
-library(CerebroNexus)
-
-seurat_obj <- qs2::qs_read("path/to/seurat_object.qs2")
-
-exportFromSeurat(
-  object = seurat_obj,
-  assay = "SCT",
-  slot = "data",
-  organism = "hg",
-  experiment_name = "My Spatial Dataset",
-  groups = c("sample_id", "condition", "cell_type"),
-  file = "my_spatial_data.crb"
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+`seurat_obj`` ``<-`` ``qs2``::`[`qs_read`](https://rdrr.io/pkg/qs2/man/qs_read.html)`(``"path/to/seurat_object.qs2"``)`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  object ``=`` ``seurat_obj``,`\
+`  assay ``=`` ``"SCT"``,`\
+`  slot ``=`` ``"data"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  experiment_name ``=`` ``"My Spatial Dataset"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample_id"``, ``"condition"``, ``"cell_type"``)``,`\
+`  file ``=`` ``"my_spatial_data.crb"`\
+`)`
 
 If the Seurat object carries images, the resulting `.crb` gains a
 spatial projection and the Spatial tab becomes available when it is
@@ -212,30 +210,29 @@ The morphology image that `LoadAtera(morphology.image = TRUE)` stores in
 is not exported; supply a background through `spatial_images` like any
 other.
 
-``` r
-atera <- Seurat::LoadAtera(
-  "path/to/atera_outs",
-  segmentations = "cell",
-  molecule.coordinates = TRUE,
-  genes = c("CD19", "ATOX1")
-)
-atera <- Seurat::NormalizeData(atera)
-atera <- Seurat::FindVariableFeatures(atera)
-atera <- Seurat::ScaleData(atera)
-atera <- Seurat::RunPCA(atera)
-atera <- Seurat::RunUMAP(atera, dims = 1:30)
-
-convertSeuratToCerebro(
-  atera,
-  result_dir = "output",
-  assay = "Atera",
-  nUMI = "nCount_Atera",
-  nGene = "nFeature_Atera",
-  organism = "hg",
-  experiment_name = "Atera kidney",
-  groups = "azimuth_broad"
-)
-```
+\
+`atera`` ``<-`` ``Seurat``::`[`LoadAtera`](https://satijalab.org/seurat/reference/ReadAtera.html)`(`\
+`  ``"path/to/atera_outs"``,`\
+`  segmentations ``=`` ``"cell"``,`\
+`  molecule.coordinates ``=`` ``TRUE``,`\
+`  genes ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"CD19"``, ``"ATOX1"``)`\
+`)`\
+`atera`` ``<-`` ``Seurat``::`[`NormalizeData`](https://satijalab.org/seurat/reference/NormalizeData.html)`(``atera``)`\
+`atera`` ``<-`` ``Seurat``::`[`FindVariableFeatures`](https://satijalab.org/seurat/reference/FindVariableFeatures.html)`(``atera``)`\
+`atera`` ``<-`` ``Seurat``::`[`ScaleData`](https://satijalab.org/seurat/reference/ScaleData.html)`(``atera``)`\
+`atera`` ``<-`` ``Seurat``::`[`RunPCA`](https://satijalab.org/seurat/reference/RunPCA.html)`(``atera``)`\
+`atera`` ``<-`` ``Seurat``::`[`RunUMAP`](https://satijalab.org/seurat/reference/RunUMAP.html)`(``atera``, dims ``=`` ``1``:``30``)`\
+\
+[`convertSeuratToCerebro`](https://www.mheming.com/CerebroNexus/reference/convertSeuratToCerebro.md)`(`\
+`  ``atera``,`\
+`  result_dir ``=`` ``"output"``,`\
+`  assay ``=`` ``"Atera"``,`\
+`  nUMI ``=`` ``"nCount_Atera"``,`\
+`  nGene ``=`` ``"nFeature_Atera"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  experiment_name ``=`` ``"Atera kidney"``,`\
+`  groups ``=`` ``"azimuth_broad"`\
+`)`
 
 ### Placing histological images
 
@@ -246,17 +243,16 @@ which copies them into the generated app bundle and references them by
 dataset, spatial entry, and image label. JPG, PNG, and SVG are
 supported. A plain `c(Dataset = path)` vector is rejected.
 
-``` r
-createShinyApp(
-  cerebro_data = c("My spatial sample" = "my_spatial_data.crb"),
-  result_dir = "cerebro_app",
-  spatial_images = list(
-    "My spatial sample" = list(
-      slice1 = c("H&E" = "path/to/histology.png")
-    )
-  )
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"My spatial sample"`` ``=`` ``"my_spatial_data.crb"``)``,`\
+`  result_dir ``=`` ``"cerebro_app"``,`\
+`  spatial_images ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"My spatial sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`      slice1 ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"H&E"`` ``=`` ``"path/to/histology.png"``)`\
+`    ``)`\
+`  ``)`\
+`)`
 
 ### Multiple samples with alignment
 
@@ -265,31 +261,30 @@ use the flip / scale / rotation parameters to align each image with its
 coordinate system. Every dataset name must match a name of
 `cerebro_data`:
 
-``` r
-createShinyApp(
-  cerebro_data = c(
-    "Ctrl sample" = "ctrl_spatial.crb",
-    "MS sample" = "ms_spatial.crb"
-  ),
-  result_dir = "cerebro_app",
-  spatial_images = list(
-    "Ctrl sample" = list(slice1 = c("H&E" = "ctrl_histology.png")),
-    "MS sample" = list(slice1 = c("H&E" = "ms_histology.png"))
-  ),
-  spatial_image_settings = list(
-    "Ctrl sample" = list(
-      slice1 = list("H&E" = list(flip_y = TRUE, scale_x = 0.90, scale_y = 1.00))
-    ),
-    "MS sample" = list(
-      slice1 = list("H&E" = list(flip_y = TRUE, scale_x = 0.95, scale_y = 1.45))
-    )
-  ),
-  spatial_plot_rotation = list(
-    "Ctrl sample" = list(slice1 = -61),
-    "MS sample" = list(slice1 = 205)
-  )
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(`\
+`    ``"Ctrl sample"`` ``=`` ``"ctrl_spatial.crb"``,`\
+`    ``"MS sample"`` ``=`` ``"ms_spatial.crb"`\
+`  ``)``,`\
+`  result_dir ``=`` ``"cerebro_app"``,`\
+`  spatial_images ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"Ctrl sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``slice1 ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"H&E"`` ``=`` ``"ctrl_histology.png"``)``)``,`\
+`    ``"MS sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``slice1 ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"H&E"`` ``=`` ``"ms_histology.png"``)``)`\
+`  ``)``,`\
+`  spatial_image_settings ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"Ctrl sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`      slice1 ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``"H&E"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``flip_y ``=`` ``TRUE``, scale_x ``=`` ``0.90``, scale_y ``=`` ``1.00``)``)`\
+`    ``)``,`\
+`    ``"MS sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`      slice1 ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``"H&E"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``flip_y ``=`` ``TRUE``, scale_x ``=`` ``0.95``, scale_y ``=`` ``1.45``)``)`\
+`    ``)`\
+`  ``)``,`\
+`  spatial_plot_rotation ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"Ctrl sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``slice1 ``=`` ``-``61``)``,`\
+`    ``"MS sample"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``slice1 ``=`` ``205``)`\
+`  ``)`\
+`)`
 
 ## Spatial parameters reference
 

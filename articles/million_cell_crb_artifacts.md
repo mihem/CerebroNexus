@@ -32,12 +32,11 @@ export it.
 H5 export needs the Bioconductor package `HDF5Array`, which provides the
 TENx HDF5 writer and the lazy matrix reader used at runtime:
 
-``` r
-if (!requireNamespace("BiocManager", quietly = TRUE)) {
-  install.packages("BiocManager")
-}
-BiocManager::install("HDF5Array")
-```
+\
+`if`` ``(``!`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"BiocManager"``, quietly ``=`` ``TRUE``)``)`` ``{`\
+`  `[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"BiocManager"``)`\
+`}`\
+`BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(``"HDF5Array"``)`
 
 ### Export from Seurat
 
@@ -47,52 +46,50 @@ Seurat versions) exactly as you would for an embedded export. Adding
 matrix to a sibling H5 file and store only its relative location in the
 `.crb`:
 
-``` r
-library(CerebroNexus)
-
-seurat <- readRDS(
-  system.file(
-    "extdata/examples/pbmc_seurat.rds",
-    package = "CerebroNexus"
-  )
-)
-
-output_dir <- file.path(tempdir(), "cerebro-h5-example")
-dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-crb_output <- file.path(output_dir, "pbmc.crb")
-
-exportFromSeurat(
-  object = seurat,
-  assay = "RNA",
-  slot = "data",
-  file = crb_output,
-  experiment_name = "PBMC",
-  organism = "hg",
-  groups = c("sample", "seurat_clusters"),
-  nUMI = "nCount_RNA",
-  nGene = "nFeature_RNA",
-  expression_matrix_mode = "h5",
-  verbose = TRUE
-)
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+`seurat`` ``<-`` `[`readRDS`](https://rdrr.io/r/base/readRDS.html)`(`\
+`  `[`system.file`](https://rdrr.io/r/base/system.file.html)`(`\
+`    ``"extdata/examples/pbmc_seurat.rds"``,`\
+`    package ``=`` ``"CerebroNexus"`\
+`  ``)`\
+`)`\
+\
+`output_dir`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro-h5-example"``)`\
+[`dir.create`](https://rdrr.io/r/base/files2.html)`(``output_dir``, recursive ``=`` ``TRUE``, showWarnings ``=`` ``FALSE``)`\
+`crb_output`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``output_dir``, ``"pbmc.crb"``)`\
+\
+[`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
+`  object ``=`` ``seurat``,`\
+`  assay ``=`` ``"RNA"``,`\
+`  slot ``=`` ``"data"``,`\
+`  file ``=`` ``crb_output``,`\
+`  experiment_name ``=`` ``"PBMC"``,`\
+`  organism ``=`` ``"hg"``,`\
+`  groups ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"sample"``, ``"seurat_clusters"``)``,`\
+`  nUMI ``=`` ``"nCount_RNA"``,`\
+`  nGene ``=`` ``"nFeature_RNA"``,`\
+`  expression_matrix_mode ``=`` ``"h5"``,`\
+`  verbose ``=`` ``TRUE`\
+`)`
 
 The exporter writes two files with the same stem, `pbmc.crb` and
 `pbmc.h5`. The `.crb` records the H5 filename in its expression-backend
 descriptor:
 
-``` r
-h5_output <- file.path(output_dir, "pbmc.h5")
-file.exists(crb_output)
-file.exists(h5_output)
-
-crb <- readCerebro(crb_output)
-crb$getExpressionBackend()
-#> $type
-#> [1] "h5"
-#>
-#> $location
-#> [1] "pbmc.h5"
-```
+\
+`h5_output`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``output_dir``, ``"pbmc.h5"``)`\
+[`file.exists`](https://rdrr.io/r/base/files.html)`(``crb_output``)`\
+[`file.exists`](https://rdrr.io/r/base/files.html)`(``h5_output``)`\
+\
+`crb`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``crb_output``)`\
+`crb``$``getExpressionBackend``(``)`\
+`#> $type`\
+`#> [1] "h5"`\
+`#>`\
+`#> $location`\
+`#> [1] "pbmc.h5"`
 
 The on-disk matrix is stored as cells by genes in the `/expression`
 group, in the layout of
@@ -114,10 +111,9 @@ and the Viewer read the cell names back from the H5 file, verify the
 checksum and restore both fields, so the object you work with is
 identical to an embedded one:
 
-``` r
-head(crb$getMetaData()$cell_barcode)
-rownames(crb$projections[[1]])[1:3]
-```
+\
+[`head`](https://rdrr.io/r/utils/head.html)`(``crb``$``getMetaData``(``)``$``cell_barcode``)`\
+[`rownames`](https://rdrr.io/r/base/colnames.html)`(``crb``$``projections``[[``1``]``]``)``[``1``:``3``]`
 
 If the `.crb` and the H5 file do not belong together, for example
 because the H5 file was re-exported with a different cell order, loading
@@ -145,11 +141,10 @@ Keep the `.crb` and `.h5` together and launch the `.crb`. Its descriptor
 tells CerebroNexus where to find the matrix, so no separate H5 argument
 is needed:
 
-``` r
-launchCerebro(
-  crb_file_to_load = crb_output
-)
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(`\
+`  crb_file_to_load ``=`` ``crb_output`\
+`)`
 
 For deployment, pass the `.crb` to
 [`createShinyApp()`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md).
@@ -160,13 +155,12 @@ tree and are not registered as browser-downloadable HTTP resources.
 There is no option to point the app at a different matrix path on the
 host: the `.crb` and its recorded sidecars are the only source.
 
-``` r
-createShinyApp(
-  cerebro_data = c("PBMC" = crb_output),
-  result_dir = file.path(output_dir, "pbmc_app"),
-  launch_browser = FALSE
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC"`` ``=`` ``crb_output``)``,`\
+`  result_dir ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``output_dir``, ``"pbmc_app"``)``,`\
+`  launch_browser ``=`` ``FALSE`\
+`)`
 
 If the `.crb` is renamed, do not guess a new H5 name. The descriptor
 remains authoritative. Use `crb$getExpressionBackend()` to see the
@@ -196,24 +190,23 @@ workflow, and the source object cannot be exported again.
 Load the existing `.crb`, transpose its conventional genes-by-cells
 expression matrix, and write it to the `/expression` group:
 
-``` r
-crb_input <- system.file(
-  "extdata/examples/example.crb",
-  package = "CerebroNexus"
-)
-crb <- readCerebro(crb_input)
-
-legacy_dir <- file.path(tempdir(), "cerebro-legacy-h5")
-dir.create(legacy_dir, recursive = TRUE, showWarnings = FALSE)
-h5_output <- file.path(legacy_dir, "example.h5")
-
-HDF5Array::writeTENxMatrix(
-  Matrix::t(crb$expression),
-  h5_output,
-  group = "expression",
-  level = 1L
-)
-```
+\
+`crb_input`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(`\
+`  ``"extdata/examples/example.crb"``,`\
+`  package ``=`` ``"CerebroNexus"`\
+`)`\
+`crb`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``crb_input``)`\
+\
+`legacy_dir`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro-legacy-h5"``)`\
+[`dir.create`](https://rdrr.io/r/base/files2.html)`(``legacy_dir``, recursive ``=`` ``TRUE``, showWarnings ``=`` ``FALSE``)`\
+`h5_output`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``legacy_dir``, ``"example.h5"``)`\
+\
+`HDF5Array``::`[`writeTENxMatrix`](https://rdrr.io/pkg/HDF5Array/man/writeTENxMatrix.html)`(`\
+`  ``Matrix``::``t``(``crb``$``expression``)``,`\
+`  ``h5_output``,`\
+`  group ``=`` ``"expression"``,`\
+`  level ``=`` ``1L`\
+`)`
 
 Remove the embedded matrix and record the sibling filename before saving
 the smaller `.crb`; otherwise the original matrix will still be loaded
@@ -224,24 +217,22 @@ writes a thin `.crb`: it checks that the H5 cell names match
 `meta_data$cell_barcode` in the same order and then keeps only their
 checksum.
 
-``` r
-crb$expression <- NULL
-crb$setExpressionBackend(
-  type = "h5",
-  location = basename(h5_output)
-)
-crb_output <- file.path(legacy_dir, "example.crb")
-saveCerebro(crb, crb_output)
-```
+\
+`crb``$``expression`` ``<-`` ``NULL`\
+`crb``$``setExpressionBackend``(`\
+`  type ``=`` ``"h5"``,`\
+`  location ``=`` `[`basename`](https://rdrr.io/r/base/basename.html)`(``h5_output``)`\
+`)`\
+`crb_output`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``legacy_dir``, ``"example.crb"``)`\
+[`saveCerebro`](https://www.mheming.com/CerebroNexus/reference/saveCerebro.md)`(``crb``, ``crb_output``)`
 
 The converted `.crb` is now self-describing. Keep it beside `example.h5`
 and launch it without any further argument:
 
-``` r
-launchCerebro(
-  crb_file_to_load = crb_output
-)
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(`\
+`  crb_file_to_load ``=`` ``crb_output`\
+`)`
 
 When the original Seurat object is available,
 `exportFromSeurat(..., expression_matrix_mode = "h5")` remains the
@@ -251,21 +242,20 @@ preferred, less error-prone route.
 
 This small example creates a portable CRB without downloading a dataset:
 
-``` r
-library(CerebroNexus)
-cells <- c("cell-a", "cell-b", "cell-c")
-object <- Cerebro$new()
-object$setExpression(matrix(c(1, 0, 2, 3, 0, 4), nrow = 2,
-  dimnames = list(c("gene-a", "gene-b"), cells)))
-object$setMetaData(data.frame(cell_barcode = cells, sample = c("A", "A", "B")))
-object$addProjection("umap", data.frame(x = 1:3, y = c(0, 1, 0), row.names = cells))
-work <- tempfile("cerebro-guide-")
-dir.create(work)
-file <- file.path(work, "example.crb")
-saveCerebro(object, file)
-restored <- readCerebro(file)
-stopifnot(identical(restored$getMetaData()$cell_barcode, cells))
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+`cells`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"cell-a"``, ``"cell-b"``, ``"cell-c"``)`\
+`object`` ``<-`` `[`Cerebro`](https://www.mheming.com/CerebroNexus/reference/Cerebro.md)`$``new``(``)`\
+`object``$``setExpression``(`[`matrix`](https://rdrr.io/r/base/matrix.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``1``, ``0``, ``2``, ``3``, ``0``, ``4``)``, nrow ``=`` ``2``,`\
+`  dimnames ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"gene-a"``, ``"gene-b"``)``, ``cells``)``)``)`\
+`object``$``setMetaData``(`[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``cell_barcode ``=`` ``cells``, sample ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"A"``, ``"A"``, ``"B"``)``)``)`\
+`object``$``addProjection``(``"umap"``, `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``x ``=`` ``1``:``3``, y ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``0``, ``1``, ``0``)``, row.names ``=`` ``cells``)``)`\
+`work`` ``<-`` `[`tempfile`](https://rdrr.io/r/base/tempfile.html)`(``"cerebro-guide-"``)`\
+[`dir.create`](https://rdrr.io/r/base/files2.html)`(``work``)`\
+`file`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``work``, ``"example.crb"``)`\
+[`saveCerebro`](https://www.mheming.com/CerebroNexus/reference/saveCerebro.md)`(``object``, ``file``)`\
+`restored`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``file``)`\
+[`stopifnot`](https://rdrr.io/r/base/stopifnot.html)`(`[`identical`](https://rdrr.io/r/base/identical.html)`(``restored``$``getMetaData``(``)``$``cell_barcode``, ``cells``)``)`
 
 [`readCerebro()`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)
 reads RDS and qs2 CRBs; `.crb` describes the logical format, not its
@@ -275,9 +265,8 @@ compatibility, while the default uses qs2.
 re-serializes a CRB while reusing its existing expression data, so input
 and output must be in the same directory:
 
-``` r
-convertCerebro("study.crb", "study-rds.crb", codec = "rds")
-```
+\
+[`convertCerebro`](https://www.mheming.com/CerebroNexus/reference/convertCerebro.md)`(``"study.crb"``, ``"study-rds.crb"``, codec ``=`` ``"rds"``)`
 
 [`convertCerebro()`](https://www.mheming.com/CerebroNexus/reference/convertCerebro.md)
 is also the one-time migration path for a CRB written by an older
@@ -288,7 +277,7 @@ formats](#older-files-and-retired-formats).
 
 Keep paths recorded inside the CRB valid. A typical layout is:
 
-``` text
+```
 study.crb
 study.h5
 study.immune.qs2   (only when the repertoire is large)
@@ -314,10 +303,9 @@ Viewer Packs are optional derived assets for projection geometry,
 metadata and other prepared views. The CRB remains the source of truth.
 Build and validate a pack explicitly:
 
-``` r
-pack <- buildViewerPack(file, viewer_binary = "always")
-stopifnot(validateViewerPack(file, pack)$valid)
-```
+\
+`pack`` ``<-`` `[`buildViewerPack`](https://www.mheming.com/CerebroNexus/reference/buildViewerPack.md)`(``file``, viewer_binary ``=`` ``"always"``)`\
+[`stopifnot`](https://rdrr.io/r/base/stopifnot.html)`(`[`validateViewerPack`](https://www.mheming.com/CerebroNexus/reference/validateViewerPack.md)`(``file``, ``pack``)``$``valid``)`
 
 Projection rows are aligned by barcode to canonical metadata order.
 Missing, duplicate or unmatched identities are rejected, even when row
@@ -354,10 +342,9 @@ observations to force an equal mean.
 
 The installed package includes small examples:
 
-``` r
-launchCerebro(crb_file_to_load = system.file(
-  "extdata", "examples", "example.crb", package = "CerebroNexus"))
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(`\
+`  ``"extdata"``, ``"examples"``, ``"example.crb"``, package ``=`` ``"CerebroNexus"``)``)`
 
 ### The complete large-data demo
 
@@ -437,7 +424,7 @@ and the Viewer reject an older `.crb`, for example one that has no
 expression-backend descriptor, uses a thin schema other than version 5,
 or still stores receptors in the `bcr_data` / `tcr_data` fields, with
 
-``` text
+```
 The Cerebro data file 'x.crb' uses a retired format: <reason>.
 Convert it once with CerebroNexus::convertCerebro().
 ```
@@ -450,9 +437,8 @@ updates the ordered-name checksum of schema-3/4 files to portable schema
 carried its cell names in the `.crb`) as a thin one next to its existing
 H5 file:
 
-``` r
-convertCerebro("old_dataset.crb")
-```
+\
+[`convertCerebro`](https://www.mheming.com/CerebroNexus/reference/convertCerebro.md)`(``"old_dataset.crb"``)`
 
 A `.crb` whose expression storage this version cannot read or repair (an
 expression backend other than `embedded` or `h5`, thin schema 1 or 2, or

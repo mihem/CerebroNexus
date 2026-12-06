@@ -58,22 +58,21 @@ Bulk data has no Seurat object, so you assemble the Cerebro object by
 hand. The essence is short: **declare the contracts, store a 0-gene
 matrix, then add the receptors and the real HLA**.
 
-``` r
-# ... build `meta` (one row per analysis unit), `ir` (receptors), `hla_long` (genotypes)
-
-crb <- Cerebro$new()
-crb$technical_info <- list(observation_unit = "analysis unit",   # a row is NOT a cell
-                           receptor_key     = "v_gene+cdr3",
-                           tcr_selection    = "association-conditioned")
-crb$expression <- Matrix::Matrix(0, nrow = 0, ncol = nrow(meta), sparse = TRUE)  # no transcriptome
-crb$setExpressionBackend("embedded")                       # the matrix lives inside the .crb
-crb$meta_data  <- meta
-crb$addImmuneRepertoire(ir)                                # real receptors
-crb$addHLATyping(hla_long, source_type = "genotyped")      # real genotypes
-saveCerebro(crb, "demo_hla_tcr_bulk_toy.crb")
-
-launchCerebro(crb_file_to_load = "demo_hla_tcr_bulk_toy.crb")
-```
+\
+`` # ... build `meta` (one row per analysis unit), `ir` (receptors), `hla_long` (genotypes) ``\
+\
+`crb`` ``<-`` `[`Cerebro`](https://www.mheming.com/CerebroNexus/reference/Cerebro.md)`$``new``(``)`\
+`crb``$``technical_info`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``observation_unit ``=`` ``"analysis unit"``,   ``# a row is NOT a cell`\
+`                           receptor_key     ``=`` ``"v_gene+cdr3"``,`\
+`                           tcr_selection    ``=`` ``"association-conditioned"``)`\
+`crb``$``expression`` ``<-`` ``Matrix``::`[`Matrix`](https://rdrr.io/pkg/Matrix/man/Matrix.html)`(``0``, nrow ``=`` ``0``, ncol ``=`` `[`nrow`](https://rdrr.io/r/base/nrow.html)`(``meta``)``, sparse ``=`` ``TRUE``)``  ``# no transcriptome`\
+`crb``$``setExpressionBackend``(``"embedded"``)``                       ``# the matrix lives inside the .crb`\
+`crb``$``meta_data``  ``<-`` ``meta`\
+`crb``$``addImmuneRepertoire``(``ir``)``                                ``# real receptors`\
+`crb``$``addHLATyping``(``hla_long``, source_type ``=`` ``"genotyped"``)``      ``# real genotypes`\
+[`saveCerebro`](https://www.mheming.com/CerebroNexus/reference/saveCerebro.md)`(``crb``, ``"demo_hla_tcr_bulk_toy.crb"``)`\
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` ``"demo_hla_tcr_bulk_toy.crb"``)`
 
 The rest of this guide fills in `meta`, `ir`, and `hla_long`, and shows
 each one.
@@ -147,15 +146,14 @@ object **by hand**.
 
 #### Setup and donors
 
-``` r
-library(Matrix)
-library(CerebroNexus)
-
-set.seed(7)
-donors <- sprintf("donor_%03d", 1:30)
-AA <- strsplit("ACDEFGHIKLMNPQRSTVWY", "")[[1]]
-rand_cdr3 <- function() paste0("CASS", paste(sample(AA, sample(6:11, 1), TRUE), collapse = ""), "F")
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`Matrix`](https://codeberg.org/jaganmn/Matrix)`)`\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+[`set.seed`](https://rdrr.io/r/base/Random.html)`(``7``)`\
+`donors`` ``<-`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"donor_%03d"``, ``1``:``30``)`\
+`AA`` ``<-`` `[`strsplit`](https://rdrr.io/r/base/strsplit.html)`(``"ACDEFGHIKLMNPQRSTVWY"``, ``""``)``[[``1``]``]`\
+`rand_cdr3`` ``<-`` ``function``(``)`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"CASS"``, `[`paste`](https://rdrr.io/r/base/paste.html)`(`[`sample`](https://rdrr.io/r/base/sample.html)`(``AA``, `[`sample`](https://rdrr.io/r/base/sample.html)`(``6``:``11``, ``1``)``, ``TRUE``)``, collapse ``=`` ``""``)``, ``"F"``)`
 
 #### Real-shaped HLA typing (the canonical long table)
 
@@ -164,27 +162,25 @@ donor × gene × copy — so `donor_id` is explicit and counting stays at
 the donor level. The first fifteen donors carry the anchor
 `HLA-A*02:01`.
 
-``` r
-a02_carriers <- donors[1:15]
-hla_long <- do.call(rbind, lapply(donors, function(d) {
-  a1 <- if (d %in% a02_carriers) "A*02:01" else sample(c("A*01:01", "A*03:01", "A*11:01"), 1)
-  a2 <- sample(c("A*01:01", "A*03:01", "A*24:02", "A*11:01"), 1)
-  data.frame(
-    sample = d, donor_id = d,
-    locus = c("HLA-A", "HLA-A", "HLA-B", "HLA-B"),
-    copy  = c(1L, 2L, 1L, 2L),
-    allele = c(a1, a2, sample(c("B*07:02", "B*08:01"), 1), sample(c("B*44:02", "B*35:01"), 1)),
-    stringsAsFactors = FALSE
-  )
-}))
-```
+\
+`a02_carriers`` ``<-`` ``donors``[``1``:``15``]`\
+`hla_long`` ``<-`` `[`do.call`](https://rdrr.io/r/base/do.call.html)`(``rbind``, `[`lapply`](https://rdrr.io/r/base/lapply.html)`(``donors``, ``function``(``d``)`` ``{`\
+`  ``a1`` ``<-`` ``if`` ``(``d`` `[`%in%`](https://rdrr.io/r/base/match.html)` ``a02_carriers``)`` ``"A*02:01"`` ``else`` `[`sample`](https://rdrr.io/r/base/sample.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"A*01:01"``, ``"A*03:01"``, ``"A*11:01"``)``, ``1``)`\
+`  ``a2`` ``<-`` `[`sample`](https://rdrr.io/r/base/sample.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"A*01:01"``, ``"A*03:01"``, ``"A*24:02"``, ``"A*11:01"``)``, ``1``)`\
+`  `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`    sample ``=`` ``d``, donor_id ``=`` ``d``,`\
+`    locus ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"HLA-A"``, ``"HLA-A"``, ``"HLA-B"``, ``"HLA-B"``)``,`\
+`    copy  ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``1L``, ``2L``, ``1L``, ``2L``)``,`\
+`    allele ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``a1``, ``a2``, `[`sample`](https://rdrr.io/r/base/sample.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"B*07:02"``, ``"B*08:01"``)``, ``1``)``, `[`sample`](https://rdrr.io/r/base/sample.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"B*44:02"``, ``"B*35:01"``)``, ``1``)``)``,`\
+`    stringsAsFactors ``=`` ``FALSE`\
+`  ``)`\
+`}``)``)`
 
 **Look at what you built** — four rows per donor (two `HLA-A` copies,
 two `HLA-B`):
 
-``` r
-head(hla_long, 6)
-```
+\
+[`head`](https://rdrr.io/r/utils/head.html)`(``hla_long``, ``6``)`
 
     #>     sample  donor_id locus copy  allele
     #>  donor_001 donor_001 HLA-A    1 A*02:01
@@ -200,40 +196,38 @@ Six “public” receptors are placed in most carriers and almost no
 non-carrier — the designed-in contrast the positive-control warning is
 about. Everyone also gets a handful of private background clonotypes.
 
-``` r
-assoc_tcrs <- replicate(6, list(v = paste0("TRBV", sample(2:29, 1)), cdr3 = rand_cdr3()), simplify = FALSE)
-
-ir <- list(); meta_rows <- list()
-for (d in donors) {
-  clones <- replicate(sample(8:15, 1),
-                      list(v = paste0("TRBV", sample(2:29, 1)), cdr3 = rand_cdr3()),
-                      simplify = FALSE)
-  for (a in assoc_tcrs) {                       # associated receptors: ~85% of carriers, ~8% of others
-    p <- if (d %in% a02_carriers) 0.85 else 0.08
-    if (runif(1) < p) clones[[length(clones) + 1]] <- a
-  }
-  v <- vapply(clones, `[[`, character(1), "v")
-  cdr3 <- vapply(clones, `[[`, character(1), "cdr3")
-  bc <- sprintf("%s_%04d", d, seq_along(clones))
-  ir[[d]] <- data.frame(
-    barcode = bc, CTgene = v, CTnt = NA_character_,   # V family only; bulk has no J gene
-    CTaa = cdr3, CTstrict = NA_character_, stringsAsFactors = FALSE
-  )
-  meta_rows[[d]] <- data.frame(
-    cell_barcode = bc, sample = d, donor_id = d,
-    cell_type = "T cell (bulk TCRb)",                 # a single level: no CD4/CD8 split
-    stringsAsFactors = FALSE
-  )
-}
-meta <- do.call(rbind, meta_rows)
-```
+\
+`assoc_tcrs`` ``<-`` `[`replicate`](https://rdrr.io/r/base/lapply.html)`(``6``, `[`list`](https://rdrr.io/r/base/list.html)`(``v ``=`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"TRBV"``, `[`sample`](https://rdrr.io/r/base/sample.html)`(``2``:``29``, ``1``)``)``, cdr3 ``=`` ``rand_cdr3``(``)``)``, simplify ``=`` ``FALSE``)`\
+\
+`ir`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``)``; ``meta_rows`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``)`\
+`for`` ``(``d`` ``in`` ``donors``)`` ``{`\
+`  ``clones`` ``<-`` `[`replicate`](https://rdrr.io/r/base/lapply.html)`(`[`sample`](https://rdrr.io/r/base/sample.html)`(``8``:``15``, ``1``)``,`\
+`                      `[`list`](https://rdrr.io/r/base/list.html)`(``v ``=`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"TRBV"``, `[`sample`](https://rdrr.io/r/base/sample.html)`(``2``:``29``, ``1``)``)``, cdr3 ``=`` ``rand_cdr3``(``)``)``,`\
+`                      simplify ``=`` ``FALSE``)`\
+`  ``for`` ``(``a`` ``in`` ``assoc_tcrs``)`` ``{``                       ``# associated receptors: ~85% of carriers, ~8% of others`\
+`    ``p`` ``<-`` ``if`` ``(``d`` `[`%in%`](https://rdrr.io/r/base/match.html)` ``a02_carriers``)`` ``0.85`` ``else`` ``0.08`\
+`    ``if`` ``(`[`runif`](https://rdrr.io/r/stats/Uniform.html)`(``1``)`` ``<`` ``p``)`` ``clones``[[`[`length`](https://rdrr.io/r/base/length.html)`(``clones``)`` ``+`` ``1``]``]`` ``<-`` ``a`\
+`  ``}`\
+`  ``v`` ``<-`` `[`vapply`](https://rdrr.io/r/base/lapply.html)`(``clones``, ``` `[[` ```, `[`character`](https://rdrr.io/r/base/character.html)`(``1``)``, ``"v"``)`\
+`  ``cdr3`` ``<-`` `[`vapply`](https://rdrr.io/r/base/lapply.html)`(``clones``, ``` `[[` ```, `[`character`](https://rdrr.io/r/base/character.html)`(``1``)``, ``"cdr3"``)`\
+`  ``bc`` ``<-`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"%s_%04d"``, ``d``, `[`seq_along`](https://rdrr.io/r/base/seq.html)`(``clones``)``)`\
+`  ``ir``[[``d``]``]`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`    barcode ``=`` ``bc``, CTgene ``=`` ``v``, CTnt ``=`` ``NA_character_``,   ``# V family only; bulk has no J gene`\
+`    CTaa ``=`` ``cdr3``, CTstrict ``=`` ``NA_character_``, stringsAsFactors ``=`` ``FALSE`\
+`  ``)`\
+`  ``meta_rows``[[``d``]``]`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`    cell_barcode ``=`` ``bc``, sample ``=`` ``d``, donor_id ``=`` ``d``,`\
+`    cell_type ``=`` ``"T cell (bulk TCRb)"``,                 ``# a single level: no CD4/CD8 split`\
+`    stringsAsFactors ``=`` ``FALSE`\
+`  ``)`\
+`}`\
+`meta`` ``<-`` `[`do.call`](https://rdrr.io/r/base/do.call.html)`(``rbind``, ``meta_rows``)`
 
 **Look at what you built** — one donor’s receptor table. Note `CTgene`
 holds only the V family (`TRBV27`), and `CTnt` / `CTstrict` are `NA`:
 
-``` r
-head(ir[["donor_001"]], 4)
-```
+\
+[`head`](https://rdrr.io/r/utils/head.html)`(``ir``[[``"donor_001"``]``]``, ``4``)`
 
     #>         barcode CTgene CTnt            CTaa CTstrict
     #>  donor_001_0001 TRBV27 <NA>   CASSKIAMLVNDF     <NA>
@@ -251,50 +245,48 @@ V family *plus* CDR3, not by CDR3 alone.
 Now set the object’s slots directly, including the declared contracts
 under `technical_info`:
 
-``` r
-crb <- Cerebro$new()
-crb$experiment <- list(
-  experiment_name = "Toy bulk TCRb cohort - synthetic HLA associations",
-  organism = "hg", date_of_export = format(Sys.Date())
-)
-crb$parameters <- list()
-
-# the declared contracts the HLA page reads
-crb$technical_info <- list(
-  note = "Bulk TCR-beta immunosequencing; no transcriptome, no single cells.",
-  observation_unit = "analysis unit",      # a row is a (donor, clonotype), not a cell
-  receptor_key     = "v_gene+cdr3",         # split by V gene; CDR3 alone would fuse receptors
-  tcr_selection    = "association-conditioned",
-  tcr_selection_detail = paste(
-    "Toy positive control: six public receptors were placed preferentially in",
-    "HLA-A*02:01 carriers, so any carrier/non-carrier contrast is built in."
-  )
-)
-
-# a real 0-gene x N-unit matrix: bulk measures no transcriptome
-crb$expression <- Matrix::Matrix(0, nrow = 0, ncol = nrow(meta), sparse = TRUE)
-colnames(crb$expression) <- meta$cell_barcode
-crb$setExpressionBackend("embedded")   # required: a .crb without it is rejected as a retired format
-crb$meta_data <- meta
-
-crb$addImmuneRepertoire(ir)
-crb$addHLATyping(hla_long, source_type = "genotyped",
-                 typing_method = "synthetic demo", source_reference = "vignette toy")
-crb$addGroup("sample", unique(meta$sample))
-crb$addGroup("cell_type", unique(meta$cell_type))
-
-saveCerebro(crb, "demo_hla_tcr_bulk_toy.crb")
-```
+\
+`crb`` ``<-`` `[`Cerebro`](https://www.mheming.com/CerebroNexus/reference/Cerebro.md)`$``new``(``)`\
+`crb``$``experiment`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  experiment_name ``=`` ``"Toy bulk TCRb cohort - synthetic HLA associations"``,`\
+`  organism ``=`` ``"hg"``, date_of_export ``=`` `[`format`](https://rdrr.io/r/base/format.html)`(`[`Sys.Date`](https://rdrr.io/r/base/Sys.time.html)`(``)``)`\
+`)`\
+`crb``$``parameters`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``)`\
+\
+`# the declared contracts the HLA page reads`\
+`crb``$``technical_info`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  note ``=`` ``"Bulk TCR-beta immunosequencing; no transcriptome, no single cells."``,`\
+`  observation_unit ``=`` ``"analysis unit"``,      ``# a row is a (donor, clonotype), not a cell`\
+`  receptor_key     ``=`` ``"v_gene+cdr3"``,         ``# split by V gene; CDR3 alone would fuse receptors`\
+`  tcr_selection    ``=`` ``"association-conditioned"``,`\
+`  tcr_selection_detail ``=`` `[`paste`](https://rdrr.io/r/base/paste.html)`(`\
+`    ``"Toy positive control: six public receptors were placed preferentially in"``,`\
+`    ``"HLA-A*02:01 carriers, so any carrier/non-carrier contrast is built in."`\
+`  ``)`\
+`)`\
+\
+`# a real 0-gene x N-unit matrix: bulk measures no transcriptome`\
+`crb``$``expression`` ``<-`` ``Matrix``::`[`Matrix`](https://rdrr.io/pkg/Matrix/man/Matrix.html)`(``0``, nrow ``=`` ``0``, ncol ``=`` `[`nrow`](https://rdrr.io/r/base/nrow.html)`(``meta``)``, sparse ``=`` ``TRUE``)`\
+[`colnames`](https://rdrr.io/r/base/colnames.html)`(``crb``$``expression``)`` ``<-`` ``meta``$``cell_barcode`\
+`crb``$``setExpressionBackend``(``"embedded"``)``   ``# required: a .crb without it is rejected as a retired format`\
+`crb``$``meta_data`` ``<-`` ``meta`\
+\
+`crb``$``addImmuneRepertoire``(``ir``)`\
+`crb``$``addHLATyping``(``hla_long``, source_type ``=`` ``"genotyped"``,`\
+`                 typing_method ``=`` ``"synthetic demo"``, source_reference ``=`` ``"vignette toy"``)`\
+`crb``$``addGroup``(``"sample"``, `[`unique`](https://rdrr.io/r/base/unique.html)`(``meta``$``sample``)``)`\
+`crb``$``addGroup``(``"cell_type"``, `[`unique`](https://rdrr.io/r/base/unique.html)`(``meta``$``cell_type``)``)`\
+\
+[`saveCerebro`](https://www.mheming.com/CerebroNexus/reference/saveCerebro.md)`(``crb``, ``"demo_hla_tcr_bulk_toy.crb"``)`
 
 **Confirm the contracts round-trip** — reload and read them back:
 
-``` r
-x <- readCerebro("demo_hla_tcr_bulk_toy.crb")
-x$technical_info$observation_unit      # what a "row" is
-x$technical_info$tcr_selection         # the positive-control flag
-nrow(x$expression)                     # number of genes
-unique(x$getHLATyping()$source_type)   # provenance of the genotypes
-```
+\
+`x`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``"demo_hla_tcr_bulk_toy.crb"``)`\
+`x``$``technical_info``$``observation_unit``      ``# what a "row" is`\
+`x``$``technical_info``$``tcr_selection``         ``# the positive-control flag`\
+[`nrow`](https://rdrr.io/r/base/nrow.html)`(``x``$``expression``)``                     ``# number of genes`\
+[`unique`](https://rdrr.io/r/base/unique.html)`(``x``$``getHLATyping``(``)``$``source_type``)``   ``# provenance of the genotypes`
 
     #> [1] "analysis unit"
     #> [1] "association-conditioned"
@@ -306,9 +298,8 @@ Zero genes, a declared analysis unit, a positive-control flag, and real
 
 ## Launch and open the Associations tab
 
-``` r
-launchCerebro(crb_file_to_load = "demo_hla_tcr_bulk_toy.crb")
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(``crb_file_to_load ``=`` ``"demo_hla_tcr_bulk_toy.crb"``)`
 
 Because a TRB chain is present, the **HLA & TCR Motifs** item appears in
 the sidebar; open it and switch to **HLA Associations**. Built from the
@@ -368,20 +359,19 @@ row per *(donor, clonotype)*. Map them into the same five-column frame
 Cerebro stores, leaving `CTnt` / `CTstrict` as `NA` (bulk reports
 neither reliably):
 
-``` r
-read_donor <- function(path, donor) {
-  x <- read.delim(path) # one immunoSEQ / MiXCR export
-  data.frame(
-    barcode  = sprintf("%s_%05d", donor, seq_len(nrow(x))),
-    CTgene   = x$vGeneName, # V family, e.g. "TRBV19"
-    CTnt     = NA_character_,
-    CTaa     = x$aminoAcid, # the CDR3, e.g. "CASSIRSSYEQYF"
-    CTstrict = NA_character_,
-    stringsAsFactors = FALSE
-  )
-}
-ir <- Map(read_donor, sample_files, donor_ids) # a list named by donor
-```
+\
+`read_donor`` ``<-`` ``function``(``path``, ``donor``)`` ``{`\
+`  ``x`` ``<-`` `[`read.delim`](https://rdrr.io/r/utils/read.table.html)`(``path``)`` ``# one immunoSEQ / MiXCR export`\
+`  `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(`\
+`    barcode  ``=`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"%s_%05d"``, ``donor``, `[`seq_len`](https://rdrr.io/r/base/seq.html)`(`[`nrow`](https://rdrr.io/r/base/nrow.html)`(``x``)``)``)``,`\
+`    CTgene   ``=`` ``x``$``vGeneName``, ``# V family, e.g. "TRBV19"`\
+`    CTnt     ``=`` ``NA_character_``,`\
+`    CTaa     ``=`` ``x``$``aminoAcid``, ``# the CDR3, e.g. "CASSIRSSYEQYF"`\
+`    CTstrict ``=`` ``NA_character_``,`\
+`    stringsAsFactors ``=`` ``FALSE`\
+`  ``)`\
+`}`\
+`ir`` ``<-`` `[`Map`](https://rdrr.io/r/base/funprog.html)`(``read_donor``, ``sample_files``, ``donor_ids``)`` ``# a list named by donor`
 
 Column names differ by vendor (`aminoAcid` / `cdr3aa` / `CDR3.aa`;
 `vGeneName` / `bestVGene`); rename to `CTgene` / `CTaa` and the rest
@@ -394,13 +384,12 @@ A typing lab returns each donor’s alleles. Reshape into the wide
 `sample` + `HLA-*_1/_2` table (or the long table Option B wrote) and
 attach with an honest `source_type`:
 
-``` r
-hla_wide <- read.csv("cohort_hla.csv", check.names = FALSE) # sample, HLA-A_1, HLA-A_2, ...
-crb$addHLATyping(hla_wide,
-  source_type = "genotyped",
-  typing_method = "NGS typing", source_reference = "MyLab 2025"
-)
-```
+\
+`hla_wide`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``"cohort_hla.csv"``, check.names ``=`` ``FALSE``)`` ``# sample, HLA-A_1, HLA-A_2, ...`\
+`crb``$``addHLATyping``(``hla_wide``,`\
+`  source_type ``=`` ``"genotyped"``,`\
+`  typing_method ``=`` ``"NGS typing"``, source_reference ``=`` ``"MyLab 2025"`\
+`)`
 
 ### The one contract that is yours to set honestly
 
@@ -458,35 +447,34 @@ key is `v_gene+cdr3` rather than CDR3 alone.
 
 ## Session info
 
-``` r
-sessionInfo()
-#> R version 4.6.2 (2026-10-29)
-#> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 26.04.1 LTS
-#> 
-#> Matrix products: default
-#> BLAS/LAPACK: /nix/store/rcqarsssrqbj4js5rxppiabc2d6hjfm0-blas-3/lib/libblas.so.3;  LAPACK version 3.12.0
-#> 
-#> locale:
-#>  [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              
-#>  [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    
-#>  [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   
-#>  [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 
-#>  [9] LC_ADDRESS=C               LC_TELEPHONE=C            
-#> [11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       
-#> 
-#> time zone: Etc/UTC
-#> tzcode source: system (glibc)
-#> 
-#> attached base packages:
-#> [1] stats     graphics  grDevices utils     datasets  methods   base     
-#> 
-#> loaded via a namespace (and not attached):
-#>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    
-#>  [5] xfun_0.62         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  
-#>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       
-#> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4
-#> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     
-#> [21] evaluate_1.0.5    yaml_2.3.12       otel_0.3.0        jsonlite_2.0.0   
-#> [25] rlang_1.3.0       fs_2.1.0          htmlwidgets_1.6.4
-```
+\
+[`sessionInfo`](https://rdrr.io/r/utils/sessionInfo.html)`(``)`\
+`#> R version 4.6.2 (2026-10-29)`\
+`#> Platform: x86_64-pc-linux-gnu`\
+`#> Running under: Ubuntu 26.04.1 LTS`\
+`#> `\
+`#> Matrix products: default`\
+`#> BLAS/LAPACK: /nix/store/ng27llpbryivpkczdy0yf5kx76kiq9b7-blas-3/lib/libblas.so.3;  LAPACK version 3.12.0`\
+`#> `\
+`#> locale:`\
+`#>  [1] LC_CTYPE=en_US.UTF-8       LC_NUMERIC=C              `\
+`#>  [3] LC_TIME=en_US.UTF-8        LC_COLLATE=en_US.UTF-8    `\
+`#>  [5] LC_MONETARY=en_US.UTF-8    LC_MESSAGES=en_US.UTF-8   `\
+`#>  [7] LC_PAPER=en_US.UTF-8       LC_NAME=C                 `\
+`#>  [9] LC_ADDRESS=C               LC_TELEPHONE=C            `\
+`#> [11] LC_MEASUREMENT=en_US.UTF-8 LC_IDENTIFICATION=C       `\
+`#> `\
+`#> time zone: Etc/UTC`\
+`#> tzcode source: system (glibc)`\
+`#> `\
+`#> attached base packages:`\
+`#> [1] stats     graphics  grDevices utils     datasets  methods   base     `\
+`#> `\
+`#> loaded via a namespace (and not attached):`\
+`#>  [1] digest_0.6.39     desc_1.4.3        R6_2.6.1          fastmap_1.2.0    `\
+`#>  [5] xfun_0.63         cachem_1.1.0      knitr_1.52        htmltools_0.5.9  `\
+`#>  [9] rmarkdown_2.32    lifecycle_1.0.5   cli_3.6.6         sass_0.5.0       `\
+`#> [13] pkgdown_2.2.1     textshaping_1.1.0 jquerylib_0.1.4   systemfonts_1.3.4`\
+`#> [17] compiler_4.6.2    tools_4.6.2       ragg_1.5.2        bslib_0.12.0     `\
+`#> [21] evaluate_1.0.5    yaml_2.3.12       otel_0.3.0        jsonlite_2.0.0   `\
+`#> [25] rlang_1.3.0       fs_2.1.0          htmlwidgets_1.6.4`

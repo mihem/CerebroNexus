@@ -56,15 +56,14 @@ BPCells 0.3.1, HDF5Array 1.40.0). All 270 builds succeeded. The table
 below keeps the median of each measurement; the raw files of the run are
 not part of this repository.
 
-``` r
-scale <- read_tsv("expression-backends-scale-20261018.tsv")
-full_size <- scale[scale$n_cells == max(scale$n_cells[scale$source == "mouse_brain_e18"]) |
-  scale$n_cells == max(scale$n_cells[scale$source == "human_pfc_hbcc"]), ]
-full_size$total_gib <- full_size$total_mib / 1024
-knitr::kable(full_size[, c("source", "n_cells", "backend", "total_gib", "build_s",
-  "startup_s", "rss_mib", "warmed_p50_s", "block_12gene_s")], digits = 3,
-  row.names = FALSE)
-```
+\
+`scale`` ``<-`` ``read_tsv``(``"expression-backends-scale-20261018.tsv"``)`\
+`full_size`` ``<-`` ``scale``[``scale``$``n_cells`` ``==`` `[`max`](https://rdrr.io/r/base/Extremes.html)`(``scale``$``n_cells``[``scale``$``source`` ``==`` ``"mouse_brain_e18"``]``)`` ``|`\
+`  ``scale``$``n_cells`` ``==`` `[`max`](https://rdrr.io/r/base/Extremes.html)`(``scale``$``n_cells``[``scale``$``source`` ``==`` ``"human_pfc_hbcc"``]``)``, ``]`\
+`full_size``$``total_gib`` ``<-`` ``full_size``$``total_mib`` ``/`` ``1024`\
+`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(``full_size``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"source"``, ``"n_cells"``, ``"backend"``, ``"total_gib"``, ``"build_s"``,`\
+`  ``"startup_s"``, ``"rss_mib"``, ``"warmed_p50_s"``, ``"block_12gene_s"``)``]``, digits ``=`` ``3``,`\
+`  row.names ``=`` ``FALSE``)`
 
 | source | n_cells | backend | total_gib | build_s | startup_s | rss_mib | warmed_p50_s | block_12gene_s |
 |:---|---:|:---|---:|---:|---:|---:|---:|---:|
@@ -133,13 +132,12 @@ becomes usable. The retained TSV does not contain a complete
 host/package manifest, limiting portability and exact environment
 reproduction; future reruns must retain it alongside their observations.
 
-``` r
-ren <- read_tsv("ren-backends-20261008.tsv")
-stopifnot(all(ren$correctness == "OK"))
-metrics <- c("startup_seconds", "first_gene_seconds", "hot_gene_p50_seconds", "twelve_gene_seconds")
-ren_summary <- aggregate(ren[metrics], list(backend = ren$backend), stats::median)
-knitr::kable(ren_summary, digits = 3)
-```
+\
+`ren`` ``<-`` ``read_tsv``(``"ren-backends-20261008.tsv"``)`\
+[`stopifnot`](https://rdrr.io/r/base/stopifnot.html)`(`[`all`](https://rdrr.io/r/base/all.html)`(``ren``$``correctness`` ``==`` ``"OK"``)``)`\
+`metrics`` ``<-`` `[`c`](https://rdrr.io/r/base/c.html)`(``"startup_seconds"``, ``"first_gene_seconds"``, ``"hot_gene_p50_seconds"``, ``"twelve_gene_seconds"``)`\
+`ren_summary`` ``<-`` `[`aggregate`](https://rdrr.io/r/stats/aggregate.html)`(``ren``[``metrics``]``, `[`list`](https://rdrr.io/r/base/list.html)`(``backend ``=`` ``ren``$``backend``)``, ``stats``::`[`median`](https://rdrr.io/r/stats/median.html)`)`\
+`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(``ren_summary``, digits ``=`` ``3``)`
 
 | backend | startup_seconds | first_gene_seconds | hot_gene_p50_seconds | twelve_gene_seconds |
 |:---|---:|---:|---:|---:|
@@ -186,11 +184,10 @@ physical decoding and hydrated reading. Hydration includes sidecar
 attachment and canonical-cell checksum validation. It does not include
 browser rendering.
 
-``` r
-lifecycle <- utils::read.csv(file.path(records, "million_cell_crb_pr165.csv"))
-knitr::kable(lifecycle[, c("candidate", "size_mib", "write_median_ms",
-  "decode_median_ms", "hydrated_median_ms")], digits = 2)
-```
+\
+`lifecycle`` ``<-`` ``utils``::`[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(`[`file.path`](https://rdrr.io/r/base/file.path.html)`(``records``, ``"million_cell_crb_pr165.csv"``)``)`\
+`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(``lifecycle``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"candidate"``, ``"size_mib"``, ``"write_median_ms"``,`\
+`  ``"decode_median_ms"``, ``"hydrated_median_ms"``)``]``, digits ``=`` ``2``)`
 
 | candidate | size_mib | write_median_ms | decode_median_ms | hydrated_median_ms |
 |:----------|---------:|----------------:|-----------------:|-------------------:|
@@ -206,11 +203,10 @@ describes R allocations, not browser heap or whole-process RSS. A
 recorded zero-millisecond value is below the timer resolution, not
 literally free computation.
 
-``` r
-hot <- read_tsv("million_cell_backend_hot_paths.tsv")
-knitr::kable(hot[, c("metric", "scale", "pr165_ms", "latest_ms",
-  "pr165_alloc_mib", "latest_alloc_mib", "check")], digits = 1)
-```
+\
+`hot`` ``<-`` ``read_tsv``(``"million_cell_backend_hot_paths.tsv"``)`\
+`knitr``::`[`kable`](https://rdrr.io/pkg/knitr/man/kable.html)`(``hot``[``, `[`c`](https://rdrr.io/r/base/c.html)`(``"metric"``, ``"scale"``, ``"pr165_ms"``, ``"latest_ms"``,`\
+`  ``"pr165_alloc_mib"``, ``"latest_alloc_mib"``, ``"check"``)``]``, digits ``=`` ``1``)`
 
 | metric | scale | pr165_ms | latest_ms | pr165_alloc_mib | latest_alloc_mib | check |
 |:---|:---|---:|---:|---:|---:|:---|
@@ -293,12 +289,11 @@ download/storage costs; inspect the preparation script and available
 disk before starting it. Do not use an arbitrary memory limit or a
 historical completion time as a guarantee.
 
-``` r
-source("data-raw/large-demo/download_helpers.R")
-source("data-raw/large-demo/prepare_viewer_1m_data.R")
-pkgload::load_all(".")
-crb <- prepareViewer1mBenchmarkData()
-```
+\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/large-demo/download_helpers.R"``)`\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/large-demo/prepare_viewer_1m_data.R"``)`\
+`pkgload``::`[`load_all`](https://pkgload.r-lib.org/reference/load_all.html)`(``"."``)`\
+`crb`` ``<-`` ``prepareViewer1mBenchmarkData``(``)`
 
 Preserve raw rounds, source identities, failed observations and limits;
 never replace them with a single favorable timing.

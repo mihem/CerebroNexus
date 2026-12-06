@@ -22,12 +22,11 @@ In closed mode, users cannot upload their own data sets, which is useful
 when you share data on a web server, for example alongside a
 publication.
 
-``` r
-launchCerebro(
-  crb_file_to_load = "~/Cerebro/data_sets/pbmc_v3.crb",
-  mode = "closed"
-)
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(`\
+`  crb_file_to_load ``=`` ``"~/Cerebro/data_sets/pbmc_v3.crb"``,`\
+`  mode ``=`` ``"closed"`\
+`)`
 
 To offer several data sets in one launch, give every file a unique,
 non-empty name. The name is the data set identity used in links
@@ -35,30 +34,28 @@ non-empty name. The name is the data set identity used in links
 [`launchCerebro()`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)
 stops with an error when more than one unnamed file is given.
 
-``` r
-launchCerebro(
-  crb_file_to_load = c(sampleA = "~/Cerebro/a.crb", sampleB = "~/Cerebro/b.crb"),
-  mode = "closed"
-)
-```
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(`\
+`  crb_file_to_load ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``sampleA ``=`` ``"~/Cerebro/a.crb"``, sampleB ``=`` ``"~/Cerebro/b.crb"``)``,`\
+`  mode ``=`` ``"closed"`\
+`)`
 
 To change the message on the Data info page, for example to link to a
 publication or introduce the data set, use `welcome_message`. For
 [`launchCerebro()`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)
 it can contain HTML:
 
-``` r
-custom_welcome_message <- '<h3 style="text-align: center; margin-top: 0px"><strong>This is a custom welcome message to Cerebro</strong></h3>
-  <p style="margin-left: 10px;">This data set belongs to publication XY by Max Mustermann <em>et al.</em>.<br>
-  It contains the transcriptomic profiles of PBMC samples taken from mice undergoing treatment F.<br>
-  Please contact us at ... if you have any questions.</p>'
-
-launchCerebro(
-  crb_file_to_load = "~/Cerebro/data_sets/pbmc_v3.crb",
-  mode = "closed",
-  welcome_message = custom_welcome_message
-)
-```
+\
+`custom_welcome_message`` ``<-`` ``'<h3 style="text-align: center; margin-top: 0px"><strong>This is a custom welcome message to Cerebro</strong></h3>`\
+`  <p style="margin-left: 10px;">This data set belongs to publication XY by Max Mustermann <em>et al.</em>.<br>`\
+`  It contains the transcriptomic profiles of PBMC samples taken from mice undergoing treatment F.<br>`\
+`  Please contact us at ... if you have any questions.</p>'`\
+\
+[`launchCerebro`](https://www.mheming.com/CerebroNexus/reference/launchCerebro.md)`(`\
+`  crb_file_to_load ``=`` ``"~/Cerebro/data_sets/pbmc_v3.crb"``,`\
+`  mode ``=`` ``"closed"``,`\
+`  welcome_message ``=`` ``custom_welcome_message`\
+`)`
 
 ## Build a self-contained app
 
@@ -97,13 +94,12 @@ R interactively (Shiny Server or `shinyapps.io`, for example).
 The package ships an example `.crb` in `inst/extdata/examples/`, which
 we use throughout this vignette.
 
-``` r
-library(CerebroNexus)
-
-crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
-file.exists(crb)
-#> [1] TRUE
-```
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`CerebroNexus`](https://www.mheming.com/CerebroNexus/)`)`\
+\
+`crb`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/examples/example.crb"``, package ``=`` ``"CerebroNexus"``)`\
+[`file.exists`](https://rdrr.io/r/base/files.html)`(``crb``)`\
+`#> [1] TRUE`
 
 ### Quick start
 
@@ -113,15 +109,14 @@ used in links; unless you set `dataset_labels`, they are also the names
 shown in the **Dataset** dropdown. The values are paths to `.crb` (or
 `.rds`) files.
 
-``` r
-out_dir <- file.path(tempdir(), "cerebro_app")
-
-createShinyApp(
-  cerebro_data = c("PBMC example" = crb),
-  result_dir   = out_dir,
-  launch_browser = FALSE
-)
-```
+\
+`out_dir`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro_app"``)`\
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC example"`` ``=`` ``crb``)``,`\
+`  result_dir   ``=`` ``out_dir``,`\
+`  launch_browser ``=`` ``FALSE`\
+`)`
 
 After this call, `out_dir` contains the generated `app.R`, a copy of the
 Shiny sources under `viewer/`, the reference files under `extdata/`, the
@@ -132,9 +127,8 @@ HTTP resource.
 
 Launch it locally:
 
-``` r
-shiny::runApp(out_dir)
-```
+\
+`shiny``::`[`runApp`](https://rdrr.io/pkg/shiny/man/runApp.html)`(``out_dir``)`
 
 On Linux, `bash viewer/start-linux.sh` from `out_dir` prepares
 authentication-file permissions and starts the App. For Shiny
@@ -190,18 +184,17 @@ monocle2 trajectory) and four real spatial-transcriptomics sections
 spanning distinct platforms — so the UMAP, the cell-type mix, and the
 conditional tabs all change as you switch:
 
-``` r
-createShinyApp(
-  result_dir = file.path(tempdir(), "cerebro_app_multi"),
-  cerebro_data = c(
-    "PBMC - Full (T+B)"                = system.file("extdata/examples/example.crb",              package = "CerebroNexus"),
-    "Mouse brain (Visium)"             = system.file("extdata/examples/demo_spatial_visium.crb",  package = "CerebroNexus"),
-    "Mouse hippocampus (Slide-seq v2)" = system.file("extdata/examples/demo_spatial_slideseq.crb", package = "CerebroNexus"),
-    "Mouse ileum (MERFISH)"            = system.file("extdata/examples/demo_spatial_merfish.crb", package = "CerebroNexus"),
-    "Mouse brain (Xenium)"             = system.file("extdata/examples/demo_spatial_xenium.crb",  package = "CerebroNexus")
-  )
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  result_dir ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro_app_multi"``)``,`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(`\
+`    ``"PBMC - Full (T+B)"``                ``=`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/examples/example.crb"``,              package ``=`` ``"CerebroNexus"``)``,`\
+`    ``"Mouse brain (Visium)"``             ``=`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/examples/demo_spatial_visium.crb"``,  package ``=`` ``"CerebroNexus"``)``,`\
+`    ``"Mouse hippocampus (Slide-seq v2)"`` ``=`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/examples/demo_spatial_slideseq.crb"``, package ``=`` ``"CerebroNexus"``)``,`\
+`    ``"Mouse ileum (MERFISH)"``            ``=`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/examples/demo_spatial_merfish.crb"``, package ``=`` ``"CerebroNexus"``)``,`\
+`    ``"Mouse brain (Xenium)"``             ``=`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/examples/demo_spatial_xenium.crb"``,  package ``=`` ``"CerebroNexus"``)`\
+`  ``)`\
+`)`
 
 | Data set | Type | Conditional tab |
 |----|----|----|
@@ -235,26 +228,25 @@ The names of `cerebro_data` are what the user picks from inside Cerebro.
 You can also supply matching `colors` so each dataset gets a
 deterministic palette.
 
-``` r
-crb_pbmc <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
-# crb_other <- "/path/to/another_dataset.crb"
-
-createShinyApp(
-  cerebro_data = c(
-    "PBMC example"   = crb_pbmc
-    # , "My dataset" = crb_other
-  ),
-  result_dir = file.path(tempdir(), "cerebro_app_colors"),
-  colors = list(
-    "PBMC example" = list(sample = c(pbmc_1 = "#1f77b4"))
-  ),
-  point_size = c("PBMC example" = 4),
-  point_opacity = c("PBMC example" = 0.8),
-  percentage_cells_to_show = c("PBMC example" = 75),
-  welcome_message = "Welcome to my Cerebro deployment.",
-  launch_browser = FALSE
-)
-```
+\
+`crb_pbmc`` ``<-`` `[`system.file`](https://rdrr.io/r/base/system.file.html)`(``"extdata/examples/example.crb"``, package ``=`` ``"CerebroNexus"``)`\
+`# crb_other <- "/path/to/another_dataset.crb"`\
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(`\
+`    ``"PBMC example"``   ``=`` ``crb_pbmc`\
+`    ``# , "My dataset" = crb_other`\
+`  ``)``,`\
+`  result_dir ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro_app_colors"``)``,`\
+`  colors ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"PBMC example"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``sample ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``pbmc_1 ``=`` ``"#1f77b4"``)``)`\
+`  ``)``,`\
+`  point_size ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC example"`` ``=`` ``4``)``,`\
+`  point_opacity ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC example"`` ``=`` ``0.8``)``,`\
+`  percentage_cells_to_show ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC example"`` ``=`` ``75``)``,`\
+`  welcome_message ``=`` ``"Welcome to my Cerebro deployment."``,`\
+`  launch_browser ``=`` ``FALSE`\
+`)`
 
 Each `colors` dataset entry maps metadata variables to named level
 colours. The three scatter options may be one value shared by all
@@ -267,16 +259,15 @@ By default the **smallest `.crb` file** (by size on disk) is loaded
 first. Set `crb_pick_smallest_file = FALSE` to load the first file in
 the vector instead:
 
-``` r
-createShinyApp(
-  result_dir = file.path(tempdir(), "cerebro_app_order"),
-  cerebro_data = c(
-    a = "file_a.crb",
-    b = "file_b.crb"
-  ),
-  crb_pick_smallest_file = FALSE # loads file_a.crb
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  result_dir ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro_app_order"``)``,`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(`\
+`    a ``=`` ``"file_a.crb"``,`\
+`    b ``=`` ``"file_b.crb"`\
+`  ``)``,`\
+`  crb_pick_smallest_file ``=`` ``FALSE`` ``# loads file_a.crb`\
+`)`
 
 To open a particular data set whatever its size or position, name it
 with `initial_dataset`, for example `initial_dataset = "b"` to load
@@ -336,14 +327,13 @@ Projection while it is read: a click on Projection then shows the plot
 at once. Use `initial_page` with a stable page ID such as
 `"linked_views"`, `"extra_material"`, or `"spatial"`:
 
-``` r
-createShinyApp(
-  cerebro_data = c("PBMC example" = crb),
-  result_dir = file.path(tempdir(), "cerebro_app_spatial"),
-  initial_page = "spatial",
-  launch_browser = FALSE
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC example"`` ``=`` ``crb``)``,`\
+`  result_dir ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro_app_spatial"``)``,`\
+`  initial_page ``=`` ``"spatial"``,`\
+`  launch_browser ``=`` ``FALSE`\
+`)`
 
 Initial routing is a one-time decision for the first loaded dataset. If
 that dataset does not support a conditional page, the Viewer stays on
@@ -365,20 +355,19 @@ or XLSM files. Excel workbooks expose each non-empty sheet separately.
 Use `extra_tables_sheets` to rename selected sheets while retaining
 unmapped sheet names:
 
-``` r
-createShinyApp(
-  cerebro_data = c("PBMC example" = crb),
-  result_dir = file.path(tempdir(), "cerebro_app_tables"),
-  extra_tables = list(
-    "QC summary" = "results/qc.csv",
-    "Annotations" = "results/annotations.xlsx"
-  ),
-  extra_tables_sheets = list(
-    "Annotations" = list("Cell labels" = "Sheet1")
-  ),
-  launch_browser = FALSE
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC example"`` ``=`` ``crb``)``,`\
+`  result_dir ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro_app_tables"``)``,`\
+`  extra_tables ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"QC summary"`` ``=`` ``"results/qc.csv"``,`\
+`    ``"Annotations"`` ``=`` ``"results/annotations.xlsx"`\
+`  ``)``,`\
+`  extra_tables_sheets ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    ``"Annotations"`` ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(``"Cell labels"`` ``=`` ``"Sheet1"``)`\
+`  ``)``,`\
+`  launch_browser ``=`` ``FALSE`\
+`)`
 
 The build converts non-empty tables to private RDS assets without
 recording their source paths. The Viewer first presents the file and
@@ -391,16 +380,15 @@ downloads use the same neutralized data.
 Anything you want to surface in `Cerebro.options` that isn’t already a
 top-level argument can go through `cerebro_options`.
 
-``` r
-createShinyApp(
-  cerebro_data = c("PBMC example" = crb),
-  result_dir   = file.path(tempdir(), "cerebro_app_opts"),
-  cerebro_options = list(
-    exclude_trivial_metadata = TRUE
-  ),
-  launch_browser = FALSE
-)
-```
+\
+[`createShinyApp`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)`(`\
+`  cerebro_data ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PBMC example"`` ``=`` ``crb``)``,`\
+`  result_dir   ``=`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, ``"cerebro_app_opts"``)``,`\
+`  cerebro_options ``=`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`    exclude_trivial_metadata ``=`` ``TRUE`\
+`  ``)``,`\
+`  launch_browser ``=`` ``FALSE`\
+`)`
 
 `mode`, `cerebro_version`, `crb_file_to_load`, `cerebro_root`, and the
 internal `.bundle_backend_plan` and `.bundle_run_options` are filled in
@@ -412,17 +400,16 @@ removed, and anything you supply for those keys is overwritten.
 The output directory is self-contained: shipping the folder is all that
 is required. Three common targets:
 
-``` r
-# 1. Local
-shiny::runApp(out_dir)
-
-# 2. shiny-server / Posit Connect
-# Drop the directory under the server's app root (e.g. /srv/shiny-server/),
-# or use the Posit Connect publishing UI pointing at `app.R`.
-
-# 3. shinyapps.io
-rsconnect::deployApp(appDir = out_dir)
-```
+\
+`# 1. Local`\
+`shiny``::`[`runApp`](https://rdrr.io/pkg/shiny/man/runApp.html)`(``out_dir``)`\
+\
+`# 2. shiny-server / Posit Connect`\
+`# Drop the directory under the server's app root (e.g. /srv/shiny-server/),`\
+`` # or use the Posit Connect publishing UI pointing at `app.R`. ``\
+\
+`# 3. shinyapps.io`\
+`rsconnect``::``deployApp``(``appDir ``=`` ``out_dir``)`
 
 ### shinyapps.io
 
@@ -434,9 +421,8 @@ guide](https://docs.posit.co/shinyapps.io/guide/migration/).
 To deploy to shinyapps.io, you need an account there and the `rsconnect`
 package:
 
-``` r
-install.packages("rsconnect")
-```
+\
+[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"rsconnect"``)`
 
 Then, you need to provide `rsconnect` with your shinyapps.io account
 info. On the shinyapps.io website, in the left navigation bar, go to
@@ -444,17 +430,15 @@ info. On the shinyapps.io website, in the left navigation bar, go to
 for you. Take the token and secret, your account name, and run the
 command below.
 
-``` r
-rsconnect::setAccountInfo(name="<ACCOUNT>", token="<TOKEN>", secret="<SECRET>")
-```
+\
+`rsconnect``::``setAccountInfo``(``name``=``"<ACCOUNT>"``, token``=``"<TOKEN>"``, secret``=``"<SECRET>"``)`
 
 Build the app with
 [`createShinyApp()`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)
 as above, then upload the generated directory:
 
-``` r
-rsconnect::deployApp(out_dir, appName = "Cerebro")
-```
+\
+`rsconnect``::``deployApp``(``out_dir``, appName ``=`` ``"Cerebro"``)`
 
 Uploading and preparing the app might take a few minutes. In the
 shinyapps.io dashboard you can manage the app and check usage metrics

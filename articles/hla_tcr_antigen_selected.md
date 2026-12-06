@@ -84,29 +84,28 @@ Three files per donor are used:
 
 ## Download
 
-``` r
-# All four donors. The build script does this on demand and caches in
-# data-raw/vdj_10x_dextramer/ (gitignored) -- use that exact directory, or the
-# script will not find what you downloaded and will fetch it all again.
-base <- "https://cf.10xgenomics.com/samples/cell-vdj/3.0.2"
-cache <- "data-raw/vdj_10x_dextramer" # = CACHE in the build script
-dir.create(cache, recursive = TRUE, showWarnings = FALSE)
-
-for (d in 1:4) {
-  stem <- sprintf("vdj_v1_hs_aggregated_donor%d", d)
-  for (suffix in c(
-    "_all_contig_annotations.csv",
-    "_binarized_matrix.csv",
-    "_filtered_feature_bc_matrix.tar.gz"
-  )) {
-    download.file(
-      sprintf("%s/%s/%s%s", base, stem, stem, suffix),
-      file.path(cache, paste0(stem, suffix)),
-      mode = "wb"
-    )
-  }
-}
-```
+\
+`# All four donors. The build script does this on demand and caches in`\
+`# data-raw/vdj_10x_dextramer/ (gitignored) -- use that exact directory, or the`\
+`# script will not find what you downloaded and will fetch it all again.`\
+`base`` ``<-`` ``"https://cf.10xgenomics.com/samples/cell-vdj/3.0.2"`\
+`cache`` ``<-`` ``"data-raw/vdj_10x_dextramer"`` ``# = CACHE in the build script`\
+[`dir.create`](https://rdrr.io/r/base/files2.html)`(``cache``, recursive ``=`` ``TRUE``, showWarnings ``=`` ``FALSE``)`\
+\
+`for`` ``(``d`` ``in`` ``1``:``4``)`` ``{`\
+`  ``stem`` ``<-`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"vdj_v1_hs_aggregated_donor%d"``, ``d``)`\
+`  ``for`` ``(``suffix`` ``in`` `[`c`](https://rdrr.io/r/base/c.html)`(`\
+`    ``"_all_contig_annotations.csv"``,`\
+`    ``"_binarized_matrix.csv"``,`\
+`    ``"_filtered_feature_bc_matrix.tar.gz"`\
+`  ``)``)`` ``{`\
+`    `[`download.file`](https://rdrr.io/r/utils/download.file.html)`(`\
+`      `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"%s/%s/%s%s"``, ``base``, ``stem``, ``stem``, ``suffix``)``,`\
+`      `[`file.path`](https://rdrr.io/r/base/file.path.html)`(``cache``, `[`paste0`](https://rdrr.io/r/base/paste.html)`(``stem``, ``suffix``)``)``,`\
+`      mode ``=`` ``"wb"`\
+`    ``)`\
+`  ``}`\
+`}`
 
 Or in one line:
 
@@ -133,15 +132,14 @@ for TRB:
 A non-productive contig carries a CDR3 that was never expressed; keeping
 it would put a sequence in the network that the cell does not display.
 
-``` r
-contigs <- read.csv(f$contigs, stringsAsFactors = FALSE)
-contigs <- contigs[
-  contigs$productive %in% c("True", "TRUE", TRUE) &
-    contigs$chain %in% c("TRA", "TRB"),
-  ,
-  drop = FALSE
-]
-```
+\
+`contigs`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``f``$``contigs``, stringsAsFactors ``=`` ``FALSE``)`\
+`contigs`` ``<-`` ``contigs``[`\
+`  ``contigs``$``productive`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"True"``, ``"TRUE"``, ``TRUE``)`` ``&`\
+`    ``contigs``$``chain`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"TRA"``, ``"TRB"``)``,`\
+`  ,`\
+`  drop ``=`` ``FALSE`\
+`]`
 
 ### Step 2 — contigs → one clonotype per cell
 
@@ -149,13 +147,12 @@ contigs <- contigs[
 collapses the contigs of a barcode into the single row per cell that the
 app’s parser expects. This is the **shape change** that matters:
 
-``` r
-out <- scRepertoire::combineTCR(
-  list(contigs),
-  samples = sprintf("donor%d", d),
-  filterMulti = TRUE
-)[[1]]
-```
+\
+`out`` ``<-`` ``scRepertoire``::`[`combineTCR`](https://www.borch.dev/uploads/scRepertoire/reference/combineTCR.html)`(`\
+`  `[`list`](https://rdrr.io/r/base/list.html)`(``contigs``)``,`\
+`  samples ``=`` `[`sprintf`](https://rdrr.io/r/base/sprintf.html)`(``"donor%d"``, ``d``)``,`\
+`  filterMulti ``=`` ``TRUE`\
+`)``[[``1``]``]`
 
 After it, one cell is one row and the chains live in underscore-joined
 strings:
@@ -199,12 +196,11 @@ property of the dextramer, independent of these cells. So for every
 binding event the pipeline recovers a real triple: *peptide, antigen,
 and the allele that reagent is restricted by*.
 
-``` r
-allele_of <- function(col) {
-  paste0("HLA-", sub("^([ABC])([0-9]{2})([0-9]{2})_.*", "\\1*\\2:\\3", col))
-}
-# A0201_GILGFVFTL_Flu-MP_Influenza_binder -> "HLA-A*02:01"
-```
+\
+`allele_of`` ``<-`` ``function``(``col``)`` ``{`\
+`  `[`paste0`](https://rdrr.io/r/base/paste.html)`(``"HLA-"``, `[`sub`](https://rdrr.io/r/base/grep.html)`(``"^([ABC])([0-9]{2})([0-9]{2})_.*"``, ``"\\1*\\2:\\3"``, ``col``)``)`\
+`}`\
+`# A0201_GILGFVFTL_Flu-MP_Influenza_binder -> "HLA-A*02:01"`
 
 #### What that triple is *not*
 
@@ -264,12 +260,11 @@ place a cell in the wrong HLA context, which is the one error this page
 must not make. Columns containing `NR(` are the negative controls and
 are never evidence.
 
-``` r
-hits <- as.matrix(b[, dex, drop = FALSE]) == "True"
-hits[is.na(hits)] <- FALSE
-keep <- rowSums(hits) == 1L                 # exactly one dextramer bound
-idx <- max.col(hits, ties.method = "first")
-```
+\
+`hits`` ``<-`` `[`as.matrix`](https://rdrr.io/r/base/matrix.html)`(``b``[``, ``dex``, drop ``=`` ``FALSE``]``)`` ``==`` ``"True"`\
+`hits``[`[`is.na`](https://rdrr.io/r/base/NA.html)`(``hits``)``]`` ``<-`` ``FALSE`\
+`keep`` ``<-`` `[`rowSums`](https://rdrr.io/pkg/Matrix/man/colSums-methods.html)`(``hits``)`` ``==`` ``1L``                 ``# exactly one dextramer bound`\
+`idx`` ``<-`` `[`max.col`](https://rdrr.io/r/base/maxCol.html)`(``hits``, ties.method ``=`` ``"first"``)`
 
 Note what this filter does and does not buy: it removes *ambiguity*, not
 *cross-reactivity*. A cell binding exactly one reagent is unambiguous,
@@ -289,23 +284,22 @@ command-line clients. Nothing depends on that, though: the table is
 transcribed inline in the build script, so it is self-contained — 14
 rows, and a separate file would only be one more thing to keep in step:
 
-``` r
-DONOR_HLA <- read.csv(text = "donor,copy,allele
-donor1,1,HLA-A*02:01
-donor1,2,HLA-A*11:01
-donor1,1,HLA-B*35:01
-donor2,1,HLA-A*02:01
-donor2,2,HLA-A*01:01
-donor2,1,HLA-B*08:01
-donor3,1,HLA-A*24:02
-donor3,2,HLA-A*29:02
-donor3,1,HLA-B*35:02
-donor3,2,HLA-B*44:03
-donor4,1,HLA-A*03:01
-donor4,2,HLA-A*03:01
-donor4,1,HLA-B*07:02
-donor4,2,HLA-B*57:01", stringsAsFactors = FALSE)
-```
+\
+`DONOR_HLA`` ``<-`` `[`read.csv`](https://rdrr.io/r/utils/read.table.html)`(``text ``=`` ``"donor,copy,allele`\
+`donor1,1,HLA-A*02:01`\
+`donor1,2,HLA-A*11:01`\
+`donor1,1,HLA-B*35:01`\
+`donor2,1,HLA-A*02:01`\
+`donor2,2,HLA-A*01:01`\
+`donor2,1,HLA-B*08:01`\
+`donor3,1,HLA-A*24:02`\
+`donor3,2,HLA-A*29:02`\
+`donor3,1,HLA-B*35:02`\
+`donor3,2,HLA-B*44:03`\
+`donor4,1,HLA-A*03:01`\
+`donor4,2,HLA-A*03:01`\
+`donor4,1,HLA-B*07:02`\
+`donor4,2,HLA-B*57:01"``, stringsAsFactors ``=`` ``FALSE``)`
 
 | donor   | HLA-A              | HLA-B              |
 |---------|--------------------|--------------------|
@@ -340,13 +334,12 @@ and the motifs come from those same cells.
 
 What the object still declares is the **selection**, not the genotype:
 
-``` r
-crb$technical_info$tcr_selection <- "antigen-selected"
-# "... which receptors are present was decided by the panel. The donor HLA
-#  genotypes are the published ones (table S1), measured independently of these
-#  cells, so they are not circular with the selection."
-crb$addHLATyping(donor_typing, source_type = "genotyped", ...)
-```
+\
+`crb``$``technical_info``$``tcr_selection`` ``<-`` ``"antigen-selected"`\
+`# "... which receptors are present was decided by the panel. The donor HLA`\
+`#  genotypes are the published ones (table S1), measured independently of these`\
+`#  cells, so they are not circular with the selection."`\
+`crb``$``addHLATyping``(``donor_typing``, source_type ``=`` ``"genotyped"``, ``...``)`
 
 ## Cell selection — the step that makes the network legible
 
@@ -361,20 +354,19 @@ literal string `NA` on a side it could not resolve, so a non-empty
 `CTaa` may still be a single chain. This demo is documented as paired
 αβ, so it has to actually be:
 
-``` r
-sel <- merge(tcr_all, dex_all[dex_all$single_binder, ],
-             by = c("barcode_raw", "donor"))
-
-is_paired <- function(ctaa) {
-  parts <- strsplit(ifelse(is.na(ctaa), "", ctaa), "_", fixed = TRUE)
-  vapply(parts, function(p) {
-    length(p) == 2L && all(nzchar(p)) && !any(p %in% c("NA", "None"))
-  }, logical(1))
-}
-sel <- sel[is_paired(sel$CTaa), ]
-# the deterministic per-donor subsample comes later, after the expression join,
-# so the shipped object is exactly 3,000 cells per donor
-```
+\
+`sel`` ``<-`` `[`merge`](https://rdrr.io/r/base/merge.html)`(``tcr_all``, ``dex_all``[``dex_all``$``single_binder``, ``]``,`\
+`             by ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"barcode_raw"``, ``"donor"``)``)`\
+\
+`is_paired`` ``<-`` ``function``(``ctaa``)`` ``{`\
+`  ``parts`` ``<-`` `[`strsplit`](https://rdrr.io/r/base/strsplit.html)`(`[`ifelse`](https://rdrr.io/r/base/ifelse.html)`(`[`is.na`](https://rdrr.io/r/base/NA.html)`(``ctaa``)``, ``""``, ``ctaa``)``, ``"_"``, fixed ``=`` ``TRUE``)`\
+`  `[`vapply`](https://rdrr.io/r/base/lapply.html)`(``parts``, ``function``(``p``)`` ``{`\
+`    `[`length`](https://rdrr.io/r/base/length.html)`(``p``)`` ``==`` ``2L`` ``&&`` `[`all`](https://rdrr.io/r/base/all.html)`(`[`nzchar`](https://rdrr.io/r/base/nchar.html)`(``p``)``)`` ``&&`` ``!`[`any`](https://rdrr.io/r/base/any.html)`(``p`` `[`%in%`](https://rdrr.io/r/base/match.html)` `[`c`](https://rdrr.io/r/base/c.html)`(``"NA"``, ``"None"``)``)`\
+`  ``}``, `[`logical`](https://rdrr.io/r/base/logical.html)`(``1``)``)`\
+`}`\
+`sel`` ``<-`` ``sel``[``is_paired``(``sel``$``CTaa``)``, ``]`\
+`# the deterministic per-donor subsample comes later, after the expression join,`\
+`# so the shipped object is exactly 3,000 cells per donor`
 
 ## Expression and projection
 
@@ -382,45 +374,43 @@ Real measured transcriptomes, for exactly the cells that survived
 selection. The matrix is subset **first**, so nothing is computed on
 cells that are thrown away, and only the variable genes are shipped.
 
-``` r
-m <- Seurat::Read10X(gex_dir)[["Gene Expression"]]
-m <- m[, intersect(colnames(m), kept_barcodes), drop = FALSE]
-
-so <- Seurat::CreateSeuratObject(counts = expr)
-so <- Seurat::NormalizeData(so)
-so <- Seurat::FindVariableFeatures(so, nfeatures = 2000)
-so <- Seurat::ScaleData(so)
-so <- Seurat::RunPCA(so, npcs = 30)
-so <- Seurat::RunUMAP(so, dims = 1:30)
-
-# Keep the shipped block SPARSE. Normalized single-cell expression is ~90%
-# zeros; densifying this one cost 184 MiB of session memory and 4.5 MiB of
-# installed package for nothing, and every other demo here is a dgCMatrix.
-expression <- Seurat::GetAssayData(so, layer = "data")[hv, , drop = FALSE]
-expression <- methods::as(expression, "CsparseMatrix")
-```
+\
+`m`` ``<-`` ``Seurat``::`[`Read10X`](https://satijalab.org/seurat/reference/Read10X.html)`(``gex_dir``)``[[``"Gene Expression"``]``]`\
+`m`` ``<-`` ``m``[``, `[`intersect`](https://generics.r-lib.org/reference/setops.html)`(`[`colnames`](https://rdrr.io/r/base/colnames.html)`(``m``)``, ``kept_barcodes``)``, drop ``=`` ``FALSE``]`\
+\
+`so`` ``<-`` ``Seurat``::`[`CreateSeuratObject`](https://satijalab.github.io/seurat-object/reference/CreateSeuratObject.html)`(``counts ``=`` ``expr``)`\
+`so`` ``<-`` ``Seurat``::`[`NormalizeData`](https://satijalab.org/seurat/reference/NormalizeData.html)`(``so``)`\
+`so`` ``<-`` ``Seurat``::`[`FindVariableFeatures`](https://satijalab.org/seurat/reference/FindVariableFeatures.html)`(``so``, nfeatures ``=`` ``2000``)`\
+`so`` ``<-`` ``Seurat``::`[`ScaleData`](https://satijalab.org/seurat/reference/ScaleData.html)`(``so``)`\
+`so`` ``<-`` ``Seurat``::`[`RunPCA`](https://satijalab.org/seurat/reference/RunPCA.html)`(``so``, npcs ``=`` ``30``)`\
+`so`` ``<-`` ``Seurat``::`[`RunUMAP`](https://satijalab.org/seurat/reference/RunUMAP.html)`(``so``, dims ``=`` ``1``:``30``)`\
+\
+`# Keep the shipped block SPARSE. Normalized single-cell expression is ~90%`\
+`# zeros; densifying this one cost 184 MiB of session memory and 4.5 MiB of`\
+`# installed package for nothing, and every other demo here is a dgCMatrix.`\
+`expression`` ``<-`` ``Seurat``::`[`GetAssayData`](https://satijalab.github.io/seurat-object/reference/AssayData.html)`(``so``, layer ``=`` ``"data"``)``[``hv``, , drop ``=`` ``FALSE``]`\
+`expression`` ``<-`` ``methods``::`[`as`](https://rdrr.io/r/methods/as.html)`(``expression``, ``"CsparseMatrix"``)`
 
 ## Assembling the `.crb`
 
-``` r
-crb <- Cerebro$new()
-crb$expression <- expression
-crb$setMetaData(meta)          # cell_barcode, sample, cell_type,
-                               # dextramer_antigen, dextramer_peptide,
-                               # dextramer_allele, restriction_in_genotype
-crb$projections <- list(umap = umap)
-crb$immune_repertoire <- immune_repertoire   # split by donor
-crb$technical_info <- list(
-  observation_unit = "cell",
-  receptor_key = "v_gene+cdr3",
-  tcr_selection = "antigen-selected",
-  tcr_selection_detail = "...",
-  lineage_column = "cell_type"   # declared, so the app never has to guess
-)
-crb$addHLATyping(donor_typing, source_type = "genotyped", ...)
-source("data-raw/demo_gene_panel.R")
-save_demo_crb(crb, "inst/extdata/examples/demo_hla_tcr_dextramer.crb")
-```
+\
+`crb`` ``<-`` `[`Cerebro`](https://www.mheming.com/CerebroNexus/reference/Cerebro.md)`$``new``(``)`\
+`crb``$``expression`` ``<-`` ``expression`\
+`crb``$``setMetaData``(``meta``)``          ``# cell_barcode, sample, cell_type,`\
+`                               ``# dextramer_antigen, dextramer_peptide,`\
+`                               ``# dextramer_allele, restriction_in_genotype`\
+`crb``$``projections`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(``umap ``=`` ``umap``)`\
+`crb``$``immune_repertoire`` ``<-`` ``immune_repertoire``   ``# split by donor`\
+`crb``$``technical_info`` ``<-`` `[`list`](https://rdrr.io/r/base/list.html)`(`\
+`  observation_unit ``=`` ``"cell"``,`\
+`  receptor_key ``=`` ``"v_gene+cdr3"``,`\
+`  tcr_selection ``=`` ``"antigen-selected"``,`\
+`  tcr_selection_detail ``=`` ``"..."``,`\
+`  lineage_column ``=`` ``"cell_type"``   ``# declared, so the app never has to guess`\
+`)`\
+`crb``$``addHLATyping``(``donor_typing``, source_type ``=`` ``"genotyped"``, ``...``)`\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/demo_gene_panel.R"``)`\
+`save_demo_crb``(``crb``, ``"inst/extdata/examples/demo_hla_tcr_dextramer.crb"``)`
 
 ### The declared contracts, and why each one
 
@@ -443,22 +433,21 @@ and re-derives the network with the package’s own core, and every number
 it measures is an **assertion**. Only if all of them hold does the
 staged file replace the shipped `.crb`:
 
-``` r
-source("data-raw/demo_gene_panel.R")
-save_demo_crb(crb, staged)
-check <- readCerebro(staged)
-
-stopifnot(
-  "donors are not balanced"            = all(table(m$sample) == CELLS_PER_DONOR),
-  "expression block is not sparse"     = inherits(check$expression, "CsparseMatrix"),
-  "not every observation is paired"    = all(is_paired(ctaa)),
-  "TRB network has collapsed"          = n_nodes > 100 && n_motifs >= 20,
-  "HLA alleles drifted from table S1"  = setequal(paste(ht$sample, ht$allele), genotype_key)
-  # ... plus provenance, projection alignment, and the honesty columns
-)
-
-file.rename(staged, OUT) # only reached if nothing above stopped the script
-```
+\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/demo_gene_panel.R"``)`\
+`save_demo_crb``(``crb``, ``staged``)`\
+`check`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``staged``)`\
+\
+[`stopifnot`](https://rdrr.io/r/base/stopifnot.html)`(`\
+`  ``"donors are not balanced"``            ``=`` `[`all`](https://rdrr.io/r/base/all.html)`(`[`table`](https://rdrr.io/r/base/table.html)`(``m``$``sample``)`` ``==`` ``CELLS_PER_DONOR``)``,`\
+`  ``"expression block is not sparse"``     ``=`` `[`inherits`](https://rdrr.io/r/base/class.html)`(``check``$``expression``, ``"CsparseMatrix"``)``,`\
+`  ``"not every observation is paired"``    ``=`` `[`all`](https://rdrr.io/r/base/all.html)`(``is_paired``(``ctaa``)``)``,`\
+`  ``"TRB network has collapsed"``          ``=`` ``n_nodes`` ``>`` ``100`` ``&&`` ``n_motifs`` ``>=`` ``20``,`\
+`  ``"HLA alleles drifted from table S1"``  ``=`` `[`setequal`](https://rdrr.io/r/base/sets.html)`(`[`paste`](https://rdrr.io/r/base/paste.html)`(``ht``$``sample``, ``ht``$``allele``)``, ``genotype_key``)`\
+`  ``# ... plus provenance, projection alignment, and the honesty columns`\
+`)`\
+\
+[`file.rename`](https://rdrr.io/r/base/files.html)`(``staged``, ``OUT``)`` ``# only reached if nothing above stopped the script`
 
 This is the difference between a build that *tells* you it broke and one
 that *refuses to ship* broken: an earlier version printed these same
