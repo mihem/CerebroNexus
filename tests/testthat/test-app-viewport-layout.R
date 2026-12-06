@@ -866,6 +866,15 @@ test_that("shared selection actions and layouts survive navigation and resize", 
       ),
       timeout = 5000
     )
+    ## The class goes before the cards have finished widening.
+    app$wait_for_js(
+      paste0(
+        "Array.from(document.querySelectorAll('#shiny-tab-",
+        tab_name,
+        " .cn-insp-beside')).every(e => e.getAnimations().length === 0)"
+      ),
+      timeout = 10000
+    )
     layout <- app$get_js(top_layout_js(tab_name))
     expect_lte(layout$paramBottom, layout$vizTop + 1)
     expect_lt(abs(layout$paramLeft - layout$vizLeft), 1)

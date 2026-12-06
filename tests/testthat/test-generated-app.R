@@ -65,8 +65,12 @@ generated_app_expected_content_pages <- function(expected) {
   as.character(generated_app_e2e_driver()$get_js(paste0(
     "(function(){var node=document.getElementById(",
     id_js,
-    ");return Array.from(node.options).map(function(option){",
-    "return option.textContent.trim();}).join(' | ');})()"
+    ");",
+    ## selectize keeps only the chosen <option>; its widget has the choices.
+    "var labels=node.selectize ?",
+    "Object.values(node.selectize.options).map(function(o){return o.label;}) :",
+    "Array.from(node.options).map(function(o){return o.textContent;});",
+    "return labels.map(function(t){return String(t).trim();}).join(' | ');})()"
   )))
 }
 
