@@ -211,9 +211,9 @@ window.viewerScenarios = {
     const pinned=await t.hover(0,true);t.check(pinned.includes('expanded'));t.check(!pinned.includes('sample-one'));
     const config=cerebroLinkedViewsState.capture();config.selection={cells:['b'],indices:[1]};
     cerebroLinkedViewsState.apply(config);await t.settle();
-    t.change('cv-hover',false);await t.settle();
+    t.change('cv-hover','off');await t.settle();
     t.equal(cerebroLinkedViewsState.summary().selectedCellBarcodes,['b'],'Disabling hover preserves selection');
-    t.change('cv-hover',true);await t.settle();
+    t.change('cv-hover','on');await t.settle();
     const noSelection=cerebroLinkedViewsState.capture();noSelection.selection={cells:[],indices:[]};
     t.equal(cerebroLinkedViewsState.apply(noSelection).selectedCells,0);
     t.dataset('B',2);t.resetPaint();t.linked({groups:{cluster:{levels:['NEW'],values:[0,0,0],colors:['#00ff00']}}});await t.settle();

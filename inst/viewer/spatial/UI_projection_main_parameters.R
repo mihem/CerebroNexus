@@ -277,20 +277,20 @@ output[["spatial_projection_scene_UI"]] <- renderUI({
           selected = isolate(input[["spatial_projection_grid_projection"]]) %||%
             "__none__"
         ),
-        ## A switch, as Linked views' Cross-view highlight: zooming or panning
-        ## one section moves the others to the same part of their tissue.
-        div(
-          class = "cerebro-groups-switches",
-          title = "Zoom and pan every section together",
-          shinyWidgets::materialSwitch(
-            inputId = "spatial_projection_grid_sync_zoom",
+        ## A dropdown, as Linked views' Cross-view highlight: zooming or
+        ## panning one section moves the others to the same part of their
+        ## tissue (cell_views.js reads "on" and "off").
+        htmltools::tagAppendAttributes(
+          selectInput(
+            "spatial_projection_grid_sync_zoom",
             label = "Sync zoom",
-            value = isTRUE(isolate(input[[
-              "spatial_projection_grid_sync_zoom"
-            ]])),
-            status = "primary",
-            inline = TRUE
-          )
+            choices = c("On" = "on", "Off" = "off"),
+            selected = {
+              before <- isolate(input[["spatial_projection_grid_sync_zoom"]])
+              if (isTRUE(before) || identical(before, "on")) "on" else "off"
+            }
+          ),
+          title = "Zoom and pan every section together"
         )
       )
     )

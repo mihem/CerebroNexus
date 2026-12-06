@@ -82,7 +82,7 @@
       // DT::styleColorBar(): a bar from the right, as wide as the value.
       var share = Math.max(0, Math.min(1, v / profile.scale));
       var edge = (100 * (1 - share)).toFixed(1);
-      return 'background:linear-gradient(90deg,transparent ' + edge + '%,' + colors.signal +
+      return 'background:linear-gradient(90deg,transparent ' + edge + '%,' + colors.accent +
         ' ' + edge + '%);background-size:98% 88%;background-repeat:no-repeat;' +
         'background-position:center;';
     }
@@ -268,7 +268,9 @@
         } else if (highlighting && column.kind === 'categorical' && column.palette) {
           var code = column.value(i), color = code >= 0 ? column.colors[code] : null;
           if (color && /^(#[0-9a-fA-F]{3,8}|(rgb|hsl)a?[(][0-9., %]+[)]|[a-zA-Z]+)$/.test(color)) {
-            style = 'background-color:' + color + ';font-weight:bold;';
+            style = 'background-image:radial-gradient(circle, ' + color + ' 4px, transparent 4.5px);' +
+              'background-repeat:no-repeat;background-size:10px 10px;background-position:10px center;' +
+              'padding-left:26px;font-weight:600;';
           }
         }
         return '<td class="cst-' + column.kind + '"' + (style ? ' style="' + style + '"' : '') + '>' +

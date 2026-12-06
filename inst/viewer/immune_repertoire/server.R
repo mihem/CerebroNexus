@@ -381,7 +381,8 @@ for (module_file in c(
   "help_guide.R",
   "paired_scatter_helpers.R",
   "compare_helpers.R",
-  "visualizations.R"
+  "visualizations.R",
+  "inspector.R"
 )) {
   source(
     cerebro_root_path("viewer", "immune_repertoire", module_file),

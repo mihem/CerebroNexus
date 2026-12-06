@@ -179,6 +179,14 @@ viewerOverviewUI <- function(info) {
           number(length(overview$spatial), "Spatial views")
         }
       ),
+      ## Where to go next comes before the composition detail.
+      if (length(links)) {
+        tags$section(
+          class = "dataset-explore",
+          tags$h3("Explore this dataset"),
+          tags$div(class = "dataset-explore-grid", links)
+        )
+      },
       if (!is.null(overview$sample) || length(annotations)) {
         tags$div(
           class = "dataset-compositions",
@@ -209,13 +217,6 @@ viewerOverviewUI <- function(info) {
               )
             )
           }
-        )
-      },
-      if (length(links)) {
-        tags$section(
-          class = "dataset-explore",
-          tags$h3("Explore this dataset"),
-          tags$div(class = "dataset-explore-grid", links)
         )
       },
       if (!is.null(overview$source)) {

@@ -14,6 +14,8 @@ tab_most_expressed_genes <- tabItem(
     "Most expressed genes",
     "most_expressed_genes_select_group_UI",
     "most_expressed_genes_table_or_text_UI",
-    "most_expressed_genes_info"
+    "most_expressed_genes_info",
+    overview_id = "most_expressed_genes_overview_UI",
+    actions = cerebroFullscreenButton("shiny-tab-mostExpressedGenes")
   )
 )

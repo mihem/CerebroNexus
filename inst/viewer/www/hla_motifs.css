@@ -67,7 +67,7 @@
   box-shadow: var(--shadow-3);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.08s ease;
+  transition: opacity var(--motion-fast) var(--ease-out);
   z-index: 2000;
   pointer-events: none;
 }
@@ -81,7 +81,7 @@
   border-bottom-color: var(--c-text);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.08s ease;
+  transition: opacity var(--motion-fast) var(--ease-out);
   z-index: 2000;
 }
 .hla-hint:hover::after,

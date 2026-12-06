@@ -163,7 +163,19 @@ viewer_control_helpers_load <- function(scope) {
     "viewerFirstChoice",
     "cerebroResultSubgroupChoices",
     "cerebroResultSubgroupDefault",
-    "cerebroResultTableDefaults"
+    "cerebroResultTableDefaults",
+    ## The overview above stored-result tables.
+    "cerebroResultColumn",
+    "cerebroResultRail",
+    "cerebroResultStat",
+    "cerebroResultStats",
+    "cerebroResultShowing",
+    "cerebroResultFormatNumber",
+    "cerebroExpressionColumns",
+    "cerebroExpressionStats",
+    "cerebroPathwayColumns",
+    "cerebroPathwayStats",
+    "cerebroResultOverview"
   )
   names <- names[!vapply(names, exists, logical(1), scope, inherits = FALSE)]
   for (statement in as.list(parse(viewer_test_path("utility_functions.R")))) {

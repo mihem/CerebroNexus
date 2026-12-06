@@ -1323,6 +1323,49 @@ coordviews_selected_rows <- reactive({
   if (length(rows)) rows else NULL
 })
 
+## A selection carried here from another page (www/selection-actions.js) by
+## cell name, when the browser has no cell names of its own (no client
+## selection spec): the names become the panels' rows (metadata order, 0-based)
+## and go back to the panels as one selection.
+observeEvent(input[["coordviews_select_cells_request"]], {
+  request <- input[["coordviews_select_cells_request"]]
+  current <- viewer_loaded_dataset_context()
+  if (
+    !is.list(request) ||
+      !viewerDatasetContextEqual(request$dataset_context, current)
+  ) {
+    return()
+  }
+  rows <- which(cv_saved_view_cells() %in% as.character(unlist(request$cells)))
+  session$sendCustomMessage(
+    "cerebro_linked_select_rows",
+    list(
+      rows = as.integer(rows - 1L),
+      source = request$source,
+      dataset_context = current
+    )
+  )
+})
+
+## The names of the cells selected here, for a next step that takes them to
+## another page or a file (www/selection-actions.js) when the browser has no
+## cell names of its own.
+observeEvent(input[["coordviews_selected_names_request"]], {
+  request <- input[["coordviews_selected_names_request"]]
+  rows <- coordviews_selected_rows()
+  session$sendCustomMessage(
+    "cerebro_linked_selected_names",
+    list(
+      nonce = request$nonce,
+      cells = if (length(rows)) {
+        as.character(cv_saved_view_cells()[rows])
+      } else {
+        character()
+      }
+    )
+  )
+})
+
 ## Boxes appear only while a selection exists (same gating as the Overview tab).
 ## Shiny re-runs this renderUI on every selection change (same as Overview), which
 ## would reset the "Variable to compare" dropdown each lasso — so seed it from the
@@ -1380,19 +1423,22 @@ coordviews_selected_cells_ui <- renderUI({
           cerebroInfoButton("coordviews_selected_cells_table_info")
         ),
         tagList(
-          shinyWidgets::materialSwitch(
-            inputId = "coordviews_selected_cells_table_number_formatting",
-            label = "Automatically format numbers:",
-            value = TRUE,
-            status = "primary",
-            inline = TRUE
-          ),
-          shinyWidgets::materialSwitch(
-            inputId = "coordviews_selected_cells_table_color_highlighting",
-            label = "Highlight values with colours:",
-            value = TRUE,
-            status = "primary",
-            inline = TRUE
+          div(
+            class = "cn-table-switches",
+            shinyWidgets::materialSwitch(
+              inputId = "coordviews_selected_cells_table_number_formatting",
+              label = "Auto number format",
+              value = TRUE,
+              status = "primary",
+              inline = TRUE
+            ),
+            shinyWidgets::materialSwitch(
+              inputId = "coordviews_selected_cells_table_color_highlighting",
+              label = "Highlight values",
+              value = TRUE,
+              status = "primary",
+              inline = TRUE
+            )
           ),
           DT::dataTableOutput("coordviews_selected_cells_table")
         )
@@ -1905,3 +1951,7 @@ observeEvent(input[["coordinated_views_info"]], {
     )
   ))
 })
+
+## The inspector beside the panel grid (UI.R): its cards are built only while
+## it is open.
+source(cerebro_root_path("viewer/coordinated_views/inspector.R"), local = TRUE)

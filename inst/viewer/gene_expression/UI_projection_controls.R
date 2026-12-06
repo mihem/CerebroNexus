@@ -51,6 +51,19 @@ output[["expression_projection_gene_color_mode_UI"]] <- renderUI({
   if (n_genes <= 1 || display_mode != "separate") {
     return(NULL)
   }
+  ## No panels when separate panels fall back to the mean (a 3D
+  ## projection): nothing for panel colours to set.
+  dimensions <- as.integer(
+    expression_projection_parameters_plot()[["n_dimensions"]]
+  )
+  if (
+    !identical(
+      expressionSummaryMode(display_mode, n_genes, dimensions),
+      "separate"
+    )
+  ) {
+    return(NULL)
+  }
   input_id <- expression_panel_mode_input_id()
   selected <- isolate(expression_panel_color_mode())
   control <- selectInput(

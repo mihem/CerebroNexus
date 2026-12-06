@@ -79,6 +79,7 @@ test_that("stored expression metric preference survives a grouping change", {
     "most_expressed_genes_group",
     "most_expressed_genes_metric",
     "most_expressed_genes_metric_choices",
+    "most_expressed_genes_metric_shape",
     "most_expressed_genes_default_metric",
     "most_expressed_genes_selected_tables",
     "most_expressed_genes_selected_table",
@@ -160,9 +161,11 @@ test_that("ambiguous legacy pct values reach the table without unit conversion",
     "most_expressed_genes_show_all",
     "most_expressed_genes_subgroup",
     "most_expressed_genes_metric_choices",
+    "most_expressed_genes_metric_shape",
     "most_expressed_genes_default_metric",
     "most_expressed_genes_selected_tables",
     "most_expressed_genes_selected_table",
+    "most_expressed_genes_named",
     'output[["most_expressed_genes_table"]]'
   )
   definitions <- Filter(
@@ -408,4 +411,50 @@ test_that("result page outputs map to their owning tabs and ramp JS is vectorize
     as.character(js),
     "isNaN(parseFloat(value)) ? '' : value <= 0 ? \"#ffffff\" : value <= 0.5 ? \"#ffd0b0\" : value <= 1 ? \"#ffa060\" : \"#f97316\""
   )
+})
+
+test_that("result table switches use short labels in one compact row", {
+  scope <- viewer_runtime_env()
+  html <- as.character(scope$cerebroResultTableControls(
+    "marker_genes",
+    data.frame(cell_type = "B", gene = "MS4A1"),
+    TRUE
+  ))
+  expect_match(html, "All subgroups (no pre-filtering)", fixed = TRUE)
+  expect_match(html, "Auto number format", fixed = TRUE)
+  expect_match(html, "Highlight values", fixed = TRUE)
+  expect_false(grepl("Automatically format numbers:", html, fixed = TRUE))
+  expect_false(grepl("Show results for all subgroups", html, fixed = TRUE))
+  expect_match(
+    html,
+    'class="[^"]*cn-result-switches[^"]*"[\\s\\S]{0,400}marker_genes_table_filter_switch',
+    perl = TRUE
+  )
+})
+
+test_that("result page help names the switches as they are labelled", {
+  scope <- viewer_runtime_env()
+  short <- scope$cerebroTableOptionsHelp(short_labels = TRUE)
+  expect_match(short, "<b>Auto number format</b>", fixed = TRUE)
+  expect_match(short, "<b>Highlight values</b>", fixed = TRUE)
+  expect_no_match(short, "Automatically format numbers", fixed = TRUE)
+  long <- scope$cerebroTableOptionsHelp()
+  expect_match(long, "<b>Automatically format numbers</b>", fixed = TRUE)
+  expect_match(long, "<b>Highlight values with colours</b>", fixed = TRUE)
+  for (page in c("marker_genes", "enriched_pathways")) {
+    source_text <- paste(
+      readLines(viewer_test_path(page, "server.R"), warn = FALSE),
+      collapse = "\n"
+    )
+    expect_match(
+      source_text,
+      "<b>All subgroups (no pre-filtering)</b>",
+      fixed = TRUE
+    )
+    expect_match(
+      source_text,
+      "cerebroTableOptionsHelp\\([\\s\\S]{0,20}short_labels = TRUE",
+      perl = TRUE
+    )
+  }
 })
