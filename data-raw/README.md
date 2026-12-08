@@ -16,15 +16,11 @@ Twelve public datasets (`1m`, `ren`, `tcell`, `allen`, `cosmx`, `eae`, `ms`, `xe
 
 **You must give `--data-dir`** (the full set is about 160 GB, so there is no default).
 
-**Python for `dlpfc` and `mouse_brain`** (3.10 or newer): install Python (python.org, `winget install Python.Python.3.12`, `apt install python3 python3-venv`, or `brew install python`), then in a virtual environment:
+**Python for `dlpfc` and `mouse_brain`** (3.10 or newer, with `python3` or `python` on your PATH). Install the packages yourself; a missing one stops the run and is named. To use another Python, set `CEREBRO_PYTHON` to it.
 
 ```bash
-python -m venv ~/venvs/cerebro                  # Windows: py -m venv C:\venvs\cerebro
-source ~/venvs/cerebro/bin/activate             # Windows: C:\venvs\cerebro\Scripts\Activate.ps1
 pip install anndata scanpy igraph leidenalg spatialdata spatialdata-io geopandas
 ```
-
-Run `run-demo.R` from the same terminal; a missing package stops the run and is named. To use another Python, set `CEREBRO_PYTHON` to it.
 
 ```bash
 # Line breaks use \ (bash, zsh). In PowerShell, end the lines with ` instead.
