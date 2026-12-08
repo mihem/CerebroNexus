@@ -129,6 +129,8 @@ test_that("spatial section summaries stay bounded", {
     names(object@images)[seq_len(32L)]
   )
   expect_true(result$normalized$sections_truncated)
+  ## The preview is capped; the full list of names is not.
+  expect_identical(result$normalized$section_names, names(object@images))
 })
 
 test_that("invalid sections remain identifiable beyond the section preview", {

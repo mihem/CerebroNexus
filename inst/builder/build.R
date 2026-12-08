@@ -1459,7 +1459,12 @@ builder_verify_crb <- function(
     character()
   if (!setequal(visible, expected_visible)) {
     stop(
-      "The staged CRB Viewer page contract differs from BuildPlan.",
+      "The staged CRB Viewer page contract differs from BuildPlan",
+      " (CRB shows: ",
+      paste(sort(visible), collapse = ", "),
+      "; plan expects: ",
+      paste(sort(expected_visible), collapse = ", "),
+      ").",
       call. = FALSE
     )
   }
@@ -1729,6 +1734,29 @@ builder_verify_crb <- function(
   selected
 }
 
+## A table-backed content the plan filters out ("filtered" or "stored_only")
+## must not reach the CRB: the Viewer shows a page for whatever the object
+## still holds, and the staged CRB is checked against the planned pages.
+.builder_build_prepare_hidden_tables <- function(object, item) {
+  for (id in c(
+    "marker_genes",
+    "most_expressed_genes",
+    "mean_expression",
+    "enriched_pathways",
+    "gene_lists",
+    "extra_material"
+  )) {
+    record <- item$manifest[[id]]
+    if (
+      is.list(record) &&
+        (record$disposition %||% "") %in% c("filtered", "stored_only")
+    ) {
+      object@misc[[id]] <- NULL
+    }
+  }
+  object
+}
+
 .builder_build_prepare_qc <- function(object, item) {
   fields <- unique(c(item$nUMI, item$nGene))
   fields <- fields[vapply(fields, .builder_build_text, logical(1))]
@@ -1926,6 +1954,7 @@ builder_verify_crb <- function(
     object <- builder_prepare_export_layer(object, item$assay, item$layer)
     object <- .builder_build_prepare_qc(object, item)
     object <- .builder_build_prepare_immune(object, item)
+    object <- .builder_build_prepare_hidden_tables(object, item)
     for (group in names(item$artifact_identity$group_levels)) {
       values <- object@meta.data[[group]]
       object@meta.data[[group]] <- factor(
