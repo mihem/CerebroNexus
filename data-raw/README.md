@@ -19,6 +19,7 @@ Twelve public datasets (`1m`, `ren`, `tcell`, `allen`, `cosmx`, `eae`, `ms`, `xe
 **Python for `dlpfc` and `mouse_brain`** (3.10 or newer, with `python3` or `python` on your PATH). Install the packages yourself; a missing one stops the run and is named. To use another Python, set `CEREBRO_PYTHON` to it.
 
 ```bash
+# scanpy stack builds the dlpfc input; spatialdata, spatialdata-io and geopandas build mouse_brain's
 pip install anndata scanpy igraph leidenalg spatialdata spatialdata-io geopandas
 ```
 
