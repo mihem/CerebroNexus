@@ -52,6 +52,11 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
     },
     .package = "shiny"
   )
+  exported <- NULL
+  testthat::local_mocked_bindings(
+    createShinyApp = function(...) exported <<- list(...),
+    .package = "CerebroNexus"
+  )
   testthat::local_mocked_bindings(
     launchCerebroBuilder = function(port, launch.browser) {
       launched_builder <<- list(port = port, launch.browser = launch.browser)
@@ -108,6 +113,8 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
           overwrite = FALSE
         ) {
           calls$log <<- c(calls$log, paste0("viewer:", id, ":", backend))
+          calls$data_dir <<- data_dir
+          calls$overwrite <<- overwrite
           fake_crbs[[id]]
         }
       }
@@ -175,4 +182,85 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
     make_scope(calls)
   )
   expect_identical(calls$log, "builder:dlpfc")
+
+  ## 7. --export-app writes one app for every chosen demo and opens nothing
+  app_dir <- file.path(tempfile("apps-"), "visium-app")
+  launched_viewer <- NULL
+  calls$log <- character()
+  run_demo(
+    c(
+      "--data=dlpfc,breast",
+      paste0("--export-app=", app_dir),
+      "--data-dir=D:/explicit"
+    ),
+    make_scope(calls)
+  )
+  expect_identical(
+    calls$log,
+    c("viewer:dlpfc:embedded", "viewer:breast:embedded")
+  )
+  expect_identical(calls$data_dir, "D:/explicit")
+  expect_identical(names(exported$cerebro_data), c("dlpfc", "breast"))
+  expect_identical(names(exported$dataset_labels), c("dlpfc", "breast"))
+  expect_identical(exported$result_dir, app_dir)
+  expect_false(exported$launch_browser)
+  expect_null(launched_viewer)
+
+  ## 8. Without a data directory the working data goes next to the app, with a warning
+  exported <- NULL
+  calls$log <- character()
+  expect_warning(
+    run_demo(
+      c("--data=dlpfc", paste0("--export-app=", app_dir)),
+      make_scope(calls)
+    ),
+    "kept in"
+  )
+  expect_identical(calls$data_dir, paste0(app_dir, "-data"))
+  expect_false(is.null(exported))
+
+  ## ... a named data directory (argument or environment) gives no warning
+  withr::local_envvar(c(CEREBRO_DATA_DIR = "D:/from-env"))
+  expect_no_warning(
+    run_demo(
+      c("--data=dlpfc", paste0("--export-app=", app_dir)),
+      make_scope(calls)
+    )
+  )
+  expect_identical(calls$data_dir, NULL)
+
+  ## 9. A filled app folder is not replaced without --force; --force never rebuilds data
+  dir.create(app_dir, recursive = TRUE)
+  file.create(file.path(app_dir, "app.R"))
+  exported <- NULL
+  expect_error(
+    run_demo(
+      c("--data=dlpfc", paste0("--export-app=", app_dir)),
+      make_scope(calls)
+    ),
+    "already exists"
+  )
+  expect_null(exported)
+  run_demo(
+    c("--data=dlpfc", paste0("--export-app=", app_dir), "--force"),
+    make_scope(calls)
+  )
+  expect_false(is.null(exported))
+  expect_false(calls$overwrite)
+
+  ## 10. --export-app does not mix with --stage or the Builder
+  expect_error(
+    run_demo(
+      c("--data=dlpfc", "--export-app=x", "--stage=builder"),
+      make_scope(calls)
+    ),
+    "cannot be combined"
+  )
+  expect_error(
+    run_demo(
+      c("--data=dlpfc", "--export-app=x", "--app=builder"),
+      make_scope(calls)
+    ),
+    "cannot be combined"
+  )
 })

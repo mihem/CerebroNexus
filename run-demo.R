@@ -19,7 +19,13 @@
 ##                       (default: h5 for large demos, embedded for Visium)
 ##   --data-dir=PATH     Root data directory, REQUIRED (or set CEREBRO_DATA_DIR);
 ##                       there is no default, the data is up to ~160 GB
-##   --force             Force rebuild of the requested stage
+##   --export-app=DIR    Prepare viewer/ for the chosen demos, then write one
+##                       standalone Viewer app into DIR (all chosen demos in one
+##                       app) and exit. Copy DIR anywhere; start it with
+##                       shiny::runApp("DIR"). Without --data-dir the working
+##                       data goes to "DIR-data" (a warning says so)
+##   --force             Force rebuild of the requested stage (with
+##                       --export-app: also replace an existing DIR)
 ##   --prepare-only      Alias for --stage=viewer
 ##   --list              List available demos and exit
 
@@ -43,6 +49,7 @@
     app = "viewer",
     backend = NULL,
     data_dir = NULL,
+    export_app = NULL,
     force = FALSE,
     list_only = FALSE,
     help_only = FALSE
@@ -67,6 +74,8 @@
       opts$app <- sub("^--app=", "", arg)
     } else if (startsWith(arg, "--backend=")) {
       opts$backend <- sub("^--backend=", "", arg)
+    } else if (startsWith(arg, "--export-app=")) {
+      opts$export_app <- sub("^--export-app=", "", arg)
     } else if (startsWith(arg, "--data-dir=")) {
       opts$data_dir <- sub("^--data-dir=", "", arg)
     } else {
@@ -94,6 +103,17 @@
     ) {
       stop("--stage must be one of: source, builder, viewer.", call. = FALSE)
     }
+    if (!is.null(opts$export_app)) {
+      if (!nzchar(opts$export_app)) {
+        stop("--export-app needs a directory.", call. = FALSE)
+      }
+      if (!is.null(opts$stage) || !identical(opts$app, "viewer")) {
+        stop(
+          "--export-app cannot be combined with --stage or --app=builder.",
+          call. = FALSE
+        )
+      }
+    }
     if (!opts$app %in% c("viewer", "builder")) {
       stop("--app must be one of: viewer, builder.", call. = FALSE)
     }
@@ -120,7 +140,8 @@ if (opts$help_only) {
     "  --app=APP           App to launch: viewer (default) | builder\n",
     "  --backend=BACKEND   Viewer backend: h5 | embedded\n",
     "  --data-dir=PATH     Root data directory, required (or set CEREBRO_DATA_DIR); no default\n",
-    "  --force             Force rebuild of the requested stage\n",
+    "  --export-app=DIR    Write one standalone Viewer app for the chosen demos into DIR\n",
+    "  --force             Force rebuild of the requested stage (or replace DIR)\n",
     "  --prepare-only      Alias for --stage=viewer\n",
     "  --list              List available demos and exit\n",
     "  -h, --help          Show this help and exit\n\n",
@@ -143,6 +164,43 @@ if (opts$list_only) {
     ))
   }
   quit(status = 0L)
+}
+
+## Exporting an app: the app folder must be free, and the working data may go
+## next to it when the user named no data directory (a warning says so)
+export_dir <- NULL
+if (!is.null(opts$export_app)) {
+  export_dir <- sub(
+    "/+$",
+    "",
+    gsub("\\", "/", path.expand(opts$export_app), fixed = TRUE)
+  )
+  if (
+    dir.exists(export_dir) &&
+      length(list.files(export_dir, all.files = TRUE, no.. = TRUE)) &&
+      !opts$force
+  ) {
+    stop(
+      "The app folder already exists and is not empty: ",
+      export_dir,
+      "\nChoose another folder, or add --force to replace it.",
+      call. = FALSE
+    )
+  }
+  data_dir_named <- !is.null(opts$data_dir) ||
+    !inherits(try(demo_data_dir(NULL), silent = TRUE), "try-error")
+  if (!data_dir_named) {
+    opts$data_dir <- paste0(export_dir, "-data")
+    warning(
+      "No --data-dir and no CEREBRO_DATA_DIR: the working data (original files, ",
+      "Builder inputs, Viewer files; up to about 160 GB for all demos) is kept in\n  ",
+      opts$data_dir,
+      "\nIt lets a later run skip the download. Pass --data-dir=<path> to put it ",
+      "elsewhere, or delete that folder once the app is exported.",
+      call. = FALSE,
+      immediate. = TRUE
+    )
+  }
 }
 
 ## Stop before loading the package if the user did not say where the data goes
@@ -178,13 +236,18 @@ target_stage <- if (!is.null(opts$stage)) {
   "viewer"
 }
 
+## Exporting an app never rebuilds data (it can be tens of GB); --force then
+## only replaces the app folder
+rebuild <- opts$force && is.null(export_dir)
+viewer_crbs <- character()
+
 for (id in opts$data) {
   entry <- registry[[id]]
   if (identical(target_stage, "source")) {
-    out <- entry$download(data_dir = opts$data_dir, overwrite = opts$force)
+    out <- entry$download(data_dir = opts$data_dir, overwrite = rebuild)
     message("[", id, "] source:  ", paste(out, collapse = ", "))
   } else if (identical(target_stage, "builder")) {
-    out <- entry$builder(data_dir = opts$data_dir, overwrite = opts$force)
+    out <- entry$builder(data_dir = opts$data_dir, overwrite = rebuild)
     message(
       "[",
       id,
@@ -196,8 +259,9 @@ for (id in opts$data) {
     crb <- entry$viewer(
       data_dir = opts$data_dir,
       backend = backend,
-      overwrite = opts$force
+      overwrite = rebuild
     )
+    viewer_crbs[[id]] <- normalizePath(crb, winslash = "/", mustWork = TRUE)
     do.call(
       Sys.setenv,
       stats::setNames(
@@ -209,8 +273,50 @@ for (id in opts$data) {
   }
 }
 
-## Launch requested app unless --stage was given
-if (is.null(opts$stage)) {
+## Export one standalone Viewer app holding every chosen demo
+if (!is.null(export_dir)) {
+  ids <- opts$data
+  pick <- function(field, default) {
+    stats::setNames(
+      vapply(
+        ids,
+        function(id) as.numeric(registry[[id]][[field]] %||% default),
+        numeric(1)
+      ),
+      ids
+    )
+  }
+  message("Exporting a standalone Viewer app -> ", export_dir)
+  CerebroNexus::createShinyApp(
+    cerebro_data = viewer_crbs[ids],
+    dataset_labels = stats::setNames(
+      vapply(ids, function(id) registry[[id]]$label, character(1)),
+      ids
+    ),
+    result_dir = export_dir,
+    launch_browser = FALSE,
+    point_size = pick("point_size", 4),
+    point_opacity = pick("point_opacity", 1),
+    overwrite = TRUE
+  )
+  files <- list.files(
+    export_dir,
+    recursive = TRUE,
+    full.names = TRUE,
+    all.files = TRUE
+  )
+  message(sprintf(
+    "Done: %d demo(s), %.2f GB. Start it with:
+  Rscript -e \"shiny::runApp('%s')\"
+Or copy the folder to another machine that has CerebroNexus installed.",
+    length(ids),
+    sum(file.size(files), na.rm = TRUE) / 1e9,
+    export_dir
+  ))
+}
+
+## Launch requested app unless --stage was given or an app was exported
+if (is.null(opts$stage) && is.null(export_dir)) {
   port <- tryCatch(
     httpuv::randomPort(min = 7451L, max = 7451L, n = 1L),
     error = function(e) httpuv::randomPort()

@@ -60,6 +60,9 @@ Rscript run-demo.R --data=1m,ren,tcell,allen,cosmx,eae,ms,xenium-prime,dlpfc,mou
 # The Visium demos default to `embedded`; also make the `h5` version
 Rscript run-demo.R --data=dlpfc,mouse_brain,breast,prostate --stage=viewer --backend=h5 --data-dir=D:/data/large-examples
 
+# One standalone Viewer app (a folder you can copy) for several demos
+Rscript run-demo.R --data=breast,dlpfc,mouse_brain,prostate --export-app=D:/apps/visium-app --data-dir=D:/data/large-examples
+
 # Rebuild a stage that already exists
 Rscript run-demo.R --data=breast --stage=viewer --force --data-dir=D:/data/large-examples
 ```

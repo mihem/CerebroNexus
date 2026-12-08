@@ -6,6 +6,7 @@ Unified scripts to download official public datasets, preprocess them through st
 
 - [CLI options (`run-demo.R`)](#cli-options-run-demor)
 - [Data root & directory layout](#data-root--directory-layout)
+- [Exporting a standalone app](#exporting-a-standalone-app)
 - [Dataset overview](#dataset-overview)
 - [Processing pipeline (`source/` → `builder/` → `viewer/`)](#processing-pipeline-source--builder--viewer)
 
@@ -18,7 +19,8 @@ Unified scripts to download official public datasets, preprocess them through st
 | `--app=APP` | `viewer` | App to launch: `viewer` \| `builder` |
 | `--backend=BACKEND` | per dataset | Viewer backend: `h5` \| `embedded` |
 | `--data-dir=PATH` | *(required)* | Root data directory. Or set `CEREBRO_DATA_DIR`; there is no default location |
-| `--force` | `FALSE` | Force rebuild of the requested stage |
+| `--export-app=DIR` | — | Prepare the chosen demos' `viewer/`, then write **one standalone Viewer app** into `DIR` (all chosen demos in it) and exit. See [Exporting a standalone app](#exporting-a-standalone-app) |
+| `--force` | `FALSE` | Force rebuild of the requested stage. With `--export-app` it only replaces `DIR`; data is never rebuilt |
 | `--prepare-only` | — | Alias for `--stage=viewer` |
 | `--list` | — | List all 12 demos and active data root |
 | `-h`, `--help` | — | Print usage and exit |
@@ -52,6 +54,23 @@ Every dataset uses three sibling folders under `<data_dir>/<dataset>/`:
 | `viewer/embedded/` | `.crb` + companion assets + Viewer Pack | Default for Visium demos |
 
 Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild.
+
+## Exporting a standalone app
+
+```bash
+# one demo -> one app folder
+Rscript run-demo.R --data=breast --export-app=D:/apps/breast-app --data-dir=D:/data/large-examples
+
+# several demos -> one app with a dataset switcher
+Rscript run-demo.R --data=breast,dlpfc,mouse_brain,prostate --export-app=D:/apps/visium-app --data-dir=D:/data/large-examples
+
+# run it, or copy the folder to another machine that has CerebroNexus installed
+Rscript -e "shiny::runApp('D:/apps/visium-app')"
+```
+
+`DIR` holds `app.R` and the Viewer data (`.crb`, plus `.h5`, pictures and the Viewer Pack where a demo has them); it has no `source/` or `builder/`. The data is copied into `DIR`, so the folder stands alone. `DIR` must be new or empty; `--force` replaces it.
+
+The working data (`source/`, `builder/`, `viewer/`) goes to `--data-dir` as usual and is reused by later exports. If neither `--data-dir` nor `CEREBRO_DATA_DIR` is given, `--export-app` does not stop: it keeps the working data in `DIR-data` next to the app and prints a warning saying so. Delete that folder when you no longer need to rebuild.
 
 ## Dataset overview
 
