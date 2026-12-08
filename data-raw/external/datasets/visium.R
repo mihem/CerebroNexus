@@ -447,6 +447,13 @@ download_visium <- function(
     SummarizedExperiment::assay(spe, "counts"),
     "dgCMatrix"
   )
+  ## The pictures are read from the Space Ranger folders as file paths; load
+  ## them into the object so the saved .rds does not point at a temp folder.
+  pictures <- SpatialExperiment::imgData(spe)
+  pictures$data <- lapply(pictures$data, function(image) {
+    SpatialExperiment::SpatialImage(SpatialExperiment::imgRaster(image))
+  })
+  SpatialExperiment::imgData(spe) <- pictures
   colnames(spe) <- paste0(spe$sample_id, "_", colnames(spe))
   spe <- scuttle::logNormCounts(spe)
   dec <- scran::modelGeneVar(spe)
@@ -636,13 +643,14 @@ prepare_viewer_visium <- function(
       verbose = TRUE
     ),
     spe = CerebroNexus::convertSCEToCerebro(
-      sce_file = builder_file,
+      sce_file = CerebroNexus:::.spatialExperimentAsSCE(readRDS(builder_file)),
       result_dir = stage,
       groups = spec$groups,
       main_group = spec$main_group,
       experiment_name = spec$label,
       organism = spec$species,
       expression_matrix_mode = backend,
+      spatial_split_by = "library_id",
       verbose = TRUE
     ),
     h5ad = CerebroNexus::convertH5adToCerebro(
@@ -667,6 +675,7 @@ prepare_viewer_visium <- function(
       experiment_name = spec$label,
       organism = spec$species,
       expression_matrix_mode = backend,
+      spatial_split_by = "library_id",
       verbose = TRUE
     )
   )

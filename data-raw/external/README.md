@@ -61,7 +61,7 @@ Existing complete outputs are reused automatically; pass `--force` (or `overwrit
 | `tcell` | Pan-cancer T-cell atlas + TCR | 397,810 cells, 316 patients, 21 cancers | Zheng et al., *Science* 2021 (Zenodo 5461803, CC BY 4.0) |
 | `cosmx` | Human NSCLC FFPE, CosMx SMI | 793,744 cells, 8 sections, 960 genes | He et al., *Nat Biotechnol* 2022 (NanoString public S3) |
 | `allen` | Whole mouse brain MERFISH | 3,938,808 cells, 59 sections, 550 genes | Yao et al., *Nature* 2023 (Allen Brain Cell Atlas, CC BY-NC 4.0) |
-| `eae` | Mouse EAE spinal cord, ISS | 270,878 cells, 44+ sections, 239 genes | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
+| `eae` | Mouse EAE spinal cord, ISS | 592,421 cells, 52 sections, 239 genes | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
 | `ms` | Human MS spinal cord, Xenium | 660,801 cells, 6 sections, 266 genes | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
 | `xenium-prime` | Mouse brain coronal, Xenium Prime 5K | 63,173 cells, 5,006 genes, 4-stain OME-TIFF | 10x Genomics (XOA 3.0.0) |
 | `dlpfc` | Human DLPFC, Visium + H&E | 47,681 spots, 12 sections (3 donors) | Maynard et al., *Nat Neurosci* 2021 (S3 + HumanPilot) |

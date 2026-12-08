@@ -1,5 +1,5 @@
 ## Kukanja et al. 2024 (Cell 187:1990) spatial spinal cord demos:
-##   eae  mouse EAE spinal cord (in situ sequencing, 44 sections, 239 genes)
+##   eae  mouse EAE spinal cord (in situ sequencing, 52 sections, 239 genes)
 ##   ms   human MS spinal cord (Xenium, 6 sections, 266 genes)
 ##
 ## Pipeline:
@@ -98,7 +98,14 @@ prepare_builder_kukanja <- function(
   utils::unzip(archive, files = spec$h5ad, exdir = stage)
   extracted <- file.path(stage, spec$h5ad)
   if (!file.exists(extracted)) {
-    stop("Archive ", basename(archive), " does not contain ", spec$h5ad, ".", call. = FALSE)
+    stop(
+      "Archive ",
+      basename(archive),
+      " does not contain ",
+      spec$h5ad,
+      ".",
+      call. = FALSE
+    )
   }
   demo_publish_dir(stage, builder_dir, paste("Kukanja", set, "builder"))
   out_h5ad
@@ -116,7 +123,10 @@ prepare_builder_kukanja <- function(
   rhdf5::H5Oclose(obj)
   if (identical(type, "H5I_GROUP")) {
     codes <- as.vector(rhdf5::h5read(h5ad, paste0(path, "/codes")))
-    cats <- as.character(as.vector(rhdf5::h5read(h5ad, paste0(path, "/categories"))))
+    cats <- as.character(as.vector(rhdf5::h5read(
+      h5ad,
+      paste0(path, "/categories")
+    )))
     return(cats[ifelse(codes < 0L, NA_integer_, codes + 1L)])
   }
   as.character(as.vector(rhdf5::h5read(h5ad, path)))
@@ -131,7 +141,9 @@ prepare_builder_kukanja <- function(
   design <- cbind(pixels, 1)
   fit <- qr.solve(design, viewer_xy)
   extent <- max(apply(viewer_xy, 2L, function(v) diff(range(v))))
-  if (!all(is.finite(fit)) || max(abs(design %*% fit - viewer_xy)) > 0.01 * extent) {
+  if (
+    !all(is.finite(fit)) || max(abs(design %*% fit - viewer_xy)) > 0.01 * extent
+  ) {
     return(NULL)
   }
   linear <- fit[1:2, , drop = FALSE]
@@ -149,23 +161,38 @@ prepare_builder_kukanja <- function(
   src <- cbind(gx - shift[[1L]], gy - shift[[2L]]) %*% solve(linear)
   col_idx <- floor(src[, 1L]) + 1
   row_idx <- floor(src[, 2L]) + 1
-  inside <- col_idx >= 1 & col_idx <= nrow(picture) & row_idx >= 1 & row_idx <= ncol(picture)
+  inside <- col_idx >= 1 &
+    col_idx <= nrow(picture) &
+    row_idx >= 1 &
+    row_idx <= ncol(picture)
   vals <- numeric(length(gx))
   vals[inside] <- picture[cbind(col_idx[inside], row_idx[inside])]
   shown <- vals[inside & vals > 0]
-  lim <- if (length(shown)) stats::quantile(shown, c(0.01, 0.995), names = FALSE) else c(0, 1)
+  lim <- if (length(shown)) {
+    stats::quantile(shown, c(0.01, 0.995), names = FALSE)
+  } else {
+    c(0, 1)
+  }
   grey <- pmin(1, pmax(0, (vals - lim[[1L]]) / max(diff(lim), 1)))
   img <- array(0, dim = c(h, w, 2L))
-  img[, , 1L] <- matrix(grey, nrow = h)
-  img[, , 2L] <- matrix(as.numeric(inside), nrow = h)
+  img[,, 1L] <- matrix(grey, nrow = h)
+  img[,, 2L] <- matrix(as.numeric(inside), nrow = h)
   list(
     image = img,
-    bounds = c(xmin = xr[[1L]], xmax = xr[[2L]], ymin = yr[[1L]], ymax = yr[[2L]])
+    bounds = c(
+      xmin = xr[[1L]],
+      xmax = xr[[2L]],
+      ymin = yr[[1L]],
+      ymax = yr[[2L]]
+    )
   )
 }
 
 .kukanja_write_pictures <- function(h5ad, spec, out_dir) {
-  if (!requireNamespace("png", quietly = TRUE) || !requireNamespace("rhdf5", quietly = TRUE)) {
+  if (
+    !requireNamespace("png", quietly = TRUE) ||
+      !requireNamespace("rhdf5", quietly = TRUE)
+  ) {
     return(invisible(NULL))
   }
   slides <- .kukanja_read_obs(h5ad, spec$image_by)
@@ -173,8 +200,13 @@ prepare_builder_kukanja <- function(
   if (is.null(slides) || is.null(sections)) {
     return(invisible(NULL))
   }
-  pixels_all <- tryCatch(.kukanja_read_obsm(h5ad, spec$pixels), error = function(e) NULL)
-  xy_all <- tryCatch(.kukanja_read_obsm(h5ad, "xy_loc"), error = function(e) NULL)
+  pixels_all <- tryCatch(
+    .kukanja_read_obsm(h5ad, spec$pixels),
+    error = function(e) NULL
+  )
+  xy_all <- tryCatch(.kukanja_read_obsm(h5ad, "xy_loc"), error = function(e) {
+    NULL
+  })
   if (is.null(pixels_all) || is.null(xy_all)) {
     return(invisible(NULL))
   }
@@ -185,16 +217,30 @@ prepare_builder_kukanja <- function(
     rows <- which(sections == sec)
     slide <- names(sort(table(slides[rows]), decreasing = TRUE))[[1L]]
     base <- paste0("uns/spatial/", slide)
-    pic <- tryCatch(rhdf5::h5read(h5ad, paste0(base, "/images/hires")), error = function(e) NULL)
-    if (length(dim(pic)) != 2L) next
+    pic <- tryCatch(
+      rhdf5::h5read(h5ad, paste0(base, "/images/hires")),
+      error = function(e) NULL
+    )
+    if (length(dim(pic)) != 2L) {
+      next
+    }
     storage.mode(pic) <- "double"
     px <- pixels_all[rows, , drop = FALSE]
     if (!is.null(spec$um_per_pixel)) {
-      sf <- as.numeric(rhdf5::h5read(h5ad, paste0(base, "/scalefactors/tissue_hires_scalef")))
+      sf <- as.numeric(rhdf5::h5read(
+        h5ad,
+        paste0(base, "/scalefactors/tissue_hires_scalef")
+      ))
       px <- px / spec$um_per_pixel * sf
     }
-    cut <- .kukanja_resample_section_picture(pic, px, viewer_all[rows, , drop = FALSE])
-    if (is.null(cut)) next
+    cut <- .kukanja_resample_section_picture(
+      pic,
+      px,
+      viewer_all[rows, , drop = FALSE]
+    )
+    if (is.null(cut)) {
+      next
+    }
     fname <- paste0(gsub("[^A-Za-z0-9_.-]", "_", sec), ".png")
     png::writePNG(cut$image, file.path(out_dir, fname))
     manifest[[sec]] <- list(DAPI = list(path = fname, bounds = cut$bounds))
