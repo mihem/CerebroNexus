@@ -17,7 +17,7 @@ Unified scripts to download official public datasets, preprocess them through st
 | `--stage=STAGE` | *(launch app)* | Stop after stage: `source` \| `builder` \| `viewer` |
 | `--app=APP` | `viewer` | App to launch: `viewer` \| `builder` |
 | `--backend=BACKEND` | per dataset | Viewer backend: `h5` \| `embedded` |
-| `--data-dir=PATH` | env / cache | Root data directory (overrides `CEREBRO_DATA_DIR` / `CEREBRO_LARGE_CACHE`) |
+| `--data-dir=PATH` | *(required)* | Root data directory. Or set `CEREBRO_DATA_DIR`; there is no default location |
 | `--force` | `FALSE` | Force rebuild of the requested stage |
 | `--prepare-only` | — | Alias for `--stage=viewer` |
 | `--list` | — | List all 12 demos and active data root |
@@ -25,10 +25,10 @@ Unified scripts to download official public datasets, preprocess them through st
 
 ```bash
 Rscript run-demo.R --list                                # list demos & active data root
-Rscript run-demo.R --data=1m                             # prepare & open Viewer
-Rscript run-demo.R --data=cosmx,allen,eae,ms             # multi-section spatial demos
-Rscript run-demo.R --data=dlpfc --stage=builder          # build Builder input only
-Rscript run-demo.R --data=dlpfc --app=builder            # build & open Builder UI
+Rscript run-demo.R --data=1m --data-dir=D:/data/large-examples  # prepare & open Viewer
+Rscript run-demo.R --data=cosmx,allen,eae,ms --data-dir=D:/data/large-examples  # multi-section spatial demos
+Rscript run-demo.R --data=dlpfc --stage=builder --data-dir=D:/data/large-examples  # build Builder input only
+Rscript run-demo.R --data=dlpfc --app=builder --data-dir=D:/data/large-examples  # build & open Builder UI
 Rscript run-demo.R --data=1m --data-dir=D:/data --force  # custom dir + force rebuild
 ```
 
@@ -39,7 +39,8 @@ Rscript run-demo.R --data=1m --data-dir=D:/data --force  # custom dir + force re
 | 1 | `--data-dir=<path>` / `data_dir` arg | `--data-dir=C:/Users/you/Projects/data/large-examples` |
 | 2 | `CEREBRO_DATA_DIR` env var | Add to `~/.Renviron` to share across worktrees |
 | 3 | `CEREBRO_LARGE_CACHE` env var | Legacy alias (supported for compatibility) |
-| 4 | Default R user cache | `tools::R_user_dir("CerebroNexus", "cache")/large-examples` |
+
+There is no default location. The data takes up to about 160 GB, so `run-demo.R` stops with an error unless you pass `--data-dir` or set `CEREBRO_DATA_DIR`; nothing is written to your user profile or R cache.
 
 Every dataset uses three sibling folders under `<data_dir>/<dataset>/`:
 

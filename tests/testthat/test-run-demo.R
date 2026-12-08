@@ -22,8 +22,16 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
 
   env_vars <- vapply(reg, function(x) x$viewer_env, character(1))
   withr::local_envvar(stats::setNames(rep(NA, length(env_vars)), env_vars))
+  ## The data directory has no default; the user has to name one
+  withr::local_envvar(c(
+    CEREBRO_DATA_DIR = tempfile("demo-data-"),
+    CEREBRO_LARGE_CACHE = NA
+  ))
 
-  fake_crbs <- stats::setNames(tempfile(paste0(names(reg), "-"), fileext = ".crb"), names(reg))
+  fake_crbs <- stats::setNames(
+    tempfile(paste0(names(reg), "-"), fileext = ".crb"),
+    names(reg)
+  )
   file.create(fake_crbs)
   withr::defer(unlink(fake_crbs))
 
@@ -62,23 +70,43 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
           calls$log <<- c(calls$log, "download:1m")
           "src_1m"
         }
-        scope$prepare_builder_1m <- function(data_dir = NULL, overwrite = FALSE) {
+        scope$prepare_builder_1m <- function(
+          data_dir = NULL,
+          overwrite = FALSE
+        ) {
           calls$log <<- c(calls$log, "builder:1m")
           "bld_1m"
         }
-        scope$prepare_viewer_1m <- function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
+        scope$prepare_viewer_1m <- function(
+          data_dir = NULL,
+          backend = "h5",
+          overwrite = FALSE
+        ) {
           calls$log <<- c(calls$log, paste0("viewer:1m:", backend))
           fake_crbs[["1m"]]
         }
-        scope$download_visium <- function(id, data_dir = NULL, overwrite = FALSE) {
+        scope$download_visium <- function(
+          id,
+          data_dir = NULL,
+          overwrite = FALSE
+        ) {
           calls$log <<- c(calls$log, paste0("download:", id))
           paste0("src_", id)
         }
-        scope$prepare_builder_visium <- function(id, data_dir = NULL, overwrite = FALSE) {
+        scope$prepare_builder_visium <- function(
+          id,
+          data_dir = NULL,
+          overwrite = FALSE
+        ) {
           calls$log <<- c(calls$log, paste0("builder:", id))
           paste0("bld_", id)
         }
-        scope$prepare_viewer_visium <- function(id, data_dir = NULL, backend = "embedded", overwrite = FALSE) {
+        scope$prepare_viewer_visium <- function(
+          id,
+          data_dir = NULL,
+          backend = "embedded",
+          overwrite = FALSE
+        ) {
           calls$log <<- c(calls$log, paste0("viewer:", id, ":", backend))
           fake_crbs[[id]]
         }
@@ -93,7 +121,10 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
   run_demo(character(), make_scope(calls))
   expect_identical(loaded, root)
   expect_identical(calls$log, "viewer:1m:h5")
-  expect_identical(Sys.getenv("CEREBRO_1M_DEMO_CRB"), normalizePath(fake_crbs[["1m"]]))
+  expect_identical(
+    Sys.getenv("CEREBRO_1M_DEMO_CRB"),
+    normalizePath(fake_crbs[["1m"]])
+  )
   expect_false(is.null(launched_viewer))
   expect_identical(launched_viewer$port, 18765L)
 
@@ -121,6 +152,27 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
 
   ## 5. Invalid options fail clearly
   expect_error(run_demo("--data=nope", make_scope(calls)), "Unknown demo")
-  expect_error(run_demo("--stage=invalid", make_scope(calls)), "--stage must be")
+  expect_error(
+    run_demo("--stage=invalid", make_scope(calls)),
+    "--stage must be"
+  )
   expect_error(run_demo("--bogus", make_scope(calls)), "Unknown option")
+
+  ## 6. No --data-dir and no environment variable: stop before doing anything
+  withr::local_envvar(c(CEREBRO_DATA_DIR = NA, CEREBRO_LARGE_CACHE = NA))
+  calls$log <- character()
+  loaded <- NULL
+  expect_error(
+    run_demo("--data=dlpfc", make_scope(calls)),
+    "No data directory is set"
+  )
+  expect_identical(calls$log, character())
+  expect_null(loaded)
+  ## ... but an explicit --data-dir is enough
+  calls$log <- character()
+  run_demo(
+    c("--data=dlpfc", "--stage=builder", "--data-dir=D:/explicit"),
+    make_scope(calls)
+  )
+  expect_identical(calls$log, "builder:dlpfc")
 })

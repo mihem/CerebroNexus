@@ -28,12 +28,12 @@ Rscript run-demo.R --list
 Rscript run-demo.R --help
 
 # Download -> prepare Builder input -> build Viewer files -> open Viewer
-Rscript run-demo.R --data=1m
+Rscript run-demo.R --data=1m --data-dir=D:/data/large-examples
 ```
 
 ## Command examples
 
-Demo IDs: `1m`, `ren`, `tcell`, `allen`, `cosmx`, `eae`, `ms`, `xenium-prime`, `dlpfc`, `mouse_brain`, `breast`, `prostate`. There is no `all` option; list the IDs you want. Pass `--data-dir` (or set `CEREBRO_DATA_DIR`) to choose where the data goes.
+Demo IDs: `1m`, `ren`, `tcell`, `allen`, `cosmx`, `eae`, `ms`, `xenium-prime`, `dlpfc`, `mouse_brain`, `breast`, `prostate`. There is no `all` option; list the IDs you want. You must say where the data goes, with `--data-dir` or the `CEREBRO_DATA_DIR` environment variable; there is no default location, because the full set takes about 160 GB.
 
 ```bash
 # One dataset, stop after downloading the original files (source/)

@@ -14,13 +14,13 @@ demos_env <- function() {
   env
 }
 
-test_that("demo_data_dir respects argument > CEREBRO_DATA_DIR > CEREBRO_LARGE_CACHE > default", {
+test_that("demo_data_dir respects argument > CEREBRO_DATA_DIR > CEREBRO_LARGE_CACHE and has no default", {
   env <- demos_env()
   withr::local_envvar(c(
     CEREBRO_DATA_DIR = NA,
     CEREBRO_LARGE_CACHE = NA
   ))
-  expect_true(endsWith(env$demo_data_dir(), "large-examples"))
+  expect_error(env$demo_data_dir(), "No data directory is set")
 
   withr::local_envvar(c(CEREBRO_LARGE_CACHE = "/tmp/legacy-cache"))
   expect_identical(env$demo_data_dir(), "/tmp/legacy-cache")
@@ -50,7 +50,10 @@ test_that("demo_data_dir respects argument > CEREBRO_DATA_DIR > CEREBRO_LARGE_CA
 test_that("demo_check_backend, demo_stage_ready, and demo_publish_dir enforce clean contracts", {
   env <- demos_env()
   expect_identical(env$demo_check_backend("h5", "h5", "1M"), "h5")
-  expect_error(env$demo_check_backend("embedded", "h5", "1M"), 'supports viewer backend "h5" only')
+  expect_error(
+    env$demo_check_backend("embedded", "h5", "1M"),
+    'supports viewer backend "h5" only'
+  )
 
   root <- withr::local_tempdir()
   f <- file.path(root, "out.rds")
@@ -78,12 +81,28 @@ test_that("demo_registry covers all 12 demos and every dataset script parses cle
   env <- demos_env()
   reg <- env$demo_registry()
   expected_ids <- c(
-    "1m", "ren", "cosmx", "tcell", "allen", "eae", "ms",
-    "xenium-prime", "dlpfc", "mouse_brain", "breast", "prostate"
+    "1m",
+    "ren",
+    "cosmx",
+    "tcell",
+    "allen",
+    "eae",
+    "ms",
+    "xenium-prime",
+    "dlpfc",
+    "mouse_brain",
+    "breast",
+    "prostate"
   )
   expect_setequal(names(reg), expected_ids)
 
-  datasets_dir <- testthat::test_path("..", "..", "data-raw", "external", "datasets")
+  datasets_dir <- testthat::test_path(
+    "..",
+    "..",
+    "data-raw",
+    "external",
+    "datasets"
+  )
   for (id in expected_ids) {
     entry <- reg[[id]]
     script_path <- file.path(datasets_dir, entry$script)

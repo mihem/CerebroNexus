@@ -10,7 +10,9 @@
 ##   1. Explicit `data_dir` argument
 ##   2. CEREBRO_DATA_DIR environment variable
 ##   3. CEREBRO_LARGE_CACHE environment variable (legacy alias)
-##   4. tools::R_user_dir("CerebroNexus", "cache")/large-examples
+##
+## There is no default location: the downloads are tens to hundreds of GB, so
+## the user must say where they go. Without one of the three, this stops.
 
 demo_data_dir <- function(data_dir = NULL) {
   if (is.null(data_dir)) {
@@ -33,7 +35,12 @@ demo_data_dir <- function(data_dir = NULL) {
     }
     return(data_dir)
   }
-  file.path(tools::R_user_dir("CerebroNexus", "cache"), "large-examples")
+  stop(
+    "No data directory is set. The demo data is large (up to about 160 GB), ",
+    "so choose where it goes: pass --data-dir=<path> (or data_dir = <path>), ",
+    "or set the CEREBRO_DATA_DIR environment variable.",
+    call. = FALSE
+  )
 }
 
 demo_dataset_dir <- function(id, data_dir = NULL) {
@@ -263,7 +270,15 @@ demo_check_builder_names <- function(
     vals <- if (kind == "cell") cells else features
     blank <- is.na(vals) | !nzchar(vals)
     if (any(blank)) {
-      stop(label, " has ", sum(blank), " blank ", kind, " names.", call. = FALSE)
+      stop(
+        label,
+        " has ",
+        sum(blank),
+        " blank ",
+        kind,
+        " names.",
+        call. = FALSE
+      )
     }
     if (anyDuplicated(vals)) {
       dups <- unique(vals[duplicated(vals)])
@@ -322,7 +337,11 @@ demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) {
 .demo_h5ad_attrs <- function(file, path, attrs, group = TRUE) {
   handle <- rhdf5::H5Fopen(file)
   on.exit(rhdf5::H5Fclose(handle), add = TRUE)
-  loc <- if (group) rhdf5::H5Gopen(handle, path) else rhdf5::H5Dopen(handle, path)
+  loc <- if (group) {
+    rhdf5::H5Gopen(handle, path)
+  } else {
+    rhdf5::H5Dopen(handle, path)
+  }
   on.exit(
     if (group) rhdf5::H5Gclose(loc) else rhdf5::H5Dclose(loc),
     add = TRUE,
@@ -361,12 +380,19 @@ demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) {
   for (nm in names(columns)) {
     val <- columns[[nm]]
     path <- paste0(group, "/", nm)
-    if (is.character(val)) val <- factor(val)
+    if (is.character(val)) {
+      val <- factor(val)
+    }
     if (is.factor(val)) {
       rhdf5::h5createGroup(file, path)
       codes <- as.integer(val) - 1L
       codes[is.na(codes)] <- -1L
-      .demo_h5ad_create_array(file, paste0(path, "/codes"), length(codes), "H5T_STD_I32LE")
+      .demo_h5ad_create_array(
+        file,
+        paste0(path, "/codes"),
+        length(codes),
+        "H5T_STD_I32LE"
+      )
       rhdf5::h5write(codes, file, paste0(path, "/codes"))
       rhdf5::h5write(levels(val), file, paste0(path, "/categories"))
       .demo_h5ad_attrs(
@@ -393,7 +419,9 @@ demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) {
     "encoding-version" = "0.2.0",
     "_index" = "_index"
   )
-  if (length(columns)) attrs[["column-order"]] <- names(columns)
+  if (length(columns)) {
+    attrs[["column-order"]] <- names(columns)
+  }
   .demo_h5ad_attrs(file, group, attrs)
 }
 
@@ -420,7 +448,17 @@ demo_write_h5ad <- function(
     add = TRUE
   )
   rhdf5::h5createFile(stage)
-  for (g in c("X", "obs", "var", "obsm", "obsp", "uns", "layers", "varm", "varp")) {
+  for (g in c(
+    "X",
+    "obs",
+    "var",
+    "obsm",
+    "obsp",
+    "uns",
+    "layers",
+    "varm",
+    "varp"
+  )) {
     rhdf5::h5createGroup(stage, g)
   }
 
@@ -432,10 +470,24 @@ demo_write_h5ad <- function(
     slice <- 2^24
     for (start in seq(1, max(n, 1), by = slice)) {
       end <- min(start + slice - 1, n)
-      if (end < start) next
+      if (end < start) {
+        next
+      }
       count <- end - start + 1
-      rhdf5::h5write(x@x[start:end], stage, "X/data", start = start, count = count)
-      rhdf5::h5write(x@i[start:end], stage, "X/indices", start = start, count = count)
+      rhdf5::h5write(
+        x@x[start:end],
+        stage,
+        "X/data",
+        start = start,
+        count = count
+      )
+      rhdf5::h5write(
+        x@i[start:end],
+        stage,
+        "X/indices",
+        start = start,
+        count = count
+      )
     }
     rhdf5::h5write(as.numeric(x@p), stage, "X/indptr")
     shape <- c(ncol(x), nrow(x))
@@ -443,7 +495,8 @@ demo_write_h5ad <- function(
     listing <- rhdf5::h5ls(x$from, recursive = TRUE, all = TRUE)
     dtype_of <- function(nm) {
       row <- listing[
-        paste0(listing$group, "/", listing$name) == paste0("/", x$group, "/", nm),
+        paste0(listing$group, "/", listing$name) ==
+          paste0("/", x$group, "/", nm),
         ,
         drop = FALSE
       ]
@@ -460,12 +513,19 @@ demo_write_h5ad <- function(
     n <- sum(lens)
     .demo_h5ad_create_array(stage, "X/data", n, dtype_of("data"))
     .demo_h5ad_create_array(stage, "X/indices", n, dtype_of("indices"))
-    .demo_h5ad_create_array(stage, "X/indptr", length(keep) + 1L, "H5T_STD_I64LE")
+    .demo_h5ad_create_array(
+      stage,
+      "X/indptr",
+      length(keep) + 1L,
+      "H5T_STD_I64LE"
+    )
     written <- 0
     for (first in seq(1L, max(length(keep), 1L), by = block)) {
       rows <- keep[first:min(first + block - 1L, length(keep))]
       span <- c(ptr[[rows[[1L]]]] + 1, ptr[[rows[[length(rows)]] + 1L]])
-      if (span[[2L]] < span[[1L]]) next
+      if (span[[2L]] < span[[1L]]) {
+        next
+      }
       count <- span[[2L]] - span[[1L]] + 1
       pos <- sequence(diff(ptr)[rows], from = ptr[rows] - span[[1L]] + 2)
       if (length(pos)) {
@@ -491,7 +551,10 @@ demo_write_h5ad <- function(
     shape <- c(length(keep), length(var_index))
   }
 
-  stopifnot(identical(as.integer(shape), c(length(obs_index), length(var_index))))
+  stopifnot(identical(
+    as.integer(shape),
+    c(length(obs_index), length(var_index))
+  ))
   .demo_h5ad_attrs(
     stage,
     "X",

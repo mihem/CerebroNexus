@@ -132,13 +132,12 @@ From a repository checkout, `run-demo.R` downloads real large and multi-section 
 ```bash
 Rscript run-demo.R --list                         # list all 12 demos & active data directory
 Rscript run-demo.R --help                         # show all options
-Rscript run-demo.R --data=1m                      # prepare 1.3M mouse brain and open Viewer
-Rscript run-demo.R --data=dlpfc --stage=builder   # prepare Builder input only
-Rscript run-demo.R --data=dlpfc --app=builder     # prepare Builder input and open Builder UI
-Rscript run-demo.R --data=cosmx --data-dir=/path  # store/reuse data in a custom folder
+Rscript run-demo.R --data=1m --data-dir=D:/data/large-examples  # prepare 1.3M mouse brain and open Viewer
+Rscript run-demo.R --data=dlpfc --stage=builder --data-dir=D:/data/large-examples  # prepare Builder input only
+Rscript run-demo.R --data=dlpfc --app=builder --data-dir=D:/data/large-examples  # prepare Builder input and open Builder UI
 ```
 
-Set `CEREBRO_DATA_DIR` (or `CEREBRO_LARGE_CACHE`) in `~/.Renviron` to share downloaded datasets across checkouts. See `data-raw/external/README.md` in the repository for the full dataset table and directory layout.
+The data takes up to about 160 GB and has no default location: pass `--data-dir`, or set `CEREBRO_DATA_DIR` (or `CEREBRO_LARGE_CACHE`) in `~/.Renviron` to share downloaded datasets across checkouts. See `data-raw/external/README.md` in the repository for the full dataset table and directory layout.
 
 ## License
 
