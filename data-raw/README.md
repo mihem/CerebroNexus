@@ -27,17 +27,30 @@ pip install anndata scanpy igraph leidenalg spatialdata spatialdata-io geopandas
 Run `run-demo.R` from the same terminal; a missing package stops the run and is named. To use another Python, set `CEREBRO_PYTHON` to it.
 
 ```bash
+# Line breaks use \ (bash, zsh). In PowerShell, end the lines with ` instead.
+
 # Try the four small Visium demos (about 2 GB)
-Rscript run-demo.R --data=dlpfc,mouse_brain,breast,prostate --stage=viewer --data-dir=D:/data/large-examples
+Rscript run-demo.R \
+  --data=dlpfc,mouse_brain,breast,prostate \
+  --stage=viewer \
+  --data-dir=D:/data/large-examples
 
 # Prepare, then open the Viewer
-Rscript run-demo.R --data=breast --data-dir=D:/data/large-examples
+Rscript run-demo.R \
+  --data=breast \
+  --data-dir=D:/data/large-examples
 
 # Export a standalone Viewer app: a folder you can copy
-Rscript run-demo.R --data=breast,dlpfc --export-app=D:/apps/visium-app --data-dir=D:/data/large-examples
+Rscript run-demo.R \
+  --data=breast,dlpfc \
+  --export-app=D:/apps/visium-app \
+  --data-dir=D:/data/large-examples
 
 # Export every dataset into one app (about 160 GB to prepare, about 21 GB for the app)
-Rscript run-demo.R --data=1m,ren,tcell,allen,cosmx,eae,ms,xenium-prime,dlpfc,mouse_brain,breast,prostate --export-app=D:/apps/all-demos --data-dir=D:/data/large-examples
+Rscript run-demo.R \
+  --data=1m,ren,tcell,allen,cosmx,eae,ms,xenium-prime,dlpfc,mouse_brain,breast,prostate \
+  --export-app=D:/apps/all-demos \
+  --data-dir=D:/data/large-examples
 ```
 
 - `--stage=source|builder|viewer` stops after that step; `--app=builder` opens the Builder; `--backend=h5|embedded`; `--force` redoes a step.
