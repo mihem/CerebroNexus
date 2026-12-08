@@ -505,4 +505,3 @@ test_that("Gene no-gene primary frame defers metadata until auxiliary data", {
     c("c3", "c1", "c2")
   )
 })
-

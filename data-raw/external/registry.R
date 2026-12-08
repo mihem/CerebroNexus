@@ -26,7 +26,11 @@ demo_registry <- function() {
         prepare_builder_1m(data_dir = data_dir, overwrite = overwrite)
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_1m(data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_1m(
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     ren = list(
@@ -46,7 +50,11 @@ demo_registry <- function() {
         prepare_builder_ren(data_dir = data_dir, overwrite = overwrite)
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_ren(data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_ren(
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     cosmx = list(
@@ -66,7 +74,11 @@ demo_registry <- function() {
         prepare_builder_cosmx(data_dir = data_dir, overwrite = overwrite)
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_cosmx(data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_cosmx(
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     tcell = list(
@@ -86,7 +98,11 @@ demo_registry <- function() {
         prepare_builder_tcell(data_dir = data_dir, overwrite = overwrite)
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_tcell(data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_tcell(
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     allen = list(
@@ -106,7 +122,11 @@ demo_registry <- function() {
         prepare_builder_allen(data_dir = data_dir, overwrite = overwrite)
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_allen(data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_allen(
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     eae = list(
@@ -123,10 +143,19 @@ demo_registry <- function() {
         download_kukanja("eae", data_dir = data_dir, overwrite = overwrite)
       },
       builder = function(data_dir = NULL, overwrite = FALSE) {
-        prepare_builder_kukanja("eae", data_dir = data_dir, overwrite = overwrite)
+        prepare_builder_kukanja(
+          "eae",
+          data_dir = data_dir,
+          overwrite = overwrite
+        )
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_kukanja("eae", data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_kukanja(
+          "eae",
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     ms = list(
@@ -143,10 +172,19 @@ demo_registry <- function() {
         download_kukanja("ms", data_dir = data_dir, overwrite = overwrite)
       },
       builder = function(data_dir = NULL, overwrite = FALSE) {
-        prepare_builder_kukanja("ms", data_dir = data_dir, overwrite = overwrite)
+        prepare_builder_kukanja(
+          "ms",
+          data_dir = data_dir,
+          overwrite = overwrite
+        )
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_kukanja("ms", data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_kukanja(
+          "ms",
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     "xenium-prime" = list(
@@ -166,7 +204,11 @@ demo_registry <- function() {
         prepare_builder_xenium_prime(data_dir = data_dir, overwrite = overwrite)
       },
       viewer = function(data_dir = NULL, backend = "h5", overwrite = FALSE) {
-        prepare_viewer_xenium_prime(data_dir = data_dir, backend = backend, overwrite = overwrite)
+        prepare_viewer_xenium_prime(
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     dlpfc = list(
@@ -183,10 +225,23 @@ demo_registry <- function() {
         download_visium("dlpfc", data_dir = data_dir, overwrite = overwrite)
       },
       builder = function(data_dir = NULL, overwrite = FALSE) {
-        prepare_builder_visium("dlpfc", data_dir = data_dir, overwrite = overwrite)
+        prepare_builder_visium(
+          "dlpfc",
+          data_dir = data_dir,
+          overwrite = overwrite
+        )
       },
-      viewer = function(data_dir = NULL, backend = "embedded", overwrite = FALSE) {
-        prepare_viewer_visium("dlpfc", data_dir = data_dir, backend = backend, overwrite = overwrite)
+      viewer = function(
+        data_dir = NULL,
+        backend = "embedded",
+        overwrite = FALSE
+      ) {
+        prepare_viewer_visium(
+          "dlpfc",
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     mouse_brain = list(
@@ -200,13 +255,30 @@ demo_registry <- function() {
       point_size = 3,
       point_opacity = 0.85,
       download = function(data_dir = NULL, overwrite = FALSE) {
-        download_visium("mouse_brain", data_dir = data_dir, overwrite = overwrite)
+        download_visium(
+          "mouse_brain",
+          data_dir = data_dir,
+          overwrite = overwrite
+        )
       },
       builder = function(data_dir = NULL, overwrite = FALSE) {
-        prepare_builder_visium("mouse_brain", data_dir = data_dir, overwrite = overwrite)
+        prepare_builder_visium(
+          "mouse_brain",
+          data_dir = data_dir,
+          overwrite = overwrite
+        )
       },
-      viewer = function(data_dir = NULL, backend = "embedded", overwrite = FALSE) {
-        prepare_viewer_visium("mouse_brain", data_dir = data_dir, backend = backend, overwrite = overwrite)
+      viewer = function(
+        data_dir = NULL,
+        backend = "embedded",
+        overwrite = FALSE
+      ) {
+        prepare_viewer_visium(
+          "mouse_brain",
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     breast = list(
@@ -223,10 +295,23 @@ demo_registry <- function() {
         download_visium("breast", data_dir = data_dir, overwrite = overwrite)
       },
       builder = function(data_dir = NULL, overwrite = FALSE) {
-        prepare_builder_visium("breast", data_dir = data_dir, overwrite = overwrite)
+        prepare_builder_visium(
+          "breast",
+          data_dir = data_dir,
+          overwrite = overwrite
+        )
       },
-      viewer = function(data_dir = NULL, backend = "embedded", overwrite = FALSE) {
-        prepare_viewer_visium("breast", data_dir = data_dir, backend = backend, overwrite = overwrite)
+      viewer = function(
+        data_dir = NULL,
+        backend = "embedded",
+        overwrite = FALSE
+      ) {
+        prepare_viewer_visium(
+          "breast",
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     ),
     prostate = list(
@@ -243,10 +328,23 @@ demo_registry <- function() {
         download_visium("prostate", data_dir = data_dir, overwrite = overwrite)
       },
       builder = function(data_dir = NULL, overwrite = FALSE) {
-        prepare_builder_visium("prostate", data_dir = data_dir, overwrite = overwrite)
+        prepare_builder_visium(
+          "prostate",
+          data_dir = data_dir,
+          overwrite = overwrite
+        )
       },
-      viewer = function(data_dir = NULL, backend = "embedded", overwrite = FALSE) {
-        prepare_viewer_visium("prostate", data_dir = data_dir, backend = backend, overwrite = overwrite)
+      viewer = function(
+        data_dir = NULL,
+        backend = "embedded",
+        overwrite = FALSE
+      ) {
+        prepare_viewer_visium(
+          "prostate",
+          data_dir = data_dir,
+          backend = backend,
+          overwrite = overwrite
+        )
       }
     )
   )

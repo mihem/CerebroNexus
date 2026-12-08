@@ -11,25 +11,37 @@
   list(
     archive = list(
       name = "COVID19_ALL.h5ad.tar.gz",
-      url = paste0(hca, "aa382142-6181-4bb2-9301-7f841c6ee04a?catalog=dcp60&version=2023-01-12T15%3A44%3A29.577000Z"),
+      url = paste0(
+        hca,
+        "aa382142-6181-4bb2-9301-7f841c6ee04a?catalog=dcp60&version=2023-01-12T15%3A44%3A29.577000Z"
+      ),
       size = 14333004385,
       sha256 = "8245c63a86c40c582fdade5d74f9696c321e3247175bd7e0142d4dec1176dcbe"
     ),
     annotation = list(
       name = "GSE158055_cell_annotation.csv",
-      url = paste0(hca, "89328322-365c-4d16-b66a-b8e45c49232b?catalog=dcp60&version=2023-01-12T15%3A44%3A29.289000Z"),
+      url = paste0(
+        hca,
+        "89328322-365c-4d16-b66a-b8e45c49232b?catalog=dcp60&version=2023-01-12T15%3A44%3A29.289000Z"
+      ),
       size = 70354925,
       sha256 = "05f224caa67d5c9085324d385224467569f0b2ed54b28f2be36558e4dc65c7eb"
     ),
     tcr = list(
       name = "GSE158055_covid19_tcr_vdjnt_pclone.tsv",
-      url = paste0(hca, "76ed0e2f-a5a4-40da-9707-8b104abe8fd3?catalog=dcp60&version=2023-01-12T15%3A44%3A29.549000Z"),
+      url = paste0(
+        hca,
+        "76ed0e2f-a5a4-40da-9707-8b104abe8fd3?catalog=dcp60&version=2023-01-12T15%3A44%3A29.549000Z"
+      ),
       size = 155752190,
       sha256 = "96b6eada775762a04edb3c9f80b426756f9c69d5946f3f0e5bb3e0a37938b68a"
     ),
     bcr = list(
       name = "GSE158055_covid19_bcr_vdjnt_pclone.tsv",
-      url = paste0(hca, "c3581269-024c-4052-a14f-1d3cb44ad08c?catalog=dcp60&version=2023-01-12T15%3A44%3A29.478000Z"),
+      url = paste0(
+        hca,
+        "c3581269-024c-4052-a14f-1d3cb44ad08c?catalog=dcp60&version=2023-01-12T15%3A44%3A29.478000Z"
+      ),
       size = 204004592,
       sha256 = "53888ae11ad896c81fe0416dfab678f200c6bb39ab59c24f6f9c3163cf2b4dde"
     ),
@@ -93,7 +105,12 @@ prepare_builder_ren <- function(data_dir = NULL, overwrite = FALSE) {
     readxl::read_excel(path, sheet = 1L, skip = 20L, .name_repair = "minimal"),
     stringsAsFactors = FALSE
   )
-  nms <- sub("^characteristics:[[:space:]]*", "", names(tbl), ignore.case = TRUE)
+  nms <- sub(
+    "^characteristics:[[:space:]]*",
+    "",
+    names(tbl),
+    ignore.case = TRUE
+  )
   nms <- gsub("^_+|_+$", "", gsub("[^a-z0-9]+", "_", tolower(nms)))
   names(tbl) <- make.unique(nms, sep = "_")
   tbl <- tbl[grepl("^GSM[0-9]+$", tbl$geo_accession), , drop = FALSE]
@@ -107,7 +124,9 @@ prepare_builder_ren <- function(data_dir = NULL, overwrite = FALSE) {
     tissue = as.character(tbl$sample_type),
     severity = as.character(tbl$covid_19_severity),
     stage = as.character(tbl$sample_time),
-    days_after_symptom_onset = as.character(tbl$sampling_day_days_after_symptom_onset),
+    days_after_symptom_onset = as.character(
+      tbl$sampling_day_days_after_symptom_onset
+    ),
     sars_cov_2 = as.character(tbl$sars_cov_2),
     outcome = as.character(tbl$outcome),
     comorbidities = as.character(tbl$comorbidities),
@@ -146,30 +165,76 @@ prepare_builder_ren <- function(data_dir = NULL, overwrite = FALSE) {
   tcr_raw <- read_tsv(
     tcr_path,
     c(
-      "cellBarcode", "sampleID",
-      "TCRA_cgene", "TCRA_vgene", "TCRA_dgene", "TCRA_jgene", "TCRA_cdr3aa", "TCRA_cdr3nt",
-      "TCRB_cgene", "TCRB_vgene", "TCRB_dgene", "TCRB_jgene", "TCRB_cdr3aa", "TCRB_cdr3nt"
+      "cellBarcode",
+      "sampleID",
+      "TCRA_cgene",
+      "TCRA_vgene",
+      "TCRA_dgene",
+      "TCRA_jgene",
+      "TCRA_cdr3aa",
+      "TCRA_cdr3nt",
+      "TCRB_cgene",
+      "TCRB_vgene",
+      "TCRB_dgene",
+      "TCRB_jgene",
+      "TCRB_cdr3aa",
+      "TCRB_cdr3nt"
     )
   )
   bcr_raw <- read_tsv(
     bcr_path,
     c(
-      "cellBarcode", "sampleID",
-      "BCRH_cgene", "BCRH_vgene", "BCRH_dgene", "BCRH_jgene", "BCRH_cdr3aa", "BCRH_cdr3nt",
-      "BCRL/K_cgene", "BCRL/K_vgene", "BCRL/K_dgene", "BCRL/K_jgene", "BCRL/K_cdr3aa", "BCRL/K_cdr3nt"
+      "cellBarcode",
+      "sampleID",
+      "BCRH_cgene",
+      "BCRH_vgene",
+      "BCRH_dgene",
+      "BCRH_jgene",
+      "BCRH_cdr3aa",
+      "BCRH_cdr3nt",
+      "BCRL/K_cgene",
+      "BCRL/K_vgene",
+      "BCRL/K_dgene",
+      "BCRL/K_jgene",
+      "BCRL/K_cdr3aa",
+      "BCRL/K_cdr3nt"
     )
   )
   fmt <- function(df, receptor) {
     if (receptor == "TCR") {
-      ga <- .ren_paste_genes(df$TCRA_vgene, df$TCRA_dgene, df$TCRA_jgene, df$TCRA_cgene)
-      gb <- .ren_paste_genes(df$TCRB_vgene, df$TCRB_dgene, df$TCRB_jgene, df$TCRB_cgene)
-      nta <- df$TCRA_cdr3nt; ntb <- df$TCRB_cdr3nt
-      aaa <- df$TCRA_cdr3aa; aab <- df$TCRB_cdr3aa
+      ga <- .ren_paste_genes(
+        df$TCRA_vgene,
+        df$TCRA_dgene,
+        df$TCRA_jgene,
+        df$TCRA_cgene
+      )
+      gb <- .ren_paste_genes(
+        df$TCRB_vgene,
+        df$TCRB_dgene,
+        df$TCRB_jgene,
+        df$TCRB_cgene
+      )
+      nta <- df$TCRA_cdr3nt
+      ntb <- df$TCRB_cdr3nt
+      aaa <- df$TCRA_cdr3aa
+      aab <- df$TCRB_cdr3aa
     } else {
-      ga <- .ren_paste_genes(df$BCRH_vgene, df$BCRH_dgene, df$BCRH_jgene, df$BCRH_cgene)
-      gb <- .ren_paste_genes(df[["BCRL/K_vgene"]], df[["BCRL/K_dgene"]], df[["BCRL/K_jgene"]], df[["BCRL/K_cgene"]])
-      nta <- df$BCRH_cdr3nt; ntb <- df[["BCRL/K_cdr3nt"]]
-      aaa <- df$BCRH_cdr3aa; aab <- df[["BCRL/K_cdr3aa"]]
+      ga <- .ren_paste_genes(
+        df$BCRH_vgene,
+        df$BCRH_dgene,
+        df$BCRH_jgene,
+        df$BCRH_cgene
+      )
+      gb <- .ren_paste_genes(
+        df[["BCRL/K_vgene"]],
+        df[["BCRL/K_dgene"]],
+        df[["BCRL/K_jgene"]],
+        df[["BCRL/K_cgene"]]
+      )
+      nta <- df$BCRH_cdr3nt
+      ntb <- df[["BCRL/K_cdr3nt"]]
+      aaa <- df$BCRH_cdr3aa
+      aab <- df[["BCRL/K_cdr3aa"]]
     }
     cg <- .ren_chain_pair(ga, gb)
     cn <- .ren_chain_pair(nta, ntb)
@@ -200,18 +265,27 @@ prepare_viewer_ren <- function(
   if (demo_stage_ready(c(crb, h5), overwrite = overwrite)) {
     return(crb)
   }
-  demo_require_packages(c("data.table", "readxl", "rhdf5", "qs2"), "Ren COVID-19")
+  demo_require_packages(
+    c("data.table", "readxl", "rhdf5", "qs2"),
+    "Ren COVID-19"
+  )
   h5ad <- prepare_builder_ren(data_dir = data_dir, overwrite = FALSE)
   bdir <- dirname(h5ad)
   stage <- tempfile("ren-viewer-", dirname(viewer_dir))
   dir.create(stage, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
 
-  message("Converting Ren builder h5ad -> viewer/h5 (streaming 2.3B non-zero values)...")
+  message(
+    "Converting Ren builder h5ad -> viewer/h5 (streaming 2.3B non-zero values)..."
+  )
   sce <- CerebroNexus::readH5adAsSCE(h5ad, verbose = TRUE, .stream_x = TRUE)
   x_stream <- sce@metadata$.h5ad_x_stream
   sce@metadata$.h5ad_x_stream <- NULL
-  indptr <- as.numeric(rhdf5::h5read(h5ad, "X/indptr", bit64conversion = "double"))
+  indptr <- as.numeric(rhdf5::h5read(
+    h5ad,
+    "X/indptr",
+    bit64conversion = "double"
+  ))
   n_gene <- as.integer(diff(indptr))
   SummarizedExperiment::colData(sce)$nGene <- n_gene
   SummarizedExperiment::colData(sce)$nUMI <- n_gene

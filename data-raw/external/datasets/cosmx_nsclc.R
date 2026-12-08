@@ -52,7 +52,13 @@ download_cosmx <- function(data_dir = NULL, overwrite = FALSE) {
     function(i) {
       nm <- samples$sample[[i]]
       spec <- list(
-        url = paste0(.cosmx_base_url, nm, "/", nm, "%20SMI%20Flat%20data.tar.gz"),
+        url = paste0(
+          .cosmx_base_url,
+          nm,
+          "/",
+          nm,
+          "%20SMI%20Flat%20data.tar.gz"
+        ),
         size = samples$size[[i]],
         md5 = samples$md5[[i]]
       )
@@ -74,7 +80,11 @@ download_cosmx <- function(data_dir = NULL, overwrite = FALSE) {
     sample,
     c("_exprMat_file.csv", "_metadata_file.csv", "_tx_file.csv")
   )
-  status <- suppressWarnings(utils::untar(archive, files = members, exdir = work))
+  status <- suppressWarnings(utils::untar(
+    archive,
+    files = members,
+    exdir = work
+  ))
   if (!identical(as.integer(status), 0L)) {
     stop("Could not extract CosMx flat files for ", sample, ".", call. = FALSE)
   }
@@ -107,14 +117,23 @@ download_cosmx <- function(data_dir = NULL, overwrite = FALSE) {
 .cosmx_compute_umap <- function(
   expr,
   n_pcs = 30L,
-  threads = max(1L, min(16L, parallel::detectCores(logical = FALSE)), na.rm = TRUE),
+  threads = max(
+    1L,
+    min(16L, parallel::detectCores(logical = FALSE)),
+    na.rm = TRUE
+  ),
   seed = 20221205L
 ) {
   x <- Matrix::t(expr)
   mu <- Matrix::colMeans(x)
   sd <- sqrt(pmax(Matrix::colMeans(x^2) - mu^2, 1e-12))
   set.seed(seed)
-  pca <- irlba::irlba(x, nv = min(n_pcs, min(dim(x)) - 1L), center = mu, scale = sd)
+  pca <- irlba::irlba(
+    x,
+    nv = min(n_pcs, min(dim(x)) - 1L),
+    center = mu,
+    scale = sd
+  )
   rm(x)
   scores <- pca$u %*% diag(pca$d, nrow = length(pca$d))
   umap <- uwot::umap(
@@ -137,7 +156,10 @@ prepare_builder_cosmx <- function(data_dir = NULL, overwrite = FALSE) {
   if (demo_stage_ready(out_rds, overwrite = overwrite)) {
     return(out_rds)
   }
-  demo_require_packages(c("Seurat", "SeuratObject", "data.table", "Matrix", "irlba", "uwot"), "CosMx")
+  demo_require_packages(
+    c("Seurat", "SeuratObject", "data.table", "Matrix", "irlba", "uwot"),
+    "CosMx"
+  )
   archives <- download_cosmx(data_dir = data_dir)
   samples <- names(archives)
 

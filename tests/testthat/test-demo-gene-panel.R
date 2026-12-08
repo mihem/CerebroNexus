@@ -1,4 +1,10 @@
-panel_script <- testthat::test_path("..", "..", "data-raw", "bundled", "gene_panel.R")
+panel_script <- testthat::test_path(
+  "..",
+  "..",
+  "data-raw",
+  "bundled",
+  "gene_panel.R"
+)
 
 test_that("demo panels retain protected rare genes, cells and exact values", {
   skip_if_not(file.exists(panel_script))

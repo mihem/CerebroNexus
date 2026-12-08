@@ -70,14 +70,25 @@ download_allen <- function(data_dir = NULL, overwrite = FALSE) {
   )
   missing <- setdiff(cols, names(tbl))
   if (length(missing)) {
-    stop("Allen cell table lacks columns: ", paste(missing, collapse = ", "), call. = FALSE)
+    stop(
+      "Allen cell table lacks columns: ",
+      paste(missing, collapse = ", "),
+      call. = FALSE
+    )
   }
   num <- as.integer(sub("^.*[.]", "", tbl$brain_section_label))
   pos <- tapply(tbl$z, num, stats::median)
   ord <- as.integer(names(pos))[order(pos)]
-  section <- factor(sprintf("Section %02d", num), levels = sprintf("Section %02d", ord))
+  section <- factor(
+    sprintf("Section %02d", num),
+    levels = sprintf("Section %02d", ord)
+  )
 
-  obs <- data.frame(section = section, row.names = tbl$cell_label, stringsAsFactors = FALSE)
+  obs <- data.frame(
+    section = section,
+    row.names = tbl$cell_label,
+    stringsAsFactors = FALSE
+  )
   colors <- list()
   for (lvl in .allen_levels) {
     terms <- tbl[[lvl]]
@@ -91,19 +102,30 @@ download_allen <- function(data_dir = NULL, overwrite = FALSE) {
   obs$z <- tbl$z
   coords <- cbind(x = tbl$x, y = -tbl$y)
   rownames(coords) <- tbl$cell_label
-  list(cell_ids = tbl$cell_label, obs = obs, coordinates = coords, colors = colors)
+  list(
+    cell_ids = tbl$cell_label,
+    obs = obs,
+    coordinates = coords,
+    colors = colors
+  )
 }
 
 .allen_read_h5ad_index <- function(h5ad, axis) {
   idx <- rhdf5::h5readAttributes(h5ad, axis)[["_index"]]
-  if (is.null(idx)) idx <- "_index"
+  if (is.null(idx)) {
+    idx <- "_index"
+  }
   as.character(as.vector(rhdf5::h5read(h5ad, paste0(axis, "/", idx))))
 }
 
 .allen_read_expression <- function(h5ad, cells, gene_file) {
   obs_ids <- .allen_read_h5ad_index(h5ad, "obs")
   gene_ids <- .allen_read_h5ad_index(h5ad, "var")
-  gene_tbl <- data.table::fread(gene_file, showProgress = FALSE, data.table = FALSE)
+  gene_tbl <- data.table::fread(
+    gene_file,
+    showProgress = FALSE,
+    data.table = FALSE
+  )
   genes <- gene_tbl$gene_symbol[match(gene_ids, gene_tbl$gene_identifier)]
   if (anyNA(genes) || length(gene_ids) != nrow(gene_tbl)) {
     stop("Allen gene table does not match h5ad var index.", call. = FALSE)
@@ -113,11 +135,20 @@ download_allen <- function(data_dir = NULL, overwrite = FALSE) {
 
   col_idx <- match(cells, obs_ids)
   if (anyNA(col_idx)) {
-    stop("Allen cell table contains cells absent from the expression h5ad.", call. = FALSE)
+    stop(
+      "Allen cell table contains cells absent from the expression h5ad.",
+      call. = FALSE
+    )
   }
-  enc <- as.character(rhdf5::h5readAttributes(h5ad, "X")[["encoding-type"]] %||% "array")
+  enc <- as.character(
+    rhdf5::h5readAttributes(h5ad, "X")[["encoding-type"]] %||% "array"
+  )
   if (identical(enc, "csr_matrix")) {
-    ptr <- as.vector(rhdf5::h5read(h5ad, "X/indptr", bit64conversion = "double"))
+    ptr <- as.vector(rhdf5::h5read(
+      h5ad,
+      "X/indptr",
+      bit64conversion = "double"
+    ))
     vals <- as.vector(rhdf5::h5read(h5ad, "X/data"))
     rows <- as.vector(rhdf5::h5read(h5ad, "X/indices"))
     if (!identical(col_idx, seq_along(obs_ids))) {
@@ -153,7 +184,11 @@ download_allen <- function(data_dir = NULL, overwrite = FALSE) {
 .allen_compute_umap <- function(
   expression,
   n_pcs = 30L,
-  threads = max(1L, min(16L, parallel::detectCores(logical = FALSE)), na.rm = TRUE),
+  threads = max(
+    1L,
+    min(16L, parallel::detectCores(logical = FALSE)),
+    na.rm = TRUE
+  ),
   seed = 20231213L
 ) {
   demo_require_packages(c("irlba", "uwot"), "Allen")
@@ -161,7 +196,12 @@ download_allen <- function(data_dir = NULL, overwrite = FALSE) {
   mu <- Matrix::colMeans(x)
   sd <- sqrt(pmax(Matrix::colMeans(x^2) - mu^2, 1e-12))
   set.seed(seed)
-  pca <- irlba::irlba(x, nv = min(n_pcs, min(dim(x)) - 1L), center = mu, scale = sd)
+  pca <- irlba::irlba(
+    x,
+    nv = min(n_pcs, min(dim(x)) - 1L),
+    center = mu,
+    scale = sd
+  )
   rm(x)
   scores <- pca$u %*% diag(pca$d, nrow = length(pca$d))
   uwot::umap(
@@ -181,12 +221,19 @@ prepare_builder_allen <- function(data_dir = NULL, overwrite = FALSE) {
   if (demo_stage_ready(out_h5ad, overwrite = overwrite)) {
     return(out_h5ad)
   }
-  demo_require_packages(c("data.table", "Matrix", "rhdf5", "irlba", "uwot"), "Allen")
+  demo_require_packages(
+    c("data.table", "Matrix", "rhdf5", "irlba", "uwot"),
+    "Allen"
+  )
   files <- download_allen(data_dir = data_dir)
 
   message("Reading Allen MERFISH cell metadata and expression...")
   meta <- .allen_read_cells(files[["cells"]])
-  expr <- .allen_read_expression(files[["expression"]], meta$cell_ids, files[["genes"]])
+  expr <- .allen_read_expression(
+    files[["expression"]],
+    meta$cell_ids,
+    files[["genes"]]
+  )
   meta$obs$nGene <- as.integer(diff(expr@p))
 
   message("Computing joint PCA + UMAP for Allen MERFISH...")

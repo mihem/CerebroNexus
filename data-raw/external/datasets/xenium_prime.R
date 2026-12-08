@@ -42,7 +42,9 @@ download_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
 .xenium_prime_window <- function(plane) {
   pos <- as.numeric(plane)
   pos <- pos[is.finite(pos) & pos > 0]
-  if (!length(pos)) return(c(0, 1))
+  if (!length(pos)) {
+    return(c(0, 1))
+  }
   w <- stats::quantile(pos, c(0.005, 0.999), names = FALSE, type = 7)
   if (w[[2L]] > w[[1L]]) w else c(0, max(w[[2L]], 1))
 }
@@ -54,12 +56,14 @@ download_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
   rgb_arr <- array(0, dim = c(dim(planes)[1:2], 3L))
   windows <- vector("list", nrow(stains))
   for (s in seq_len(nrow(stains))) {
-    plane <- planes[, , s]
+    plane <- planes[,, s]
     w <- .xenium_prime_window(plane)
     windows[[s]] <- w
     sig <- pmin(pmax((plane - w[[1L]]) / (w[[2L]] - w[[1L]]), 0), 1)
     wt <- grDevices::col2rgb(stains$colour[[s]])[, 1L] / 255
-    for (ch in 1:3) rgb_arr[, , ch] <- rgb_arr[, , ch] + sig * wt[[ch]]
+    for (ch in 1:3) {
+      rgb_arr[,, ch] <- rgb_arr[,, ch] + sig * wt[[ch]]
+    }
   }
   list(rgb = pmin(rgb_arr, 1), windows = windows)
 }
@@ -84,13 +88,19 @@ download_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
     as.numeric(sub(
       ".*PhysicalSize[XY]=\"([^\"]+)\".*",
       "\\1",
-      regmatches(omexml, regexpr(sprintf("PhysicalSize%s=\"[^\"]+\"", axis), omexml))
+      regmatches(
+        omexml,
+        regexpr(sprintf("PhysicalSize%s=\"[^\"]+\"", axis), omexml)
+      )
     ))
   }
   pixel <- c(x = micron("X"), y = micron("Y"))
   level <- .xenium_prime_level(sizes[, 1:2, drop = FALSE], max_px)
   img <- RBioFormats::read.image(ome, resolution = level, normalize = FALSE)
-  planes <- aperm(as.array(img)[, , seq_len(nrow(stains)), drop = FALSE], c(2L, 1L, 3L))
+  planes <- aperm(
+    as.array(img)[,, seq_len(nrow(stains)), drop = FALSE],
+    c(2L, 1L, 3L)
+  )
   comp <- .xenium_prime_compose(planes, stains)
   png::writePNG(comp$rgb, png_file)
   full <- sizes[1L, 1:2]
@@ -105,7 +115,11 @@ download_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
       ymax = full[[2L]] * pixel[["y"]]
     ),
     channels = lapply(seq_len(nrow(stains)), function(i) {
-      list(name = stains$name[[i]], colour = stains$colour[[i]], window = comp$windows[[i]])
+      list(
+        name = stains$name[[i]],
+        colour = stains$colour[[i]],
+        window = comp$windows[[i]]
+      )
     })
   )
   jsonlite::write_json(info, info_file, auto_unbox = TRUE, pretty = TRUE)
@@ -116,7 +130,9 @@ download_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
   members <- utils::untar(archive, list = TRUE)
   read_csv_member <- function(suffix) {
     hit <- members[endsWith(members, suffix)]
-    if (length(hit) != 1L) stop("Missing Prime 5K analysis member: ", suffix, call. = FALSE)
+    if (length(hit) != 1L) {
+      stop("Missing Prime 5K analysis member: ", suffix, call. = FALSE)
+    }
     utils::untar(archive, files = hit, exdir = work)
     utils::read.csv(file.path(work, hit), check.names = FALSE)
   }
@@ -128,7 +144,11 @@ download_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
   colnames(umap) <- c("umap_1", "umap_2")
   cluster <- cl$Cluster[match(cells, cl$Barcode)]
   list(
-    cluster = factor(ifelse(is.na(cluster), "Unassigned", paste("Cluster", cluster))),
+    cluster = factor(ifelse(
+      is.na(cluster),
+      "Unassigned",
+      paste("Cluster", cluster)
+    )),
     umap = umap
   )
 }
@@ -141,7 +161,10 @@ prepare_builder_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
   if (demo_stage_ready(c(out_rds, out_png, out_json), overwrite = overwrite)) {
     return(out_rds)
   }
-  demo_require_packages(c("Seurat", "SeuratObject", "hdf5r", "RBioFormats", "png", "jsonlite"), "Xenium Prime 5K")
+  demo_require_packages(
+    c("Seurat", "SeuratObject", "hdf5r", "RBioFormats", "png", "jsonlite"),
+    "Xenium Prime 5K"
+  )
   archive <- download_xenium_prime(data_dir = data_dir)
 
   work <- tempfile("xenium-prime-work-", dirname(builder_dir))
@@ -160,7 +183,11 @@ prepare_builder_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
   message("Loading Xenium Prime 5K with Seurat::LoadXenium()...")
   obj <- Seurat::LoadXenium(work, fov = "fov", molecule.coordinates = FALSE)
   obj <- Seurat::NormalizeData(obj, verbose = FALSE)
-  analysis <- .xenium_prime_read_analysis(file.path(work, "analysis.tar.gz"), work, colnames(obj))
+  analysis <- .xenium_prime_read_analysis(
+    file.path(work, "analysis.tar.gz"),
+    work,
+    colnames(obj)
+  )
   keep <- stats::complete.cases(analysis$umap)
   if (!all(keep)) {
     obj <- obj[, keep]
@@ -174,7 +201,11 @@ prepare_builder_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
     key = "umap_",
     assay = Seurat::DefaultAssay(obj)
   )
-  demo_check_builder_names(colnames(obj), rownames(obj), "Xenium Prime Seurat object")
+  demo_check_builder_names(
+    colnames(obj),
+    rownames(obj),
+    "Xenium Prime Seurat object"
+  )
 
   stage <- tempfile("xenium-prime-builder-", dirname(builder_dir))
   dir.create(stage, recursive = TRUE, showWarnings = FALSE)
@@ -222,14 +253,21 @@ prepare_viewer_xenium_prime <- function(
   )
   png_src <- file.path(builder_dir, "morphology.png")
   json_src <- file.path(builder_dir, "morphology.json")
-  if (file.exists(png_src) && file.exists(json_src) && requireNamespace("base64enc", quietly = TRUE)) {
+  if (
+    file.exists(png_src) &&
+      file.exists(json_src) &&
+      requireNamespace("base64enc", quietly = TRUE)
+  ) {
     info <- jsonlite::fromJSON(json_src)
     crb_obj <- CerebroNexus::readCerebro(out_crb)
     fov_name <- names(crb_obj$spatial)[[1L]]
     if (!is.null(fov_name)) {
       b64 <- base64enc::base64encode(png_src)
       bnds <- unlist(info$bounds)
-      if (bnds[["ymin"]] < 0 && min(crb_obj$spatial[[fov_name]]$coordinates$y, na.rm = TRUE) >= 0) {
+      if (
+        bnds[["ymin"]] < 0 &&
+          min(crb_obj$spatial[[fov_name]]$coordinates$y, na.rm = TRUE) >= 0
+      ) {
         bnds[["ymax"]] <- abs(bnds[["ymin"]])
         bnds[["ymin"]] <- 0
       }

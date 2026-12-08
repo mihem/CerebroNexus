@@ -2,16 +2,27 @@
 
 xenium_prime_env <- function() {
   root <- testthat::test_path("..", "..", "data-raw", "external")
-  scripts <- c(file.path(root, "helpers.R"), file.path(root, "datasets", "xenium_prime.R"))
-  testthat::skip_if_not(all(file.exists(scripts)), "repository-only demo preparation")
+  scripts <- c(
+    file.path(root, "helpers.R"),
+    file.path(root, "datasets", "xenium_prime.R")
+  )
+  testthat::skip_if_not(
+    all(file.exists(scripts)),
+    "repository-only demo preparation"
+  )
   env <- new.env(parent = globalenv())
-  for (s in scripts) sys.source(s, envir = env)
+  for (s in scripts) {
+    sys.source(s, envir = env)
+  }
   env
 }
 
 test_that("Prime 5K pyramid level, contrast window, and 4-stain compositing behave as expected", {
   env <- xenium_prime_env()
-  sizes <- matrix(c(34154, 17077, 8538, 4269, 2134, 23912, 11956, 5978, 2989, 1494), ncol = 2L)
+  sizes <- matrix(
+    c(34154, 17077, 8538, 4269, 2134, 23912, 11956, 5978, 2989, 1494),
+    ncol = 2L
+  )
   expect_identical(env$.xenium_prime_level(sizes, 4096L), 4L)
   expect_identical(env$.xenium_prime_level(sizes, 50000L), 1L)
 
@@ -36,14 +47,30 @@ test_that("Prime 5K reads published analysis archive by barcode", {
     "analysis/clustering/gene_expression_graphclust/clusters.csv",
     "analysis/umap/gene_expression_2_components/projection.csv"
   )
-  for (p in paths) dir.create(file.path(root, dirname(p)), recursive = TRUE)
-  utils::write.csv(data.frame(Barcode = c("c2", "c1"), Cluster = c(1L, 2L)), file.path(root, paths[[1L]]), row.names = FALSE)
-  utils::write.csv(data.frame(Barcode = c("c2", "c1"), UMAP_1 = c(2, 1), UMAP_2 = c(20, 10)), file.path(root, paths[[2L]]), row.names = FALSE)
+  for (p in paths) {
+    dir.create(file.path(root, dirname(p)), recursive = TRUE)
+  }
+  utils::write.csv(
+    data.frame(Barcode = c("c2", "c1"), Cluster = c(1L, 2L)),
+    file.path(root, paths[[1L]]),
+    row.names = FALSE
+  )
+  utils::write.csv(
+    data.frame(Barcode = c("c2", "c1"), UMAP_1 = c(2, 1), UMAP_2 = c(20, 10)),
+    file.path(root, paths[[2L]]),
+    row.names = FALSE
+  )
   archive <- file.path(root, "analysis.tar.gz")
-  withr::with_dir(root, utils::tar(archive, files = paths, compression = "gzip", tar = "internal"))
+  withr::with_dir(
+    root,
+    utils::tar(archive, files = paths, compression = "gzip", tar = "internal")
+  )
 
   res <- env$.xenium_prime_read_analysis(archive, root, c("c1", "c2", "c3"))
-  expect_identical(as.character(res$cluster), c("Cluster 2", "Cluster 1", "Unassigned"))
+  expect_identical(
+    as.character(res$cluster),
+    c("Cluster 2", "Cluster 1", "Unassigned")
+  )
   expect_identical(rownames(res$umap), c("c1", "c2", "c3"))
   expect_equal(unname(res$umap[, 1L]), c(1, 2, NA))
   expect_equal(unname(res$umap[, 2L]), c(10, 20, NA))

@@ -52,12 +52,29 @@ download_tcell <- function(data_dir = NULL, overwrite = FALSE) {
 .tcell_untar <- function(archive, members, exdir, wildcards = FALSE) {
   dir.create(exdir, recursive = TRUE, showWarnings = FALSE)
   tar <- Sys.which("tar")
-  if (!nzchar(tar)) stop("T-cell preparation requires `tar`.", call. = FALSE)
-  ver <- tryCatch(paste(system2(tar, "--version", stdout = TRUE, stderr = TRUE), collapse = " "), error = function(e) "")
-  use_wildcards_flag <- isTRUE(wildcards) && !grepl("bsdtar", ver, ignore.case = TRUE) && !identical(.Platform$OS.type, "windows")
+  if (!nzchar(tar)) {
+    stop("T-cell preparation requires `tar`.", call. = FALSE)
+  }
+  ver <- tryCatch(
+    paste(
+      system2(tar, "--version", stdout = TRUE, stderr = TRUE),
+      collapse = " "
+    ),
+    error = function(e) ""
+  )
+  use_wildcards_flag <- isTRUE(wildcards) &&
+    !grepl("bsdtar", ver, ignore.case = TRUE) &&
+    !identical(.Platform$OS.type, "windows")
   status <- system2(
     tar,
-    c("-xzf", shQuote(archive), "-C", shQuote(exdir), if (use_wildcards_flag) "--wildcards", shQuote(members))
+    c(
+      "-xzf",
+      shQuote(archive),
+      "-C",
+      shQuote(exdir),
+      if (use_wildcards_flag) "--wildcards",
+      shQuote(members)
+    )
   )
   if (!identical(status, 0L)) {
     stop("Could not extract ", basename(archive), ".", call. = FALSE)
@@ -97,14 +114,20 @@ download_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   for (f in expr_files) {
     m <- .tcell_extract_matrix(f)
     keep <- intersect(colnames(m), target_cells)
-    if (!length(keep)) next
+    if (!length(keep)) {
+      next
+    }
     m <- m[, keep, drop = FALSE]
     nz <- Matrix::rowSums(m > 0)
     genes <- rownames(m)
     old <- intersect(genes, names(gene_counts))
-    if (length(old)) gene_counts[old] <- gene_counts[old] + nz[old]
+    if (length(old)) {
+      gene_counts[old] <- gene_counts[old] + nz[old]
+    }
     new_g <- setdiff(genes, names(gene_counts))
-    if (length(new_g)) gene_counts <- c(gene_counts, nz[new_g])
+    if (length(new_g)) {
+      gene_counts <- c(gene_counts, nz[new_g])
+    }
     mats[[length(mats) + 1L]] <- m
   }
   keep_genes <- sort(names(gene_counts)[gene_counts >= min_cells])
@@ -129,19 +152,36 @@ download_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   expr,
   dataset_batch,
   n_pcs = 30L,
-  threads = max(1L, min(16L, parallel::detectCores(logical = FALSE)), na.rm = TRUE),
+  threads = max(
+    1L,
+    min(16L, parallel::detectCores(logical = FALSE)),
+    na.rm = TRUE
+  ),
   seed = 20211217L
 ) {
   demo_require_packages(c("irlba", "harmony", "uwot"), "T-cell")
   gene_var <- Matrix::rowMeans(expr^2) - Matrix::rowMeans(expr)^2
-  top_genes <- order(gene_var, decreasing = TRUE)[seq_len(min(2000L, nrow(expr)))]
+  top_genes <- order(gene_var, decreasing = TRUE)[seq_len(min(
+    2000L,
+    nrow(expr)
+  ))]
   x <- Matrix::t(expr[top_genes, , drop = FALSE])
   mu <- Matrix::colMeans(x)
   sd <- sqrt(pmax(Matrix::colMeans(x^2) - mu^2, 1e-12))
   set.seed(seed)
-  pca <- irlba::irlba(x, nv = min(n_pcs, min(dim(x)) - 1L), center = mu, scale = sd)
+  pca <- irlba::irlba(
+    x,
+    nv = min(n_pcs, min(dim(x)) - 1L),
+    center = mu,
+    scale = sd
+  )
   scores <- pca$u %*% diag(pca$d, nrow = length(pca$d))
-  harm <- harmony::RunHarmony(scores, meta_data = data.frame(batch = dataset_batch), vars_use = "batch", verbose = FALSE)
+  harm <- harmony::RunHarmony(
+    scores,
+    meta_data = data.frame(batch = dataset_batch),
+    vars_use = "batch",
+    verbose = FALSE
+  )
   umap <- uwot::umap(
     harm,
     n_neighbors = 15L,
@@ -162,7 +202,16 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   if (demo_stage_ready(out_h5ad, overwrite = overwrite)) {
     return(out_h5ad)
   }
-  demo_require_packages(c("data.table", "Matrix", "rhdf5", "SingleCellExperiment", "SummarizedExperiment"), "T-cell")
+  demo_require_packages(
+    c(
+      "data.table",
+      "Matrix",
+      "rhdf5",
+      "SingleCellExperiment",
+      "SummarizedExperiment"
+    ),
+    "T-cell"
+  )
   files <- download_tcell(data_dir = data_dir)
 
   work <- tempfile("tcell-work-", dirname(builder_dir))
@@ -179,16 +228,33 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
     ),
     work
   )
-  .tcell_untar(files[["tcr"]], "data/tcr/byCell/tcr.zhangLab.comb.flt.rds", work)
-  .tcell_untar(files[["expression"]], "data/expression/*/byDataset/*.rds", work, wildcards = TRUE)
+  .tcell_untar(
+    files[["tcr"]],
+    "data/tcr/byCell/tcr.zhangLab.comb.flt.rds",
+    work
+  )
+  .tcell_untar(
+    files[["expression"]],
+    "data/expression/*/byDataset/*.rds",
+    work,
+    wildcards = TRUE
+  )
 
-  meta <- as.data.frame(readRDS(file.path(work, "data/metaInfo/panC.freq.all.meta.tb.rds")))
+  meta <- as.data.frame(readRDS(file.path(
+    work,
+    "data/metaInfo/panC.freq.all.meta.tb.rds"
+  )))
   cell_id <- as.character(meta$cellID.uniq)
   keep_meta <- !is.na(cell_id) & !duplicated(cell_id)
   meta <- meta[keep_meta, , drop = FALSE]
   rownames(meta) <- meta$cellID.uniq
 
-  expr_files <- sort(list.files(file.path(work, "data/expression"), pattern = "[.]rds$", recursive = TRUE, full.names = TRUE))
+  expr_files <- sort(list.files(
+    file.path(work, "data/expression"),
+    pattern = "[.]rds$",
+    recursive = TRUE,
+    full.names = TRUE
+  ))
   message("Merging ", length(expr_files), " T-cell expression objects...")
   expr <- .tcell_merge_expression(expr_files, rownames(meta))
   meta <- meta[colnames(expr), , drop = FALSE]
@@ -269,7 +335,12 @@ prepare_viewer_tcell <- function(
     tcr_df <- as.data.frame(readRDS(tcr_rds))
     if (all(c("Cell_Name", "clone.id") %in% names(tcr_df))) {
       obj <- CerebroNexus::readCerebro(out_crb)
-      sample_col <- paste0(obj$meta_data$patient, " (", obj$meta_data$tissue, ")")
+      sample_col <- paste0(
+        obj$meta_data$patient,
+        " (",
+        obj$meta_data$tissue,
+        ")"
+      )
       idx <- match(tcr_df$Cell_Name, obj$meta_data$cell_barcode)
       valid <- !is.na(idx)
       if (any(valid)) {

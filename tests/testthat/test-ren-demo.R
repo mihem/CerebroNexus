@@ -1,12 +1,17 @@
 ren_demo_env <- function() {
   root <- testthat::test_path("..", "..", "data-raw", "external")
-  scripts <- c(file.path(root, "helpers.R"), file.path(root, "datasets", "covid_ren.R"))
+  scripts <- c(
+    file.path(root, "helpers.R"),
+    file.path(root, "datasets", "covid_ren.R")
+  )
   testthat::skip_if_not(
     all(file.exists(scripts)),
     "data-raw/external not present (expected when checking a built package)"
   )
   env <- new.env(parent = globalenv())
-  for (s in scripts) sys.source(s, envir = env)
+  for (s in scripts) {
+    sys.source(s, envir = env)
+  }
   env
 }
 
@@ -30,7 +35,10 @@ test_that("the Ren demo registers the full published atlas in Viewer", {
 
   configured <- env$viewerAddRenDemo(original, crb)
   label <- "Ren et al. COVID-19 atlas (1.46M + TCR/BCR)"
-  expect_identical(unname(configured$crb_file_to_load[label]), normalizePath(crb))
+  expect_identical(
+    unname(configured$crb_file_to_load[label]),
+    normalizePath(crb)
+  )
   expect_equal(unname(configured$percentage_cells_to_show[label]), 100)
 
   unlink(file.path(root, "ren.h5"))
@@ -44,8 +52,14 @@ test_that("the Ren demo registers the full published atlas in Viewer", {
 test_that("Ren helper specs and repertoire formatting work cleanly", {
   env <- ren_demo_env()
   specs <- env$.ren_file_specs()
-  expect_setequal(names(specs), c("archive", "annotation", "tcr", "bcr", "clinical"))
-  expect_identical(env$.ren_paste_genes("TRAV1", NA, "TRAJ2", "TRAC"), "TRAV1.TRAJ2.TRAC")
+  expect_setequal(
+    names(specs),
+    c("archive", "annotation", "tcr", "bcr", "clinical")
+  )
+  expect_identical(
+    env$.ren_paste_genes("TRAV1", NA, "TRAJ2", "TRAC"),
+    "TRAV1.TRAJ2.TRAC"
+  )
   expect_identical(env$.ren_chain_pair("TRAV1", "TRBV2"), "TRAV1_TRBV2")
   expect_identical(env$.ren_chain_pair("", "TRBV2"), "TRBV2")
 })
