@@ -11,19 +11,32 @@
       "https://cf.10xgenomics.com/samples/cell-exp/1.3.0/1M_neurons/",
       "1M_neurons_filtered_gene_bc_matrices_h5.h5"
     ),
-    name = "1M_neurons_filtered_gene_bc_matrices_h5.h5"
+    name = "1M_neurons_filtered_gene_bc_matrices_h5.h5",
+    size = 4216018749
   )
 }
 
 download_1m <- function(data_dir = NULL, overwrite = FALSE) {
   spec <- .m1_spec()
   dest <- file.path(demo_source_dir("1m", data_dir), spec$name)
-  demo_download_file(list(url = spec$url), dest, overwrite = overwrite)
+  demo_download_file(
+    list(url = spec$url, size = spec$size),
+    dest,
+    overwrite = overwrite
+  )
 }
 
 .m1_sketch_analysis <- function(h5_path, n_sketch = 50000L, seed = 42L) {
   demo_require_packages(
-    c("HDF5Array", "DelayedArray", "Matrix", "rhdf5", "Seurat", "SeuratObject", "uwot"),
+    c(
+      "HDF5Array",
+      "DelayedArray",
+      "Matrix",
+      "rhdf5",
+      "Seurat",
+      "SeuratObject",
+      "uwot"
+    ),
     "1M mouse brain"
   )
   tenx <- HDF5Array::TENxMatrix(h5_path, group = "mm10")
@@ -36,11 +49,22 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
   set.seed(seed)
   idx <- sort(sample.int(n_cells, n_take))
 
-  message(sprintf("Running Seurat sketch analysis on %s of %s cells...", format(n_take, big.mark = ","), format(n_cells, big.mark = ",")))
-  sketch_counts <- methods::as(as.matrix(tenx[, idx, drop = FALSE]), "dgCMatrix")
+  message(sprintf(
+    "Running Seurat sketch analysis on %s of %s cells...",
+    format(n_take, big.mark = ","),
+    format(n_cells, big.mark = ",")
+  ))
+  sketch_counts <- methods::as(
+    as.matrix(tenx[, idx, drop = FALSE]),
+    "dgCMatrix"
+  )
   obj <- Seurat::CreateSeuratObject(counts = sketch_counts, assay = "RNA")
   obj <- Seurat::NormalizeData(obj, verbose = FALSE)
-  obj <- Seurat::FindVariableFeatures(obj, nfeatures = min(2000L, nrow(obj)), verbose = FALSE)
+  obj <- Seurat::FindVariableFeatures(
+    obj,
+    nfeatures = min(2000L, nrow(obj)),
+    verbose = FALSE
+  )
   vargenes <- Seurat::VariableFeatures(obj)
   obj <- Seurat::ScaleData(obj, features = vargenes, verbose = FALSE)
   n_pcs <- min(30L, ncol(obj) - 1L, length(vargenes) - 1L)
@@ -50,10 +74,18 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
 
   ## Project all 1.3M cells into the sketch PCA/UMAP space in blocks
   loadings <- SeuratObject::Loadings(obj, reduction = "pca")
-  center <- Matrix::rowMeans(SeuratObject::LayerData(obj, layer = "data")[vargenes, , drop = FALSE])
+  center <- Matrix::rowMeans(SeuratObject::LayerData(obj, layer = "data")[
+    vargenes,
+    ,
+    drop = FALSE
+  ])
   sketch_pca <- SeuratObject::Embeddings(obj, "pca")
   sketch_clusters <- as.character(Seurat::Idents(obj))
-  threads <- max(1L, min(16L, parallel::detectCores(logical = FALSE)), na.rm = TRUE)
+  threads <- max(
+    1L,
+    min(16L, parallel::detectCores(logical = FALSE)),
+    na.rm = TRUE
+  )
   set.seed(seed)
   umap_model <- uwot::umap(
     sketch_pca,

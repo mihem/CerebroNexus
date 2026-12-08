@@ -47,52 +47,116 @@
         sample = as.character(c(151507:151510, 151669:151672, 151673:151676)),
         donor = rep(c("Br5292", "Br5595", "Br8100"), each = 4L),
         matrix_size = c(
-          10239582, 9253574, 11518800, 10794504,
-          11041430, 10043925, 12476058, 11704470,
-          12887164, 15416986, 10881953, 11127959
+          10239582,
+          9253574,
+          11518800,
+          10794504,
+          11041430,
+          10043925,
+          12476058,
+          11704470,
+          12887164,
+          15416986,
+          10881953,
+          11127959
         ),
         image_size = c(
-          6718558, 6773366, 7405299, 7415609,
-          5639012, 5585969, 6117698, 6120831,
-          6148725, 5825181, 5827286, 5690646
+          6718558,
+          6773366,
+          7405299,
+          7415609,
+          5639012,
+          5585969,
+          6117698,
+          6120831,
+          6148725,
+          5825181,
+          5827286,
+          5690646
         ),
         positions_size = c(
-          186265, 186319, 186375, 186399,
-          186818, 186856, 186921, 186985,
-          186583, 186575, 186612, 186592
+          186265,
+          186319,
+          186375,
+          186399,
+          186818,
+          186856,
+          186921,
+          186985,
+          186583,
+          186575,
+          186612,
+          186592
         ),
-        scalefactors_size = c(163, 163, 162, 162, 163, 163, 162, 160, 162, 162, 163, 161),
+        scalefactors_size = c(
+          163,
+          163,
+          162,
+          162,
+          163,
+          163,
+          162,
+          160,
+          162,
+          162,
+          163,
+          161
+        ),
         matrix_md5 = c(
-          "2e6fc8a20a75c527bc4b0432712d6d9b", "b3b8b75851e29564303485ff7b523826",
-          "fc4d857e07bca429442c68d9c6b8e7cd", "0f94f7fa5c50932f8ed9f653fd53b401",
-          "ec82054132e340b43c33f12df7004a51", "8ed6d0e7a49003119934dfea3fd63c6a",
-          "3e236f9ee65b74ff4c4e6f9afeafbeb1", "a560695939bb3ad2785640cb8f40aaed",
-          "0ba89021d9c9fa03eed3b814e6c99a16", "779c5e1414268a6fb1037cc3587cd3e1",
-          "2e08d7777b104538a8ecbbe939a858af", "9419abdf5f81bbcade16946e9fb8ca0f"
+          "2e6fc8a20a75c527bc4b0432712d6d9b",
+          "b3b8b75851e29564303485ff7b523826",
+          "fc4d857e07bca429442c68d9c6b8e7cd",
+          "0f94f7fa5c50932f8ed9f653fd53b401",
+          "ec82054132e340b43c33f12df7004a51",
+          "8ed6d0e7a49003119934dfea3fd63c6a",
+          "3e236f9ee65b74ff4c4e6f9afeafbeb1",
+          "a560695939bb3ad2785640cb8f40aaed",
+          "0ba89021d9c9fa03eed3b814e6c99a16",
+          "779c5e1414268a6fb1037cc3587cd3e1",
+          "2e08d7777b104538a8ecbbe939a858af",
+          "9419abdf5f81bbcade16946e9fb8ca0f"
         ),
         image_md5 = c(
-          "7e13813696c132561641261e0a716a2b", "e771a2637b1f3ad3e881680e906ebed4",
-          "298bff98dab100af27091cf9d39c54f5", "b93b0f5c165fb832776d284d5c9dafc5",
-          "2bda00917d8be3115ae21ab383f69cf9", "44c26bad83bb93961ce8fbd75a0aa243",
-          "4d7063b8da500a3e87632eb9479c61ee", "ffb83289e9c3acdd20681988142cb029",
-          "ba57d74ead373da1ad2e88a8ddeac594", "42967e0e30b2d76087cd5110d8a0a297",
-          "fe493c94373b2af7a2215f6e1034285c", "3beb12577e28743b1f201df4fbd199d5"
+          "7e13813696c132561641261e0a716a2b",
+          "e771a2637b1f3ad3e881680e906ebed4",
+          "298bff98dab100af27091cf9d39c54f5",
+          "b93b0f5c165fb832776d284d5c9dafc5",
+          "2bda00917d8be3115ae21ab383f69cf9",
+          "44c26bad83bb93961ce8fbd75a0aa243",
+          "4d7063b8da500a3e87632eb9479c61ee",
+          "ffb83289e9c3acdd20681988142cb029",
+          "ba57d74ead373da1ad2e88a8ddeac594",
+          "42967e0e30b2d76087cd5110d8a0a297",
+          "fe493c94373b2af7a2215f6e1034285c",
+          "3beb12577e28743b1f201df4fbd199d5"
         ),
         positions_md5 = c(
-          "4ba80c8030a4aceb33a2377f0ee06a9c", "017d774a29a6fe4f044e8c1d614e6430",
-          "d7c14fac347724efb30030d7a188c7fd", "41c61d7b552fad9597cc8e5428f1693e",
-          "080f71fc8c3c242072c7a3039d3556cd", "6d518af3d6e15455d051b5686ea11c79",
-          "039f6903f1e4c56602c622c6c63401ed", "a7e61d3c9ff3d932bdc80cf1d4cd10d5",
-          "ebdbef1acb06109f9137821c6ebc45ba", "1884dcb3bc2ae6409e8d5b3f64021dcb",
-          "da015973f283401695be820a084ad375", "8c44f3f6a470ae162a2fe872005bc68d"
+          "4ba80c8030a4aceb33a2377f0ee06a9c",
+          "017d774a29a6fe4f044e8c1d614e6430",
+          "d7c14fac347724efb30030d7a188c7fd",
+          "41c61d7b552fad9597cc8e5428f1693e",
+          "080f71fc8c3c242072c7a3039d3556cd",
+          "6d518af3d6e15455d051b5686ea11c79",
+          "039f6903f1e4c56602c622c6c63401ed",
+          "a7e61d3c9ff3d932bdc80cf1d4cd10d5",
+          "ebdbef1acb06109f9137821c6ebc45ba",
+          "1884dcb3bc2ae6409e8d5b3f64021dcb",
+          "da015973f283401695be820a084ad375",
+          "8c44f3f6a470ae162a2fe872005bc68d"
         ),
         scalefactors_md5 = c(
-          "ab627270b98e8c9a36ff4c1fd74a1e2b", "a582a51f1904d9ffc33a0dcb09025184",
-          "33987263b259e2be1131d09e6c3333ed", "786661f8719104ff8cd564f869498341",
-          "4c75acba6042a294abbdbd72f8623326", "7f75c3aac064af0f3c82f60b013e0a70",
-          "0c267efc7e0ed1f3837646af20bc0dd6", "81845d85a4a371929e2e26132b086571",
-          "56419f32df2b4b0ca51677e784cdfcd3", "ade478677745487f0030a616bfbd9495",
-          "6764c1eb666869f4fb1fa581776c6083", "6e4879fe5d3a431b656c017ffd721cf7"
+          "ab627270b98e8c9a36ff4c1fd74a1e2b",
+          "a582a51f1904d9ffc33a0dcb09025184",
+          "33987263b259e2be1131d09e6c3333ed",
+          "786661f8719104ff8cd564f869498341",
+          "4c75acba6042a294abbdbd72f8623326",
+          "7f75c3aac064af0f3c82f60b013e0a70",
+          "0c267efc7e0ed1f3837646af20bc0dd6",
+          "81845d85a4a371929e2e26132b086571",
+          "56419f32df2b4b0ca51677e784cdfcd3",
+          "ade478677745487f0030a616bfbd9495",
+          "6764c1eb666869f4fb1fa581776c6083",
+          "6e4879fe5d3a431b656c017ffd721cf7"
         ),
         stringsAsFactors = FALSE
       ),
@@ -117,12 +181,16 @@
         matrix_size = c(20554697, 19297326, 21068517, 19917713),
         spatial_size = c(9233573, 9419331, 9708526, 9710456),
         matrix_md5 = c(
-          "23cb7418e5db2201fdb92a26998b59bf", "dff890199474a4a9fb0db96957a2e6da",
-          "8fcc093f6d002fc4fe5c5ec156270f08", "e6d42c6b8a355d3277c4fa2fcc1c822a"
+          "23cb7418e5db2201fdb92a26998b59bf",
+          "dff890199474a4a9fb0db96957a2e6da",
+          "8fcc093f6d002fc4fe5c5ec156270f08",
+          "e6d42c6b8a355d3277c4fa2fcc1c822a"
         ),
         spatial_md5 = c(
-          "7debae42dc8e17721efe1ef65774dfb8", "73d403f4984d8a4e29149ff5fb34cc0a",
-          "77260d120072eb3accdd8fa635fb32cf", "be394af190513120415a70748382aee8"
+          "7debae42dc8e17721efe1ef65774dfb8",
+          "73d403f4984d8a4e29149ff5fb34cc0a",
+          "77260d120072eb3accdd8fa635fb32cf",
+          "be394af190513120415a70748382aee8"
         ),
         region = c("anterior", "anterior", "posterior", "posterior")
       )
@@ -137,11 +205,20 @@
       sections = tenx(
         section = c("Block_A_1", "Block_A_2"),
         release = "1.1.0",
-        sample = c("V1_Breast_Cancer_Block_A_Section_1", "V1_Breast_Cancer_Block_A_Section_2"),
+        sample = c(
+          "V1_Breast_Cancer_Block_A_Section_1",
+          "V1_Breast_Cancer_Block_A_Section_2"
+        ),
         matrix_size = c(28201028, 28898028),
         spatial_size = c(9960960, 10345453),
-        matrix_md5 = c("646ccf04a0f809b6f371debe2205f849", "f58def4b63496e46f0d5f2290f1c18cf"),
-        spatial_md5 = c("980c707b0379aab42f394457c538e618", "0cc9df2470ddb9c6b1454e7d8e472aca")
+        matrix_md5 = c(
+          "646ccf04a0f809b6f371debe2205f849",
+          "f58def4b63496e46f0d5f2290f1c18cf"
+        ),
+        spatial_md5 = c(
+          "980c707b0379aab42f394457c538e618",
+          "0cc9df2470ddb9c6b1454e7d8e472aca"
+        )
       )
     ),
     prostate = list(
@@ -154,11 +231,20 @@
       sections = tenx(
         section = c("Adenocarcinoma", "Normal"),
         release = "1.3.0",
-        sample = c("Visium_FFPE_Human_Prostate_Cancer", "Visium_FFPE_Human_Normal_Prostate"),
+        sample = c(
+          "Visium_FFPE_Human_Prostate_Cancer",
+          "Visium_FFPE_Human_Normal_Prostate"
+        ),
         matrix_size = c(23802346, 9306124),
         spatial_size = c(11359003, 12961070),
-        matrix_md5 = c("8641fae992c66d7e9e2a79fbc844fd1c", "f6663198638131e044e3a57a8269b417"),
-        spatial_md5 = c("97ae5b34edf90e9ac5a343f8dbaf8416", "a251bcb4ef9337ad5242aef7f792ee56"),
+        matrix_md5 = c(
+          "8641fae992c66d7e9e2a79fbc844fd1c",
+          "f6663198638131e044e3a57a8269b417"
+        ),
+        spatial_md5 = c(
+          "97ae5b34edf90e9ac5a343f8dbaf8416",
+          "a251bcb4ef9337ad5242aef7f792ee56"
+        ),
         tissue = c("adenocarcinoma", "normal")
       )
     )
@@ -183,7 +269,12 @@ download_visium <- function(
       sdir <- file.path(src, s)
       demo_download_file(
         list(
-          url = paste0(.visium_dlpfc_s3, "/Images/", s, "_tissue_hires_image.png"),
+          url = paste0(
+            .visium_dlpfc_s3,
+            "/images/",
+            s,
+            "_tissue_hires_image.png"
+          ),
           size = secs$image_size[[i]],
           md5 = secs$image_md5[[i]]
         ),
@@ -192,7 +283,12 @@ download_visium <- function(
       )
       demo_download_file(
         list(
-          url = paste0(.visium_dlpfc_s3, "/Files/", s, "_filtered_feature_bc_matrix.h5"),
+          url = paste0(
+            .visium_dlpfc_s3,
+            "/h5/",
+            s,
+            "_filtered_feature_bc_matrix.h5"
+          ),
           size = secs$matrix_size[[i]],
           md5 = secs$matrix_md5[[i]]
         ),
@@ -220,7 +316,7 @@ download_visium <- function(
     }
     demo_download_file(
       list(
-        url = "https://raw.githubusercontent.com/LieberInstitute/HumanPilot/044446d6bd8fc154aa74f7be62ec67effb1ec376/Analysis/Layer_Guesses/barcode_level_layer_map.tsv",
+        url = "https://raw.githubusercontent.com/LieberInstitute/HumanPilot/044446d6bd8fc154aa74f7be62ec67effb1ec376/10X/barcode_level_layer_map.tsv",
         size = spec$layers$size,
         md5 = spec$layers$md5
       ),
@@ -297,7 +393,10 @@ download_visium <- function(
 }
 
 .visium_build_seurat <- function(id, work, out_rds) {
-  demo_require_packages(c("Seurat", "SeuratObject", "hdf5r"), paste("Visium", id))
+  demo_require_packages(
+    c("Seurat", "SeuratObject", "hdf5r"),
+    paste("Visium", id)
+  )
   spec <- .visium_datasets()[[id]]
   secs <- spec$sections
   objs <- lapply(seq_len(nrow(secs)), function(i) {
@@ -308,7 +407,9 @@ download_visium <- function(
       slice = sec
     )
     o$section <- factor(sec, levels = secs$section)
-    if ("tissue" %in% names(secs)) o$tissue <- factor(secs$tissue[[i]])
+    if ("tissue" %in% names(secs)) {
+      o$tissue <- factor(secs$tissue[[i]])
+    }
     o
   })
   obj <- merge(objs[[1L]], objs[-1L], add.cell.ids = secs$section)
@@ -351,7 +452,11 @@ download_visium <- function(
   dec <- scran::modelGeneVar(spe)
   hvg <- scran::getTopHVGs(dec, n = min(2000L, nrow(spe)))
   set.seed(42L)
-  spe <- scater::runPCA(spe, subset_row = hvg, ncomponents = min(30L, ncol(spe) - 1L))
+  spe <- scater::runPCA(
+    spe,
+    subset_row = hvg,
+    ncomponents = min(30L, ncol(spe) - 1L)
+  )
   spe <- scater::runUMAP(spe, dimred = "PCA")
   g <- scran::buildSNNGraph(spe, use.dimred = "PCA")
   spe$cluster <- factor(igraph::cluster_louvain(g)$membership)
@@ -360,13 +465,26 @@ download_visium <- function(
 
 .visium_build_python <- function(id, kind, src, work, out_path) {
   py <- Sys.getenv("CEREBRO_PYTHON", Sys.which("python3"))
-  if (!nzchar(py)) py <- Sys.which("python")
   if (!nzchar(py)) {
-    stop("Set CEREBRO_PYTHON to a Python with scanpy, anndata, igraph, leidenalg, spatialdata-io.", call. = FALSE)
+    py <- Sys.which("python")
   }
-  script <- file.path("data-raw", "external", "datasets", "visium_official_input.py")
+  if (!nzchar(py)) {
+    stop(
+      "Set CEREBRO_PYTHON to a Python with scanpy, anndata, igraph, leidenalg, spatialdata-io.",
+      call. = FALSE
+    )
+  }
+  script <- file.path(
+    "data-raw",
+    "external",
+    "datasets",
+    "visium_official_input.py"
+  )
   if (!file.exists(script)) {
-    script <- file.path(dirname(sys.frame(1)$ofile %||% "."), "visium_official_input.py")
+    script <- file.path(
+      dirname(sys.frame(1)$ofile %||% "."),
+      "visium_official_input.py"
+    )
   }
   script <- normalizePath(script, winslash = "/", mustWork = TRUE)
   spec <- .visium_datasets()[[id]]
@@ -374,10 +492,21 @@ download_visium <- function(
   extra_csv <- file.path(work, "obs_extra.csv")
   rows <- lapply(seq_len(nrow(secs)), function(i) {
     sec <- secs$section[[i]]
-    bc <- as.character(rhdf5::h5read(file.path(work, sec, "outs", "filtered_feature_bc_matrix.h5"), "matrix/barcodes"))
-    df <- data.frame(spot = paste0(sec, "_", bc), section = sec, stringsAsFactors = FALSE)
-    if ("donor" %in% names(secs)) df$donor <- secs$donor[[i]]
-    if ("region" %in% names(secs)) df$brain_region <- secs$region[[i]]
+    bc <- as.character(rhdf5::h5read(
+      file.path(work, sec, "outs", "filtered_feature_bc_matrix.h5"),
+      "matrix/barcodes"
+    ))
+    df <- data.frame(
+      spot = paste0(sec, "_", bc),
+      section = sec,
+      stringsAsFactors = FALSE
+    )
+    if ("donor" %in% names(secs)) {
+      df$donor <- secs$donor[[i]]
+    }
+    if ("region" %in% names(secs)) {
+      df$brain_region <- secs$region[[i]]
+    }
     df
   })
   extra_df <- do.call(rbind, rows)
@@ -432,7 +561,13 @@ prepare_builder_visium <- function(
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
   staged_out <- file.path(stage, spec$builder_file)
 
-  message("Building official ", spec$format, " Builder input for Visium ", id, "...")
+  message(
+    "Building official ",
+    spec$format,
+    " Builder input for Visium ",
+    id,
+    "..."
+  )
   switch(
     spec$format,
     seurat = .visium_build_seurat(id, work, staged_out),
@@ -451,21 +586,41 @@ prepare_viewer_visium <- function(
   overwrite = FALSE
 ) {
   id <- match.arg(id)
-  backend <- demo_check_backend(match.arg(backend), c("embedded", "h5"), paste("Visium", id))
+  backend <- demo_check_backend(
+    match.arg(backend),
+    c("embedded", "h5"),
+    paste("Visium", id)
+  )
   spec <- .visium_datasets()[[id]]
   viewer_dir <- demo_viewer_dir(.visium_folder_id(id), backend, data_dir)
   stem <- paste0("cerebro_", tools::file_path_sans_ext(spec$builder_file))
   crb <- file.path(viewer_dir, paste0(stem, ".crb"))
-  expected <- if (identical(backend, "h5")) c(crb, file.path(viewer_dir, paste0(stem, ".h5"))) else crb
+  expected <- if (identical(backend, "h5")) {
+    c(crb, file.path(viewer_dir, paste0(stem, ".h5")))
+  } else {
+    crb
+  }
   if (demo_stage_ready(expected, overwrite = overwrite)) {
     return(crb)
   }
-  builder_file <- prepare_builder_visium(id, data_dir = data_dir, overwrite = FALSE)
+  builder_file <- prepare_builder_visium(
+    id,
+    data_dir = data_dir,
+    overwrite = FALSE
+  )
   stage <- tempfile(paste0("visium-", id, "-viewer-"), dirname(viewer_dir))
   dir.create(stage, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
 
-  message("Converting Visium ", id, " (", spec$format, ") -> viewer/", backend, " ...")
+  message(
+    "Converting Visium ",
+    id,
+    " (",
+    spec$format,
+    ") -> viewer/",
+    backend,
+    " ..."
+  )
   out_crb <- switch(
     spec$format,
     seurat = CerebroNexus::convertSeuratToCerebro(
@@ -493,7 +648,10 @@ prepare_viewer_visium <- function(
     h5ad = CerebroNexus::convertH5adToCerebro(
       h5ad_file = builder_file,
       result_dir = stage,
-      groups = intersect(spec$groups, c("leiden", "donor", "library_id", "section")),
+      groups = intersect(
+        spec$groups,
+        c("leiden", "donor", "library_id", "section")
+      ),
       main_group = "leiden",
       experiment_name = spec$label,
       organism = spec$species,
