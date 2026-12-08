@@ -53,6 +53,51 @@ Rscript run-demo.R \
   --data-dir=D:/data/large-examples
 ```
 
+More examples:
+
+```bash
+# List the datasets and the data folder
+Rscript run-demo.R --list
+
+# Only download the original files (source/)
+Rscript run-demo.R \
+  --data=ren \
+  --stage=source \
+  --data-dir=D:/data/large-examples
+
+# Stop after the Builder input (source/ + builder/)
+Rscript run-demo.R \
+  --data=breast \
+  --stage=builder \
+  --data-dir=D:/data/large-examples
+
+# Open the Builder on that input
+Rscript run-demo.R \
+  --data=breast \
+  --app=builder \
+  --data-dir=D:/data/large-examples
+
+# Also make the h5 version of the Visium demos (they default to embedded)
+Rscript run-demo.R \
+  --data=breast \
+  --stage=viewer \
+  --backend=h5 \
+  --data-dir=D:/data/large-examples
+
+# Redo a step that already exists
+Rscript run-demo.R \
+  --data=breast \
+  --stage=viewer \
+  --force \
+  --data-dir=D:/data/large-examples
+
+# Prepare every dataset, no app (about 160 GB)
+Rscript run-demo.R \
+  --data=1m,ren,tcell,allen,cosmx,eae,ms,xenium-prime,dlpfc,mouse_brain,breast,prostate \
+  --stage=viewer \
+  --data-dir=D:/data/large-examples
+```
+
 - `--stage=source|builder|viewer` stops after that step; `--app=builder` opens the Builder; `--backend=h5|embedded`; `--force` redoes a step.
 - Files go to `<data-dir>/<dataset>/{source,builder,viewer}` (Visium folders are `visium-<id>`). Run the same command with the same `--data-dir` later and what exists is reused.
 - Without `--data-dir`, `--export-app` still runs and keeps the working data in `DIR-data` next to the app, with a warning.
