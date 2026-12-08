@@ -496,20 +496,28 @@ ir_clonal_umap_grouping <- function(
       )
     ))
   }
-  n_groups <- nlevels(droplevels(df$.umap_group))
-  if (n_groups > max_panels) {
+  kept_levels <- levels(droplevels(df$.umap_group))
+  n_groups <- length(kept_levels)
+  truncated <- n_groups > max_panels
+  if (truncated) {
+    kept_levels <- kept_levels[seq_len(max_panels)]
+    keep_rows <- as.character(df$.umap_group) %in% kept_levels
+    df <- df[keep_rows, , drop = FALSE]
+    df$.umap_group <- factor(
+      as.character(df$.umap_group),
+      levels = kept_levels
+    )
     return(list(
-      df = NULL,
+      df = df,
       type = "warning",
       notice = paste0(
-        "`",
-        group_by,
-        "` has ",
-        n_groups,
-        " groups among the cells shown, more than the ",
+        "Split by shows the first ",
         max_panels,
-        " panels the Clonal projection draws, so it is drawn without ",
-        "grouping. Filter the groups in the settings or group by another column."
+        " of ",
+        n_groups,
+        " groups in `",
+        group_by,
+        "`. Use Group filters in Settings to choose specific groups."
       )
     ))
   }

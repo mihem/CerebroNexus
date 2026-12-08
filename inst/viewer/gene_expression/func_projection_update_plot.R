@@ -263,6 +263,43 @@ expression_projection_update_plot <- function(input) {
     output_data[["projection_resource"]] <- trajectory_asset$projection
     output_data[["projection_subset_resource"]] <- trajectory_asset$subset
   }
+  if (!is.null(plot_parameters[["split_by"]])) {
+    split_asset <- if (
+      is.list(output_data[["projection_resource"]]) &&
+        is.null(output_data[["projection_subset_resource"]])
+    ) {
+      viewerMetadataCodesAsset(plot_parameters[["split_by"]])
+    }
+    output_data[["split"]] <- viewerSplitPayload(
+      plot_parameters[["split_by"]],
+      viewerProjectionFirstFrameMetadata(),
+      cell_indices,
+      codes_asset = split_asset
+    )
+    n_series <- if (
+      identical(display_mode, "rgb") &&
+        identical(input[["rgb_layout"]], "separate")
+    ) {
+      rgb_genes <- color_settings[["rgb_genes"]][c("r", "g", "b")]
+      sum(vapply(
+        rgb_genes,
+        function(g) is.character(g) && length(g) == 1L && nzchar(g),
+        logical(1)
+      ))
+    } else if (isTRUE(separate_panels)) {
+      length(color_settings[["genes"]])
+    } else {
+      1L
+    }
+    viewerSplitNotifyLimit(
+      "expression_projection_split_limit",
+      length(output_data[["split"]]$levels),
+      output_data[["split"]]$max_panels,
+      n_series = max(1L, n_series)
+    )
+  } else {
+    viewerSplitNotifyLimit("expression_projection_split_limit", 0L)
+  }
   if (plot_parameters[["draw_border"]]) {
     output_data[['point_line']] <- list(
       color = "rgb(196,196,196)",

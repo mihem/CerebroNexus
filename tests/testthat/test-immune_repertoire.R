@@ -119,14 +119,16 @@ test_that("a grouping that cannot be drawn as panels falls back with a notice", 
   expect_identical(empty$type, "warning")
   expect_match(empty$notice, "No cells shown have a value in `sample`")
 
-  ## more groups than panels: drawn without grouping
+  ## more groups than panels: keeps the first 12 groups with a warning notice
   many <- env$ir_clonal_umap_grouping(
     grouped(sprintf("g%02d", 1:13)),
     "cluster"
   )
   expect_identical(env$IR_CLONAL_UMAP_MAX_PANELS, 12L)
-  expect_null(many$df)
-  expect_match(many$notice, "`cluster` has 13 groups.*more than the 12 panels")
+  expect_false(is.null(many$df))
+  expect_identical(nlevels(many$df$.umap_group), 12L)
+  expect_identical(many$type, "warning")
+  expect_match(many$notice, "first 12 of 13 groups in `cluster`")
 
   ## at the limit: drawn as panels, without a notice
   twelve <- grouped(sprintf("g%02d", 1:12))

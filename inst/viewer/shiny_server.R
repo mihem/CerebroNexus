@@ -2882,6 +2882,7 @@ server <- function(input, output, session) {
   source(cerebro_root_path("viewer/core/func_color_scale.R"), local = TRUE)
 
   source(cerebro_root_path("viewer/core/cell_inspection.R"), local = TRUE)
+  source(cerebro_root_path("viewer/core/split_by.R"), local = TRUE)
 
   deferred_viewer_server_files <- c(
     spatial = "spatial/server.R",

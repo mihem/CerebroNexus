@@ -1,0 +1,56 @@
+const assert = require('assert'), fs = require('fs');
+const source = fs.readFileSync(process.argv[2], 'utf8');
+const start = source.indexOf('  function finiteRange(');
+const end = source.indexOf('  function stashSingleState(');
+assert(start > 0 && end > start, 'split builder not found');
+var D = { n: 6 }, spaceById = {}, cap = 0;
+function panelCap() { return cap; }
+function keysArePositional() { return true; }
+function alignedRows() { return null; }
+eval(source.slice(start, end));
+
+function space(id) {
+  const s = {
+    id, label: id, x: Float32Array.from([0, 1, 2, 3, 4, 5]),
+    y: Float32Array.from([5, 4, 3, 2, 1, 0]), xRange: [], yRange: []
+  };
+  spaceById[id] = s;
+  return s;
+}
+function built(ids) {
+  return { spaces: ids.slice(), modes: Object.fromEntries(ids.map(i => [i, 'mode:' + i])) };
+}
+const data = { split: { levels: ['a', 'b'], codes: [1, 0, -1, 1, 0, 1], max_panels: 12 } };
+
+var out = (space('s'), applySplitSpaces(data, built(['s'])));
+assert.deepStrictEqual(out.spaces, ['s::split:0', 's::split:1', 's::split:2']);
+assert.strictEqual(spaceById['s'], undefined);
+assert.deepStrictEqual(Array.from(spaceById['s::split:0']._cells), [1, 4]);
+assert.deepStrictEqual(Array.from(spaceById['s::split:1']._cells), [0, 3, 5]);
+assert.deepStrictEqual(Array.from(spaceById['s::split:2']._cells), [2]);
+assert.strictEqual(spaceById['s::split:2'].label, 'N/A \u00b7 1 cells');
+assert.strictEqual(out.modes['s::split:1'], 'mode:s');
+// One shared axis range and one shared pair of unit arrays.
+assert.deepStrictEqual(spaceById['s::split:0'].xRange, [0, 5]);
+assert.strictEqual(spaceById['s::split:0']._unitArrays, spaceById['s::split:1']._unitArrays);
+assert.strictEqual(spaceById['s::split:0'].x, spaceById['s::split:1'].x);
+
+// Several spaces (separate gene panels): levels x spaces, capped.
+spaceById = {}; space('g1'); space('g2');
+out = applySplitSpaces(data, built(['g1', 'g2']));
+assert.strictEqual(out.spaces.length, 6);
+assert.strictEqual(spaceById['g1::split:0'].label, 'g1 \u00b7 a \u00b7 2 cells');
+spaceById = {}; space('g1'); space('g2');
+cap = 2;
+out = applySplitSpaces(data, built(['g1', 'g2']));
+assert.deepStrictEqual(out.spaces, ['g1::split:0', 'g2::split:0']);
+cap = 0;
+
+// A 3-D space, missing codes or a code vector of another length: unchanged.
+spaceById = {}; space('s').z = new Float32Array(6);
+let plain = built(['s']);
+assert.strictEqual(applySplitSpaces(data, plain), plain);
+spaceById = {}; space('s');
+assert.strictEqual(applySplitSpaces({}, plain), plain);
+assert.strictEqual(applySplitSpaces({ split: { levels: ['a'], codes: [0] } }, plain), plain);
+console.log('PASS split builder: cells by level, shared range and arrays, cap, fallbacks');

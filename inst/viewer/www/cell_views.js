@@ -8290,7 +8290,9 @@
     }
     lockColumns(document.getElementById('coordviews_columns'));
     lockColumns(document.getElementById('spatial_projection_grid_columns'));
-    if (sectionGridActive()) applySectionGrid(); else if (!singleActive) { _layoutKey = null; resizeAll(); drawAll(); }
+    if (singleActive) lockColumns(document.getElementById(singleActive + '_split_columns'));
+    if (sectionGridActive()) applySectionGrid();
+    else { _layoutKey = null; resizeAll(); drawAll(); }
   }
   if (window.CerebroPanelCap) window.CerebroPanelCap.onChange(applyPanelCap);
   function setSelectedProjections(names) {
@@ -9191,6 +9193,136 @@
     return out;
   }
   function orderedSpaces() {
+    var spaces = orderedSpacesUnsplit();
+    return singleActive ? spaces : splitLinkedSpaces(spaces);
+  }
+  // "Split by" on Linked views: the group chosen in cv-pick-split cuts every
+  // 2-D embedding into one panel per level, as the specialist pages do.
+  // The panels share the embedding's positions and each lists only its own
+  // cells; the group's codes are already in the bundle.
+  var linkedSplitBy = '';
+  var splitRangeCache = new WeakMap();
+  function linkedSplitLevels(group) {
+    var values = group.values;
+    if (group._splitFor === values) return group._splitCells;
+    var levels = group.levels || [], sizes = new Int32Array(levels.length + 1);
+    var slot = function (i) {
+      var code = values[i];
+      return code != null && code >= 0 && code < levels.length ? code : levels.length;
+    };
+    var n = D.n, i;
+    for (i = 0; i < n; i++) sizes[slot(i)]++;
+    var cells = [], filled = new Int32Array(levels.length + 1);
+    for (i = 0; i <= levels.length; i++) cells.push(new Int32Array(sizes[i]));
+    for (i = 0; i < n; i++) { var s = slot(i); cells[s][filled[s]++] = i; }
+    group._splitFor = values; group._splitCells = cells;
+    return cells;
+  }
+  function splitLinkedSpaces(order) {
+    var group = linkedSplitBy && catOf(linkedSplitBy);
+    var notify = window.Shiny && window.Shiny.notifications;
+    if (!group || !D || !D.n) {
+      if (notify && notify.remove) notify.remove('coordviews_split_limit');
+      return order;
+    }
+    var cells = linkedSplitLevels(group), levels = group.levels || [];
+    var shown = [];
+    for (var k = 0; k < cells.length; k++) if (cells[k].length) shown.push(k);
+    var totalShown = shown.length;
+    var limit = Math.min(12, panelCap() || Infinity);
+    var perSpace = Math.max(1, Math.floor(limit / Math.max(1, order.length)));
+    shown = shown.slice(0, perSpace);
+    if (notify) {
+      if (totalShown > shown.length && notify.show) {
+        notify.show({
+          html: 'Split by shows the first ' + shown.length + ' of ' +
+            totalShown + ' groups (panel limit: ' + limit + ').',
+          id: 'coordviews_split_limit',
+          type: 'warning'
+        });
+      } else if (notify.remove) {
+        notify.remove('coordviews_split_limit');
+      }
+    }
+    var out = [];
+    order.forEach(function (spaceId) {
+      var source = spaceById[spaceId];
+      if (!source || source.z || !source._projectionName || isSpatialSpace(source) ||
+          source._cells || !source.x || source.x.length !== D.n) {
+        out.push(spaceId);
+        return;
+      }
+      var range = splitRangeCache.get(source.x);
+      if (!range) {
+        range = {
+          x: Array.isArray(source.xRange) && source.xRange.length === 2
+            ? source.xRange : finiteRange(source.x),
+          y: Array.isArray(source.yRange) && source.yRange.length === 2
+            ? source.yRange : finiteRange(source.y),
+          unit: { nx: new Float32Array(D.n), ny: new Float32Array(D.n) }
+        };
+        splitRangeCache.set(source.x, range);
+      }
+      shown.forEach(function (slot) {
+        var virtualId = spaceId + '::split:' + slot;
+        var name = slot === levels.length ? 'N/A' : String(levels[slot]);
+        spaceById[virtualId] = Object.assign({}, source, {
+          id: virtualId,
+          label: source.label + ' \u00b7 ' + name + ' \u00b7 ' +
+            cells[slot].length.toLocaleString() + ' cells',
+          _cells: cells[slot],
+          _unitArrays: range.unit,
+          _unit: null,
+          xRange: range.x || source.xRange,
+          yRange: range.y || source.yRange
+        });
+        out.push(virtualId);
+      });
+    });
+    return out;
+  }
+  function setLinkedSplit(name) {
+    linkedSplitBy = name || '';
+    if (linkedSplitBy && !catOf(linkedSplitBy)) {
+      requestDeferredGroup(linkedSplitBy);
+      return;
+    }
+    relayoutLinkedSplit();
+  }
+  function relayoutLinkedSplit() {
+    if (!D || singleActive) return;
+    ensurePanelSlots(orderedSpaces().length);
+    buildPanels();
+    layoutPanels();
+    updateSpaceScopedControls();
+    renderMeta();
+    resizeAll();
+  }
+  function fillSplitPicker() {
+    var sel = $('cv-pick-split'); if (!sel) return;
+    var usable = function (group) {
+      var count = group && group.levels ? group.levels.length : 0;
+      return count >= 2 && count <= 500;
+    };
+    var names = Object.keys(D.groups || {}).filter(function (name) {
+      return usable(D.groups[name]);
+    }).concat(Object.keys(D.cat_extra || {}).filter(function (name) {
+      return name.indexOf('__') !== 0 && usable(D.cat_extra[name]);
+    }));
+    var ctl = $('cv-split-ctl');
+    if (ctl) ctl.style.display = names.length ? '' : 'none';
+    destroyPicker(sel);
+    sel.innerHTML = '<option value="">None</option>' + names.map(function (name) {
+      return '<option value="' + esc(name) + '">' + esc(groupLabel(name)) + '</option>';
+    }).join('');
+    window.jQuery(sel).selectize({
+      persist: false,
+      onChange: function (value) { setLinkedSplit(value); }
+    });
+    if (names.indexOf(linkedSplitBy) < 0) linkedSplitBy = '';
+    sel.selectize.setValue(linkedSplitBy, true);
+  }
+  function orderedSpacesUnsplit() {
     if (singleActive && singleSpaceIds.length) return singleSpaceIds.slice();
     var out = baseOrderedSpaces();
     if (colorBy !== GENE_PANELS_MODE || !D.genePanels || !D.genePanels.length) {
@@ -11118,8 +11250,14 @@
     var canonicalGroup = frame && frame.group;
     var groupResource = frame
       ? (canonicalGroup || frame.state) : data.categorical_resource;
+    var splitResource = data.split && data.split.resource;
+    if (data.split && splitResource &&
+        (!splitResource.url || Number(splitResource.cells) !== Number(data.n))) {
+      delete data.split;
+      splitResource = null;
+    }
     if ((!resource || !resource.url) &&
-        (!groupResource || !groupResource.url)) {
+        (!groupResource || !groupResource.url) && !splitResource) {
       return Promise.resolve(message);
     }
     // A Spatial section drawn from its Viewer Pack geometry reads the codes of
@@ -11161,12 +11299,20 @@
         )
         : fetchCategoricalResource(groupResource, data.n))
       : Promise.resolve(null);
+    var splitPromise = splitResource
+      ? fetchValidatedMetadataCodesResource(
+        splitResource, splitResource.cells, message && message.dataset_identity
+      ) : Promise.resolve(null);
     return Promise.all([
-      coordinatesPromise, subsetPromise, groupsPromise
+      coordinatesPromise, subsetPromise, groupsPromise, splitPromise
     ]).then(function (results) {
       var result = results[0];
       var subsetResult = results[1];
       var groupResult = results[2];
+      if (results[3]) {
+        data.split.values = results[3].values;
+        delete data.split.resource;
+      }
       var coordinates = result && result.coordinates;
       if (coordinates && subsetResult) {
         coordinates = materializeProjectionSubset(
@@ -12092,11 +12238,11 @@
     var cols = el ? parseInt(el.value, 10) : NaN;
     return cols > 0 ? Math.max(1, Math.min(cols, count || cols)) : null;
   }
-  // The Columns field of the panels being laid out: Spatial's grid, or Linked
-  // views (no single view active); other pages have none.
+  // The Columns field of the panels being laid out: Spatial's grid, a split
+  // specialist view (`<id>_split_columns`), or Linked views (`coordviews_columns`).
   function gridColumnsChoice(count) {
     var id = sectionGridActive() ? 'spatial_projection_grid_columns'
-      : (singleActive ? null : 'coordviews_columns');
+      : (singleActive ? (singleActive + '_split_columns') : 'coordviews_columns');
     var el = id && document.getElementById(id);
     lockColumns(el);
     var cap = panelCap();
@@ -12118,8 +12264,15 @@
     }
   }
   function gridSyncZoom() {
-    var el = document.getElementById('spatial_projection_grid_sync_zoom');
-    return sectionGridActive() && !!(el && el.checked);
+    if (sectionGridActive()) {
+      var el = document.getElementById('spatial_projection_grid_sync_zoom');
+      return !!(el && el.checked);
+    }
+    if (singleActive && singleSpaceIds.length > 1) {
+      var splitEl = document.getElementById(singleActive + '_split_sync_zoom');
+      return !!(splitEl && splitEl.checked);
+    }
+    return false;
   }
   // Where each shown section's panel is, by section: the panels are slots
   // that change sections when the grid changes.
@@ -12201,18 +12354,19 @@
       if (first) syncGridView(first);
     }
   }
-  // With Sync zoom on, the other sections follow a panel's camera. A view is
-  // a fraction of the panel's own section, so each section shows the same
-  // relative region at the same magnification.
+  // With Sync zoom on, the other panels follow a panel's camera. On Spatial's
+  // section grid only sections sync with each other; on split projection views
+  // all split panels share the same coordinate space and sync together.
   function syncGridView(source) {
     if (gridSyncing || !source || !gridSyncZoom() ||
-        singleGridSpaces.indexOf(source.spaceId) < 0 ||
         singleSpaceIds.indexOf(source.spaceId) < 0) return;
+    var spatialGrid = sectionGridActive();
+    if (spatialGrid && singleGridSpaces.indexOf(source.spaceId) < 0) return;
     gridSyncing = true;
     try {
       panels.forEach(function (p) {
-        if (p === source || singleGridSpaces.indexOf(p.spaceId) < 0 ||
-            singleSpaceIds.indexOf(p.spaceId) < 0) return;
+        if (p === source || singleSpaceIds.indexOf(p.spaceId) < 0) return;
+        if (spatialGrid && singleGridSpaces.indexOf(p.spaceId) < 0) return;
         p.view = source.view ? clampView(p, {
           cx: source.view.cx, cy: source.view.cy, span: source.view.span
         }) : null;
@@ -12372,6 +12526,21 @@
           _layoutKey = null;
           resizeAll();
           drawAll();
+        }, 0);
+      }
+      var splitMatch = /^(overview_projection|expression_projection|trajectory_projection|ir_clonalUMAP_projection)_split_(columns|sync_zoom)$/.exec(event.name);
+      if (splitMatch) {
+        setTimeout(function () {
+          if (!D || singleActive !== splitMatch[1]) return;
+          _layoutKey = null;
+          resizeAll();
+          drawAll();
+          if (splitMatch[2] === 'sync_zoom' && gridSyncZoom()) {
+            var first = panels.filter(function (p) {
+              return p.spaceId && singleSpaceIds.indexOf(p.spaceId) >= 0;
+            })[0];
+            if (first) syncGridView(first);
+          }
         }, 0);
       }
     });
@@ -12784,7 +12953,100 @@
         makeSpace(spaceId, entry[0]); modes[spaceId] = FIELD_PREFIX + fieldName;
       });
     }
-    return { spaces: spaces, modes: modes };
+    return applySplitSpaces(data, { spaces: spaces, modes: modes });
+  }
+  // The [min, max] of the finite values of `values`, or null.
+  function finiteRange(values) {
+    var lo = Infinity, hi = -Infinity;
+    for (var i = 0; i < values.length; i++) {
+      var v = values[i];
+      if (v == null || v !== v) continue;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    return lo < hi ? [lo, hi] : null;
+  }
+  function validRange(range) {
+    return Array.isArray(range) && range.length === 2 &&
+      isFinite(Number(range[0])) && isFinite(Number(range[1])) &&
+      Number(range[0]) !== Number(range[1]);
+  }
+  // "Split by": every space of the frame becomes one panel per level of the
+  // split column (data.split). The panels share the frame's positions, colours
+  // and hover text; each lists only its own cells in `_cells`, so a level costs
+  // an index array and nothing is copied. All panels share one axis range, so
+  // the groups can be compared. `built` is returned unchanged when the frame
+  // cannot be split (3-D, no codes, codes of another length).
+  function applySplitSpaces(data, built) {
+    var split = data.split;
+    if (!split || !D || !D.n || !built.spaces.length) return built;
+    var codes = split.values || split.codes;
+    var levels = Array.isArray(split.levels) ? split.levels.map(String) : [];
+    // A categorical frame lists its keys per colour level; the codes follow
+    // that order (viewerSplitPayload() in R), so they are read by position.
+    var keys = Array.isArray(data.selection_key) ? data.selection_key : [];
+    if (Array.isArray(keys[0])) keys = [].concat.apply([], keys);
+    var total = keys.length || D.n;
+    if (!codes || codes.length !== total || !levels.length) return built;
+    var first = spaceById[built.spaces[0]];
+    if (!first || first.z || !first.x || first.x.length !== D.n) return built;
+    var rows = keys.length && !keysArePositional(keys) ? alignedRows(keys) : null;
+    var empty = levels.length, sizes = new Int32Array(levels.length + 1);
+    var slotOf = function (i) {
+      var code = Number(codes[i]);
+      return code >= 0 && code < empty ? code : empty;
+    };
+    var i, at;
+    for (i = 0; i < total; i++) {
+      at = rows ? rows[i] : i;
+      if (at != null && at >= 0 && at < D.n) sizes[slotOf(i)]++;
+    }
+    var cells = [], filled = new Int32Array(levels.length + 1);
+    for (i = 0; i <= empty; i++) cells.push(new Int32Array(sizes[i]));
+    for (i = 0; i < total; i++) {
+      at = rows ? rows[i] : i;
+      if (at == null || at < 0 || at >= D.n) continue;
+      var slot = slotOf(i);
+      cells[slot][filled[slot]++] = at;
+    }
+    // The browser draws cells in canonical order (unitOf(), buildGpuData()).
+    if (rows) cells.forEach(function (list) { list.sort(); });
+    var shown = [];
+    for (i = 0; i <= empty; i++) if (sizes[i] > 0) shown.push(i);
+    var limit = Math.min(Number(split.max_panels) || 12, panelCap() || Infinity);
+    shown = shown.slice(0, Math.max(1, Math.floor(limit / built.spaces.length)));
+    if (!shown.length) return built;
+    var ranges = {};
+    var xRange = validRange(first.xRange) ? first.xRange : finiteRange(first.x);
+    var yRange = validRange(first.yRange) ? first.yRange : finiteRange(first.y);
+    ranges.x = xRange; ranges.y = yRange;
+    var unitArrays = {
+      nx: new Float32Array(D.n), ny: new Float32Array(D.n)
+    };
+    var out = { spaces: [], modes: {} };
+    built.spaces.forEach(function (baseId) {
+      var base = spaceById[baseId];
+      delete spaceById[baseId];
+      shown.forEach(function (slot) {
+        var spaceId = baseId + '::split:' + slot;
+        var name = slot === empty ? 'N/A' : levels[slot];
+        var title = name + ' \u00b7 ' + sizes[slot].toLocaleString() + ' cells';
+        var copy = Object.assign({}, base, {
+          id: spaceId,
+          label: built.spaces.length > 1 ? base.label + ' \u00b7 ' + title : title,
+          _projectionName: spaceId,
+          _cells: cells[slot],
+          _unitArrays: unitArrays,
+          _splitLevel: slot,
+          xRange: ranges.x || base.xRange,
+          yRange: ranges.y || base.yRange
+        });
+        spaceById[spaceId] = copy;
+        out.spaces.push(spaceId);
+        out.modes[spaceId] = built.modes[baseId];
+      });
+    });
+    return out;
   }
   function stashSingleState() {
     var view = singleActive && singleView(singleActive);
@@ -12872,6 +13134,12 @@
     }
     if (JSON.stringify(colourPanels(previous.data)) !==
         JSON.stringify(colourPanels(data))) return false;
+    function splitLayout(value) {
+      var split = value.split;
+      return split ? [split.column, split.levels, !!(split.values || split.codes)] : null;
+    }
+    if (JSON.stringify(splitLayout(previous.data)) !==
+        JSON.stringify(splitLayout(data))) return false;
     function layout(value) {
       return (value.panels || []).map(function (panel) {
         return [panel.id, panel.label, !!panel.spatial, !!panel.projection, !!panel.z];
@@ -12920,7 +13188,8 @@
     // A per-group panel holds one group's cells; caching it as the shared
     // projection would hand those coordinates to the next ungrouped render.
     if (built.spaces.length && payload.meta && payload.meta.space_label &&
-        !Array.isArray(payload.data && payload.data.panels)) {
+        !Array.isArray(payload.data && payload.data.panels) &&
+        !(payload.data && payload.data.split)) {
       cacheSharedProjection(
         String(payload.meta.space_label),
         spaceById[built.spaces[0]],
@@ -14148,6 +14417,7 @@
     } else if (groupFilter[message.name]) {
       applyActiveChange();
     }
+    if (linkedSplitBy === message.name) relayoutLinkedSplit();
   }
   // Pack codes mark a missing value -1; the websocket sends R's NA, which
   // CBViewWire unpacks into a plain array holding null. Give a group the
@@ -14563,6 +14833,7 @@
     var evChk = $('cv-evidence'); if (evChk) evChk.checked = evidenceOn;
     fillColorPicker();
     fillProjPicker();
+    fillSplitPicker();
     fillSpatialPicker();
     fillBackgroundPicker();
     renderGroupFilters();
@@ -14770,6 +15041,7 @@
         projections: selectedProjections.slice(),
         spatial_sections: selectedSpatial.slice(),
         active_spatial: active && active._sampleName || null,
+        split_by: linkedSplitBy || null,
         colour: {
           mode: colorBy,
           genes: (colorBy === GENE_MODE || colorBy === GENE_PANELS_MODE)
@@ -14913,6 +15185,12 @@
 
     setSelectedProjections(view.projections);
     setSelectedSpatial(view.spatial_sections);
+    var splitPicker = $('cv-pick-split');
+    if (splitPicker && splitPicker.selectize) {
+      splitPicker.selectize.setValue(view.split_by || '', true);
+    }
+    linkedSplitBy = view.split_by || '';
+    if (linkedSplitBy) setLinkedSplit(linkedSplitBy);
     (view.spatial_backgrounds || []).forEach(function (saved) {
       var space = spaceById[spatialId(saved.section)];
       if (!space) return;

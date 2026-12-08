@@ -262,6 +262,14 @@ tab_coordinated_views <- tabItem(
           tags$label("Colour by", `for` = "cv-pick-color"),
           tags$select(id = "cv-pick-color")
         ),
+        ## One panel per level of a group, for every 2-D embedding.
+        div(
+          class = "cv-ctl",
+          id = "cv-split-ctl",
+          style = "display:none",
+          tags$label("Split by", `for` = "cv-pick-split"),
+          tags$select(id = "cv-pick-split")
+        ),
         ## The picture behind each shown section, one item per section as on
         ## Spatial's grid; shown when a section has pictures. None takes them all
         ## away.

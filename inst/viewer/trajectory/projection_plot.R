@@ -259,6 +259,7 @@ trajectory_projection_prepared_raw <- reactive({
     trajectory_lines = trajectory_lines,
     hover = isTRUE(preferences[["show_hover_info_in_projections"]]),
     color_variable = color_variable,
+    split_by = trajectory_split_by(),
     point_size = isolate(trajectory_projection_appearance$point_size),
     point_opacity = isolate(trajectory_projection_appearance$point_opacity),
     draw_border = isolate(trajectory_projection_appearance$draw_border),
@@ -412,6 +413,7 @@ trajectory_static_frame <- reactive({
     color_variable = color_variable,
     levels = levels,
     colors = colors,
+    split_by = trajectory_split_by(),
     hover = isTRUE(preferences[["show_hover_info_in_projections"]]),
     trajectory_lines = trajectory_projection_lines(trajectory_edges)
   )
@@ -504,6 +506,20 @@ observe({
       deferred_selection_lengths = resource$cells
     )
     primary <- c(primary, trajectory_client_percentage_fields())
+    if (!is.null(static_frame$split_by)) {
+      primary$split <- viewerSplitPayload(
+        static_frame$split_by,
+        viewerProjectionFirstFrameMetadata(),
+        viewerTrajectoryFrameRows(resource)
+      )
+      viewerSplitNotifyLimit(
+        "trajectory_projection_split_limit",
+        length(primary$split$levels),
+        primary$split$max_panels
+      )
+    } else {
+      viewerSplitNotifyLimit("trajectory_projection_split_limit", 0L)
+    }
     deferred_aux <- function() {
       ## Without hover only the rows are needed, not a million-row table of
       ## every group.
@@ -649,6 +665,21 @@ observe({
     space_label = trajectory_selected_name()
   )
   payload$data <- c(payload$data, trajectory_client_percentage_fields())
+  if (!is.null(prepared[["split_by"]]) && nrow(cells_df)) {
+    payload$data$split <- viewerSplitPayload(
+      prepared[["split_by"]],
+      viewerProjectionFirstFrameMetadata(),
+      cells_df[["cell_index"]],
+      frame_order = unlist(payload$data$selection_key, use.names = FALSE)
+    )
+    viewerSplitNotifyLimit(
+      "trajectory_projection_split_limit",
+      length(payload$data$split$levels),
+      payload$data$split$max_panels
+    )
+  } else {
+    viewerSplitNotifyLimit("trajectory_projection_split_limit", 0L)
+  }
   selection_rows <- payload$data$selection_key
   deferred_aux <- function() {
     hover_cells <- trajectory_cells_reactive(

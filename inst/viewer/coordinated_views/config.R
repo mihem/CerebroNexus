@@ -652,6 +652,7 @@ cv_config_normalize <- function(config, cells, fingerprint = NULL) {
       "projections",
       "spatial_sections",
       "active_spatial",
+      "split_by",
       "filters",
       "hidden_levels",
       "display",
@@ -758,6 +759,10 @@ cv_config_normalize <- function(config, cells, fingerprint = NULL) {
       active_spatial = cv_config_nullable_string(
         view$active_spatial,
         "$.view.active_spatial"
+      ),
+      split_by = cv_config_nullable_string(
+        view$split_by,
+        "$.view.split_by"
       ),
       filters = cv_config_normalize_filters(view$filters, "$.view.filters"),
       hidden_levels = cv_config_normalize_hidden_levels(
