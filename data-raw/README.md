@@ -29,12 +29,24 @@ All reproducible data-preparation scripts for CerebroNexus live here. This direc
 
 1. **Choose where the data goes.** The full set takes about 160 GB, so there is no default location; `run-demo.R` stops until you name one. Set it once and leave `--data-dir` out of every command below:
 
+   Any one of these works. The `~/.Renviron` line is the same on Windows, Linux and macOS and applies to every R session:
+
+   ```text
+   # ~/.Renviron  (all systems; create the file if it does not exist)
+   CEREBRO_DATA_DIR=D:/data/large-examples
+   ```
+
    ```powershell
-   # PowerShell: for new sessions
+   # Windows PowerShell: for new sessions
    setx CEREBRO_DATA_DIR D:/data/large-examples
    ```
 
-   or put `CEREBRO_DATA_DIR=D:/data/large-examples` in `~/.Renviron`. `--data-dir=<path>` on the command line overrides it.
+   ```bash
+   # Linux / macOS: add to ~/.bashrc or ~/.zshrc, then open a new terminal
+   export CEREBRO_DATA_DIR=$HOME/data/large-examples
+   ```
+
+   `--data-dir=<path>` on the command line overrides all of them.
 2. **Visium `dlpfc` and `mouse_brain` only:** point `CEREBRO_PYTHON` at a Python with `scanpy`, `anndata`, `igraph`, `leidenalg` and `spatialdata-io` (on Windows, `wsl.exe -e /path/to/venv/bin/python` works). Details in [`external/README.md`](external/README.md#processing-pipeline-source--builder--viewer).
 3. Run from a repository checkout with the `pkgload` package installed.
 
