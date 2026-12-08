@@ -27,7 +27,7 @@ All reproducible data-preparation scripts for CerebroNexus live here. This direc
 
 ### Set up once
 
-1. **Choose where the data goes.** The full set takes about 160 GB, so there is no default location; `run-demo.R` stops until you name one. Set it once and leave `--data-dir` out of every command below:
+1. **Choose where the data goes** (skip this only if you pass `--data-dir=<path>` in every command). The full set takes about 160 GB, so there is no default location; without one, `run-demo.R` stops at once and writes nothing. Set it once and leave `--data-dir` out of every command below:
 
    Any one of these works. The `~/.Renviron` line is the same on Windows, Linux and macOS and applies to every R session:
 
@@ -47,7 +47,7 @@ All reproducible data-preparation scripts for CerebroNexus live here. This direc
    ```
 
    `--data-dir=<path>` on the command line overrides all of them.
-2. **Visium `dlpfc` and `mouse_brain` only:** point `CEREBRO_PYTHON` at a Python with `scanpy`, `anndata`, `igraph`, `leidenalg` and `spatialdata-io` (on Windows, `wsl.exe -e /path/to/venv/bin/python` works). Details in [`external/README.md`](external/README.md#processing-pipeline-source--builder--viewer).
+2. **Only if you build Visium `dlpfc` or `mouse_brain`:** their Builder inputs come from Python libraries (`scanpy` for `dlpfc`, `spatialdata-io` for `mouse_brain`), so point `CEREBRO_PYTHON` at a Python that has `scanpy`, `anndata`, `igraph`, `leidenalg` and `spatialdata-io` (on Windows, `wsl.exe -e /path/to/venv/bin/python` works). Without it those two stop at the Builder-input step with an error; the other ten datasets (`breast` and `prostate` use R only) and any `viewer/` folder that already exists do not need Python. Details in [`external/README.md`](external/README.md#processing-pipeline-source--builder--viewer).
 3. Run from a repository checkout with the `pkgload` package installed.
 
 ### Choose datasets
