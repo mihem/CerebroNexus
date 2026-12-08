@@ -31,6 +31,27 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+
+def _require_packages(kind):
+    """Stop with a plain message, before the imports below, if a package is missing."""
+    import importlib.util
+
+    pip_names = {"spatialdata_io": "spatialdata-io"}
+    needed = ["anndata", "scanpy", "igraph", "leidenalg", "pandas"]
+    if kind == "spatialdata":
+        needed += ["spatialdata", "spatialdata_io", "geopandas"]
+    missing = [m for m in needed if importlib.util.find_spec(m) is None]
+    if missing:
+        names = " ".join(pip_names.get(m, m) for m in missing)
+        sys.exit(
+            f"This Python ({sys.executable}) is missing: {', '.join(missing)}.\n"
+            f"Install them, for example:  pip install {names}"
+        )
+
+
+if __name__ == "__main__" and len(sys.argv) > 1:
+    _require_packages(sys.argv[1])
+
 import anndata as ad
 import pandas as pd
 import scanpy as sc

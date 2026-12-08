@@ -6,7 +6,7 @@ All reproducible data-preparation scripts for CerebroNexus live here. This direc
 
 - [Directory structure](#directory-structure)
 - [Large demos with `run-demo.R`](#large-demos-with-run-demor)
-  - [Set up once](#set-up-once)
+  - [Before you start](#before-you-start)
   - [Choose datasets](#choose-datasets)
   - [Common tasks](#common-tasks)
   - [Where the files go, and what is reused](#where-the-files-go-and-what-is-reused)
@@ -25,30 +25,13 @@ All reproducible data-preparation scripts for CerebroNexus live here. This direc
 
 [`run-demo.R`](../run-demo.R) (repository root) turns twelve public datasets into Builder inputs, Viewer files and, if you want, a standalone Viewer app. Per dataset it goes `source/` (official download) → `builder/` (input for the Builder) → `viewer/` (`.crb` for the Viewer). Every option is listed in [`external/README.md`](external/README.md); this section is the short version.
 
-### Set up once
+### Before you start
 
-1. **Choose where the data goes** (skip this only if you pass `--data-dir=<path>` in every command). The full set takes about 160 GB, so there is no default location; without one, `run-demo.R` stops at once and writes nothing. Set it once and leave `--data-dir` out of every command below:
-
-   Any one of these works. The `~/.Renviron` line is the same on Windows, Linux and macOS and applies to every R session:
-
-   ```text
-   # ~/.Renviron  (all systems; create the file if it does not exist)
-   CEREBRO_DATA_DIR=D:/data/large-examples
-   ```
-
-   ```powershell
-   # Windows PowerShell: for new sessions
-   setx CEREBRO_DATA_DIR D:/data/large-examples
-   ```
-
-   ```bash
-   # Linux / macOS: add to ~/.bashrc or ~/.zshrc, then open a new terminal
-   export CEREBRO_DATA_DIR=$HOME/data/large-examples
-   ```
-
-   `--data-dir=<path>` on the command line overrides all of them.
-2. **Only if you build Visium `dlpfc` or `mouse_brain`:** their Builder inputs come from Python libraries (`scanpy` for `dlpfc`, `spatialdata-io` for `mouse_brain`), so point `CEREBRO_PYTHON` at a Python that has `scanpy`, `anndata`, `igraph`, `leidenalg` and `spatialdata-io` (on Windows, `wsl.exe -e /path/to/venv/bin/python` works). Without it those two stop at the Builder-input step with an error; the other ten datasets (`breast` and `prostate` use R only) and any `viewer/` folder that already exists do not need Python. Details in [`external/README.md`](external/README.md#processing-pipeline-source--builder--viewer).
+1. **Say where the data goes, with `--data-dir=<path>` on every command.** The examples below use `D:/data/large-examples`; use any folder with enough space. The full set takes about 160 GB, so there is no default location: without `--data-dir`, `run-demo.R` stops at once and writes nothing.
+2. **Python, only for Visium `dlpfc` and `mouse_brain`.** Their Builder inputs come from Python libraries (`scanpy`, `spatialdata-io`), so install Python with them yourself: `pip install anndata scanpy igraph leidenalg spatialdata spatialdata-io geopandas`. `run-demo.R` uses the `python3` or `python` on your PATH, and if a package is missing it stops and names it. The other ten datasets (`breast` and `prostate` use R only) and any `viewer/` folder that already exists do not need Python.
 3. Run from a repository checkout with the `pkgload` package installed.
+
+Tired of typing `--data-dir`? Put `CEREBRO_DATA_DIR=D:/data/large-examples` in `~/.Renviron` (the same on Windows, Linux and macOS) and leave the option out; `--data-dir` still wins when both are given. To use a Python other than the one on your PATH, set `CEREBRO_PYTHON` to it (on Windows, `wsl.exe -e /path/to/venv/bin/python` works).
 
 ### Choose datasets
 
@@ -67,23 +50,23 @@ For a first try, use the four small Visium datasets.
 
 ### Common tasks
 
-With `CEREBRO_DATA_DIR` set. Add `--data-dir=<path>` to any command if you did not.
+Replace `D:/data/large-examples` with your folder.
 
 | I want to… | Command |
 |---|---|
-| Try the four small Visium demos, no app | `Rscript run-demo.R --data=dlpfc,mouse_brain,breast,prostate --stage=viewer` |
-| Open the Viewer on some demos | `Rscript run-demo.R --data=breast,dlpfc` |
-| Open the Builder on a demo's input | `Rscript run-demo.R --data=breast --app=builder` |
-| **Export a standalone Viewer app** (a folder you can copy) | `Rscript run-demo.R --data=breast,dlpfc --export-app=D:/apps/visium-app` |
-| Only download the original files | `Rscript run-demo.R --data=ren --stage=source` |
-| Stop after the Builder input | `Rscript run-demo.R --data=breast --stage=builder` |
-| Prepare everything, no app (about 160 GB) | `Rscript run-demo.R --data=1m,ren,tcell,allen,cosmx,eae,ms,xenium-prime,dlpfc,mouse_brain,breast,prostate --stage=viewer` |
-| Also make the `h5` version of the Visium demos (they default to `embedded`) | `Rscript run-demo.R --data=breast --stage=viewer --backend=h5` |
-| Redo a stage that already exists | `Rscript run-demo.R --data=breast --stage=viewer --force` |
+| Try the four small Visium demos, no app | `Rscript run-demo.R --data=dlpfc,mouse_brain,breast,prostate --stage=viewer --data-dir=D:/data/large-examples` |
+| Open the Viewer on some demos | `Rscript run-demo.R --data=breast,dlpfc --data-dir=D:/data/large-examples` |
+| Open the Builder on a demo's input | `Rscript run-demo.R --data=breast --app=builder --data-dir=D:/data/large-examples` |
+| **Export a standalone Viewer app** (a folder you can copy) | `Rscript run-demo.R --data=breast,dlpfc --export-app=D:/apps/visium-app --data-dir=D:/data/large-examples` |
+| Only download the original files | `Rscript run-demo.R --data=ren --stage=source --data-dir=D:/data/large-examples` |
+| Stop after the Builder input | `Rscript run-demo.R --data=breast --stage=builder --data-dir=D:/data/large-examples` |
+| Prepare everything, no app (about 160 GB) | `Rscript run-demo.R --data=1m,ren,tcell,allen,cosmx,eae,ms,xenium-prime,dlpfc,mouse_brain,breast,prostate --stage=viewer --data-dir=D:/data/large-examples` |
+| Also make the `h5` version of the Visium demos (they default to `embedded`) | `Rscript run-demo.R --data=breast --stage=viewer --backend=h5 --data-dir=D:/data/large-examples` |
+| Redo a stage that already exists | `Rscript run-demo.R --data=breast --stage=viewer --force --data-dir=D:/data/large-examples` |
 
 `--stage` is `source`, `builder` or `viewer`; leave it out to prepare the Viewer files and open the app. `--export-app` cannot be combined with `--stage` or `--app=builder`.
 
-**Standalone app.** `--export-app=DIR` writes one app that holds every dataset you listed (with a dataset switcher). `DIR` must be new or empty (`--force` replaces it). The Viewer files are copied in, so the folder stands alone: start it with `Rscript -e "shiny::runApp('D:/apps/visium-app')"`, or copy it to another machine that has CerebroNexus installed. It has no `source/` or `builder/`. If neither `--data-dir` nor `CEREBRO_DATA_DIR` is set, `--export-app` does not stop: it keeps the working data in `DIR-data` next to the app and warns you.
+**Standalone app.** `--export-app=DIR` writes one app that holds every dataset you listed (with a dataset switcher). `DIR` must be new or empty (`--force` replaces it). The Viewer files are copied in, so the folder stands alone: start it with `Rscript -e "shiny::runApp('D:/apps/visium-app')"`, or copy it to another machine that has CerebroNexus installed. It has no `source/` or `builder/`. Leave out `--data-dir` (and `CEREBRO_DATA_DIR`) and `--export-app` still runs: it keeps the working data in `DIR-data` next to the app and warns you.
 
 ### Where the files go, and what is reused
 

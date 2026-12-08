@@ -477,7 +477,11 @@ download_visium <- function(
   }
   if (!nzchar(py)) {
     stop(
-      "Set CEREBRO_PYTHON to a Python with scanpy, anndata, igraph, leidenalg, spatialdata-io.",
+      "Visium ",
+      id,
+      " is built with Python, but no `python3` or `python` was found on the PATH. ",
+      "Install Python with scanpy, anndata, igraph, leidenalg, spatialdata-io, ",
+      "or set CEREBRO_PYTHON to the Python to use.",
       call. = FALSE
     )
   }
@@ -539,7 +543,12 @@ download_visium <- function(
     )
   )
   if (!identical(status, 0L) || !file.exists(out_path)) {
-    stop("Python official Visium builder failed for ", id, ".", call. = FALSE)
+    stop(
+      "The Python step for Visium ",
+      id,
+      " failed (see the Python message above; a missing package is named there).",
+      call. = FALSE
+    )
   }
   invisible(out_path)
 }
