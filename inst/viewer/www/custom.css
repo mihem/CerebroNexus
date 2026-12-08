@@ -3715,7 +3715,7 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
    row. The toolbar is then as low as its fields allow and the plot gets the
    rest of the window.
    ========================================================================= */
-:root { --c-field-min: 168px; --c-multi-min: 220px; }
+:root { --c-field-min: 140px; --c-multi-min: 220px; }
 body .cerebro-viz-toolbar .form-group,
 body .cerebro-viz-toolbar .shiny-conditional--shown:has(> .form-group),
 body .cerebro-viz-primary .ir-flow-control-item {

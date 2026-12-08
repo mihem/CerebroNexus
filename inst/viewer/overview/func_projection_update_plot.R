@@ -54,12 +54,14 @@ overview_projection_update_plot <- function(input) {
       frame_order = unlist(payload$data$selection_key, use.names = FALSE)
     )
     payload$data$split <- split
-    viewerSplitNotifyLimit(
-      "overview_projection_split_limit",
-      length(split$levels),
-      split$max_panels
-    )
-  } else {
+    if (exists("viewerSplitNotifyLimit", mode = "function")) {
+      viewerSplitNotifyLimit(
+        "overview_projection_split_limit",
+        length(split$levels),
+        split$max_panels
+      )
+    }
+  } else if (exists("viewerSplitNotifyLimit", mode = "function")) {
     viewerSplitNotifyLimit("overview_projection_split_limit", 0L)
   }
   selection_rows <- if (is.list(input[["categorical_resource"]])) {

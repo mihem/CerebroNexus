@@ -56,12 +56,18 @@ overview_projection_parameters_plot <- reactive({
   }
   ## The panels of a split are 2-D.
   raw_split_by <- input[["overview_projection_split_by"]]
-  viewerSplitNotify3D(
-    "overview_projection_split_3d",
-    raw_split_by,
-    n_dimensions
-  )
-  split_by <- if (identical(n_dimensions, 2L)) {
+  if (exists("viewerSplitNotify3D", mode = "function")) {
+    viewerSplitNotify3D(
+      "overview_projection_split_3d",
+      raw_split_by,
+      n_dimensions
+    )
+  }
+  split_by <- if (
+    identical(n_dimensions, 2L) &&
+      exists("viewerSplitByValue", mode = "function") &&
+      exists("viewerSplitByChoices", mode = "function")
+  ) {
     viewerSplitByValue(
       raw_split_by,
       viewerSplitByChoices(metadata, getGroups())

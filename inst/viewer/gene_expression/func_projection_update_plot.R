@@ -291,13 +291,15 @@ expression_projection_update_plot <- function(input) {
     } else {
       1L
     }
-    viewerSplitNotifyLimit(
-      "expression_projection_split_limit",
-      length(output_data[["split"]]$levels),
-      output_data[["split"]]$max_panels,
-      n_series = max(1L, n_series)
-    )
-  } else {
+    if (exists("viewerSplitNotifyLimit", mode = "function")) {
+      viewerSplitNotifyLimit(
+        "expression_projection_split_limit",
+        length(output_data[["split"]]$levels),
+        output_data[["split"]]$max_panels,
+        n_series = max(1L, n_series)
+      )
+    }
+  } else if (exists("viewerSplitNotifyLimit", mode = "function")) {
     viewerSplitNotifyLimit("expression_projection_split_limit", 0L)
   }
   if (plot_parameters[["draw_border"]]) {

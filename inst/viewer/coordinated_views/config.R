@@ -647,12 +647,25 @@ cv_config_normalize <- function(config, cells, fingerprint = NULL) {
 
   view <- cv_config_record(
     config$view,
-    c(
+    allowed = c(
       "colour",
       "projections",
       "spatial_sections",
       "active_spatial",
       "split_by",
+      "filters",
+      "hidden_levels",
+      "display",
+      "focus_space",
+      "lenses",
+      "spatial_backgrounds",
+      "trekker"
+    ),
+    required = c(
+      "colour",
+      "projections",
+      "spatial_sections",
+      "active_spatial",
       "filters",
       "hidden_levels",
       "display",
