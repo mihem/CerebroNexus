@@ -45,6 +45,19 @@ viewerAddDemoDataset <- function(
   add_setting("point_size", point_size)
   add_setting("point_opacity", point_opacity)
   add_setting("percentage_cells_to_show", 100)
+  ## Pictures kept beside the CRB (run-demo.R --pictures=external) are passed as
+  ## this data set's spatial images
+  folder <- sub("[.]crb$", ".pictures", path)
+  manifest <- file.path(folder, "pictures.rds")
+  if (file.exists(manifest)) {
+    options <- viewerLinkDemoPictures(
+      options,
+      label,
+      readRDS(manifest),
+      folder,
+      file.path("demo-pictures", basename(folder))
+    )
+  }
   options
 }
 

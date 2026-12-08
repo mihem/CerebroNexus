@@ -331,6 +331,143 @@ demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) {
   )
 }
 
+## The pictures of a viewer CRB kept outside it: files in `<crb stem>.pictures/`
+## plus `pictures.rds`, section -> label -> list(path, bounds) with `path`
+## relative to that folder. This is the `spatial_images` form that the Viewer
+## and createShinyApp() take. `absolute = TRUE` makes the paths absolute.
+## Returns NULL when the CRB has no such folder.
+demo_pictures_manifest <- function(crb_path, absolute = FALSE) {
+  folder <- sub("[.]crb$", ".pictures", crb_path)
+  file <- file.path(folder, "pictures.rds")
+  if (!file.exists(file)) {
+    return(NULL)
+  }
+  manifest <- readRDS(file)
+  if (absolute) {
+    manifest <- lapply(manifest, function(section) {
+      lapply(section, function(image) {
+        image$path <- normalizePath(
+          file.path(folder, image$path),
+          winslash = "/",
+          mustWork = TRUE
+        )
+        image
+      })
+    })
+  }
+  manifest
+}
+
+## Moves the pictures embedded in a viewer CRB out into `<crb stem>.pictures/`
+## (see demo_pictures_manifest()), so the CRB itself is smaller. Pictures with
+## anything beyond the image and its bounds (an alignment) stay embedded. Safe
+## to repeat: with nothing left to move, nothing changes. Returns the number of
+## pictures moved.
+demo_externalize_pictures <- function(crb_path) {
+  cerebro <- CerebroNexus::readCerebro(crb_path)
+  folder <- sub("[.]crb$", ".pictures", crb_path)
+  manifest <- demo_pictures_manifest(crb_path) %||% list()
+  plain <- c("histology_image", "histology_image_bounds", "image_label")
+  extensions <- c(png = "png", jpeg = "jpg", jpg = "jpg", `svg+xml` = "svg")
+  safe <- function(x) gsub("[^A-Za-z0-9_.-]", "_", x)
+  updated <- list()
+  moved <- 0L
+  for (name in cerebro$availableSpatial()) {
+    data <- cerebro$getSpatialData(name, hydrate_expression = FALSE)
+    for (label in names(data$histology_images)) {
+      image <- data$histology_images[[label]]
+      uri <- image$histology_image
+      if (
+        !is.character(uri) ||
+          length(setdiff(names(image), plain)) ||
+          !startsWith(uri, "data:image/")
+      ) {
+        next
+      }
+      head <- substr(uri, 1L, 40L)
+      prefix <- regmatches(head, regexpr("^data:image/[a-z+]+;base64,", head))
+      extension <- extensions[sub("^data:image/([a-z+]+);.*$", "\\1", prefix)]
+      if (!length(prefix) || is.na(extension)) {
+        next
+      }
+      dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+      file <- paste0(safe(name), "__", safe(label), ".", extension)
+      base64enc::base64decode(
+        substr(uri, nchar(prefix) + 1L, nchar(uri)),
+        output = file.path(folder, file)
+      )
+      manifest[[name]][[label]] <- list(
+        path = file,
+        bounds = image$histology_image_bounds
+      )
+      data$histology_images[[label]] <- NULL
+      updated[[name]] <- data
+      moved <- moved + 1L
+    }
+  }
+  ## Keep only pictures of sections this CRB has and of files that exist: a
+  ## folder left by an older run must not leak into the manifest
+  kept <- manifest[intersect(names(manifest), cerebro$availableSpatial())]
+  kept <- lapply(kept, function(section) {
+    section[file.exists(file.path(folder, vapply(section, `[[`, "", "path")))]
+  })
+  kept <- kept[lengths(kept) > 0L]
+  stale <- length(manifest) > 0L && !identical(kept, manifest)
+  manifest <- kept
+  if (!moved && !stale) {
+    return(0L)
+  }
+  ## Manifest first: the pictures must never exist only in a CRB being saved
+  saveRDS(manifest, file.path(folder, "pictures.rds"))
+  listed <- unlist(lapply(manifest, function(s) vapply(s, `[[`, "", "path")))
+  unlink(setdiff(
+    list.files(folder, full.names = TRUE),
+    file.path(folder, c("pictures.rds", listed))
+  ))
+  for (name in names(updated)) {
+    cerebro$addSpatialData(name, updated[[name]])
+  }
+  CerebroNexus::saveCerebro(cerebro, crb_path)
+  demo_ensure_viewer_pack(crb_path)
+  moved
+}
+
+## The reverse of demo_externalize_pictures(): puts the pictures of
+## `<crb stem>.pictures/` back into the CRB and removes that folder. Does nothing
+## without the folder. Returns the number of pictures embedded.
+demo_embed_pictures <- function(crb_path) {
+  manifest <- demo_pictures_manifest(crb_path, absolute = TRUE)
+  if (!length(manifest)) {
+    return(0L)
+  }
+  mime <- c(png = "png", jpg = "jpeg", jpeg = "jpeg", svg = "svg+xml")
+  cerebro <- CerebroNexus::readCerebro(crb_path)
+  embedded <- 0L
+  for (name in names(manifest)) {
+    data <- cerebro$getSpatialData(name, hydrate_expression = FALSE)
+    for (label in names(manifest[[name]])) {
+      image <- manifest[[name]][[label]]
+      extension <- tolower(tools::file_ext(image$path))
+      data$histology_images[[label]] <- list(
+        histology_image = paste0(
+          "data:image/",
+          mime[[extension]],
+          ";base64,",
+          base64enc::base64encode(image$path)
+        ),
+        histology_image_bounds = image$bounds,
+        image_label = label
+      )
+      embedded <- embedded + 1L
+    }
+    cerebro$addSpatialData(name, data)
+  }
+  CerebroNexus::saveCerebro(cerebro, crb_path)
+  unlink(sub("[.]crb$", ".pictures", crb_path), recursive = TRUE)
+  demo_ensure_viewer_pack(crb_path)
+  embedded
+}
+
 ## Minimal streaming .h5ad writer for datasets exceeding 2^31 - 1 non-zero values
 ## (or merging many files directly to CSR without Python). Used only when
 ## official R/Python in-memory objects cannot hold the full sparse matrix.

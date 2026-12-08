@@ -6,6 +6,10 @@
 ##   prepare_viewer_<fn>(data_dir = NULL, backend = <default>, overwrite = FALSE)
 ## (For multi-dataset scripts like kukanja and visium, the dataset id is passed
 ## as the first argument.)
+##
+## `pictures` is only on the demos that have tissue pictures: where run-demo.R
+## keeps them by default, "embedded" (inside the CRB) or "external" (files beside
+## it). Small ones stay embedded; `--pictures=` overrides it for all.
 
 demo_registry <- function() {
   list(
@@ -137,6 +141,7 @@ demo_registry <- function() {
       backends = "h5",
       default_backend = "h5",
       viewer_env = "CEREBRO_EAE_DEMO_CRB",
+      pictures = "external",
       point_size = 1,
       point_opacity = 0.6,
       download = function(data_dir = NULL, overwrite = FALSE) {
@@ -166,6 +171,7 @@ demo_registry <- function() {
       backends = "h5",
       default_backend = "h5",
       viewer_env = "CEREBRO_MS_DEMO_CRB",
+      pictures = "external",
       point_size = 1,
       point_opacity = 0.6,
       download = function(data_dir = NULL, overwrite = FALSE) {
@@ -195,6 +201,7 @@ demo_registry <- function() {
       backends = "h5",
       default_backend = "h5",
       viewer_env = "CEREBRO_XENIUM_PRIME_DEMO_CRB",
+      pictures = "embedded",
       point_size = 2,
       point_opacity = 0.9,
       download = function(data_dir = NULL, overwrite = FALSE) {
@@ -219,6 +226,7 @@ demo_registry <- function() {
       backends = c("embedded", "h5"),
       default_backend = "embedded",
       viewer_env = "CEREBRO_VISIUM_DLPFC_DEMO_CRB",
+      pictures = "external",
       point_size = 3,
       point_opacity = 0.85,
       download = function(data_dir = NULL, overwrite = FALSE) {
@@ -252,6 +260,7 @@ demo_registry <- function() {
       backends = c("embedded", "h5"),
       default_backend = "embedded",
       viewer_env = "CEREBRO_VISIUM_MOUSE_BRAIN_DEMO_CRB",
+      pictures = "external",
       point_size = 3,
       point_opacity = 0.85,
       download = function(data_dir = NULL, overwrite = FALSE) {
@@ -289,6 +298,7 @@ demo_registry <- function() {
       backends = c("embedded", "h5"),
       default_backend = "embedded",
       viewer_env = "CEREBRO_VISIUM_BREAST_DEMO_CRB",
+      pictures = "embedded",
       point_size = 3,
       point_opacity = 0.85,
       download = function(data_dir = NULL, overwrite = FALSE) {
@@ -322,6 +332,7 @@ demo_registry <- function() {
       backends = c("embedded", "h5"),
       default_backend = "embedded",
       viewer_env = "CEREBRO_VISIUM_PROSTATE_DEMO_CRB",
+      pictures = "embedded",
       point_size = 3,
       point_opacity = 0.85,
       download = function(data_dir = NULL, overwrite = FALSE) {

@@ -70,6 +70,15 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
     scope$source <- function(file, local = FALSE, ...) {
       if (endsWith(file, "helpers.R") || endsWith(file, "registry.R")) {
         orig_source(file, local = scope)
+        ## The fake CRBs are empty files: only record where pictures go
+        scope$demo_externalize_pictures <- function(crb_path) {
+          calls$pictures <- c(calls$pictures, "external")
+          0L
+        }
+        scope$demo_embed_pictures <- function(crb_path) {
+          calls$pictures <- c(calls$pictures, "embedded")
+          0L
+        }
       } else {
         scope$download_1m <- function(data_dir = NULL, overwrite = FALSE) {
           calls$log <<- c(calls$log, "download:1m")
@@ -263,4 +272,60 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
     ),
     "cannot be combined"
   )
+
+  ## 11. --pictures takes default, embedded or external, nothing else
+  expect_error(
+    run_demo(c("--data=dlpfc", "--pictures=sidecar"), make_scope(calls)),
+    "--pictures must be"
+  )
+
+  ## ... by default each demo keeps its pictures as the registry says (the big
+  ## ones outside, the small ones inside); a demo without pictures is left alone
+  where <- function(options) {
+    calls$pictures <- character()
+    run_demo(c(options, "--stage=viewer"), make_scope(calls))
+    calls$pictures
+  }
+  expect_identical(reg$dlpfc$pictures, "external")
+  expect_identical(reg$breast$pictures, "embedded")
+  expect_null(reg$`1m`$pictures)
+  expect_identical(where("--data=dlpfc,breast,1m"), c("external", "embedded"))
+  ## ... and the option decides for every demo that has pictures
+  expect_identical(
+    where(c("--data=dlpfc,breast,1m", "--pictures=embedded")),
+    c("embedded", "embedded")
+  )
+  expect_identical(
+    where(c("--data=dlpfc,breast,1m", "--pictures=external")),
+    c("external", "external")
+  )
+
+  ## 12. Pictures kept beside a CRB are passed on as spatial_images, with
+  ## absolute paths; a CRB without any adds nothing
+  app_dir <- tempfile("apps-")
+  exported <- NULL
+  run_demo(
+    c("--data=dlpfc,breast", paste0("--export-app=", app_dir)),
+    make_scope(calls)
+  )
+  expect_null(exported$spatial_images)
+
+  folder <- sub("[.]crb$", ".pictures", fake_crbs[["breast"]])
+  dir.create(folder)
+  withr::defer(unlink(folder, recursive = TRUE))
+  writeBin(as.raw(1:3), file.path(folder, "s1.png"))
+  saveRDS(
+    list(`spatial [s1]` = list(hires = list(path = "s1.png", bounds = 1:4))),
+    file.path(folder, "pictures.rds")
+  )
+  exported <- NULL
+  run_demo(
+    c("--data=dlpfc,breast", paste0("--export-app=", app_dir)),
+    make_scope(calls)
+  )
+  expect_identical(names(exported$spatial_images), "breast")
+  picture <- exported$spatial_images$breast$`spatial [s1]`$hires
+  expect_true(file.exists(picture$path))
+  expect_true(grepl("^([A-Za-z]:)?/", picture$path))
+  expect_identical(picture$bounds, 1:4)
 })

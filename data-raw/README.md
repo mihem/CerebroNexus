@@ -96,6 +96,7 @@ Rscript run-demo.R \
 ```
 
 - `--stage=source|builder|viewer` stops after that step; `--app=builder` opens the Builder; `--backend=h5|embedded`; `--force` redoes a step.
+- `--pictures=default|embedded|external`: tissue pictures inside the `.crb` or in files beside it. `default` lets each demo choose (the small ones embedded, the rest external). Both show in the Viewer and in exported apps.
 - Files go to `<data-dir>/<dataset>/{source,builder,viewer}` (Visium folders are `visium-<id>`). Run the same command with the same `--data-dir` later and what exists is reused.
 - Without `--data-dir`, `--export-app` still runs and keeps the working data in `DIR-data` next to the app, with a warning.
 - Shortcut: `CEREBRO_DATA_DIR=D:/data/large-examples` in `~/.Renviron` replaces `--data-dir`.

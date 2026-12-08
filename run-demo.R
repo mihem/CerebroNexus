@@ -17,6 +17,13 @@
 ##                       (--app=builder prepares builder/ and opens Builder UI)
 ##   --backend=BACKEND   Viewer expression backend: h5 | embedded
 ##                       (default: h5 for large demos, embedded for Visium)
+##   --pictures=WHERE    Tissue pictures of the spatial demos: default | embedded
+##                       | external. embedded keeps them inside the CRB;
+##                       external moves them to files beside it, in
+##                       <name>.pictures/, passed on as spatial_images (the CRB
+##                       is smaller); default is each demo's own choice (small
+##                       ones embedded, the rest external). external also
+##                       converts data already prepared
 ##   --data-dir=PATH     Root data directory, REQUIRED (or set CEREBRO_DATA_DIR);
 ##                       there is no default, the data is up to ~160 GB
 ##   --export-app=DIR    Prepare viewer/ for the chosen demos, then write one
@@ -48,6 +55,7 @@
     stage = NULL,
     app = "viewer",
     backend = NULL,
+    pictures = "default",
     data_dir = NULL,
     export_app = NULL,
     force = FALSE,
@@ -74,6 +82,8 @@
       opts$app <- sub("^--app=", "", arg)
     } else if (startsWith(arg, "--backend=")) {
       opts$backend <- sub("^--backend=", "", arg)
+    } else if (startsWith(arg, "--pictures=")) {
+      opts$pictures <- sub("^--pictures=", "", arg)
     } else if (startsWith(arg, "--export-app=")) {
       opts$export_app <- sub("^--export-app=", "", arg)
     } else if (startsWith(arg, "--data-dir=")) {
@@ -120,6 +130,12 @@
     if (!is.null(opts$backend) && !opts$backend %in% c("h5", "embedded")) {
       stop("--backend must be one of: h5, embedded.", call. = FALSE)
     }
+    if (!opts$pictures %in% c("default", "embedded", "external")) {
+      stop(
+        "--pictures must be one of: default, embedded, external.",
+        call. = FALSE
+      )
+    }
   }
   opts
 }
@@ -139,6 +155,7 @@ if (opts$help_only) {
     "  --stage=STAGE       Stop after stage: source | builder | viewer\n",
     "  --app=APP           App to launch: viewer (default) | builder\n",
     "  --backend=BACKEND   Viewer backend: h5 | embedded\n",
+    "  --pictures=WHERE    Tissue pictures: default (per demo) | embedded | external (files beside the CRB)\n",
     "  --data-dir=PATH     Root data directory, required (or set CEREBRO_DATA_DIR); no default\n",
     "  --export-app=DIR    Write one standalone Viewer app for the chosen demos into DIR\n",
     "  --force             Force rebuild of the requested stage (or replace DIR)\n",
@@ -261,6 +278,23 @@ for (id in opts$data) {
       backend = backend,
       overwrite = rebuild
     )
+    ## Only demos with tissue pictures have a `pictures` default
+    where <- if (identical(opts$pictures, "default")) {
+      entry$pictures
+    } else if (!is.null(entry$pictures)) {
+      opts$pictures
+    }
+    if (identical(where, "external")) {
+      moved <- demo_externalize_pictures(crb)
+      if (moved) {
+        message("[", id, "] pictures: ", moved, " moved out of the CRB")
+      }
+    } else if (identical(where, "embedded")) {
+      back <- demo_embed_pictures(crb)
+      if (back) {
+        message("[", id, "] pictures: ", back, " put back into the CRB")
+      }
+    }
     viewer_crbs[[id]] <- normalizePath(crb, winslash = "/", mustWork = TRUE)
     do.call(
       Sys.setenv,
@@ -286,9 +320,13 @@ if (!is.null(export_dir)) {
       ids
     )
   }
+  ## Pictures kept beside a CRB (--pictures=external) travel into the app
+  pictures <- lapply(viewer_crbs[ids], demo_pictures_manifest, absolute = TRUE)
+  pictures <- pictures[lengths(pictures) > 0L]
   message("Exporting a standalone Viewer app -> ", export_dir)
   CerebroNexus::createShinyApp(
     cerebro_data = viewer_crbs[ids],
+    spatial_images = if (length(pictures)) pictures,
     dataset_labels = stats::setNames(
       vapply(ids, function(id) registry[[id]]$label, character(1)),
       ids

@@ -18,6 +18,7 @@ Unified scripts to download official public datasets, preprocess them through st
 | `--stage=STAGE` | *(launch app)* | Stop after stage: `source` \| `builder` \| `viewer` |
 | `--app=APP` | `viewer` | App to launch: `viewer` \| `builder` |
 | `--backend=BACKEND` | per dataset | Viewer backend: `h5` \| `embedded` |
+| `--pictures=WHERE` | `default` | Tissue pictures of the spatial demos: `default` (each demo's own choice) \| `embedded` (inside the `.crb`) \| `external` (files beside it). See [Pictures](#pictures) |
 | `--data-dir=PATH` | *(required)* | Root data directory. Or set `CEREBRO_DATA_DIR`; there is no default location |
 | `--export-app=DIR` | — | Prepare the chosen demos' `viewer/`, then write **one standalone Viewer app** into `DIR` (all chosen demos in it) and exit. See [Exporting a standalone app](#exporting-a-standalone-app) |
 | `--force` | `FALSE` | Force rebuild of the requested stage. With `--export-app` it only replaces `DIR`; data is never rebuilt |
@@ -54,6 +55,24 @@ Every dataset uses three sibling folders under `<data_dir>/<dataset>/`:
 | `viewer/embedded/` | `.crb` + companion assets + Viewer Pack | Default for Visium demos |
 
 Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild.
+
+## Pictures
+
+Seven demos have tissue pictures. Each keeps them either **inside the `.crb`** (embedded) or **in files beside it** (external); `--pictures` chooses:
+
+| `--pictures=` | Result |
+|---|---|
+| `default` | each demo's own choice: `breast`, `prostate` and `xenium-prime` (small) embedded; `eae`, `ms`, `dlpfc` and `mouse_brain` external |
+| `embedded` | all inside the `.crb` |
+| `external` | all in files beside the `.crb` |
+
+```bash
+Rscript run-demo.R --data=ms,breast --pictures=external --data-dir=D:/data/large-examples
+```
+
+- External: each picture is a file in `<name>.pictures/` beside the `.crb`, with a `pictures.rds` list of their bounds. The `.crb` is smaller (`ms` 74 → 65 MB, `breast` 103 → 91 MB).
+- The option also converts demos that are already prepared, in either direction, with no rebuild.
+- The Viewer and `--export-app` read `<name>.pictures/` whenever it exists and pass it on as `spatial_images`, so an exported app carries the pictures too (under `spatial-assets/`).
 
 ## Exporting a standalone app
 

@@ -188,33 +188,75 @@ prepare_builder_kukanja <- function(
   )
 }
 
-.kukanja_write_pictures <- function(h5ad, spec, out_dir) {
+## Cuts one grey picture per section out of the slide image in the h5ad and
+## embeds it in the CRB. The picture is resampled into the coordinates the CRB
+## holds for that section, so it lines up with the cells whatever sign or
+## orientation the converter gave them. Returns the number of pictures
+## embedded.
+.kukanja_embed_pictures <- function(h5ad, spec, crb) {
   if (
     !requireNamespace("png", quietly = TRUE) ||
       !requireNamespace("rhdf5", quietly = TRUE)
   ) {
-    return(invisible(NULL))
+    return(0L)
   }
+  cerebro <- CerebroNexus::readCerebro(crb)
+  data <- list()
+  for (name in cerebro$availableSpatial()) {
+    data[[name]] <- cerebro$getSpatialData(name, hydrate_expression = FALSE)
+  }
+  coordinates <- lapply(data, function(entry) {
+    as.matrix(entry$coordinates[, c("x", "y")])
+  })
+  names(coordinates) <- substring(
+    names(coordinates),
+    10L,
+    nchar(names(coordinates)) - 1L
+  )
+  out_dir <- tempfile("kukanja-pictures-")
+  dir.create(out_dir)
+  on.exit(unlink(out_dir, recursive = TRUE), add = TRUE)
+  manifest <- .kukanja_write_pictures(h5ad, spec, out_dir, coordinates)
+  for (sec in names(manifest)) {
+    name <- paste0("spatial [", sec, "]")
+    for (label in names(manifest[[sec]])) {
+      picture <- manifest[[sec]][[label]]
+      data[[name]]$histology_images[[label]] <- list(
+        histology_image = paste0(
+          "data:image/png;base64,",
+          base64enc::base64encode(file.path(out_dir, picture$path))
+        ),
+        histology_image_bounds = picture$bounds,
+        image_label = label
+      )
+    }
+    cerebro$addSpatialData(name, data[[name]])
+  }
+  if (length(manifest)) {
+    CerebroNexus::saveCerebro(cerebro, crb)
+  }
+  length(manifest)
+}
+
+.kukanja_write_pictures <- function(h5ad, spec, out_dir, coordinates) {
   slides <- .kukanja_read_obs(h5ad, spec$image_by)
   sections <- .kukanja_read_obs(h5ad, "sample_id")
-  if (is.null(slides) || is.null(sections)) {
-    return(invisible(NULL))
-  }
   pixels_all <- tryCatch(
     .kukanja_read_obsm(h5ad, spec$pixels),
     error = function(e) NULL
   )
-  xy_all <- tryCatch(.kukanja_read_obsm(h5ad, "xy_loc"), error = function(e) {
-    NULL
-  })
-  if (is.null(pixels_all) || is.null(xy_all)) {
-    return(invisible(NULL))
+  if (is.null(slides) || is.null(sections) || is.null(pixels_all)) {
+    return(list())
   }
-  viewer_all <- cbind(xy_all[, 1L], -xy_all[, 2L])
-  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   manifest <- list()
   for (sec in unique(sections)) {
     rows <- which(sections == sec)
+    viewer_xy <- coordinates[[sec]]
+    ## Rows of a section keep the h5ad order; a count mismatch or a poor fit
+    ## (checked in the resampling) means the picture would not line up.
+    if (is.null(viewer_xy) || nrow(viewer_xy) != length(rows)) {
+      next
+    }
     slide <- names(sort(table(slides[rows]), decreasing = TRUE))[[1L]]
     base <- paste0("uns/spatial/", slide)
     pic <- tryCatch(
@@ -233,11 +275,7 @@ prepare_builder_kukanja <- function(
       ))
       px <- px / spec$um_per_pixel * sf
     }
-    cut <- .kukanja_resample_section_picture(
-      pic,
-      px,
-      viewer_all[rows, , drop = FALSE]
-    )
+    cut <- .kukanja_resample_section_picture(pic, px, viewer_xy)
     if (is.null(cut)) {
       next
     }
@@ -245,10 +283,7 @@ prepare_builder_kukanja <- function(
     png::writePNG(cut$image, file.path(out_dir, fname))
     manifest[[sec]] <- list(DAPI = list(path = fname, bounds = cut$bounds))
   }
-  if (length(manifest)) {
-    saveRDS(manifest, file.path(out_dir, "pictures.rds"))
-  }
-  invisible(manifest)
+  manifest
 }
 
 prepare_viewer_kukanja <- function(
@@ -284,7 +319,8 @@ prepare_viewer_kukanja <- function(
     spatial_split_by = "sample_id",
     verbose = TRUE
   )
-  .kukanja_write_pictures(h5ad, spec, sub("[.]crb$", ".pictures", out_crb))
+  n_pictures <- .kukanja_embed_pictures(h5ad, spec, out_crb)
+  message("Embedded ", n_pictures, " section picture(s) in the CRB.")
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
   demo_publish_dir(stage, viewer_dir, paste("Kukanja", set, "viewer"))
   file.path(viewer_dir, basename(out_crb))
