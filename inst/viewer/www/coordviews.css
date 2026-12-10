@@ -1016,7 +1016,10 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .cv-split-groups .cv-split-note:empty { display: none; }
 /* Groups comes in with the split: it fades in from the left, then its field
    breathes in amber three times to say it is new. */
-.cv-split-groups { animation: cv-groups-in .35s ease-out both; }
+/* backwards, not both: a finished animation that keeps its end values stays a
+   stacking context, and the open list would go under the panels. */
+.cv-split-groups { animation: cv-groups-in .35s ease-out backwards; }
+.cv-split-groups:focus-within { z-index: 60; }
 /* The ring is a layer over the field: the field's own shadow is fixed. */
 .cv-split-groups .selectize-control { position: relative; }
 .cv-split-groups .selectize-control::after {
