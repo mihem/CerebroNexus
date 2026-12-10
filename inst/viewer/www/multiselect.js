@@ -32,6 +32,39 @@
     };
   }
 
+  // The single gene fields (a Gene, an RGB channel) are not collapsed, but the
+  // option under the pointer is announced to the page as in the chosen list
+  // (cell_views.js shows the gene's preview).
+  var PREVIEWED = /^(spatial_projection_feature_to_display|spatial_projection_coexpr_[rgb]|expression_rgb_gene_[rgb]|coordviews_gene_[rgb])$/;
+  function hoverOptions(select, instance) {
+    if (select._cerebroHoverInstance === instance) return;
+    select._cerebroHoverInstance = instance;
+    var dropdown = instance.$dropdown[0];
+    var current = null;
+    var announce = function (value, option) {
+      if (value === current) return;
+      current = value;
+      var detail = { field: select.id, value: value };
+      var item = value != null ? instance.options[value] : null;
+      if (item) detail.label = item.label != null ? item.label : item.text;
+      if (value != null && option) {
+        detail.chip = option.getBoundingClientRect();
+        detail.dropdown = dropdown.getBoundingClientRect();
+      }
+      window.dispatchEvent(new CustomEvent("cerebro:chosen-hover", { detail: detail }));
+    };
+    dropdown.addEventListener("mouseover", function (event) {
+      var option = event.target.closest && event.target.closest(".option[data-value]");
+      if (option && dropdown.contains(option)) {
+        announce(option.getAttribute("data-value"), option);
+      } else {
+        announce(null);
+      }
+    });
+    dropdown.addEventListener("mouseleave", function () { announce(null); });
+    instance.on("dropdown_close", function () { announce(null); });
+  }
+
   function enhance(select) {
     if (!select) return;
     var instance = select.selectize;
@@ -41,6 +74,7 @@
       instance.on("dropdown_open", function () { sizeDropdown(instance); });
       select._cerebroDropdownInstance = instance;
     }
+    if (!select.multiple && PREVIEWED.test(select.id)) hoverOptions(select, instance);
     if (!select.multiple || select._cerebroMultiSelectInstance === instance) return;
 
     select.setAttribute("data-placeholder", placeholder);

@@ -12334,29 +12334,88 @@
         : null;
     }
     if (field === 'spatial_projection_sections') return chosenSectionPreview(value);
-    if (field === 'expression_genes_input' || field === 'coordviews_gene') return chosenGenePreview(field, value);
+    if (GENE_FIELDS[field]) return chosenGenePreview(field, value);
     return null;
   }
-  // A gene of the Gene(s) list: its values over the plotted cells come from the
-  // server (a sample of them), once for each gene and frame, and are drawn on
-  // the projection shown.
-  // The field of the genes, and the input its page answers the preview request on.
-  var GENE_FIELDS = { expression_genes_input: 'expression_gene_preview_request',
-    coordviews_gene: 'coordviews_gene_preview_request' };
+  // A gene of a gene list (Gene(s), a gene box, an RGB channel): its values come
+  // from the server (a sample of them), once for each gene and frame, and are
+  // drawn on the projection shown, or, on the Spatial page, on the section.
+  // The fields of genes, and the input their page answers the request on.
+  var GENE_FIELDS = {
+    expression_genes_input: 'expression_gene_preview_request',
+    expression_rgb_gene_r: 'expression_gene_preview_request',
+    expression_rgb_gene_g: 'expression_gene_preview_request',
+    expression_rgb_gene_b: 'expression_gene_preview_request',
+    coordviews_gene: 'coordviews_gene_preview_request',
+    coordviews_gene_r: 'coordviews_gene_preview_request',
+    coordviews_gene_g: 'coordviews_gene_preview_request',
+    coordviews_gene_b: 'coordviews_gene_preview_request',
+    spatial_projection_feature_to_display: 'spatial_gene_preview_request',
+    spatial_projection_coexpr_r: 'spatial_gene_preview_request',
+    spatial_projection_coexpr_g: 'spatial_gene_preview_request',
+    spatial_projection_coexpr_b: 'spatial_gene_preview_request'
+  };
+  // An RGB channel's box previews in the channel's colour.
+  var CHANNEL_COLORS = { r: [220, 38, 38], g: [22, 163, 74], b: [37, 99, 235] };
+  function geneChannelColor(field, t) {
+    var m = /(?:_|coexpr_)(r|g|b)$/.exec(field);
+    var c = m && field !== 'coordviews_gene' ? CHANNEL_COLORS[m[1]] : null;
+    if (!c) return null;
+    t = Math.max(0, Math.min(1, t));
+    var mix = function (to) { return Math.round(232 + (to - 232) * t); };
+    return 'rgb(' + mix(c[0]) + ',' + mix(c[1]) + ',' + mix(c[2]) + ')';
+  }
   var chosenGeneRows = { frame: null, rows: {} };
+  function chosenGenePalette(panel) {
+    var colorField = null;
+    try { colorField = fieldForMode(panelColorMode(panel)); } catch (e) { colorField = null; }
+    return colorField && colorField.palette && colorField.palette.length >= 256
+      ? colorField.palette : null;
+  }
   function chosenGenePreview(field, gene) {
+    var spatialPage = GENE_FIELDS[field] === 'spatial_gene_preview_request';
+    if (chosenGeneRows.frame !== D) chosenGeneRows = { frame: D, rows: {} };
     // The projection shown (Linked views may show sections too, which list
     // only the cells they hold).
     var shown = panels.filter(function (p) {
       return p.spaceId && p.pane && visibleRect(p.pane);
     });
+    if (spatialPage) {
+      // The Spatial page draws the section first chosen, from the sample alone.
+      var sections = document.getElementById('spatial_projection_sections');
+      var items = sections && sections.selectize && sections.selectize.items;
+      var section = items && items[0];
+      if (!section) return null;
+      var skey = currentDatasetContextKey() + '::' + section + '::' + gene;
+      var got = chosenGeneRows.rows[skey];
+      if (got && got.v) {
+        var spick = [];
+        for (var q = 0; q < got.v.length; q++) spick.push(q);
+        spick.sort(function (a, b) { return got.v[a] - got.v[b]; });
+        var spalette = chosenGenePalette(shown[0]);
+        return { label: gene + ' · ' + section, x: got.x, y: got.y, spatial: true, noMap: true,
+          picks: spick,
+          colorAt: function (i) {
+            var t = got.max > 0 ? got.v[i] / got.max : 0;
+            return geneChannelColor(field, t) ||
+              (spalette ? spalette[Math.round(Math.max(0, Math.min(1, t)) * 255)] : viridisCss(t));
+          },
+          note: 'Expression on ' + section + ', 0 to ' + got.max.toFixed(1) + ' (this gene alone)' };
+      }
+      if (!got && typeof Shiny !== 'undefined' && Shiny.setInputValue) {
+        chosenGeneRows.rows[skey] = { waiting: true };
+        Shiny.setInputValue(GENE_FIELDS[field],
+          { gene: gene, section: section, key: skey, nonce: Date.now() },
+          { priority: 'event' });
+      }
+      return null;
+    }
     var panel = shown.filter(function (p) {
       var sp = spaceById[p.spaceId];
       return sp && !sp._cells && sp.x && sp.x.length === D.n;
     })[0] || shown[0];
     var space = panel && spaceById[panel.spaceId];
     if (!space || !space.x || !space.y) return null;
-    if (chosenGeneRows.frame !== D) chosenGeneRows = { frame: D, rows: {} };
     var held = chosenGeneRows.rows[gene];
     if (held && held.v) {
       if (held.n !== space.x.length) return null;   // not the cells of this plot
@@ -12364,14 +12423,13 @@
       for (var k = 0; k < held.v.length; k++) picks.push(k);
       picks.sort(function (a, b) { return held.v[a] - held.v[b]; });
       // The colours the plot has for expression, so the card reads like it.
-      var field = null;
-      try { field = fieldForMode(panelColorMode(panel)); } catch (e) { field = null; }
-      var palette = field && field.palette && field.palette.length >= 256 ? field.palette : null;
+      var palette = chosenGenePalette(panel);
       return { label: gene, x: space.x, y: space.y, spatial: false, noMap: true,
         picks: picks.map(function (k) { return k * held.step; }),
         colorAt: function (i) {
           var v = held.v[i / held.step], t = held.max > 0 ? v / held.max : 0;
-          return palette ? palette[Math.round(Math.max(0, Math.min(1, t)) * 255)] : viridisCss(t);
+          return geneChannelColor(field, t) ||
+            (palette ? palette[Math.round(Math.max(0, Math.min(1, t)) * 255)] : viridisCss(t));
         },
         note: 'Expression on this plot, 0 to ' + held.max.toFixed(1) + ' (this gene alone)' };
     }
@@ -12386,8 +12444,13 @@
   function receiveGenePreview(message) {
     if (!message || !message.v || !datasetMessageFresh(message)) return;
     if (chosenGeneRows.frame !== D) chosenGeneRows = { frame: D, rows: {} };
-    chosenGeneRows.rows[message.gene] = { v: [].concat(message.v), n: message.n,
-      step: message.step, max: message.max };
+    if (message.section != null) {
+      chosenGeneRows.rows[message.key] = { v: [].concat(message.v), x: [].concat(message.x),
+        y: [].concat(message.y), max: message.max };
+    } else {
+      chosenGeneRows.rows[message.gene] = { v: [].concat(message.v), n: message.n,
+        step: message.step, max: message.max };
+    }
     var last = chosenLast;
     if (last && GENE_FIELDS[last.field] && last.value === message.gene) {
       showChosenHover(last);
@@ -16245,6 +16308,7 @@
     Shiny.addCustomMessageHandler('cerebro_background_preset_code', showPresetCode);
     Shiny.addCustomMessageHandler('spatial_section_preview', receiveSectionPreview);
     Shiny.addCustomMessageHandler('expression_gene_preview', receiveGenePreview);
+    Shiny.addCustomMessageHandler('spatial_gene_preview', receiveGenePreview);
     // Overlay data (region outlines) for the drawn frame: replaced in place,
     // without touching the frame's cells or their GPU data.
     Shiny.addCustomMessageHandler('cell_view_extra', function (message) {
