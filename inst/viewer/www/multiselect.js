@@ -67,17 +67,23 @@
 
   // A field whose one option is already chosen has nothing to choose: it is
   // locked and drawn greyed, with a lock and "only one" (custom.css), so it
-  // reads as fixed rather than broken. Fields that fetch options as the
-  // reader types, or let them create their own, can always take more.
+  // reads as fixed rather than broken. Only a field that must hold exactly
+  // that value is locked: a single choice with no empty option, and the
+  // Linked views embeddings. A field that can be emptied (genes, background
+  // images, an option such as None), or whose items are shown or hidden at
+  // will (sections), is never locked: with one option it still has two states.
+  // Fields that fetch options as the reader types, or let them create their
+  // own, can always take more.
+  var LOCKABLE_MULTI = ["cv-pick-proj"];
   function syncSingleOption(instance) {
     var wrapper = instance.$wrapper && instance.$wrapper[0];
     if (!wrapper) return;
     var settings = instance.settings || {};
-    var values = Object.keys(instance.options || {}).filter(function (value) {
-      return value !== "";
-    });
-    var only = values.length === 1 && !settings.load && !settings.create &&
-      instance.items.length === 1 && String(instance.items[0]) === values[0];
+    var all = Object.keys(instance.options || {});
+    var multi = settings.mode === "multi";
+    var only = !settings.load && !settings.create && all.length === 1 &&
+      instance.items.length === 1 && String(instance.items[0]) === all[0] &&
+      (!multi || LOCKABLE_MULTI.indexOf(instance.$input[0].id) >= 0);
     if (only === !!instance._cerebroOnlyOption) return;
     instance._cerebroOnlyOption = only;
     wrapper.classList.toggle("cerebro-single-option", only);

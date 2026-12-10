@@ -25,7 +25,9 @@
   lower panel cap.
   A dropdown with only one option (such as Projection when a data set has one
   embedding) is locked and drawn greyed, with a lock and "only one" after
-  its value, on every page, so it reads as fixed rather than broken.
+  its value, on every page, so it reads as fixed rather than broken. Fields
+  that can be emptied or toggled (genes, background images, sections, an
+  option such as None) are never locked.
   The multi-select fields that choose panels (Linked views' Projection and
   Sections, Spatial's Sections) stay open while you remove items from their
   Chosen list: Selectize took a click there for one outside the field and
