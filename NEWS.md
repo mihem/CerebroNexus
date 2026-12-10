@@ -28,7 +28,9 @@
   picture instead), its row and column, and a small map of the layout
   that marks what is on screen, so a panel scrolled out of sight can be found.
   The options not chosen yet have the card too (a projection or section drawn
-  small, or the picture itself), on Linked views and Spatial.
+  small, or the picture itself), on Linked views and Spatial; a section of
+  Spatial not chosen yet is drawn from a sample of its positions the server
+  sends when it is pointed at, in one colour.
   The Background images field always offers None.
 
 # CerebroNexus 8.5.17

@@ -2290,3 +2290,27 @@ spatial_grid_stream_keys <- function(stream, aux) {
   stream$part <- function(k) c(part(k), slice(stream$rows_of(k)))
   stream
 }
+
+## A section's cells as a small sample of positions, for the preview card of a
+## section not chosen yet: at most `max` points, spread over the section, with
+## those that have no position left out.
+spatial_section_preview_points <- function(coordinates, max = 6000L) {
+  if (
+    !is.data.frame(coordinates) ||
+      !nrow(coordinates) ||
+      !is.numeric(coordinates[["x"]]) ||
+      !is.numeric(coordinates[["y"]])
+  ) {
+    return(NULL)
+  }
+  x <- coordinates[["x"]]
+  y <- coordinates[["y"]]
+  keep <- which(is.finite(x) & is.finite(y))
+  if (length(keep) > max) {
+    keep <- keep[unique(round(seq(1, length(keep), length.out = max)))]
+  }
+  if (!length(keep)) {
+    return(NULL)
+  }
+  list(x = signif(x[keep], 6L), y = signif(y[keep], 6L))
+}

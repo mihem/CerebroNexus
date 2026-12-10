@@ -12333,7 +12333,31 @@
         ? { label: sample.label || sample.name, x: sample.x, y: sample.y, cells: sample._cells, spatial: true }
         : null;
     }
+    if (field === 'spatial_projection_sections') return chosenSectionPreview(value);
     return null;
+  }
+  // Spatial's sections not chosen have no points in the browser: the server
+  // sends a small sample of positions, once for each, when one is pointed at.
+  var chosenSectionPreviews = {}, chosenLast = null;
+  function chosenSectionPreview(section) {
+    var key = currentDatasetContextKey() + '::' + section;
+    var held = chosenSectionPreviews[key];
+    if (held && held.x) return held;
+    if (!held && typeof Shiny !== 'undefined' && Shiny.setInputValue) {
+      chosenSectionPreviews[key] = { waiting: true };
+      Shiny.setInputValue('spatial_section_preview_request',
+        { section: section, key: key, nonce: Date.now() }, { priority: 'event' });
+    }
+    return null;
+  }
+  function receiveSectionPreview(message) {
+    if (!message || !message.x || !message.y || !datasetMessageFresh(message)) return;
+    chosenSectionPreviews[message.key] = { label: message.section, x: message.x, y: message.y,
+      spatial: true, mono: true };
+    var last = chosenLast;
+    if (last && last.field === 'spatial_projection_sections' && last.value === message.section) {
+      showChosenHover(last);
+    }
   }
   function chosenLayout(target) {
     var cells = [];
@@ -12432,13 +12456,13 @@
     var ref = panels.filter(function (p) {
       return p.spaceId && p.pane && visibleRect(p.pane) && p.ok;
     })[0];
-    if (!ref) return null;
+    if (!ref && !src.mono) return null;
     var xs = src.x, ys = src.y, cells = src.cells;
     var m = cells ? cells.length : xs.length;
     if (!m) return null;
     var step = Math.max(1, Math.ceil(m / 20000));
     var mask = null;
-    try { mask = shownState(ref).mask; } catch (e) { mask = null; }
+    try { mask = src.mono ? null : shownState(ref).mask; } catch (e) { mask = null; }
     var idx = [], x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (var c = 0; c < m; c += step) {
       var i = cells ? cells[c] : c, xv = xs[i], yv = ys[i];
@@ -12461,7 +12485,7 @@
     var buckets = {};
     idx.forEach(function (i) {
       var col;
-      try { col = colorOf(i, ref); } catch (e) { col = '#888888'; }
+      try { col = src.mono ? '#4b5563' : colorOf(i, ref); } catch (e) { col = '#888888'; }
       (buckets[col] || (buckets[col] = [])).push(i);
     });
     Object.keys(buckets).forEach(function (col) {
@@ -12633,6 +12657,7 @@
     card.style.setProperty('--cv-chosen-arrow', Math.round(middle - top - 5) + 'px');
   }
   window.addEventListener('cerebro:chosen-hover', function (event) {
+    chosenLast = event.detail && event.detail.value != null ? event.detail : null;
     showChosenHover(event.detail || {});
   });
 
@@ -16147,6 +16172,7 @@
       if (!applyColorPatch(patch)) pendingColorPatch = patch;
     });
     Shiny.addCustomMessageHandler('cerebro_background_preset_code', showPresetCode);
+    Shiny.addCustomMessageHandler('spatial_section_preview', receiveSectionPreview);
     // Overlay data (region outlines) for the drawn frame: replaced in place,
     // without touching the frame's cells or their GPU data.
     Shiny.addCustomMessageHandler('cell_view_extra', function (message) {
