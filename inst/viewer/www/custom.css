@@ -4112,7 +4112,7 @@ body .selectize-dropdown.cerebro-ms-dropdown .selectize-dropdown-content {
 .cerebro-ms-chip { cursor: default; }
 .cv-chosen-card {
   position: fixed; z-index: 10000; display: none; pointer-events: none;
-  width: 192px; padding: 8px; border-radius: 8px;
+  width: 250px; box-sizing: border-box; padding: 8px; border-radius: 8px;
   background: var(--surface-2, #fff); border: 1px solid var(--border-stronger, #c9ced6);
   box-shadow: 0 4px 14px rgba(0, 0, 0, .14);
 }
@@ -4122,7 +4122,8 @@ body .selectize-dropdown.cerebro-ms-dropdown .selectize-dropdown-content {
 }
 .cv-chosen-card[data-side="right"]::before { left: -5px; border-left: 1px solid var(--border-stronger, #c9ced6); border-bottom: 1px solid var(--border-stronger, #c9ced6); }
 .cv-chosen-card[data-side="left"]::before { right: -5px; border-right: 1px solid var(--border-stronger, #c9ced6); border-top: 1px solid var(--border-stronger, #c9ced6); }
-.cv-chosen-thumb { display: block; width: 100%; border-radius: 4px; border: 1px solid var(--border, #e5e7eb); }
+.cv-chosen-thumb { display: block; margin: 0 auto; max-width: 100%; border-radius: 4px; border: 1px solid var(--border, #e5e7eb); }
+.cv-chosen-wait { padding: 28px 0; text-align: center; font-size: 11px; color: var(--text-secondary, #5f6672); }
 .cv-chosen-name { margin-top: 6px; font-size: 12px; font-weight: 600; word-break: break-word; }
 .cv-chosen-note { font-size: 11px; color: var(--text-secondary, #5f6672); }
 .cv-chosen-map { display: grid; gap: 3px; margin: 6px 0 3px; }

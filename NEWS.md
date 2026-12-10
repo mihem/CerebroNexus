@@ -24,7 +24,8 @@
   one item, so the page no longer ends up with no views and a Loading message
   that never goes away.
   Pointing at an item of the Chosen list rings its panel, and shows a card
-  with the panel's picture, its row and column, and a small map of the layout
+  with the panel's coordinates alone (a Background images item shows its
+  picture instead), its row and column, and a small map of the layout
   that marks what is on screen, so a panel scrolled out of sight can be found.
   The Background images field always offers None.
 

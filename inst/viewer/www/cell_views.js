@@ -12340,36 +12340,93 @@
       draw(p, state.mask, state.count);
     } catch (e) { /* the thumbnail stays blank */ }
   }
-  function chosenThumb(panel) {
-    chosenEnsureDrawn(panel);
-    var rect = panel.canvas.getBoundingClientRect();
-    if (!(rect.width > 0 && rect.height > 0)) return null;
-    var W = 168, H = Math.max(64, Math.min(120, Math.round(W * rect.height / rect.width)));
-    var scale = Math.min(W / rect.width, H / rect.height);
-    var w = rect.width * scale, h = rect.height * scale;
+  // The thumbnail fills a box of CHOSEN_W x CHOSEN_H CSS px with what it shows:
+  // the box takes the aspect of the content, so nothing is letterboxed.
+  var CHOSEN_W = 232, CHOSEN_H = 176;
+  function chosenCanvas(aw, ah) {
+    var s = Math.min(CHOSEN_W / aw, CHOSEN_H / ah);
+    var w = Math.max(48, Math.round(aw * s)), h = Math.max(48, Math.round(ah * s));
     var canvas = document.createElement('canvas');
-    canvas.width = W; canvas.height = H;
+    canvas.width = w * 2; canvas.height = h * 2;   // twice the size: sharp on screens that scale
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     canvas.className = 'cv-chosen-thumb';
+    return canvas;
+  }
+  // The part of the panel's canvas the points are drawn in (CSS px): the
+  // aspect-fitted plot area of a panel that is not zoomed, else all of it.
+  function chosenPlotRect(p, cssW, cssH) {
+    var x = p._sox, y = p._soy, w = p._SX, h = p._SY;
+    if (p.view || !(w > 0 && h > 0) || !isFinite(x + y)) return { x: 0, y: 0, w: cssW, h: cssH };
+    x = Math.max(0, x); y = Math.max(0, y);
+    return { x: x, y: y, w: Math.min(cssW - x, w), h: Math.min(cssH - y, h) };
+  }
+  // A section's (or projection's) coordinates alone: the layers of the points,
+  // not the picture behind them, which belongs to the Background images.
+  function chosenPointsThumb(panel) {
+    chosenEnsureDrawn(panel);
+    var box = panel.canvas.getBoundingClientRect();
+    if (!(box.width > 0 && box.height > 0)) return null;
+    var r = chosenPlotRect(panel, box.width, box.height);
+    if (!(r.w > 0 && r.h > 0)) return null;
+    var canvas = chosenCanvas(r.w, r.h);
     var context = canvas.getContext('2d');
     if (!context) return null;
-    var x = (W - w) / 2, y = (H - h) / 2;
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, W, H);
-    try { exportPanelLayers(context, panel, x, y, w, h); } catch (e) { /* blank */ }
+    var paint = function (gpuLayer) {
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      [gpuLayer, panel.canvas].forEach(function (layer) {
+        if (!layer) return;
+        var k = (layer.width || layer.naturalWidth) / box.width;
+        try {
+          context.drawImage(layer, r.x * k, r.y * k, r.w * k, r.h * k,
+            0, 0, canvas.width, canvas.height);
+        } catch (e) { /* blank */ }
+      });
+    };
+    var gpu = panel.gpuCanvas || panel.pane.querySelector('.cv-gpu-layer');
+    var gpuOn = gpu && gpu.style.display !== 'none';
+    paint(gpuOn ? gpu : null);
     // A WebGL layer that drawImage() cannot copy (some browsers hand back an
     // empty image) is read as a picture instead, then the layers are redrawn.
-    var gpu = panel.gpuCanvas || panel.pane.querySelector('.cv-gpu-layer');
-    if (gpu && gpu.style.display !== 'none' && !chosenHasInk(context, W, H)) {
+    if (gpuOn && !chosenHasInk(context, canvas.width, canvas.height)) {
       var picture = new Image();
-      picture.onload = function () {
-        context.fillStyle = '#ffffff';
-        context.fillRect(0, 0, W, H);
-        [panel.underlayCanvas, picture, panel.canvas, panel.interactionCanvas]
-          .forEach(function (layer) { if (layer) context.drawImage(layer, x, y, w, h); });
-      };
+      picture.onload = function () { paint(picture); };
       try { picture.src = gpu.toDataURL('image/png'); } catch (e) { /* blank */ }
     }
     return canvas;
+  }
+  // A Background images chip shows its picture: the file itself, whole.
+  function chosenPictureThumb(space, imageId) {
+    var images = spatialImages(space);
+    var img = images.filter(function (im) { return String(im.id) === imageId; })[0];
+    if (!img) return null;
+    var holder = document.createElement('div');
+    holder.className = 'cv-chosen-wait';
+    holder.textContent = 'Loading the picture…';
+    var show = function (el) {
+      var w = el.naturalWidth || el.width, h = el.naturalHeight || el.height;
+      if (!(w > 0 && h > 0) || !holder.parentNode) return;
+      var canvas = chosenCanvas(w, h);
+      var context = canvas.getContext('2d');
+      if (!context) return;
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(el, 0, 0, canvas.width, canvas.height);
+      holder.parentNode.replaceChild(canvas, holder);
+    };
+    var active = currentImage(space);
+    var key = img.uri && decodedImageKey(img.uri);
+    var ready = (active && active.id === img.id && space._imgEl && space._imgReady && space._imgEl) ||
+      (key && decodedImages.get(key));
+    holder._load = function () {
+      if (ready) { show(ready); return; }
+      if (!img.uri) { holder.textContent = 'This picture is not loaded yet'; return; }
+      var im = new Image();
+      im.onload = function () { show(im); };
+      im.onerror = function () { holder.textContent = 'The picture could not be read'; };
+      im.src = img.uri;
+    };
+    return holder;
   }
   function chosenHasInk(context, W, H) {
     try {
@@ -12387,7 +12444,7 @@
     setTimeout(function () {
       if (token !== chosenToken || !thumb.parentNode) return;
       if (chosenHasInk(thumb.getContext('2d'), thumb.width, thumb.height)) return;
-      var next = chosenThumb(panel);
+      var next = chosenPointsThumb(panel);
       if (!next) return;
       thumb.parentNode.replaceChild(next, thumb);
       chosenRefresh(panel, next, token, tries - 1);
@@ -12421,16 +12478,27 @@
     }
     var card = chosenCard;
     card.textContent = '';
-    var thumb = chosenThumb(panel);
+    var isPicture = detail.field === 'cv-pick-bg';
+    var thumb = isPicture
+      ? chosenPictureThumb(spaceById[spaceId], String(detail.value).split('|').slice(1).join('|'))
+      : chosenPointsThumb(panel);
     if (thumb) {
       card.appendChild(thumb);
-      chosenRefresh(panel, thumb, chosenToken, 6);
+      if (isPicture) thumb._load && thumb._load();
+      else chosenRefresh(panel, thumb, chosenToken, 6);
     }
     var title = panel.pane.querySelector('.cv-ptitle');
     var name = document.createElement('div');
     name.className = 'cv-chosen-name';
     name.textContent = (title && title.textContent.trim()) ||
       (spaceById[spaceId] && spaceById[spaceId].label) || '';
+    if (isPicture) {
+      var imageId = String(detail.value).split('|').slice(1).join('|');
+      var shown = spatialImages(spaceById[spaceId]).filter(function (im) {
+        return String(im.id) === imageId;
+      })[0];
+      if (shown) name.textContent += ' · ' + (shown.label || shown.id);
+    }
     card.appendChild(name);
     var place = document.createElement('div');
     place.className = 'cv-chosen-note';
