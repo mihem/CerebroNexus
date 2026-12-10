@@ -561,17 +561,19 @@ test_that("grouped Clonal UMAP panels brush their own cells and share them", {
     )
   )
   metadata <- groups$getMetaData()
-  expect_equal(panels, length(unique(metadata$sample)))
+  ## Two panels come first: every cell coloured by the group, and the whole
+  ## projection; then one panel per group.
+  expect_equal(panels, length(unique(metadata$sample)) + 2L)
 
-  ## A brush in the second panel selects only cells of the second group, and the
-  ## cells below the plot are those.
-  app$run_js(paste0(visible_boxes, "[1].click()"))
-  ## The canvas of the second panel, whichever layers its pane has attached.
+  ## A brush in the second group's panel (after the two leading ones) selects
+  ## only cells of that group, and the cells below the plot are those.
+  app$run_js(paste0(visible_boxes, "[3].click()"))
+  ## The canvas of the second group's panel, whichever layers its pane has attached.
   box <- app$get_js(paste0(
     "(function(){const panes=Array.from(document.querySelectorAll('",
     host,
     " .cv-pane')).filter(p=>p.getClientRects().length>0);",
-    "const c=Array.from(panes[1].querySelectorAll('canvas:not(.cv-mini)'))",
+    "const c=Array.from(panes[3].querySelectorAll('canvas:not(.cv-mini)'))",
     ".filter(c=>c.getClientRects().length>0)[0];",
     "const r=c.getBoundingClientRect();",
     "return {x:r.x,y:r.y,w:r.width,h:r.height};})()"
@@ -626,7 +628,7 @@ test_that("grouped Clonal UMAP panels brush their own cells and share them", {
   expect_length(saved_group, 1L)
   expect_identical(saved_group[[1L]]$values[[1L]], "sample")
   expect_identical(sort(unlist(config$selection$cells)), selected)
-  expect_identical(config$selection$geometry$panel, 1L)
+  expect_identical(config$selection$geometry$panel, 3L)
 
   ## Reset the page: ungroup and clear the selection.
   app$set_inputs(ir_p_umap_group_by = "", wait_ = FALSE)
@@ -664,7 +666,7 @@ test_that("grouped Clonal UMAP panels brush their own cells and share them", {
   )
   restored <- app$get_js(paste0(state, ".capture()"))
   expect_identical(sort(unlist(restored$selection$cells)), selected)
-  expect_identical(restored$selection$geometry$panel, 1L)
+  expect_identical(restored$selection$geometry$panel, 3L)
   app$wait_for_js(
     "document.getElementById('ir_clonalUMAP_number_of_selected_cells').textContent.includes('Selected')"
   )
