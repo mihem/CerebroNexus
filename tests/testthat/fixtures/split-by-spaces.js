@@ -103,6 +103,21 @@ spaceById = {}; space('s');
 out = applySplitSpaces(wide, built(['s']));
 assert.strictEqual(out.spaces.length, 5);
 delete splitPicked.g2;
+// Another Split by column starts again at All groups, and so does the same one
+// after Split by was set to None.
+splitPicked.g2 = 'e';
+var other = { split: { column: 'g3', levels: ['a', 'b', 'c', 'd', 'e'],
+  codes: [0, 1, 2, 3, 4, 4], max_panels: 3 } };
+spaceById = {}; space('s');
+out = applySplitSpaces(other, built(['s']));
+assert.strictEqual(out.spaces.length, 5);
+assert.deepStrictEqual(splitPicked, {});
+splitPicked.g3 = 'e';
+spaceById = {}; space('s');
+applySplitSpaces({}, built(['s']));
+spaceById = {}; space('s');
+out = applySplitSpaces(other, built(['s']));
+assert.strictEqual(out.spaces.length, 5);
 // Within the limit the field is still described, with every group shown.
 wide.split.max_panels = 100;
 spaceById = {}; space('s');

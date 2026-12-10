@@ -9389,6 +9389,7 @@
   function splitLinkedSpaces(order) {
     splitGroupsSpec = null;
     var out = splitLinkedSpacesCore(order);
+    if (!splitGroupsSpec) { splitColumn = null; splitPicked = {}; }
     syncSplitGroups(splitGroupsSpec);
     return out;
   }
@@ -13804,6 +13805,7 @@
   // is also how a group past the limit is reached; a note says so for as long
   // as groups are left out. The limits are read here and nowhere else.
   var splitPicked = {};         // split column -> the one group shown (absent: all)
+  var splitColumn = null;       // the column the pick belongs to; another resets it
   var splitGroupsSpec = null;
   var SPLIT_ALL = '__all__';
   function splitLimits() {
@@ -13812,6 +13814,8 @@
   }
   // The slots (levels, N/A last) to draw: the group picked, else the first.
   function splitSlots(column, names, present, perSpace) {
+    // A new Split by column starts again at All groups.
+    if (column !== splitColumn) { splitColumn = column; splitPicked = {}; }
     var one = splitPicked[column];
     if (one != null) {
       var hit = present.filter(function (slot) { return names[slot] === one; });
@@ -13889,6 +13893,7 @@
   function applySplitSpaces(data, built, meta) {
     splitGroupsSpec = null;
     var out = applySplitSpacesCore(data, built, meta);
+    if (!splitGroupsSpec) { splitColumn = null; splitPicked = {}; }
     syncSplitGroups(splitGroupsSpec);
     return out;
   }

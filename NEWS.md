@@ -13,8 +13,8 @@
   Split by (all pages with Split by except Clonal projection) offers All groups,
   the default, or one group, which then shows alone after the leading panels;
   a group past the limit is reached the same way, and a note stays under the
-  field while groups are left out. On Clonal projection the Group filters in
-  Settings pick the groups. The limits (100 panels, 500 levels)
+  field while groups are left out; a new Split by column starts again at All
+  groups. On Clonal projection the Group filters in Settings pick the groups. The limits (100 panels, 500 levels)
   are set once in R and sent to every page, Linked views included. A 3D projection stays
   one plot and says so. The cells are split in the browser from coordinates
   already sent, so large data sets stay responsive. Clonal projection used to
