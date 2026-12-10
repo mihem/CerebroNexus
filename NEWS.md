@@ -35,6 +35,9 @@
   Removing an item with its cross in the Chosen list no longer chooses the
   option that moves under the pointer (genes were re-added as one was removed),
   and the gene fields show "N chosen · None" to clear them in one click.
+  Pointing at a gene of the Gene expression page's list shows the card with the
+  gene's expression on the plot (a sample of the cells, asked of the server once
+  per gene and frame, after the pointer rests for a moment).
   The count with All and One now shows from two sections (it needed three), and
   the Projection field has it too.
   A multiple-choice field holding one item is as wide as its chip needs, like

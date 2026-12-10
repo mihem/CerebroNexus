@@ -12286,7 +12286,7 @@
   // and a card with the panel's picture, its place in the layout and a map of
   // the layout with what is on screen. The card is also the answer for a panel
   // that was scrolled out of sight, where a ring cannot be seen.
-  var chosenPane = null, chosenCard = null, chosenToken = 0;
+  var chosenPane = null, chosenCard = null, chosenToken = 0, chosenTimer = 0;
   var CHOSEN_PICTURES = { 'cv-pick-bg': 1, 'spatial_projection_grid_background_images': 1 };
   function chosenSpaceId(field, value, group) {
     var found = null;
@@ -12334,7 +12334,55 @@
         : null;
     }
     if (field === 'spatial_projection_sections') return chosenSectionPreview(value);
+    if (field === 'expression_genes_input') return chosenGenePreview(value);
     return null;
+  }
+  // A gene of the Gene(s) list: its values over the plotted cells come from the
+  // server (a sample of them), once for each gene and frame, and are drawn on
+  // the projection shown.
+  var chosenGeneRows = { frame: null, rows: {} };
+  function chosenGenePreview(gene) {
+    var panel = panels.filter(function (p) {
+      return p.spaceId && p.pane && visibleRect(p.pane);
+    })[0];
+    var space = panel && spaceById[panel.spaceId];
+    if (!space || !space.x || !space.y) return null;
+    if (chosenGeneRows.frame !== D) chosenGeneRows = { frame: D, rows: {} };
+    var held = chosenGeneRows.rows[gene];
+    if (held && held.v) {
+      if (held.n !== space.x.length) return null;   // not the cells of this plot
+      var picks = [];
+      for (var k = 0; k < held.v.length; k++) picks.push(k);
+      picks.sort(function (a, b) { return held.v[a] - held.v[b]; });
+      // The colours the plot has for expression, so the card reads like it.
+      var field = null;
+      try { field = fieldForMode(panelColorMode(panel)); } catch (e) { field = null; }
+      var palette = field && field.palette && field.palette.length >= 256 ? field.palette : null;
+      return { label: gene, x: space.x, y: space.y, spatial: false, noMap: true,
+        picks: picks.map(function (k) { return k * held.step; }),
+        colorAt: function (i) {
+          var v = held.v[i / held.step], t = held.max > 0 ? v / held.max : 0;
+          return palette ? palette[Math.round(Math.max(0, Math.min(1, t)) * 255)] : viridisCss(t);
+        },
+        note: 'Expression on this plot, 0 to ' + held.max.toFixed(1) + ' (this gene alone)' };
+    }
+    if (!held && typeof Shiny !== 'undefined' && Shiny.setInputValue) {
+      chosenGeneRows.rows[gene] = { waiting: true };
+      Shiny.setInputValue('expression_gene_preview_request',
+        { gene: gene, key: currentDatasetContextKey() + '::' + gene, nonce: Date.now() },
+        { priority: 'event' });
+    }
+    return null;
+  }
+  function receiveGenePreview(message) {
+    if (!message || !message.v || !datasetMessageFresh(message)) return;
+    if (chosenGeneRows.frame !== D) chosenGeneRows = { frame: D, rows: {} };
+    chosenGeneRows.rows[message.gene] = { v: [].concat(message.v), n: message.n,
+      step: message.step, max: message.max };
+    var last = chosenLast;
+    if (last && last.field === 'expression_genes_input' && last.value === message.gene) {
+      showChosenHover(last);
+    }
   }
   // Spatial's sections not chosen have no points in the browser: the server
   // sends a small sample of positions, once for each, when one is pointed at.
@@ -12456,16 +12504,17 @@
     var ref = panels.filter(function (p) {
       return p.spaceId && p.pane && visibleRect(p.pane) && p.ok;
     })[0];
-    if (!ref && !src.mono) return null;
-    var xs = src.x, ys = src.y, cells = src.cells;
-    var m = cells ? cells.length : xs.length;
+    var free = src.mono || src.picks;
+    if (!ref && !free) return null;
+    var xs = src.x, ys = src.y, cells = src.cells, picks = src.picks;
+    var m = picks ? picks.length : cells ? cells.length : xs.length;
     if (!m) return null;
-    var step = Math.max(1, Math.ceil(m / 20000));
+    var step = picks ? 1 : Math.max(1, Math.ceil(m / 20000));
     var mask = null;
-    try { mask = src.mono ? null : shownState(ref).mask; } catch (e) { mask = null; }
+    try { mask = free ? null : shownState(ref).mask; } catch (e) { mask = null; }
     var idx = [], x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (var c = 0; c < m; c += step) {
-      var i = cells ? cells[c] : c, xv = xs[i], yv = ys[i];
+      var i = picks ? picks[c] : cells ? cells[c] : c, xv = xs[i], yv = ys[i];
       if (xv == null || yv == null || isNaN(xv) || isNaN(yv)) continue;
       if (mask && mask.length > i && !mask[i]) continue;
       idx.push(i);
@@ -12485,7 +12534,9 @@
     var buckets = {};
     idx.forEach(function (i) {
       var col;
-      try { col = src.mono ? '#4b5563' : colorOf(i, ref); } catch (e) { col = '#888888'; }
+      try {
+        col = src.colorAt ? src.colorAt(i) : src.mono ? '#4b5563' : colorOf(i, ref);
+      } catch (e) { col = '#888888'; }
       (buckets[col] || (buckets[col] = [])).push(i);
     });
     Object.keys(buckets).forEach(function (col) {
@@ -12610,7 +12661,9 @@
     card.appendChild(name);
     var place = document.createElement('div');
     place.className = 'cv-chosen-note';
-    if (!me) {
+    if (source && source.note) {
+      place.textContent = source.note;
+    } else if (!me) {
       place.textContent = isPicture ? 'Its section is not on screen' : 'Not in the views yet';
     } else {
       var where = me.on ? 'on screen'
@@ -12620,7 +12673,7 @@
         : where;
     }
     card.appendChild(place);
-    if (layout.cells.length > 1) {
+    if (layout.cells.length > 1 && !(source && source.noMap)) {
       var map = document.createElement('div');
       map.className = 'cv-chosen-map';
       var cw = Math.max(4, Math.min(18, Math.floor(150 / layout.cols) - 3));
@@ -12657,8 +12710,17 @@
     card.style.setProperty('--cv-chosen-arrow', Math.round(middle - top - 5) + 'px');
   }
   if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('cerebro:chosen-hover', function (event) {
-    chosenLast = event.detail && event.detail.value != null ? event.detail : null;
-    showChosenHover(event.detail || {});
+    var detail = event.detail || {};
+    chosenLast = detail.value != null ? detail : null;
+    clearTimeout(chosenTimer);
+    // A list of genes is long: the pointer passes many on its way, and only
+    // the one it rests on is asked for.
+    if (detail.field === 'expression_genes_input' && detail.value != null) {
+      hideChosenHover();
+      chosenTimer = setTimeout(function () { showChosenHover(detail); }, 180);
+      return;
+    }
+    showChosenHover(detail);
   });
 
   // The Columns field offers Auto and 1..N, N being what the layout can use:
@@ -16173,6 +16235,7 @@
     });
     Shiny.addCustomMessageHandler('cerebro_background_preset_code', showPresetCode);
     Shiny.addCustomMessageHandler('spatial_section_preview', receiveSectionPreview);
+    Shiny.addCustomMessageHandler('expression_gene_preview', receiveGenePreview);
     // Overlay data (region outlines) for the drawn frame: replaced in place,
     // without touching the frame's cells or their GPU data.
     Shiny.addCustomMessageHandler('cell_view_extra', function (message) {
