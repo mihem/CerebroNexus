@@ -17,6 +17,12 @@
   The Columns field offers only what can be used: no more columns than panels,
   and no more than fit at the minimum panel width, so 3 panels give 1 to 3.
   The same holds for the Columns field of Linked views.
+  The multi-select fields that choose panels (Linked views' Projection and
+  Sections, Spatial's Sections) stay open while you remove items from their
+  Chosen list: Selectize took a click there for one outside the field and
+  closed it, so removing many took a reopen each time. They also keep at least
+  one item, so the page no longer ends up with no views and a Loading message
+  that never goes away.
 
 # CerebroNexus 8.5.17
 

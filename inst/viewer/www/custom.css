@@ -3970,6 +3970,7 @@ body .cerebro-ms-collapse.is-many.is-open .selectize-input > .item { display: no
 }
 .cerebro-ms-more:hover { background: var(--c-amber-200, #fbd49a); }
 .cerebro-ms-more:empty { display: none; }
+body .cerebro-ms-collapse.is-last .selectize-input > .item > a.remove { display: none; }
 body .selectize-dropdown.cerebro-ms-dropdown {
   min-width: max(100%, 280px) !important;
   max-height: var(--cerebro-ms-menu-max-height, 70vh);

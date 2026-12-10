@@ -8547,6 +8547,10 @@
     var spaceLabels = ids.map(function (id) {
       return esc((spaceById[id] && spaceById[id].label) || id);
     }).join(' · ');
+    if (!ids.length) {
+      meta.textContent = fmt(D.n) + ' cells · no views chosen: pick a projection or a section above';
+      return;
+    }
     meta.innerHTML = fmt(D.n) + ' cells · ' + ids.length +
       ' linked spaces (' + spaceLabels + ')' +
       (D.clone ? ' · ' + fmt(D.clone.n_receptor) + ' receptor-bearing cells, ' +

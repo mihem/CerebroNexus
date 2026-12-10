@@ -21,6 +21,17 @@
     });
   }
 
+  // The fields that choose panels keep at least one: Linked views' embeddings
+  // and sections, and Spatial's sections. Without one there is nothing to show.
+  var KEEP_ONE = ["cv-pick-proj", "cv-pick-spatial", "spatial_projection_sections"];
+  function keepOne(instance) {
+    // Selectize asks before deleting the selection (the cross on a chip, the
+    // Delete and Backspace keys); false cancels it.
+    instance.settings.onDelete = function (values) {
+      return instance.items.length - values.length >= 1;
+    };
+  }
+
   function enhance(select) {
     if (!select) return;
     var instance = select.selectize;
@@ -40,6 +51,7 @@
     instance.updatePlaceholder();
     instance.$wrapper.addClass("cerebro-multiselect");
     select._cerebroMultiSelectInstance = instance;
+    if (KEEP_ONE.indexOf(select.id) >= 0) keepOne(instance);
     collapse(instance);
     if (COUNTED.indexOf(select.id) >= 0) countTools(select, instance);
     if (CAPPED.indexOf(select.id) >= 0) applyCap(select);
@@ -76,8 +88,11 @@
     var chosen = document.createElement("div");
     chosen.className = "cerebro-ms-chosen";
     chosen.addEventListener("mousedown", function (event) {
-      // Keep the field open; a cross removes its item.
+      // Keep the field open; a cross removes its item. Selectize's own
+      // document-level mousedown treats a click inside this list as one outside
+      // the field and blurs it, so the click goes no further.
       event.preventDefault();
+      event.stopPropagation();
       var cross = event.target.closest && event.target.closest("[data-remove]");
       if (cross) instance.removeItem(cross.getAttribute("data-remove"));
     });
@@ -92,6 +107,8 @@
       });
     };
     var many = function () { return instance.items.length > 1; };
+    // A field that must keep one item shows no cross on its last chip.
+    var keepsOne = KEEP_ONE.indexOf(instance.$input[0].id) >= 0;
     var fillChosen = function () {
       if (!wrapper.classList.contains("is-open") || !many()) {
         if (chosen.parentNode) chosen.parentNode.removeChild(chosen);
@@ -110,6 +127,14 @@
     var update = function () {
       var isMany = many();
       wrapper.classList.toggle("is-many", isMany);
+      wrapper.classList.toggle("is-last", keepsOne && instance.items.length <= 1);
+      if (keepsOne) {
+        if (instance.items.length <= 1) {
+          wrapper.setAttribute("title", "At least one is needed");
+        } else {
+          wrapper.removeAttribute("title");
+        }
+      }
       badge.textContent = isMany ? instance.items.length + "+" : "";
       badge.setAttribute("aria-label", isMany ? "Show all " + instance.items.length : "");
       fillChosen();
