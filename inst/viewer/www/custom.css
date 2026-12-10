@@ -3715,7 +3715,7 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
    row. The toolbar is then as low as its fields allow and the plot gets the
    rest of the window.
    ========================================================================= */
-:root { --c-field-min: 140px; --c-multi-min: 220px; }
+:root { --c-field-min: 140px; --c-multi-min: 220px; --c-gene-min: 220px; }
 body .cerebro-viz-toolbar .form-group,
 body .cerebro-viz-toolbar .shiny-conditional--shown:has(> .form-group),
 body .cerebro-viz-primary .ir-flow-control-item {
@@ -3837,12 +3837,15 @@ body .coordviews-page .cv-topbar .cerebro-rgb-select .selectize-input:not(.has-i
 /* A field that just appeared breathes twice: a ring of one width all round
    (an outline, so nothing clips it and it follows the corners). */
 @keyframes cv-field-breathe {
-  0%, 100% { outline-color: transparent; outline-width: 0; }
-  50% { outline-color: var(--c-amber); outline-width: 4px; }
+  0%, 100% { outline-color: transparent; outline-width: 0; outline-offset: 0; }
+  50% {
+    outline-color: color-mix(in srgb, var(--c-amber) 55%, transparent);
+    outline-width: 3px; outline-offset: 1px;
+  }
 }
 .cv-field-ring :is(.selectize-input, select) {
   outline: 0 solid transparent; outline-offset: 0;
-  animation: cv-field-breathe 1s ease-in-out 2;
+  animation: cv-field-breathe 1.1s ease-in-out 2;
 }
 /* Spatial: the grid's fields after the plot's, before the actions. */
 body .cerebro-viz-toolbar .spatial-grid-controls > .form-group,
@@ -3998,8 +4001,14 @@ body .cerebro-ms-collapse.is-last .selectize-input > .item > a.remove { display:
 body .cerebro-ms-collapse.is-last.selectize-control.plugin-remove_button .selectize-input > .item {
   padding-right: 8px !important;
 }
+/* The gene fields (Gene(s), Spatial's Gene) are as wide as their list: a gene
+   name and its chip fit, and the list opens no wider than the box. */
+body .cerebro-viz-toolbar .form-group:has(#expression_genes_input, #spatial_projection_feature_to_display),
+body .coordviews-page .cv-topbar .cv-ctl:has(#coordviews_gene) {
+  min-width: min(var(--c-gene-min), 100%) !important;
+}
 body .selectize-dropdown.cerebro-ms-dropdown {
-  min-width: max(100%, 280px) !important;
+  min-width: max(100%, var(--c-gene-min)) !important;
   max-height: var(--cerebro-ms-menu-max-height, 70vh);
   overflow-y: auto !important;
 }

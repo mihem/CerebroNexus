@@ -8155,12 +8155,14 @@
   // finds it. Hiding it, or a reader who asked for less motion, is instant.
   function slideIn(el) {
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (still || !el.offsetWidth) return;
+    // A box is animated once at a time, however many records name it.
+    if (still || !el.offsetWidth || el._cvFx) return;
+    el._cvFx = true;
     el.style.transition = 'none';
     el.style.marginRight = -(el.offsetWidth + 10) + 'px';
     el.style.opacity = '0';
     void el.offsetWidth;
-    el.style.transition = 'margin-right 300ms ease-out, opacity 300ms ease-out';
+    el.style.transition = 'margin-right 260ms cubic-bezier(.22, .7, .25, 1), opacity 260ms ease-out';
     el.style.marginRight = '0px';
     el.style.opacity = '1';
     setTimeout(function () {
@@ -8168,8 +8170,11 @@
       el.style.marginRight = '';
       el.style.opacity = '';
       el.classList.add('cv-field-ring');
-      setTimeout(function () { el.classList.remove('cv-field-ring'); }, 2100);
-    }, 320);
+      setTimeout(function () {
+        el.classList.remove('cv-field-ring');
+        el._cvFx = false;
+      }, 2300);
+    }, 270);
   }
   function revealField(el, show) {
     if (!el) return;
@@ -8186,7 +8191,7 @@
   // channels, Gene expression's Gene(s) and RGB channels). A panel that comes up
   // within a moment of a reader changing a toolbar field animates its fields;
   // one that comes up with the page, or a data set, does not.
-  var toolbarChangeAt = 0;
+  var toolbarChangeAt = 0, toolbarBefore = null;
   function toolbarBoxes(root, out) {
     Array.prototype.forEach.call(root.children, function (child) {
       if (getComputedStyle(child).display === 'contents') {
@@ -8197,22 +8202,57 @@
     });
     return out;
   }
+  function boxInput(box) {
+    var control = box.querySelector('select[id], input[id]');
+    return control ? control.id : '';
+  }
   function watchToolbarReveals() {
     if (!window.jQuery || !document.body) return;
+    // A reader's change in the toolbar: the fields on show then are noted, so a
+    // field that is drawn again with the same input is not taken for a new one.
     window.jQuery(document).on('change', '.cerebro-viz-toolbar select, .cerebro-viz-toolbar input',
-      function () { toolbarChangeAt = Date.now(); });
+      function () {
+        toolbarChangeAt = Date.now();
+        toolbarBefore = new Set();
+        Array.prototype.forEach.call(document.querySelectorAll('.cerebro-viz-toolbar .form-group'), function (box) {
+          if (box.offsetWidth && boxInput(box)) toolbarBefore.add(boxInput(box));
+        });
+      });
     new MutationObserver(function (records) {
-      if (Date.now() - toolbarChangeAt > 1500) return;
+      var since = Date.now() - toolbarChangeAt;
+      if (since > 3000) return;
+      var seen = new Set();
       records.forEach(function (record) {
-        var el = record.target;
-        if (!el.classList || !el.classList.contains('shiny-conditional--shown') ||
-            (record.oldValue || '').indexOf('shiny-conditional--shown') >= 0 ||
-            !el.closest('.cerebro-viz-toolbar') ||
-            el.closest('.coordviews-page')) return;
-        toolbarBoxes(el, []).forEach(slideIn);
+        var found = [];
+        if (record.type === 'attributes') {
+          var el = record.target;
+          if (since > 1500 || !el.classList || !el.classList.contains('shiny-conditional--shown') ||
+              (record.oldValue || '').indexOf('shiny-conditional--shown') >= 0) return;
+          found = toolbarBoxes(el, []);
+        } else {
+          // An output drawn by the server (Panel colours, a note's controls).
+          Array.prototype.forEach.call(record.addedNodes, function (node) {
+            if (node.nodeType !== 1 || !node.closest('.cerebro-viz-toolbar')) return;
+            if (getComputedStyle(node).display === 'contents') toolbarBoxes(node, found);
+            else if (node.matches('.form-group, .cerebro-groups-switches') && node.offsetWidth) found.push(node);
+            else Array.prototype.forEach.call(node.querySelectorAll('.form-group'), function (box) {
+              if (box.offsetWidth && !box.parentElement.closest('.form-group')) found.push(box);
+            });
+            found = found.filter(function (box) {
+              var id = boxInput(box);
+              return !(id && toolbarBefore && toolbarBefore.has(id));
+            });
+          });
+        }
+        found.forEach(function (box) {
+          if (!seen.has(box) && box.closest('.cerebro-viz-toolbar') && !box.closest('.coordviews-page')) {
+            seen.add(box);
+            slideIn(box);
+          }
+        });
       });
     }).observe(document.body, { attributes: true, attributeFilter: ['class'],
-      attributeOldValue: true, subtree: true });
+      attributeOldValue: true, childList: true, subtree: true });
   }
   if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
     if (document.readyState === 'loading') {

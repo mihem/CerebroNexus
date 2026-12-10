@@ -46,8 +46,11 @@
   (Spatial's follows Embedding), as it already did on the other pages.
   On Linked views the Gene(s), Panel colours and RGB channel fields now sit right
   beside Colour by. These, and the Gene and RGB channel fields of Spatial and
-  Gene expression, slide in and breathe twice (an even ring all round) when a
-  change the reader makes brings them up, unless they have asked for less motion.
+  Gene expression, slide in and breathe twice (a soft ring, even all round) when
+  a change the reader makes brings them up, whether the page shows them or the
+  server draws them (Panel colours), unless they have asked for less motion.
+  The gene fields are 220 px wide on every page and their list opens as wide as
+  the box (it was 280 px under a 140 px box).
   A multiple-choice field holding one item is as wide as its chip needs, like
   one holding many (it kept a 220 px floor), and the chip of a field that must keep
   its last item has even padding without the cross.
