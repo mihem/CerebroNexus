@@ -23,8 +23,14 @@ function built(ids) {
 const data = { split: { levels: ['a', 'b'], codes: [1, 0, -1, 1, 0, 1], max_panels: 12 } };
 
 var out = (space('s'), applySplitSpaces(data, built(['s'])));
-assert.deepStrictEqual(out.spaces, ['s::split:0', 's::split:1', 's::split:2']);
+// The whole projection comes first, over every cell, then one panel per level.
+assert.deepStrictEqual(out.spaces, ['s::split:all', 's::split:0', 's::split:1', 's::split:2']);
 assert.strictEqual(spaceById['s'], undefined);
+assert.strictEqual(spaceById['s::split:all']._cells, null);
+assert.strictEqual(spaceById['s::split:all'].label, 'All cells \u00b7 6 cells');
+assert.strictEqual(out.modes['s::split:all'], 'mode:s');
+assert.strictEqual(spaceById['s::split:all']._unitArrays, spaceById['s::split:0']._unitArrays);
+assert.strictEqual(spaceById['s::split:all'].x, spaceById['s::split:0'].x);
 assert.deepStrictEqual(Array.from(spaceById['s::split:0']._cells), [1, 4]);
 assert.deepStrictEqual(Array.from(spaceById['s::split:1']._cells), [0, 3, 5]);
 assert.deepStrictEqual(Array.from(spaceById['s::split:2']._cells), [2]);
@@ -35,15 +41,20 @@ assert.deepStrictEqual(spaceById['s::split:0'].xRange, [0, 5]);
 assert.strictEqual(spaceById['s::split:0']._unitArrays, spaceById['s::split:1']._unitArrays);
 assert.strictEqual(spaceById['s::split:0'].x, spaceById['s::split:1'].x);
 
-// Several spaces (separate gene panels): levels x spaces, capped.
+// Several spaces (separate gene panels): (whole + levels) x spaces, capped.
 spaceById = {}; space('g1'); space('g2');
 out = applySplitSpaces(data, built(['g1', 'g2']));
-assert.strictEqual(out.spaces.length, 6);
+assert.strictEqual(out.spaces.length, 8);
+assert.strictEqual(spaceById['g1::split:all'].label, 'g1 \u00b7 All cells \u00b7 6 cells');
 assert.strictEqual(spaceById['g1::split:0'].label, 'g1 \u00b7 a \u00b7 2 cells');
 spaceById = {}; space('g1'); space('g2');
 cap = 2;
 out = applySplitSpaces(data, built(['g1', 'g2']));
-assert.deepStrictEqual(out.spaces, ['g1::split:0', 'g2::split:0']);
+assert.deepStrictEqual(out.spaces, ['g1::split:all', 'g1::split:0', 'g2::split:all', 'g2::split:0']);
+cap = 3;
+spaceById = {}; space('s');
+out = applySplitSpaces(data, built(['s']));
+assert.deepStrictEqual(out.spaces, ['s::split:all', 's::split:0', 's::split:1']);
 cap = 0;
 
 // A 3-D space, missing codes or a code vector of another length: unchanged.

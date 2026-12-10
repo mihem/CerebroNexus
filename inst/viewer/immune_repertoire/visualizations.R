@@ -610,6 +610,8 @@ output[["ir_selection_status_UI"]] <- renderUI({
 ## Within a panel, cells without the receptor come first and the most expanded
 ## clones last, so they are painted on top. Panels share axis ranges and are
 ## titled with their group and the number of cells that carry the receptor.
+## The first panel is the whole projection (`whole`: every cell of the frame,
+## whatever its group), so the split keeps the global view.
 ir_clonal_umap_panels <- function(df, projection) {
   groups <- df$.umap_group
   order_rows <- order(
@@ -662,6 +664,20 @@ ir_clonal_umap_panels <- function(df, projection) {
       y_range = y_range
     )
   })
+  whole <- list(
+    id = "all",
+    label = paste0(
+      "All cells  ·  ",
+      format(sum(!is.na(expansion)), big.mark = ","),
+      if (sum(!is.na(expansion)) == 1L) " cell" else " cells",
+      " with receptor"
+    ),
+    start = 0L,
+    count = length(x),
+    whole = TRUE,
+    x_range = x_range,
+    y_range = y_range
+  )
   list(
     ## NULL when the cells are named by canonical row only.
     keys = if ("barcode" %in% names(df)) as.character(df$barcode[order_rows]),
@@ -671,7 +687,7 @@ ir_clonal_umap_panels <- function(df, projection) {
     group_code = match(label, levels) - 1L,
     levels = levels,
     colors = colors,
-    panels = panels[!vapply(panels, is.null, logical(1))]
+    panels = c(list(whole), panels[!vapply(panels, is.null, logical(1))])
   )
 }
 

@@ -17,6 +17,10 @@
   The Columns field offers only what can be used: no more columns than panels,
   and no more than fit at the minimum panel width, so 3 panels give 1 to 3.
   The same holds for the Columns field of Linked views.
+  The first panel is always the whole projection (all cells, titled "All
+  cells" on the specialist pages), followed by one panel per group, so the
+  global view is not lost when the projection is cut up. It is extra to the 12
+  groups, and counts only against a browser's lower panel cap.
   The multi-select fields that choose panels (Linked views' Projection and
   Sections, Spatial's Sections) stay open while you remove items from their
   Chosen list: Selectize took a click there for one outside the field and

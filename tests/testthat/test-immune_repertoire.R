@@ -178,6 +178,12 @@ test_that("grouped Clonal UMAP panels partition the cells and label their counts
 
   ## cells of every group land in exactly one panel, a slice of the frame's
   ## rows; the empty group has none, and no panel carries its own arrays
+  ## the first panel is the whole projection: every row of the frame
+  whole <- out$panels[[1L]]
+  expect_true(whole$whole)
+  expect_identical(whole$start + seq_len(whole$count), 1:6)
+  expect_match(whole$label, "^All cells +· +4 cells with receptor$")
+  out$panels <- out$panels[-1L]
   expect_length(out$panels, 2L)
   slice <- function(panel) panel$start + seq_len(panel$count)
   expect_identical(lapply(out$panels, slice), list(1:2, 3:6))

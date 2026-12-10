@@ -9343,8 +9343,12 @@
     var shown = [];
     for (var k = 0; k < cells.length; k++) if (cells[k].length) shown.push(k);
     var totalShown = shown.length;
-    var limit = Math.min(12, panelCap() || Infinity);
-    var perSpace = Math.max(1, Math.floor(limit / Math.max(1, order.length)));
+    var cap = panelCap(), limit = Math.min(12, cap || Infinity);
+    // Each embedding keeps its unsplit panel first (the global view); it
+    // counts against a browser's panel cap but not the 12-group limit.
+    var perSpace = Math.floor(limit / Math.max(1, order.length));
+    if (cap && cap <= 12) perSpace -= 1;
+    perSpace = Math.max(1, perSpace);
     shown = shown.slice(0, perSpace);
     if (notify) {
       if (totalShown > shown.length && notify.show) {
@@ -9377,6 +9381,7 @@
         };
         splitRangeCache.set(source.x, range);
       }
+      out.push(spaceId);
       shown.forEach(function (slot) {
         var virtualId = spaceId + '::split:' + slot;
         var name = slot === levels.length ? 'N/A' : String(levels[slot]);
@@ -11945,6 +11950,9 @@
     var seen = new Uint8Array(n), cells = [];
     for (var p = 0; p < panels.length; p++) {
       if (!isSlice(panels[p])) { cells.push(null); continue; }
+      // The whole projection overlaps every other panel: it draws all the
+      // cells the others do, taken once they are known.
+      if (panels[p].whole) { cells.push(null); continue; }
       var start = Number(panels[p].start), count = Number(panels[p].count);
       var own = new Int32Array(count), found = 0;
       for (var j = start; j < start + count; j++) {
@@ -11957,6 +11965,12 @@
       // Canonical order, as unitOf() and buildGpuData() visit them.
       cells.push(own.subarray(0, found).sort());
     }
+    panels.forEach(function (panel, p) {
+      if (!panel.whole || !isSlice(panel)) return;
+      var all = new Int32Array(n), count = 0;
+      for (var at = 0; at < n; at++) if (seen[at]) all[count++] = at;
+      cells[p] = all.subarray(0, count);
+    });
     return { x: x, y: y, cells: cells };
   }
   // ---- Spatial section grid ------------------------------------------------
@@ -13719,8 +13733,14 @@
     if (rows) cells.forEach(function (list) { list.sort(); });
     var shown = [];
     for (i = 0; i <= empty; i++) if (sizes[i] > 0) shown.push(i);
-    var limit = Math.min(Number(split.max_panels) || 12, panelCap() || Infinity);
-    shown = shown.slice(0, Math.max(1, Math.floor(limit / built.spaces.length)));
+    var maxPanels = Number(split.max_panels) || 12, cap = panelCap();
+    var limit = Math.min(maxPanels, cap || Infinity);
+    // The first panel of each space is the whole projection (all cells), so
+    // the split never loses the global view. It counts against a browser's
+    // panel cap, not against the page's own 12-group limit.
+    var perSpace = Math.floor(limit / built.spaces.length);
+    if (cap && cap <= maxPanels) perSpace -= 1;
+    shown = shown.slice(0, Math.max(1, perSpace));
     if (!shown.length) return built;
     var ranges = {};
     var xRange = validRange(first.xRange) ? first.xRange : finiteRange(first.x);
@@ -13733,6 +13753,20 @@
     built.spaces.forEach(function (baseId) {
       var base = spaceById[baseId];
       delete spaceById[baseId];
+      var wholeId = baseId + '::split:all';
+      var wholeTitle = 'All cells \u00b7 ' + D.n.toLocaleString() + ' cells';
+      spaceById[wholeId] = Object.assign({}, base, {
+        id: wholeId,
+        label: built.spaces.length > 1 ? base.label + ' \u00b7 ' + wholeTitle : wholeTitle,
+        _projectionName: wholeId,
+        _cells: null,
+        _unitArrays: unitArrays,
+        _splitLevel: -1,
+        xRange: ranges.x || base.xRange,
+        yRange: ranges.y || base.yRange
+      });
+      out.spaces.push(wholeId);
+      out.modes[wholeId] = built.modes[baseId];
       shown.forEach(function (slot) {
         var spaceId = baseId + '::split:' + slot;
         var name = slot === empty ? 'N/A' : levels[slot];
