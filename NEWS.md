@@ -27,6 +27,8 @@
   with the panel's coordinates alone (a Background images item shows its
   picture instead), its row and column, and a small map of the layout
   that marks what is on screen, so a panel scrolled out of sight can be found.
+  The options not chosen yet have the card too (a projection or section drawn
+  small, or the picture itself), on Linked views and Spatial.
   The Background images field always offers None.
 
 # CerebroNexus 8.5.17

@@ -12287,7 +12287,8 @@
   // the layout with what is on screen. The card is also the answer for a panel
   // that was scrolled out of sight, where a ring cannot be seen.
   var chosenPane = null, chosenCard = null, chosenToken = 0;
-  function chosenSpaceId(field, value) {
+  var CHOSEN_PICTURES = { 'cv-pick-bg': 1, 'spatial_projection_grid_background_images': 1 };
+  function chosenSpaceId(field, value, group) {
     var found = null;
     if (field === 'cv-pick-proj') {
       found = projectionId(value);
@@ -12301,8 +12302,38 @@
     } else if (field === 'cv-pick-bg') {
       var space = pictureSections()[parseInt(value, 10)];
       found = space && space.id;
+    } else if (field === 'spatial_projection_grid_background_images') {
+      singleGridSpaces.forEach(function (spaceId) {
+        var section = spaceById[spaceId];
+        if (!found && section && section._gridSection === group) found = spaceId;
+      });
     }
     return found;
+  }
+  // What a Background images item stands for: the picture, in its section.
+  function chosenImage(detail, space) {
+    if (!space) return null;
+    var images = spatialImages(space);
+    var id = detail.field === 'cv-pick-bg'
+      ? String(detail.value).split('|').slice(1).join('|') : null;
+    return images.filter(function (im) {
+      return id !== null ? String(im.id) === id : (im.label || im.id) === detail.label;
+    })[0] || null;
+  }
+  // The coordinates of a projection or a section that no panel shows (the
+  // Linked views' pickers hold them all); null where the browser has none.
+  function chosenSource(field, value) {
+    if (field === 'cv-pick-proj') {
+      var pj = D.projections && D.projections[value];
+      return pj && pj.x && pj.y ? { label: projSpaceLabel(value), x: pj.x, y: pj.y, spatial: false } : null;
+    }
+    if (field === 'cv-pick-spatial') {
+      var sample = spatialSamples().filter(function (sm) { return sm.name === value; })[0];
+      return sample && sample.x && sample.y
+        ? { label: sample.label || sample.name, x: sample.x, y: sample.y, cells: sample._cells, spatial: true }
+        : null;
+    }
+    return null;
   }
   function chosenLayout(target) {
     var cells = [];
@@ -12395,10 +12426,58 @@
     }
     return canvas;
   }
+  // A projection or section no panel shows: its points, drawn small, in the
+  // colours the views use (a sample of at most 20000 cells).
+  function chosenSketch(src) {
+    var ref = panels.filter(function (p) {
+      return p.spaceId && p.pane && visibleRect(p.pane) && p.ok;
+    })[0];
+    if (!ref) return null;
+    var xs = src.x, ys = src.y, cells = src.cells;
+    var m = cells ? cells.length : xs.length;
+    if (!m) return null;
+    var step = Math.max(1, Math.ceil(m / 20000));
+    var mask = null;
+    try { mask = shownState(ref).mask; } catch (e) { mask = null; }
+    var idx = [], x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (var c = 0; c < m; c += step) {
+      var i = cells ? cells[c] : c, xv = xs[i], yv = ys[i];
+      if (xv == null || yv == null || isNaN(xv) || isNaN(yv)) continue;
+      if (mask && mask.length > i && !mask[i]) continue;
+      idx.push(i);
+      if (xv < x0) x0 = xv; if (xv > x1) x1 = xv;
+      if (yv < y0) y0 = yv; if (yv > y1) y1 = yv;
+    }
+    if (!idx.length) return null;
+    var dw = (x1 - x0) || 1, dh = (y1 - y0) || 1;
+    var aspect = src.spatial ? Math.max(0.3, Math.min(3.5, dw / dh)) : 4 / 3;
+    var canvas = chosenCanvas(aspect * 100, 100);
+    var context = canvas.getContext('2d');
+    if (!context) return null;
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    var pad = 8, iw = canvas.width - 2 * pad, ih = canvas.height - 2 * pad;
+    var radius = Math.max(1.4, Math.min(4, 0.5 * Math.sqrt(iw * ih / idx.length)));
+    var buckets = {};
+    idx.forEach(function (i) {
+      var col;
+      try { col = colorOf(i, ref); } catch (e) { col = '#888888'; }
+      (buckets[col] || (buckets[col] = [])).push(i);
+    });
+    Object.keys(buckets).forEach(function (col) {
+      context.fillStyle = col;
+      context.beginPath();
+      buckets[col].forEach(function (i) {
+        var px = pad + (xs[i] - x0) / dw * iw, py = pad + (1 - (ys[i] - y0) / dh) * ih;
+        context.moveTo(px + radius, py);
+        context.arc(px, py, radius, 0, 6.2832);
+      });
+      context.fill();
+    });
+    return canvas;
+  }
   // A Background images chip shows its picture: the file itself, whole.
-  function chosenPictureThumb(space, imageId) {
-    var images = spatialImages(space);
-    var img = images.filter(function (im) { return String(im.id) === imageId; })[0];
+  function chosenPictureThumb(space, img) {
     if (!img) return null;
     var holder = document.createElement('div');
     holder.className = 'cv-chosen-wait';
@@ -12418,13 +12497,23 @@
     var key = img.uri && decodedImageKey(img.uri);
     var ready = (active && active.id === img.id && space._imgEl && space._imgReady && space._imgEl) ||
       (key && decodedImages.get(key));
-    holder._load = function () {
-      if (ready) { show(ready); return; }
-      if (!img.uri) { holder.textContent = 'This picture is not loaded yet'; return; }
+    var fetchPicture = function () {
       var im = new Image();
       im.onload = function () { show(im); };
       im.onerror = function () { holder.textContent = 'The picture could not be read'; };
       im.src = img.uri;
+    };
+    holder._load = function () {
+      if (ready) { show(ready); return; }
+      if (img.uri) { fetchPicture(); return; }
+      if (!img.asset_key) { holder.textContent = 'This picture is not available'; return; }
+      // A picture the server sends on request: asked for, then waited for.
+      requestDeferredAsset(img.asset_key);
+      var tries = 0;
+      var wait = setInterval(function () {
+        if (img.uri) { clearInterval(wait); if (holder.parentNode) fetchPicture(); }
+        else if (++tries > 40 || !holder.parentNode) clearInterval(wait);
+      }, 250);
     };
     return holder;
   }
@@ -12459,15 +12548,18 @@
   function showChosenHover(detail) {
     hideChosenHover();
     if (!D || detail.value == null) return;
-    var spaceId = chosenSpaceId(detail.field, detail.value);
+    var isPicture = !!CHOSEN_PICTURES[detail.field];
+    var spaceId = chosenSpaceId(detail.field, detail.value, detail.group);
     var panel = spaceId && panels.filter(function (p) {
       return p.spaceId === spaceId && p.pane && visibleRect(p.pane);
-    })[0];
-    if (!panel) return;
+    })[0] || null;
+    var space = spaceId ? spaceById[spaceId] : null;
+    var image = isPicture ? chosenImage(detail, space) : null;
+    var source = !panel && !isPicture ? chosenSource(detail.field, detail.value) : null;
+    if (isPicture ? !image : !(panel || source)) return;
     var layout = chosenLayout(panel);
-    var me = layout.cells.filter(function (c) { return c.me; })[0];
-    if (!me) return;
-    if (me.on) {
+    var me = layout.cells.filter(function (c) { return c.me; })[0] || null;
+    if (me && me.on) {
       chosenPane = panel.pane;
       chosenPane.classList.add('cv-chosen-hover');
     }
@@ -12478,35 +12570,31 @@
     }
     var card = chosenCard;
     card.textContent = '';
-    var isPicture = detail.field === 'cv-pick-bg';
-    var thumb = isPicture
-      ? chosenPictureThumb(spaceById[spaceId], String(detail.value).split('|').slice(1).join('|'))
-      : chosenPointsThumb(panel);
+    var thumb = isPicture ? chosenPictureThumb(space, image)
+      : panel ? chosenPointsThumb(panel) : chosenSketch(source);
     if (thumb) {
       card.appendChild(thumb);
       if (isPicture) thumb._load && thumb._load();
-      else chosenRefresh(panel, thumb, chosenToken, 6);
+      else if (panel) chosenRefresh(panel, thumb, chosenToken, 6);
     }
-    var title = panel.pane.querySelector('.cv-ptitle');
+    var title = panel && panel.pane.querySelector('.cv-ptitle');
     var name = document.createElement('div');
     name.className = 'cv-chosen-name';
     name.textContent = (title && title.textContent.trim()) ||
-      (spaceById[spaceId] && spaceById[spaceId].label) || '';
-    if (isPicture) {
-      var imageId = String(detail.value).split('|').slice(1).join('|');
-      var shown = spatialImages(spaceById[spaceId]).filter(function (im) {
-        return String(im.id) === imageId;
-      })[0];
-      if (shown) name.textContent += ' · ' + (shown.label || shown.id);
-    }
+      (space && space.label) || (source && source.label) || '';
+    if (image) name.textContent += ' · ' + (image.label || image.id);
     card.appendChild(name);
     var place = document.createElement('div');
     place.className = 'cv-chosen-note';
-    var where = me.on ? 'on screen'
-      : (me.top < 0 ? 'above the screen' : 'below the screen');
-    place.textContent = layout.rows > 1 || layout.cols > 1
-      ? 'Row ' + (me.row + 1) + ', column ' + (me.col + 1) + ' · ' + where
-      : where;
+    if (!me) {
+      place.textContent = isPicture ? 'Its section is not on screen' : 'Not in the views yet';
+    } else {
+      var where = me.on ? 'on screen'
+        : (me.top < 0 ? 'above the screen' : 'below the screen');
+      place.textContent = layout.rows > 1 || layout.cols > 1
+        ? 'Row ' + (me.row + 1) + ', column ' + (me.col + 1) + ' · ' + where
+        : where;
+    }
     card.appendChild(place);
     if (layout.cells.length > 1) {
       var map = document.createElement('div');

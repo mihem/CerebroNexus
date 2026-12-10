@@ -116,6 +116,11 @@
       if (value === hoverValue) return;
       hoverValue = value;
       var detail = { field: instance.$input[0].id, value: value };
+      var option = value != null ? instance.options[value] : null;
+      if (option) {
+        detail.group = option.optgroup;
+        detail.label = option.label != null ? option.label : option.text;
+      }
       if (value != null && chip) {
         detail.chip = chip.getBoundingClientRect();
         detail.dropdown = instance.$dropdown[0].getBoundingClientRect();
@@ -128,6 +133,18 @@
       announce(cross ? cross.getAttribute("data-remove") : null, chip);
     });
     chosen.addEventListener("mouseleave", function () { announce(null); });
+    // The options below the chosen items are announced too: what is not
+    // chosen yet can be seen before it is.
+    var dropdownEl = instance.$dropdown[0];
+    dropdownEl.addEventListener("mouseover", function (event) {
+      var option = event.target.closest && event.target.closest(".option[data-value]");
+      if (option && dropdownEl.contains(option)) {
+        announce(option.getAttribute("data-value"), option);
+      } else if (!(event.target.closest && event.target.closest(".cerebro-ms-chosen"))) {
+        announce(null);
+      }
+    });
+    dropdownEl.addEventListener("mouseleave", function () { announce(null); });
     var fillChosen = function () {
       if (hoverValue !== null) announce(null);
       if (!wrapper.classList.contains("is-open") || !many()) {
@@ -206,6 +223,7 @@
       sizeDropdown(instance);
     });
     instance.on("dropdown_close", function () {
+      announce(null);
       if (instance.isFocused) {
         window.setTimeout(openChosen, 0);
       } else {
