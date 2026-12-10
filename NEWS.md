@@ -49,6 +49,8 @@
   small, or the picture itself), on Linked views and Spatial; a section of
   Spatial not chosen yet is drawn from a sample of its positions the server
   sends when it is pointed at, in one colour.
+  A picture of the Spatial grid's Background images that is not shown yet
+  has its card too: the server sends the picture when it is pointed at.
   The Background images field always offers None.
   Removing an item with its cross in the Chosen list no longer chooses the
   option that moves under the pointer (genes were re-added as one was removed),

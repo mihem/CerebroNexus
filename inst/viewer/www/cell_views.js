@@ -12509,9 +12509,36 @@
     var images = spatialImages(space);
     var id = detail.field === 'cv-pick-bg'
       ? String(detail.value).split('|').slice(1).join('|') : null;
-    return images.filter(function (im) {
+    var held = images.filter(function (im) {
       return id !== null ? String(im.id) === id : (im.label || im.id) === detail.label;
     })[0] || null;
+    if (held || detail.field !== 'spatial_projection_grid_background_images') return held;
+    return chosenGridPicture(detail, space);
+  }
+  // The grid frame holds only the picture each section shows. A picture of the
+  // list that is not shown is asked for from the server, once for each, and
+  // the card is drawn when it arrives.
+  var chosenGridPictures = {};
+  function chosenGridPicture(detail, space) {
+    var key = currentDatasetContextKey() + '::' + detail.value;
+    var got = chosenGridPictures[key];
+    if (got && got.uri) return { id: detail.value, label: detail.label, uri: got.uri };
+    if (!got && typeof Shiny !== 'undefined' && Shiny.setInputValue) {
+      chosenGridPictures[key] = { waiting: true };
+      Shiny.setInputValue('spatial_background_preview_request',
+        { token: detail.value, section: space._gridSection, key: key, nonce: Date.now() },
+        { priority: 'event' });
+    }
+    return null;
+  }
+  function receiveBackgroundPreview(message) {
+    if (!message || !message.uri || !datasetMessageFresh(message)) return;
+    chosenGridPictures[message.key] = { uri: message.uri };
+    var last = chosenLast;
+    if (last && last.field === 'spatial_projection_grid_background_images' &&
+        last.value === message.token) {
+      showChosenHover(last);
+    }
   }
   // The coordinates of a projection or a section that no panel shows (the
   // Linked views' pickers hold them all); null where the browser has none.
@@ -16619,6 +16646,7 @@
     Shiny.addCustomMessageHandler('spatial_section_preview', receiveSectionPreview);
     Shiny.addCustomMessageHandler('expression_gene_preview', receiveGenePreview);
     Shiny.addCustomMessageHandler('spatial_gene_preview', receiveGenePreview);
+    Shiny.addCustomMessageHandler('spatial_background_preview', receiveBackgroundPreview);
     // Overlay data (region outlines) for the drawn frame: replaced in place,
     // without touching the frame's cells or their GPU data.
     Shiny.addCustomMessageHandler('cell_view_extra', function (message) {
