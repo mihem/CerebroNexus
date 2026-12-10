@@ -7,8 +7,38 @@
 ## else as a compact integer vector.
 ##----------------------------------------------------------------------------##
 viewer_split_none <- "__none__"
-viewer_split_max_panels <- 12L
+## The one place the limits live: the browser reads them from the frame
+## (`split$max_panels`) and from the Linked views bundle (`split_limits`).
+## Up to `max_panels` groups are drawn; above that the reader picks which.
+viewer_split_max_panels <- 100L
 viewer_split_max_levels <- 500L
+
+viewerSplitLimits <- function() {
+  list(
+    max_panels = viewer_split_max_panels,
+    max_levels = viewer_split_max_levels
+  )
+}
+
+## What is said while groups are left out. cell_views.js says the same in
+## splitLimitNote(); only the Clonal UMAP (drawn on the server) uses this one.
+viewerSplitLimitNotice <- function(
+  shown,
+  total,
+  column,
+  hint = "Use Group filters in Settings to choose specific groups."
+) {
+  paste0(
+    "Split by shows the first ",
+    shown,
+    " of ",
+    total,
+    " groups in `",
+    column,
+    "`. ",
+    hint
+  )
+}
 
 viewerSplitLevelCount <- function(values) {
   if (is.factor(values)) {
@@ -117,37 +147,6 @@ viewerSplitSafeNotify <- function(message, id, type = "warning") {
     },
     error = function(e) NULL
   )
-}
-
-viewerSplitNotifyLimit <- function(
-  id,
-  n_levels,
-  max_panels = viewer_split_max_panels,
-  n_series = 1L
-) {
-  n_levels <- as.integer(n_levels %||% 0L)
-  n_series <- max(1L, as.integer(n_series %||% 1L))
-  max_panels <- as.integer(max_panels %||% viewer_split_max_panels)
-  if (n_levels > 0L && n_levels * n_series > max_panels) {
-    msg <- if (n_series > 1L) {
-      paste0(
-        "Split by shows ",
-        max_panels,
-        " panels at most; reduce the genes/channels or filter the groups."
-      )
-    } else {
-      paste0(
-        "Split by shows the first ",
-        max_panels,
-        " of ",
-        n_levels,
-        " groups. Use Group filters in Settings to choose specific groups."
-      )
-    }
-    viewerSplitSafeNotify(msg, id = id, type = "warning")
-  } else {
-    viewerSplitSafeNotify(NULL, id = id)
-  }
 }
 
 viewerSplitNotify3D <- function(id, raw_split_by, n_dimensions) {

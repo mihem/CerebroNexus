@@ -9387,36 +9387,34 @@
     return cells;
   }
   function splitLinkedSpaces(order) {
+    splitGroupsSpec = null;
+    var out = splitLinkedSpacesCore(order);
+    syncSplitGroups(splitGroupsSpec);
+    return out;
+  }
+  function splitLinkedSpacesCore(order) {
     var group = linkedSplitBy && catOf(linkedSplitBy);
-    var notify = window.Shiny && window.Shiny.notifications;
-    if (!group || !D || !D.n) {
-      if (notify && notify.remove) notify.remove('coordviews_split_limit');
-      return order;
-    }
+    if (!group || !D || !D.n) return order;
     var cells = linkedSplitLevels(group), levels = group.levels || [];
-    var shown = [];
-    for (var k = 0; k < cells.length; k++) if (cells[k].length) shown.push(k);
-    var totalShown = shown.length;
-    var cap = panelCap(), limit = Math.min(12, cap || Infinity);
+    var names = levels.map(String).concat(['N/A']);
+    var present = [];
+    for (var k = 0; k < cells.length; k++) if (cells[k].length) present.push(k);
+    var cap = panelCap(), maxPanels = splitLimits().panels;
+    var limit = Math.min(maxPanels, cap || Infinity);
     // The global view comes first: one panel of every cell coloured by the
     // Split by column, then each embedding unsplit, then its groups. They
-    // count against a browser's panel cap but not the 12-group limit.
-    var capped = !!cap && cap <= 12;
+    // count against a browser's panel cap but not the group limit.
+    var capped = !!cap && cap <= maxPanels;
     var perSpace = Math.floor((limit - (capped ? 1 : 0)) / Math.max(1, order.length));
     if (capped) perSpace -= 1;
     perSpace = Math.max(1, perSpace);
-    shown = shown.slice(0, perSpace);
-    if (notify) {
-      if (totalShown > shown.length && notify.show) {
-        notify.show({
-          html: 'Split by shows the first ' + shown.length + ' of ' +
-            totalShown + ' groups (panel limit: ' + limit + ').',
-          id: 'coordviews_split_limit',
-          type: 'warning'
-        });
-      } else if (notify.remove) {
-        notify.remove('coordviews_split_limit');
-      }
+    var shown = splitSlots(linkedSplitBy, names, present, perSpace);
+    if (present.length > perSpace) {
+      splitGroupsSpec = {
+        column: linkedSplitBy, total: present.length, perSpace: perSpace, names: names,
+        present: present, sizes: cells.map(function (list) { return list.length; }),
+        shown: shown, apply: relayoutLinkedSplit
+      };
     }
     var out = [], referenced = false;
     order.forEach(function (spaceId) {
@@ -9491,7 +9489,7 @@
     var sel = $('cv-pick-split'); if (!sel) return;
     var usable = function (group) {
       var count = group && group.levels ? group.levels.length : 0;
-      return count >= 2 && count <= 500;
+      return count >= 2 && count <= splitLimits().levels;
     };
     var names = Object.keys(D.groups || {}).filter(function (name) {
       return usable(D.groups[name]);
@@ -13802,6 +13800,83 @@
       isFinite(Number(range[0])) && isFinite(Number(range[1])) &&
       Number(range[0]) !== Number(range[1]);
   }
+  // Split by draws every group up to the limit R sends (core/split_by.R: the
+  // frame's split.max_panels, the bundle's split_limits). Above it the reader
+  // picks which groups in a field next to Split by, and a note says so for as
+  // long as groups are left out. The limits are read here and nowhere else.
+  var splitPicked = {};
+  var splitGroupsSpec = null;
+  function splitLimits() {
+    var sent = (D && D.split_limits) || {};
+    return { panels: Number(sent.max_panels) || 100, levels: Number(sent.max_levels) || 500 };
+  }
+  // The slots (levels, N/A last) to draw: the reader's picks, else the first.
+  function splitSlots(column, names, present, perSpace) {
+    var picked = splitPicked[column];
+    var chosen = picked ? present.filter(function (slot) {
+      return picked.indexOf(names[slot]) >= 0;
+    }) : [];
+    return (chosen.length ? chosen : present).slice(0, Math.max(1, perSpace));
+  }
+  function splitLimitNote(shown, total) {
+    return 'Showing ' + shown + ' of ' + total + ' groups. Choose which ones in Groups shown.';
+  }
+  function splitAnchor() {
+    if (!singleActive) return $('cv-split-ctl');
+    var selects = document.querySelectorAll('select[id$="_split_by"]');
+    for (var i = 0; i < selects.length; i++) {
+      var host = selects[i].closest('.form-group') || selects[i].parentNode;
+      if (host && host.getClientRects().length) return host;
+    }
+    return null;
+  }
+  // The "Groups shown" field and its note, kept while groups are left out.
+  // `spec`: { column, total, perSpace, names, present, sizes, shown, apply }.
+  function syncSplitGroups(spec) {
+    var anchor = spec && splitAnchor();
+    var box = document.getElementById('cv-split-groups-box');
+    var sig = anchor ? [spec.column, spec.total, spec.perSpace, anchor.id || ''].join('|') : '';
+    if (box && (!anchor || box._sig !== sig || anchor.nextSibling !== box)) {
+      var old = box.querySelector('select');
+      if (old && old.selectize) old.selectize.destroy();
+      box.remove(); box = null;
+    }
+    if (!anchor) return;
+    var picked = spec.shown.map(function (slot) { return spec.names[slot]; });
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'cv-split-groups-box'; box._sig = sig;
+      box.className = 'form-group shiny-input-container cv-split-groups';
+      box.innerHTML = '<label class="control-label" for="cv-split-groups">Groups shown</label>' +
+        '<select id="cv-split-groups" multiple></select><div class="cv-split-note"></div>';
+      anchor.parentNode.insertBefore(box, anchor.nextSibling);
+      var select = box.querySelector('select');
+      window.jQuery(select).selectize({
+        plugins: ['remove_button'], maxItems: Math.max(1, spec.perSpace),
+        closeAfterSelect: false, persist: false,
+        valueField: 'value', labelField: 'text', searchField: ['text'],
+        options: spec.present.map(function (slot) {
+          return { value: spec.names[slot], text: spec.names[slot], n: spec.sizes[slot] };
+        }),
+        render: {
+          option: function (item) {
+            return '<div class="option">' + esc(item.text) +
+              ' <span class="cv-split-count">' + item.n.toLocaleString() + ' cells</span></div>';
+          }
+        },
+        onChange: function (value) {
+          splitPicked[box._spec.column] = [].concat(value || []);
+          setTimeout(box._spec.apply, 0);
+        }
+      });
+    }
+    box._spec = spec;
+    box.querySelector('.cv-split-note').textContent = splitLimitNote(spec.shown.length, spec.total);
+    var instance = box.querySelector('select').selectize;
+    if (instance && instance.items.join('\u0001') !== picked.join('\u0001')) {
+      instance.setValue(picked, true);
+    }
+  }
   // "Split by": every space of the frame becomes one panel per level of the
   // split column (data.split). The panels share the frame's positions, colours
   // and hover text; each lists only its own cells in `_cells`, so a level costs
@@ -13809,6 +13884,12 @@
   // the groups can be compared. `built` is returned unchanged when the frame
   // cannot be split (3-D, no codes, codes of another length).
   function applySplitSpaces(data, built, meta) {
+    splitGroupsSpec = null;
+    var out = applySplitSpacesCore(data, built, meta);
+    syncSplitGroups(splitGroupsSpec);
+    return out;
+  }
+  function applySplitSpacesCore(data, built, meta) {
     var split = data.split;
     if (!split || !D || !D.n || !built.spaces.length) return built;
     var codes = split.values || split.codes;
@@ -13848,15 +13929,29 @@
     // coloured by the Split by column comes first (unless the page already
     // colours by that column), then each space's own whole projection, then
     // the groups. They count against a browser's panel cap, not against the
-    // page's own 12-group limit.
+    // page's group limit.
     var wantRef = !(meta && meta.color_type === 'categorical' &&
       String(meta.color_variable) === String(split.column));
-    var maxPanels = Number(split.max_panels) || 12, cap = panelCap();
+    var maxPanels = Number(split.max_panels) || splitLimits().panels, cap = panelCap();
     var limit = Math.min(maxPanels, cap || Infinity);
     var perSpace = Math.floor((limit - (cap && cap <= maxPanels && wantRef ? 1 : 0)) /
       built.spaces.length);
     if (cap && cap <= maxPanels) perSpace -= 1;
-    shown = shown.slice(0, Math.max(1, perSpace));
+    var allNames = levels.concat(['N/A']), presentSlots = shown;
+    shown = splitSlots(String(split.column), allNames, presentSlots, perSpace);
+    if (presentSlots.length > Math.max(1, perSpace)) {
+      var pageId = singleActive;
+      splitGroupsSpec = {
+        column: String(split.column), total: presentSlots.length,
+        perSpace: Math.max(1, perSpace), names: allNames, present: presentSlots,
+        sizes: sizes, shown: shown,
+        apply: function () {
+          if (singleActive === pageId && visibleSingleId() === pageId) {
+            activateSingle(pageId, false, true);
+          }
+        }
+      };
+    }
     if (!shown.length) return built;
     var ranges = {};
     var xRange = validRange(first.xRange) ? first.xRange : finiteRange(first.x);
@@ -16058,7 +16153,10 @@
         });
       });
     }
-    if (view.lenses.some(function (lens) { return !spaces.has(lens.space); })) {
+    // A Split by panel is a virtual space of its embedding (id::split:slot).
+    if (view.lenses.some(function (lens) {
+      return !spaces.has(String(lens.space).replace(/::split:(ref|all|\d+)$/, ''));
+    })) {
       configError('The file contains an invalid view lens.');
     }
 

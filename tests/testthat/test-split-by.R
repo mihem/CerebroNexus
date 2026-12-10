@@ -54,3 +54,33 @@ test_that("split value accepts only a listed column", {
   expect_null(split_by_env$viewerSplitByValue("b", "a"))
   expect_equal(split_by_env$viewerSplitByValue("a", "a"), "a")
 })
+
+test_that("the limits live in one place and reach the browser", {
+  limits <- split_by_env$viewerSplitLimits()
+  expect_identical(limits$max_panels, split_by_env$viewer_split_max_panels)
+  expect_identical(limits$max_levels, split_by_env$viewer_split_max_levels)
+  expect_gte(limits$max_panels, 100L)
+  expect_lt(limits$max_panels, limits$max_levels)
+
+  ## every frame carries the panel limit
+  metadata <- data.frame(group = c("b", "a"), stringsAsFactors = FALSE)
+  split <- split_by_env$viewerSplitPayload("group", metadata, 1:2)
+  expect_identical(split$max_panels, limits$max_panels)
+
+  ## the notice names what is shown, what there is and the column
+  expect_match(
+    split_by_env$viewerSplitLimitNotice(100L, 150L, "section"),
+    "first 100 of 150 groups in `section`"
+  )
+
+  ## the Linked views bundle is sent the same limits
+  bundle <- paste(
+    readLines(viewer_test_path("coordinated_views", "bundle.R"), warn = FALSE),
+    collapse = "\n"
+  )
+  expect_match(
+    bundle,
+    "split_limits = if (exists(\"viewerSplitLimits\"",
+    fixed = TRUE
+  )
+})

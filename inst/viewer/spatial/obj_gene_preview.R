@@ -16,38 +16,46 @@ spatial_gene_preview_embedding <- function(embedding, sections, gene) {
     return(NULL)
   }
   per_section <- max(50L, as.integer(6000L %/% max(1L, length(sections))))
-  x <- y <- value <- numeric()
+  rows <- integer()
   for (section in sections) {
-    rows <- tryCatch(
+    section_rows <- tryCatch(
       spatial_grid_section_index(section),
       error = function(error) NULL
     )
-    if (!length(rows)) {
+    if (!length(section_rows)) {
       next
     }
-    rows <- as.integer(rows)
-    if (length(rows) > per_section) {
-      rows <- rows[unique(round(seq(
+    section_rows <- as.integer(section_rows)
+    if (length(section_rows) > per_section) {
+      section_rows <- section_rows[unique(round(seq(
         1,
-        length(rows),
+        length(section_rows),
         length.out = per_section
       )))]
     }
-    rows <- rows[!is.na(rows) & rows >= 1L & rows <= nrow(coordinates)]
-    part <- tryCatch(
-      viewerExpressionRow(data_set(), rows, gene),
-      error = function(error) NULL
+    rows <- c(
+      rows,
+      section_rows[
+        !is.na(section_rows) &
+          section_rows >= 1L &
+          section_rows <= nrow(coordinates)
+      ]
     )
-    if (!length(rows) || length(part) != length(rows)) {
-      next
-    }
-    x <- c(x, as.numeric(coordinates[rows, 1L]))
-    y <- c(y, as.numeric(coordinates[rows, 2L]))
-    value <- c(value, as.numeric(part))
+  }
+  ## One read for every section's sample, not one for each of them.
+  value <- tryCatch(
+    viewerExpressionRow(data_set(), rows, gene),
+    error = function(error) NULL
+  )
+  if (!length(rows) || length(value) != length(rows)) {
+    return(NULL)
   }
   spatial_gene_preview_sample(
-    data.frame(x = x, y = y),
-    value,
+    data.frame(
+      x = as.numeric(coordinates[rows, 1L]),
+      y = as.numeric(coordinates[rows, 2L])
+    ),
+    as.numeric(value),
     max = 100000L
   )
 }
@@ -90,11 +98,7 @@ observeEvent(input[["spatial_gene_preview_request"]], {
       embedding %in% availableProjections() &&
       length(chosen) > 1L
   ) {
-    beside <- spatial_gene_preview_embedding(
-      embedding,
-      utils::head(chosen, 6L),
-      gene
-    )
+    beside <- spatial_gene_preview_embedding(embedding, chosen, gene)
   }
   if (!is.null(beside)) {
     top <- max(sampled$max, beside$max)

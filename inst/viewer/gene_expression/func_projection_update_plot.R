@@ -276,31 +276,6 @@ expression_projection_update_plot <- function(input) {
       cell_indices,
       codes_asset = split_asset
     )
-    n_series <- if (
-      identical(display_mode, "rgb") &&
-        identical(input[["rgb_layout"]], "separate")
-    ) {
-      rgb_genes <- color_settings[["rgb_genes"]][c("r", "g", "b")]
-      sum(vapply(
-        rgb_genes,
-        function(g) is.character(g) && length(g) == 1L && nzchar(g),
-        logical(1)
-      ))
-    } else if (isTRUE(separate_panels)) {
-      length(color_settings[["genes"]])
-    } else {
-      1L
-    }
-    if (exists("viewerSplitNotifyLimit", mode = "function")) {
-      viewerSplitNotifyLimit(
-        "expression_projection_split_limit",
-        length(output_data[["split"]]$levels),
-        output_data[["split"]]$max_panels,
-        n_series = max(1L, n_series)
-      )
-    }
-  } else if (exists("viewerSplitNotifyLimit", mode = "function")) {
-    viewerSplitNotifyLimit("expression_projection_split_limit", 0L)
   }
   if (plot_parameters[["draw_border"]]) {
     output_data[['point_line']] <- list(

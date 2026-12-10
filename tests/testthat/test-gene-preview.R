@@ -27,6 +27,10 @@ test_that("a gene preview samples every step-th cell and keeps the order", {
 test_that("a spatial gene preview keeps the cells with a position and their values", {
   scope <- new.env()
   sys.source(
+    viewer_test_path("spatial", "func_spatial_helpers.R"),
+    scope
+  )
+  sys.source(
     viewer_test_path("core", "func_gene_preview.R"),
     scope
   )

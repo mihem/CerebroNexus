@@ -101,8 +101,21 @@ test_that("a grouping that cannot be drawn as panels falls back with a notice", 
   viz <- file.path(shiny_root, "immune_repertoire", "visualizations.R")
   env <- new.env(parent = baseenv())
   env$`%||%` <- function(x, y) if (is.null(x)) y else x
-  eval(viewer_r_assignment(viz, "IR_CLONAL_UMAP_MAX_PANELS"), env)
-  eval(viewer_r_assignment(viz, "ir_clonal_umap_grouping"), env)
+  split_by <- file.path(shiny_root, "core", "split_by.R")
+  for (name in c(
+    "viewer_split_max_panels",
+    "viewerSplitLimitNotice",
+    "ir_clonal_umap_grouping"
+  )) {
+    eval(
+      viewer_r_assignment(
+        if (name == "ir_clonal_umap_grouping") viz else split_by,
+        name
+      ),
+      env
+    )
+  }
+  limit <- env$viewer_split_max_panels
   grouped <- function(groups, ungrouped = 0L) {
     df <- data.frame(
       barcode = paste0("cell", seq_along(groups)),
@@ -119,21 +132,23 @@ test_that("a grouping that cannot be drawn as panels falls back with a notice", 
   expect_identical(empty$type, "warning")
   expect_match(empty$notice, "No cells shown have a value in `sample`")
 
-  ## more groups than panels: keeps the first 12 groups with a warning notice
+  ## more groups than panels: keeps the first groups with a warning notice
   many <- env$ir_clonal_umap_grouping(
-    grouped(sprintf("g%02d", 1:13)),
+    grouped(sprintf("g%03d", seq_len(limit + 1L))),
     "cluster"
   )
-  expect_identical(env$IR_CLONAL_UMAP_MAX_PANELS, 12L)
   expect_false(is.null(many$df))
-  expect_identical(nlevels(many$df$.umap_group), 12L)
+  expect_identical(nlevels(many$df$.umap_group), limit)
   expect_identical(many$type, "warning")
-  expect_match(many$notice, "first 12 of 13 groups in `cluster`")
+  expect_match(
+    many$notice,
+    paste0("first ", limit, " of ", limit + 1L, " groups in `cluster`")
+  )
 
   ## at the limit: drawn as panels, without a notice
-  twelve <- grouped(sprintf("g%02d", 1:12))
-  fits <- env$ir_clonal_umap_grouping(twelve, "cluster")
-  expect_identical(fits$df, twelve)
+  full <- grouped(sprintf("g%03d", seq_len(limit)))
+  fits <- env$ir_clonal_umap_grouping(full, "cluster")
+  expect_identical(fits$df, full)
   expect_null(fits$notice)
 
   ## cells without a group are reported

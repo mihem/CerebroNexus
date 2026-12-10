@@ -2293,7 +2293,8 @@ spatial_grid_stream_keys <- function(stream, aux) {
 
 ## A section's cells as a small sample of positions, for the preview card of a
 ## section not chosen yet: at most `max` points, spread over the section, with
-## those that have no position left out.
+## those that have no position left out. `rows` are the cells kept, so a gene's
+## values can be taken from the same ones (spatial_gene_preview_sample()).
 spatial_section_preview_points <- function(coordinates, max = 6000L) {
   if (
     !is.data.frame(coordinates) ||
@@ -2312,5 +2313,5 @@ spatial_section_preview_points <- function(coordinates, max = 6000L) {
   if (!length(keep)) {
     return(NULL)
   }
-  list(x = signif(x[keep], 6L), y = signif(y[keep], 6L))
+  list(x = signif(x[keep], 6L), y = signif(y[keep], 6L), rows = keep)
 }

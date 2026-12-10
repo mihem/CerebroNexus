@@ -9,11 +9,14 @@
   Trajectory pages (the trajectory path is drawn on every panel), on the Linked
   views 2D embeddings (the choice is kept when a view is shared), and on the
   Immune repertoire Clonal projection, where "Group results by" is now
-  "Split by". At most 12 panels are shown; a notice says when groups were left
-  out, and the Group filters in Settings pick which ones. A 3D projection stays
+  "Split by". Up to 100 groups are drawn. Above that a "Groups shown" field next
+  to Split by picks which ones (the first are shown until the reader picks),
+  and a note stays under it while groups are left out; on Clonal projection
+  the Group filters in Settings pick them. The limits (100 panels, 500 levels)
+  are set once in R and sent to every page, Linked views included. A 3D projection stays
   one plot and says so. The cells are split in the browser from coordinates
   already sent, so large data sets stay responsive. Clonal projection used to
-  fall back to one ungrouped plot above 12 groups; it now shows the first 12.
+  fall back to one ungrouped plot above 12 groups; it now shows the first 100.
   The Columns field offers only what can be used: no more columns than panels,
   and no more than fit at the minimum panel width, so 3 panels give 1 to 3.
   The same holds for the Columns field of Linked views.
@@ -21,8 +24,12 @@
   is cut up: every cell coloured by the Split by column (its own colour row
   sits under the legend), then every cell as the page colours it ("All
   cells"; on Linked views, the unsplit embedding), followed by one panel per
-  group. They are extra to the 12 groups and count only against a browser's
+  group. They are extra to the groups and count only against a browser's
   lower panel cap.
+  The embedding the Spatial gene preview draws beside the sections now holds
+  every chosen section, not the first six, from one read of the gene.
+  Restoring a Linked views state that had a zoomed Split by panel no longer
+  fails with "invalid view lens".
   A dropdown with only one option (such as Projection when a data set has one
   embedding) is locked and drawn greyed, with a lock and "only one" after
   its value, on every page, so it reads as fixed rather than broken. Fields

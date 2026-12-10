@@ -2216,6 +2216,10 @@ cv_build_bundle <- function(
     cells = I(cells),
     n = n,
     groups = groups,
+    ## What Split by may offer and draw (core/split_by.R).
+    split_limits = if (exists("viewerSplitLimits", mode = "function")) {
+      viewerSplitLimits()
+    },
     cat_extra = cat_extra,
     cat_skipped = cat_skipped,
     fields = fields,

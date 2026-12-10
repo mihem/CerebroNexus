@@ -472,10 +472,6 @@ ir_umap_grouped_data <- function(df, group_by) {
   df
 }
 
-## Every group is a panel with its own canvas and full-length arrays, so the
-## grouped Clonal projection draws at most as many panels as the gene panels.
-IR_CLONAL_UMAP_MAX_PANELS <- 12L
-
 ## Decides whether grouped data (from ir_umap_grouped_data) can be drawn as
 ## panels. `df` is NULL when it cannot; the projection is then drawn without
 ## grouping, so no earlier picture stays on screen. `notice` (or NULL) says
@@ -483,7 +479,7 @@ IR_CLONAL_UMAP_MAX_PANELS <- 12L
 ir_clonal_umap_grouping <- function(
   df,
   group_by,
-  max_panels = IR_CLONAL_UMAP_MAX_PANELS
+  max_panels = viewer_split_max_panels
 ) {
   if (is.null(df) || nrow(df) == 0L) {
     return(list(
@@ -510,15 +506,7 @@ ir_clonal_umap_grouping <- function(
     return(list(
       df = df,
       type = "warning",
-      notice = paste0(
-        "Split by shows the first ",
-        max_panels,
-        " of ",
-        n_groups,
-        " groups in `",
-        group_by,
-        "`. Use Group filters in Settings to choose specific groups."
-      )
+      notice = viewerSplitLimitNotice(max_panels, n_groups, group_by)
     ))
   }
   ungrouped <- attr(df, "ungrouped_cells") %||% 0L

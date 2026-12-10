@@ -3,7 +3,9 @@ const source = fs.readFileSync(process.argv[2], 'utf8');
 const start = source.indexOf('  function finiteRange(');
 const end = source.indexOf('  function stashSingleState(');
 assert(start > 0 && end > start, 'split builder not found');
-var D = { n: 6 }, spaceById = {}, cap = 0;
+var D = { n: 6 }, spaceById = {}, cap = 0, singleActive = null;
+const document = { getElementById: () => null };
+function $() { return null; }
 function panelCap() { return cap; }
 function keysArePositional() { return true; }
 function alignedRows() { return null; }
@@ -78,3 +80,28 @@ spaceById = {}; space('s');
 assert.strictEqual(applySplitSpaces({}, plain), plain);
 assert.strictEqual(applySplitSpaces({ split: { levels: ['a'], codes: [0] } }, plain), plain);
 console.log('PASS split builder: cells by level, shared range and arrays, cap, fallbacks');
+
+// Above the limit the reader's picks are drawn, else the first groups, and
+// the field that lets them pick is described (it is built in the browser).
+cap = 0;
+var wide = { split: { column: 'g2', levels: ['a', 'b', 'c', 'd', 'e'],
+  codes: [0, 1, 2, 3, 4, 4], max_panels: 3 } };
+spaceById = {}; space('s');
+out = applySplitSpaces(wide, built(['s']));
+assert.deepStrictEqual(out.spaces, ['s::split:ref', 's::split:all', 's::split:0', 's::split:1', 's::split:2']);
+assert.strictEqual(splitGroupsSpec.total, 5);
+assert.deepStrictEqual(splitGroupsSpec.shown, [0, 1, 2]);
+assert.strictEqual(splitLimitNote(3, 5), 'Showing 3 of 5 groups. Choose which ones in Groups shown.');
+splitPicked.g2 = ['b', 'e'];
+spaceById = {}; space('s');
+out = applySplitSpaces(wide, built(['s']));
+assert.deepStrictEqual(out.spaces, ['s::split:ref', 's::split:all', 's::split:1', 's::split:4']);
+// Nothing is left out: no picker.
+wide.split.max_panels = 100;
+spaceById = {}; space('s');
+applySplitSpaces(wide, built(['s']));
+assert.strictEqual(splitGroupsSpec, null);
+// The limits come from the bundle, with one fallback.
+assert.deepStrictEqual(splitLimits(), { panels: 100, levels: 500 });
+D.split_limits = { max_panels: 150, max_levels: 800 };
+assert.deepStrictEqual(splitLimits(), { panels: 150, levels: 800 });

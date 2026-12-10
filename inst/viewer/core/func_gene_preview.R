@@ -20,33 +20,22 @@ expression_gene_preview_sample <- function(value, max = 6000L) {
 
 ## The same for a section of the Spatial page: its positions and the gene's
 ## values over them, a spread of at most `max` cells (those with a position
-## only), so the card can draw the section from the sample alone.
+## only, chosen by spatial_section_preview_points()), so the card can draw the
+## section from the sample alone.
 spatial_gene_preview_sample <- function(coordinates, value, max = 6000L) {
   if (
     !is.data.frame(coordinates) ||
       !is.numeric(value) ||
-      nrow(coordinates) != length(value) ||
-      !is.numeric(coordinates[["x"]]) ||
-      !is.numeric(coordinates[["y"]])
+      nrow(coordinates) != length(value)
   ) {
     return(NULL)
   }
-  x <- coordinates[["x"]]
-  y <- coordinates[["y"]]
-  keep <- which(is.finite(x) & is.finite(y))
-  if (length(keep) > max) {
-    keep <- keep[unique(round(seq(1, length(keep), length.out = max)))]
-  }
-  if (!length(keep)) {
+  points <- spatial_section_preview_points(coordinates, max)
+  if (is.null(points)) {
     return(NULL)
   }
-  v <- value[keep]
+  v <- value[points$rows]
   v[!is.finite(v)] <- 0
   v <- round(v, 2)
-  list(
-    x = signif(x[keep], 6L),
-    y = signif(y[keep], 6L),
-    v = v,
-    max = max(v, 0)
-  )
+  list(x = points$x, y = points$y, v = v, max = max(v, 0))
 }

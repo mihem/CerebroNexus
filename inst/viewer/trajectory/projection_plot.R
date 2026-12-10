@@ -512,15 +512,6 @@ observe({
         viewerProjectionFirstFrameMetadata(),
         viewerTrajectoryFrameRows(resource)
       )
-      if (exists("viewerSplitNotifyLimit", mode = "function")) {
-        viewerSplitNotifyLimit(
-          "trajectory_projection_split_limit",
-          length(primary$split$levels),
-          primary$split$max_panels
-        )
-      }
-    } else if (exists("viewerSplitNotifyLimit", mode = "function")) {
-      viewerSplitNotifyLimit("trajectory_projection_split_limit", 0L)
     }
     deferred_aux <- function() {
       ## Without hover only the rows are needed, not a million-row table of
@@ -674,15 +665,6 @@ observe({
       cells_df[["cell_index"]],
       frame_order = unlist(payload$data$selection_key, use.names = FALSE)
     )
-    if (exists("viewerSplitNotifyLimit", mode = "function")) {
-      viewerSplitNotifyLimit(
-        "trajectory_projection_split_limit",
-        length(payload$data$split$levels),
-        payload$data$split$max_panels
-      )
-    }
-  } else if (exists("viewerSplitNotifyLimit", mode = "function")) {
-    viewerSplitNotifyLimit("trajectory_projection_split_limit", 0L)
   }
   selection_rows <- payload$data$selection_key
   deferred_aux <- function() {
