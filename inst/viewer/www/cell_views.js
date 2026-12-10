@@ -8360,6 +8360,13 @@
       var order = orderedSpaces();
       ensurePanelSlots(Math.min(12, order.length)); buildPanels(); layoutPanels();
     }
+    // Colour by the Split by column is its own global view: the reference
+    // panel comes and goes with it.
+    if (!singleActive && linkedSplitBy &&
+        (previousMode === linkedSplitBy) !== (mode === linkedSplitBy) &&
+        !(previousMode === GENE_PANELS_MODE || mode === GENE_PANELS_MODE)) {
+      ensurePanelSlots(orderedSpaces().length); buildPanels(); layoutPanels();
+    }
     // The new legend can change height and with it the panels: lay them out
     // before drawing, or the resize that follows redraws everything again.
     renderLegend(); if (!resizeAll(true)) drawAll(); renderReadout(); updateMoranBadges();
@@ -9418,9 +9425,11 @@
     var limit = Math.min(maxPanels, cap || Infinity);
     // The global view comes first: one panel of every cell coloured by the
     // Split by column, then each embedding unsplit, then its groups. They
-    // count against a browser's panel cap but not the group limit.
+    // count against a browser's panel cap but not the group limit. With Colour
+    // by the same column the unsplit embedding is that panel: no second copy.
+    var wantRef = colorBy !== linkedSplitBy;
     var capped = !!cap && cap <= maxPanels;
-    var perSpace = Math.floor((limit - (capped ? 1 : 0)) / Math.max(1, order.length));
+    var perSpace = Math.floor((limit - (capped && wantRef ? 1 : 0)) / Math.max(1, order.length));
     if (capped) perSpace -= 1;
     perSpace = Math.max(1, perSpace);
     var shown = splitSlots(linkedSplitBy, names, present, perSpace);
@@ -9448,7 +9457,7 @@
         };
         splitRangeCache.set(source.x, range);
       }
-      if (!referenced) {
+      if (wantRef && !referenced) {
         referenced = true;
         var refId = spaceId + '::split:ref';
         spaceById[refId] = Object.assign({}, source, {

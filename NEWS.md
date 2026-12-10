@@ -32,8 +32,9 @@
   every chosen section, not the first six, from one read of the gene.
   Restoring a Linked views state that had a zoomed Split by panel no longer
   fails with "invalid view lens".
-  On Linked views the Split by colour row under the legend is left out when
-  Colour by is the same column, and the Groups field lines up with the other
+  On Linked views the Split by colour row under the legend and the extra
+  all-cells panel before the embedding are left out when Colour by is the same
+  column (the embedding is that panel), and the Groups field lines up with the other
   controls on every page.
   The Immune repertoire dropdowns (plain selects, as selectize drops the
   options of fields rebuilt in hidden panels) now get selectize in the
