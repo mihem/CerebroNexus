@@ -1,3 +1,20 @@
+# CerebroNexus 8.5.20
+
+- **Split by: any 2D projection can be cut into side-by-side panels.** Pick a
+  categorical metadata column (2 to 500 groups, such as `condition`, `disease`
+  or `sample`) in the new **Split by** control, set **Columns**, and tick
+  **Sync zoom** to pan and zoom all panels together. The panels share axes and
+  colour scales, so groups compare directly. It is on the Projection, Gene
+  expression (Mean expression, Separate panels and RGB co-expression) and
+  Trajectory pages (the trajectory path is drawn on every panel), on the Linked
+  views 2D embeddings (the choice is kept when a view is shared), and on the
+  Immune repertoire Clonal projection, where "Group results by" is now
+  "Split by". At most 12 panels are shown; a notice says when groups were left
+  out, and the Group filters in Settings pick which ones. A 3D projection stays
+  one plot and says so. The cells are split in the browser from coordinates
+  already sent, so large data sets stay responsive. Clonal projection used to
+  fall back to one ungrouped plot above 12 groups; it now shows the first 12.
+
 # CerebroNexus 8.5.17
 
 - **The Windows and macOS checks use the current Bioconductor release.** pak
