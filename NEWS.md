@@ -23,6 +23,9 @@
   cells"; on Linked views, the unsplit embedding), followed by one panel per
   group. They are extra to the 12 groups and count only against a browser's
   lower panel cap.
+  A dropdown with only one option (such as Projection when a data set has one
+  embedding) is locked and drawn greyed, with a lock and "only one" after
+  its value, on every page, so it reads as fixed rather than broken.
   The multi-select fields that choose panels (Linked views' Projection and
   Sections, Spatial's Sections) stay open while you remove items from their
   Chosen list: Selectize took a click there for one outside the field and

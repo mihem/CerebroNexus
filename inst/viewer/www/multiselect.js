@@ -65,10 +65,49 @@
     instance.on("dropdown_close", function () { announce(null); });
   }
 
+  // A field whose one option is already chosen has nothing to choose: it is
+  // locked and drawn greyed, with a lock and "only one" (custom.css), so it
+  // reads as fixed rather than broken. Fields that fetch options as the
+  // reader types, or let them create their own, can always take more.
+  function syncSingleOption(instance) {
+    var wrapper = instance.$wrapper && instance.$wrapper[0];
+    if (!wrapper) return;
+    var settings = instance.settings || {};
+    var values = Object.keys(instance.options || {}).filter(function (value) {
+      return value !== "";
+    });
+    var only = values.length === 1 && !settings.load && !settings.create &&
+      instance.items.length === 1 && String(instance.items[0]) === values[0];
+    if (only === !!instance._cerebroOnlyOption) return;
+    instance._cerebroOnlyOption = only;
+    wrapper.classList.toggle("cerebro-single-option", only);
+    if (only) {
+      instance._cerebroHadTitle = wrapper.getAttribute("title");
+      wrapper.setAttribute("title", "Only one option");
+      instance.lock();
+    } else {
+      if (instance._cerebroHadTitle) {
+        wrapper.setAttribute("title", instance._cerebroHadTitle);
+      } else {
+        wrapper.removeAttribute("title");
+      }
+      instance.unlock();
+    }
+  }
+
   function enhance(select) {
     if (!select) return;
     var instance = select.selectize;
     if (!instance) return;
+
+    if (select._cerebroOnlyInstance !== instance) {
+      select._cerebroOnlyInstance = instance;
+      ["option_add", "option_remove", "option_clear", "item_add", "item_remove"]
+        .forEach(function (name) {
+          instance.on(name, function () { syncSingleOption(instance); });
+        });
+    }
+    syncSingleOption(instance);
 
     if (select._cerebroDropdownInstance !== instance) {
       instance.on("dropdown_open", function () { sizeDropdown(instance); });

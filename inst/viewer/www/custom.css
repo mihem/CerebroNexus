@@ -4168,3 +4168,53 @@ body .selectize-dropdown.cerebro-ms-dropdown .selectize-dropdown-content {
 .cv-chosen-map i { display: block; border: 1px solid var(--border-stronger, #9aa3af); border-radius: 2px; }
 .cv-chosen-map i.is-off { border-style: dashed; opacity: .5; }
 .cv-chosen-map i.is-me { background: var(--c-amber, #f97316); border-color: var(--c-amber-600, #ea6a0f); opacity: 1; }
+
+/* A field with only one option, already chosen, is locked (multiselect.js):
+   greyed, a lock where the arrow was, and "only one" after the value. */
+body .selectize-control.cerebro-single-option .selectize-input,
+body .selectize-control.cerebro-single-option .selectize-input.focus,
+body .selectize-control.cerebro-single-option .selectize-input:hover {
+  background: var(--c-surface-2) !important;
+  border-color: var(--c-border) !important;
+  box-shadow: none !important;
+  color: var(--c-text-3) !important;
+  cursor: not-allowed !important;
+}
+body .selectize-control.cerebro-single-option .selectize-input,
+body .selectize-control.cerebro-single-option .selectize-input * {
+  cursor: not-allowed !important;
+}
+body .selectize-control.cerebro-single-option .selectize-input > .item {
+  color: var(--c-text-3) !important;
+}
+body .selectize-control.cerebro-single-option .item .remove { display: none !important; }
+body .selectize-control.single.cerebro-single-option .selectize-input > .item::after,
+body .selectize-control.multi.cerebro-single-option .selectize-input::after {
+  content: "only one";
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--c-text-3);
+}
+body .cerebro-dataset-switcher .selectize-control.cerebro-single-option .selectize-input > .item::after {
+  content: none;
+}
+body .selectize-control.single.cerebro-single-option .selectize-input::after,
+body .selectize-control.multi.cerebro-single-option .selectize-input::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0;
+  border: 0;
+  background: var(--c-text-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Ccircle cx='12' cy='16' r='1'/%3E%3Cpath d='M8 11v-4a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Ccircle cx='12' cy='16' r='1'/%3E%3Cpath d='M8 11v-4a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+body .selectize-control.multi.cerebro-single-option .selectize-input > .item {
+  background: var(--c-surface) !important;
+  border-color: var(--c-border) !important;
+}
+body .selectize-control.multi.cerebro-single-option .selectize-input { padding-right: 30px !important; }
