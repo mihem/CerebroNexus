@@ -1,4 +1,4 @@
-# CerebroNexus 8.5.20
+# CerebroNexus 8.5.18
 
 - **Split by: any 2D projection can be cut into side-by-side panels.** Pick a
   categorical metadata column (2 to 500 groups, such as `condition`, `disease`
