@@ -44,6 +44,8 @@
   Trajectory and Linked views no longer share it when they split by the same
   column. The field fades in when a split starts and its border breathes in
   amber three times (not with reduced motion).
+  Linked views names its embedding panel "umap", not "umap (expression)",
+  which read as if it were coloured by expression whatever Colour by said.
   The colour legend names its column ("cell_type:"), as the Split by row
   under it does.
   The cell count in a panel's title ("1,000 cells") is lighter and smaller than

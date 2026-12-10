@@ -2136,7 +2136,7 @@ cv_build_bundle <- function(
     ## million-cell wire payload.
     expression_space <- list(
       id = "expression",
-      label = paste0(default_projection, " (expression)")
+      label = default_projection
     )
     spaces[[length(spaces) + 1L]] <- expression_space
   }

@@ -109,10 +109,11 @@ test_that("Group by is visible on plots whose grouping it drives", {
   activate_ir_tab(app)
 
   # Global controls are now rendered server-side per tab (no conditionalPanel),
-  # so visibility = the control element exists and is laid out.
+  # so visibility = the control element exists and is laid out (a select that
+  # multiselect.js has turned into a selectize field is laid out as its wrapper).
   groupby_visible <- function() {
     app$wait_for_js(
-      "(function(){var e=document.querySelector('#ir_groupBy');return !!e && e.offsetParent!==null;})()",
+      "(function(){var e=document.querySelector('#ir_groupBy');return !!e && (e.offsetParent!==null || (!!e.selectize && e.selectize.$wrapper[0].offsetParent!==null));})()",
       timeout = 45000
     )
     TRUE
@@ -175,7 +176,7 @@ test_that("Chain is visible on plots whose scRepertoire API accepts it", {
 
   chain_visible <- function() {
     app$wait_for_js(
-      "(function(){var e=document.querySelector('#ir_chain');return !!e && e.offsetParent!==null;})()",
+      "(function(){var e=document.querySelector('#ir_chain');return !!e && (e.offsetParent!==null || (!!e.selectize && e.selectize.$wrapper[0].offsetParent!==null));})()",
       timeout = 45000
     )
     TRUE

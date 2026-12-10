@@ -5762,8 +5762,8 @@
     var label = String((space && space.label) || fallback || '');
     if (space && space.trajectory) return 'Trajectory';
     if (space && (space.id === 'clone' || space._role === 'clone')) return 'TCR';
-    if ((space && space._projectionName) || /\(expression(?:,[^)]+)?\)$/i.test(label)) {
-      return label.replace(/\s*\(expression(?:,[^)]+)?\)\s*$/i, '').toUpperCase();
+    if ((space && space._projectionName) || /\((?:expression\b|3-D\b)[^)]*\)$/i.test(label)) {
+      return label.replace(/\s*\((?:expression\b|3-D\b)[^)]*\)\s*$/i, '').toUpperCase();
     }
     return label;
   }
@@ -8395,7 +8395,7 @@
   }
   function projSpaceLabel(nm) {
     var t = projDimLabel(projDims(nm));
-    return nm + ' (expression' + (t ? ', ' + t : '') + ')';
+    return nm + (t ? ' (' + t + ')' : '');
   }
   function rebuildProjectionInstances(previousSpaces) {
     var keep = {};

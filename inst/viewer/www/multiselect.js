@@ -118,7 +118,23 @@
     });
     var plugins = window.Selectize && window.Selectize.plugins &&
       window.Selectize.plugins["selectize-plugin-a11y"] ? ["selectize-plugin-a11y"] : [];
+    var options = select.innerHTML;
     $(select).selectize({ plugins: plugins, allowEmptyOption: empty });
+    var instance = select.selectize;
+    if (!instance) return;
+    // Selectize rewrites the <select> to hold only the chosen option. The page
+    // keeps all of them (what a reader, a test and Shiny's updates look at);
+    // the chosen one is marked, as selectize would have left it.
+    instance.updateOriginalInput = function (opts) {
+      var input = this.$input[0];
+      var value = this.items.length ? String(this.items[0]) : "";
+      Array.prototype.forEach.call(input.options, function (option) {
+        option.selected = option.value === value;
+      });
+      if (this.isSetup && !(opts && opts.silent)) this.trigger("change", this.$input.val());
+    };
+    select.innerHTML = options;
+    instance.updateOriginalInput({ silent: true });
   }
 
   function enhance(select) {
