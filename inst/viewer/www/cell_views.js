@@ -9298,6 +9298,7 @@
     renderMeta();
     resizeAll();
   }
+  var LINKED_SPLIT_NONE = '__none__';
   function fillSplitPicker() {
     var sel = $('cv-pick-split'); if (!sel) return;
     var usable = function (group) {
@@ -9312,15 +9313,19 @@
     var ctl = $('cv-split-ctl');
     if (ctl) ctl.style.display = names.length ? '' : 'none';
     destroyPicker(sel);
-    sel.innerHTML = '<option value="">None</option>' + names.map(function (name) {
+    // Not value="": selectize takes an empty-valued option for its placeholder,
+    // which shows clipped ("N") in the narrow field.
+    sel.innerHTML = '<option value="' + LINKED_SPLIT_NONE + '">None</option>' + names.map(function (name) {
       return '<option value="' + esc(name) + '">' + esc(groupLabel(name)) + '</option>';
     }).join('');
     window.jQuery(sel).selectize({
       persist: false,
-      onChange: function (value) { setLinkedSplit(value); }
+      onChange: function (value) {
+        setLinkedSplit(value === LINKED_SPLIT_NONE ? '' : value);
+      }
     });
     if (names.indexOf(linkedSplitBy) < 0) linkedSplitBy = '';
-    sel.selectize.setValue(linkedSplitBy, true);
+    sel.selectize.setValue(linkedSplitBy || LINKED_SPLIT_NONE, true);
   }
   function orderedSpacesUnsplit() {
     if (singleActive && singleSpaceIds.length) return singleSpaceIds.slice();
@@ -15220,7 +15225,7 @@
     setSelectedSpatial(view.spatial_sections);
     var splitPicker = $('cv-pick-split');
     if (splitPicker && splitPicker.selectize) {
-      splitPicker.selectize.setValue(view.split_by || '', true);
+      splitPicker.selectize.setValue(view.split_by || LINKED_SPLIT_NONE, true);
     }
     linkedSplitBy = view.split_by || '';
     if (linkedSplitBy) setLinkedSplit(linkedSplitBy);
