@@ -105,9 +105,66 @@
   // stay in the page: selectize built by the server drops all but the chosen
   // one inside hidden panels). The browser draws such a list itself, in its
   // own blue, so selectize is put on them here, from the options they hold,
-  // and they open like every other page's list. Shiny's own update of a list
-  // destroys it again; the next pass puts it back.
+  // and they open like every other page's list. Shiny knows nothing of the
+  // widget: it updates the <select> (jQuery's val(), or new options), so the
+  // widget follows the <select> (hookPlainValue, watchPlainOptions).
   var PLAIN_PAGE = "#shiny-tab-immune_repertoire";
+
+  // The widget shows what the <select> holds.
+  function pullPlainValue(select) {
+    var instance = select.selectize;
+    if (!instance || instance._cerebroSyncing) return;
+    var value = select.value;
+    if (instance.items.length && String(instance.items[0]) === value) return;
+    showPlainValue(instance, value);
+  }
+
+  // setValue() drops an empty value ("None"); addItem() keeps it.
+  function showPlainValue(instance, value) {
+    instance._cerebroSyncing = true;
+    try {
+      instance.clear(true);
+      instance.addItem(value, true);
+    } finally {
+      instance._cerebroSyncing = false;
+    }
+  }
+
+  // updateSelectInput(selected = ) reaches a plain <select> through jQuery's
+  // val(), which no event announces.
+  var valueHooked = false;
+  function hookPlainValue() {
+    var hook = window.jQuery && window.jQuery.valHooks && window.jQuery.valHooks.select;
+    if (valueHooked || !hook || !hook.set) return;
+    valueHooked = true;
+    var set = hook.set;
+    hook.set = function (elem) {
+      var result = set.apply(this, arguments);
+      if (elem._cerebroPlain && elem.selectize) pullPlainValue(elem);
+      return result;
+    };
+  }
+
+  // updateSelectInput(choices = ) replaces the <option>s.
+  function watchPlainOptions(select) {
+    new MutationObserver(function () {
+      var instance = select.selectize;
+      if (!instance) return;
+      var value = select.value;
+      instance._cerebroSyncing = true;
+      try {
+        instance.clearOptions();
+        instance.addOption(Array.prototype.map.call(select.options, function (option) {
+          return { value: option.value, text: option.text };
+        }));
+        instance.refreshOptions(false);
+      } finally {
+        instance._cerebroSyncing = false;
+      }
+      showPlainValue(instance, value);
+    }).observe(select, { childList: true });
+  }
+
   function selectizePlain(select) {
     if (select.selectize || select.multiple || !select.closest) return;
     if (!select.closest(PLAIN_PAGE) || !select.id) return;
@@ -119,6 +176,7 @@
     var plugins = window.Selectize && window.Selectize.plugins &&
       window.Selectize.plugins["selectize-plugin-a11y"] ? ["selectize-plugin-a11y"] : [];
     var options = select.innerHTML;
+    var chosen = select.value;
     $(select).selectize({ plugins: plugins, allowEmptyOption: empty });
     var instance = select.selectize;
     if (!instance) return;
@@ -131,10 +189,17 @@
       Array.prototype.forEach.call(input.options, function (option) {
         option.selected = option.value === value;
       });
-      if (this.isSetup && !(opts && opts.silent)) this.trigger("change", this.$input.val());
+      if (this.isSetup && !(opts && opts.silent) && !this._cerebroSyncing) {
+        this.trigger("change", this.$input.val());
+      }
     };
     select.innerHTML = options;
-    instance.updateOriginalInput({ silent: true });
+    // Selectize leaves out an empty chosen value ("None"); the widget shows it.
+    select.value = chosen;
+    pullPlainValue(select);
+    select._cerebroPlain = true;
+    hookPlainValue();
+    watchPlainOptions(select);
   }
 
   function enhance(select) {

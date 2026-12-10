@@ -124,6 +124,18 @@ test_that("Group by is visible on plots whose grouping it drives", {
       id
     ))
   }
+  # The field shows the option the page's <select> holds (the server moves it
+  # through updateSelectInput(), which the field is not told of by Shiny).
+  field_shows_value <- function(id) {
+    app$wait_for_js(
+      sprintf(
+        "(function(){var e=document.querySelector('#%s');if(!e||!e.selectize)return false;var o=e.options[e.selectedIndex];return !!o && e.selectize.$control.text().trim()===o.text.trim();})()",
+        id
+      ),
+      timeout = 20000
+    )
+    TRUE
+  }
 
   app$set_inputs(ir_tabs = "Abundance", wait_ = FALSE)
   app$wait_for_idle(timeout = 45000)
@@ -151,6 +163,24 @@ test_that("Group by is visible on plots whose grouping it drives", {
   )))
   expect_gte(as.numeric(n_options("ir_pair_x_group")), 2)
   expect_gte(as.numeric(n_options("ir_pair_y_group")), 2)
+  # An empty value ("None", "Manual group comparison") is shown as well.
+  for (id in c("ir_groupBy", "ir_pair_compare", "ir_pair_x_group")) {
+    expect_true(field_shows_value(id), info = id)
+  }
+  # Choosing X's group for Y moves Y; the Y field follows.
+  app$run_js(paste0(
+    "var x=document.querySelector('#ir_pair_x_group'),",
+    "y=document.querySelector('#ir_pair_y_group');",
+    "x.selectize.setValue(y.value);"
+  ))
+  app$wait_for_idle(timeout = 45000)
+  expect_true(field_shows_value("ir_pair_y_group"))
+  expect_equal(
+    app$get_js(
+      "(function(){var x=document.querySelector('#ir_pair_x_group'),y=document.querySelector('#ir_pair_y_group');return x.value!==y.value;})()"
+    ),
+    TRUE
+  )
   expect_true(isTRUE(app$get_js(
     "(function(){return document.querySelector('#ir_groupBy option[value=\"cell_type\"]') !== null;})();"
   )))
@@ -168,6 +198,10 @@ test_that("Group by is visible on plots whose grouping it drives", {
   )
   expect_gte(as.numeric(n_options("ir_pair_x_group")), 2)
   expect_gte(as.numeric(n_options("ir_pair_y_group")), 2)
+  # New choices reach the fields as well.
+  for (id in c("ir_pair_x_group", "ir_pair_y_group")) {
+    expect_true(field_shows_value(id), info = id)
+  }
 })
 
 test_that("Chain is visible on plots whose scRepertoire API accepts it", {
