@@ -81,8 +81,8 @@ assert.strictEqual(applySplitSpaces({}, plain), plain);
 assert.strictEqual(applySplitSpaces({ split: { levels: ['a'], codes: [0] } }, plain), plain);
 console.log('PASS split builder: cells by level, shared range and arrays, cap, fallbacks');
 
-// Above the limit the reader's picks are drawn, else the first groups, and
-// the field that lets them pick is described (it is built in the browser).
+// Above the limit the first groups are drawn and the Groups field says so;
+// picking one group draws just that one, and All groups draws them again.
 cap = 0;
 var wide = { split: { column: 'g2', levels: ['a', 'b', 'c', 'd', 'e'],
   codes: [0, 1, 2, 3, 4, 4], max_panels: 3 } };
@@ -91,15 +91,27 @@ out = applySplitSpaces(wide, built(['s']));
 assert.deepStrictEqual(out.spaces, ['s::split:ref', 's::split:all', 's::split:0', 's::split:1', 's::split:2']);
 assert.strictEqual(splitGroupsSpec.total, 5);
 assert.deepStrictEqual(splitGroupsSpec.shown, [0, 1, 2]);
-assert.strictEqual(splitLimitNote(3, 5), 'Showing 3 of 5 groups. Choose which ones in Groups shown.');
-splitPicked.g2 = ['b', 'e'];
+assert.strictEqual(splitLimitNote(3, 5),
+  'Showing the first 3 of 5 groups. Choose one in Groups to see it.');
+splitPicked.g2 = 'e';
 spaceById = {}; space('s');
 out = applySplitSpaces(wide, built(['s']));
-assert.deepStrictEqual(out.spaces, ['s::split:ref', 's::split:all', 's::split:1', 's::split:4']);
-// Nothing is left out: no picker.
+assert.deepStrictEqual(out.spaces, ['s::split:ref', 's::split:all', 's::split:4']);
+// A group that is gone from the frame falls back to all.
+splitPicked.g2 = 'zzz';
+spaceById = {}; space('s');
+out = applySplitSpaces(wide, built(['s']));
+assert.strictEqual(out.spaces.length, 5);
+delete splitPicked.g2;
+// Within the limit the field is still described, with every group shown.
 wide.split.max_panels = 100;
 spaceById = {}; space('s');
-applySplitSpaces(wide, built(['s']));
+out = applySplitSpaces(wide, built(['s']));
+assert.strictEqual(splitGroupsSpec.total, 5);
+assert.deepStrictEqual(splitGroupsSpec.shown, [0, 1, 2, 3, 4]);
+// No split, no field.
+spaceById = {}; space('s');
+applySplitSpaces({}, built(['s']));
 assert.strictEqual(splitGroupsSpec, null);
 // The limits come from the bundle, with one fallback.
 assert.deepStrictEqual(splitLimits(), { panels: 100, levels: 500 });

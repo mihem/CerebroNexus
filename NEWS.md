@@ -9,10 +9,12 @@
   Trajectory pages (the trajectory path is drawn on every panel), on the Linked
   views 2D embeddings (the choice is kept when a view is shared), and on the
   Immune repertoire Clonal projection, where "Group results by" is now
-  "Split by". Up to 100 groups are drawn. Above that a "Groups shown" field next
-  to Split by picks which ones (the first are shown until the reader picks),
-  and a note stays under it while groups are left out; on Clonal projection
-  the Group filters in Settings pick them. The limits (100 panels, 500 levels)
+  "Split by". Up to 100 groups are drawn. A "Groups" field right of
+  Split by (all pages with Split by except Clonal projection) offers All groups,
+  the default, or one group, which then shows alone after the leading panels;
+  a group past the limit is reached the same way, and a note stays under the
+  field while groups are left out. On Clonal projection the Group filters in
+  Settings pick the groups. The limits (100 panels, 500 levels)
   are set once in R and sent to every page, Linked views included. A 3D projection stays
   one plot and says so. The cells are split in the browser from coordinates
   already sent, so large data sets stay responsive. Clonal projection used to
