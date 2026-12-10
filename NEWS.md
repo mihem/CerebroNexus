@@ -32,6 +32,9 @@
   Spatial not chosen yet is drawn from a sample of its positions the server
   sends when it is pointed at, in one colour.
   The Background images field always offers None.
+  A multiple-choice field holding one item is as wide as its chip needs, like
+  one holding many (it kept a 220 px floor), and the chip of a field that must keep
+  its last item has even padding without the cross.
 
 # CerebroNexus 8.5.17
 

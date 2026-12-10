@@ -3939,6 +3939,18 @@ body .cerebro-ms-collapse.is-many.selectize-control.multi {
   width: max-content !important;
   max-width: 100%;
 }
+/* One item or many, the field is as wide as its chip (and badge) needs, and
+   its slot in the toolbar no wider than that: a multiple choice's 220px
+   floor is for fields that show all their chips. */
+body .cerebro-ms-collapse.selectize-control.multi.cerebro-multiselect {
+  width: max-content !important;
+  min-width: 100%;
+  max-width: 100%;
+}
+body .cerebro-viz-toolbar .form-group:has(.cerebro-ms-collapse.selectize-control.multi),
+body .coordviews-page .cv-topbar .cv-ctl:has(.cerebro-ms-collapse) {
+  min-width: min(var(--c-field-min), 100%) !important;
+}
 body .cerebro-ms-collapse.selectize-control.multi .selectize-input {
   height: auto !important;
   min-height: var(--c-toolbar-control-height, 34px) !important;
@@ -3971,6 +3983,11 @@ body .cerebro-ms-collapse.is-many.is-open .selectize-input > .item { display: no
 .cerebro-ms-more:hover { background: var(--c-amber-200, #fbd49a); }
 .cerebro-ms-more:empty { display: none; }
 body .cerebro-ms-collapse.is-last .selectize-input > .item > a.remove { display: none; }
+/* The chip's right padding is the cross's (none of its own): without the cross
+   the text keeps the left padding on both sides. */
+body .cerebro-ms-collapse.is-last.selectize-control.plugin-remove_button .selectize-input > .item {
+  padding-right: 8px !important;
+}
 body .selectize-dropdown.cerebro-ms-dropdown {
   min-width: max(100%, 280px) !important;
   max-height: var(--cerebro-ms-menu-max-height, 70vh);
