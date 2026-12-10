@@ -109,7 +109,27 @@
     var many = function () { return instance.items.length > 1; };
     // A field that must keep one item shows no cross on its last chip.
     var keepsOne = KEEP_ONE.indexOf(instance.$input[0].id) >= 0;
+    // The chip under the pointer is announced to the page (cell_views.js shows
+    // its panel); null when the pointer leaves the chips or the list changes.
+    var hoverValue = null;
+    var announce = function (value, chip) {
+      if (value === hoverValue) return;
+      hoverValue = value;
+      var detail = { field: instance.$input[0].id, value: value };
+      if (value != null && chip) {
+        detail.chip = chip.getBoundingClientRect();
+        detail.dropdown = instance.$dropdown[0].getBoundingClientRect();
+      }
+      window.dispatchEvent(new CustomEvent("cerebro:chosen-hover", { detail: detail }));
+    };
+    chosen.addEventListener("mouseover", function (event) {
+      var chip = event.target.closest && event.target.closest(".cerebro-ms-chip");
+      var cross = chip && chip.querySelector("[data-remove]");
+      announce(cross ? cross.getAttribute("data-remove") : null, chip);
+    });
+    chosen.addEventListener("mouseleave", function () { announce(null); });
     var fillChosen = function () {
+      if (hoverValue !== null) announce(null);
       if (!wrapper.classList.contains("is-open") || !many()) {
         if (chosen.parentNode) chosen.parentNode.removeChild(chosen);
         return;
@@ -163,6 +183,7 @@
       sizeDropdown(instance);
     };
     var closeChosen = function () {
+      announce(null);
       if (forced) instance.$dropdown.hide();
       forced = false;
       wrapper.style.removeProperty("width");
@@ -208,14 +229,15 @@
     var host = select.closest(".form-group, .cv-ctl");
     var label = host && host.querySelector("label");
     if (!label) return;
+    // The pictures of the grid can all be taken away: None; the sections keep
+    // One.
+    var canBeEmpty = select.id === "spatial_projection_grid_background_images" ||
+      select.id === "cv-pick-bg";
     var tools = label.querySelector(".cv-sections-tools");
     if (!tools) {
       tools = document.createElement("span");
       tools.className = "cv-sections-tools";
-      // The pictures of the grid can all be taken away: None; the sections
-      // keep One.
-      var second = (select.id === "spatial_projection_grid_background_images" ||
-        select.id === "cv-pick-bg") ? ["none", "None"] : ["one", "One"];
+      var second = canBeEmpty ? ["none", "None"] : ["one", "One"];
       tools.innerHTML = '<span class="cv-sections-count"></span>' +
         '<button type="button" data-sections="all">All</button>' +
         '<button type="button" data-sections="' + second[0] + '">' + second[1] + '</button>';
@@ -234,7 +256,9 @@
       var total = units();
       var chosen = instance.items.length;
       var cap = panelCap();
-      tools.style.display = total < 3 ? "none" : "";
+      // None is always there; the other fields' All and One need three
+      // sections to be worth showing.
+      tools.style.display = total < (canBeEmpty ? 1 : 3) ? "none" : "";
       tools.querySelector(".cv-sections-count").textContent = chosen + " of " + total;
       var all = tools.querySelector('[data-sections="all"]');
       all.disabled = chosen >= total || (cap > 0 && chosen >= cap);

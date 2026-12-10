@@ -12281,6 +12281,205 @@
       instance.setValue(el._columnsBefore || 'auto', true);
     }
   }
+  // Hovering a chip in a multi-select's Chosen list (multiselect.js announces
+  // it) shows where its panel is: a ring round the panel when it is on screen,
+  // and a card with the panel's picture, its place in the layout and a map of
+  // the layout with what is on screen. The card is also the answer for a panel
+  // that was scrolled out of sight, where a ring cannot be seen.
+  var chosenPane = null, chosenCard = null, chosenToken = 0;
+  function chosenSpaceId(field, value) {
+    var found = null;
+    if (field === 'cv-pick-proj') {
+      found = projectionId(value);
+    } else if (field === 'cv-pick-spatial') {
+      found = spatialId(value);
+    } else if (field === 'spatial_projection_sections') {
+      singleGridSpaces.forEach(function (spaceId) {
+        var space = spaceById[spaceId];
+        if (!found && space && space._gridSection === value) found = spaceId;
+      });
+    } else if (field === 'cv-pick-bg') {
+      var space = pictureSections()[parseInt(value, 10)];
+      found = space && space.id;
+    }
+    return found;
+  }
+  function chosenLayout(target) {
+    var cells = [];
+    panels.forEach(function (p) {
+      if (!p.spaceId || !p.pane || !visibleRect(p.pane)) return;
+      var rect = p.pane.getBoundingClientRect();
+      cells.push({ panel: p, left: rect.left, top: rect.top,
+        on: rect.bottom > 0 && rect.top < window.innerHeight &&
+          rect.right > 0 && rect.left < window.innerWidth });
+    });
+    var edges = function (key) {
+      var out = [];
+      cells.map(function (c) { return c[key]; }).sort(function (a, b) { return a - b; })
+        .forEach(function (v) { if (!out.length || v - out[out.length - 1] > 8) out.push(v); });
+      return out;
+    };
+    var lefts = edges('left'), tops = edges('top');
+    var near = function (list, v) {
+      var at = 0;
+      list.forEach(function (x, i) { if (Math.abs(x - v) < Math.abs(list[at] - v)) at = i; });
+      return at;
+    };
+    cells.forEach(function (c) {
+      c.col = near(lefts, c.left); c.row = near(tops, c.top); c.me = c.panel === target;
+    });
+    return { cells: cells, cols: lefts.length, rows: tops.length };
+  }
+  // A panel far off the screen is neither sized nor drawn until it comes near
+  // (offStage()); the thumbnail draws it once, as scrolling to it would.
+  function chosenEnsureDrawn(p) {
+    if (!(p._pendingSize || p._resizedUndrawn)) return;
+    try {
+      if (p._pendingSize) resizePanel(p, p._pendingSize[0], p._pendingSize[1]);
+      var state = shownState(p);
+      draw(p, state.mask, state.count);
+    } catch (e) { /* the thumbnail stays blank */ }
+  }
+  function chosenThumb(panel) {
+    chosenEnsureDrawn(panel);
+    var rect = panel.canvas.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return null;
+    var W = 168, H = Math.max(64, Math.min(120, Math.round(W * rect.height / rect.width)));
+    var scale = Math.min(W / rect.width, H / rect.height);
+    var w = rect.width * scale, h = rect.height * scale;
+    var canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    canvas.className = 'cv-chosen-thumb';
+    var context = canvas.getContext('2d');
+    if (!context) return null;
+    var x = (W - w) / 2, y = (H - h) / 2;
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, W, H);
+    try { exportPanelLayers(context, panel, x, y, w, h); } catch (e) { /* blank */ }
+    // A WebGL layer that drawImage() cannot copy (some browsers hand back an
+    // empty image) is read as a picture instead, then the layers are redrawn.
+    var gpu = panel.gpuCanvas || panel.pane.querySelector('.cv-gpu-layer');
+    if (gpu && gpu.style.display !== 'none' && !chosenHasInk(context, W, H)) {
+      var picture = new Image();
+      picture.onload = function () {
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, W, H);
+        [panel.underlayCanvas, picture, panel.canvas, panel.interactionCanvas]
+          .forEach(function (layer) { if (layer) context.drawImage(layer, x, y, w, h); });
+      };
+      try { picture.src = gpu.toDataURL('image/png'); } catch (e) { /* blank */ }
+    }
+    return canvas;
+  }
+  function chosenHasInk(context, W, H) {
+    try {
+      var data = context.getImageData(0, 0, W, H).data;
+      for (var i = 0; i < data.length; i += 4) {
+        if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) return true;
+      }
+    } catch (e) { return true; }
+    return false;
+  }
+  // A panel drawn just now may paint a moment later (its renderer attaches
+  // asynchronously): the thumbnail is made again until it has something in it.
+  function chosenRefresh(panel, thumb, token, tries) {
+    if (tries <= 0) return;
+    setTimeout(function () {
+      if (token !== chosenToken || !thumb.parentNode) return;
+      if (chosenHasInk(thumb.getContext('2d'), thumb.width, thumb.height)) return;
+      var next = chosenThumb(panel);
+      if (!next) return;
+      thumb.parentNode.replaceChild(next, thumb);
+      chosenRefresh(panel, next, token, tries - 1);
+    }, 250);
+  }
+  function hideChosenHover() {
+    chosenToken++;
+    if (chosenPane) chosenPane.classList.remove('cv-chosen-hover');
+    chosenPane = null;
+    if (chosenCard) chosenCard.style.display = 'none';
+  }
+  function showChosenHover(detail) {
+    hideChosenHover();
+    if (!D || detail.value == null) return;
+    var spaceId = chosenSpaceId(detail.field, detail.value);
+    var panel = spaceId && panels.filter(function (p) {
+      return p.spaceId === spaceId && p.pane && visibleRect(p.pane);
+    })[0];
+    if (!panel) return;
+    var layout = chosenLayout(panel);
+    var me = layout.cells.filter(function (c) { return c.me; })[0];
+    if (!me) return;
+    if (me.on) {
+      chosenPane = panel.pane;
+      chosenPane.classList.add('cv-chosen-hover');
+    }
+    if (!chosenCard) {
+      chosenCard = document.createElement('div');
+      chosenCard.className = 'cv-chosen-card';
+      document.body.appendChild(chosenCard);
+    }
+    var card = chosenCard;
+    card.textContent = '';
+    var thumb = chosenThumb(panel);
+    if (thumb) {
+      card.appendChild(thumb);
+      chosenRefresh(panel, thumb, chosenToken, 6);
+    }
+    var title = panel.pane.querySelector('.cv-ptitle');
+    var name = document.createElement('div');
+    name.className = 'cv-chosen-name';
+    name.textContent = (title && title.textContent.trim()) ||
+      (spaceById[spaceId] && spaceById[spaceId].label) || '';
+    card.appendChild(name);
+    var place = document.createElement('div');
+    place.className = 'cv-chosen-note';
+    var where = me.on ? 'on screen'
+      : (me.top < 0 ? 'above the screen' : 'below the screen');
+    place.textContent = layout.rows > 1 || layout.cols > 1
+      ? 'Row ' + (me.row + 1) + ', column ' + (me.col + 1) + ' · ' + where
+      : where;
+    card.appendChild(place);
+    if (layout.cells.length > 1) {
+      var map = document.createElement('div');
+      map.className = 'cv-chosen-map';
+      var cw = Math.max(4, Math.min(18, Math.floor(150 / layout.cols) - 3));
+      var ch = Math.max(3, Math.min(11, Math.floor(70 / layout.rows) - 3));
+      map.style.gridTemplateColumns = 'repeat(' + layout.cols + ',' + cw + 'px)';
+      layout.cells.forEach(function (c) {
+        var cell = document.createElement('i');
+        cell.style.gridColumn = String(c.col + 1);
+        cell.style.gridRow = String(c.row + 1);
+        cell.style.height = ch + 'px';
+        if (c.me) cell.className = 'is-me';
+        if (!c.on) cell.className += ' is-off';
+        map.appendChild(cell);
+      });
+      card.appendChild(map);
+      var legend = document.createElement('div');
+      legend.className = 'cv-chosen-note';
+      legend.textContent = 'Solid: on screen. Dashed: out of sight.';
+      card.appendChild(legend);
+    }
+    card.style.display = 'block';
+    var side = 'right';
+    var left = detail.dropdown.right + 12;
+    if (left + card.offsetWidth > window.innerWidth - 8) {
+      side = 'left';
+      left = Math.max(8, detail.dropdown.left - 12 - card.offsetWidth);
+    }
+    var middle = detail.chip.top + detail.chip.height / 2;
+    var top = Math.max(8, Math.min(window.innerHeight - card.offsetHeight - 8,
+      middle - card.offsetHeight / 2));
+    card.style.left = left + 'px';
+    card.style.top = top + 'px';
+    card.setAttribute('data-side', side);
+    card.style.setProperty('--cv-chosen-arrow', Math.round(middle - top - 5) + 'px');
+  }
+  window.addEventListener('cerebro:chosen-hover', function (event) {
+    showChosenHover(event.detail || {});
+  });
+
   // The Columns field offers Auto and 1..N, N being what the layout can use:
   // no more columns than panels, and no more than fit at the panel's minimum
   // width (50 panels in a 1400 px window still allow only a handful). What the

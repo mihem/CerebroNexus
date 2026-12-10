@@ -23,6 +23,10 @@
   closed it, so removing many took a reopen each time. They also keep at least
   one item, so the page no longer ends up with no views and a Loading message
   that never goes away.
+  Pointing at an item of the Chosen list rings its panel, and shows a card
+  with the panel's picture, its row and column, and a small map of the layout
+  that marks what is on screen, so a panel scrolled out of sight can be found.
+  The Background images field always offers None.
 
 # CerebroNexus 8.5.17
 
