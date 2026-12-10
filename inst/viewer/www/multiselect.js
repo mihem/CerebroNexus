@@ -54,6 +54,7 @@
     if (KEEP_ONE.indexOf(select.id) >= 0) keepOne(instance);
     collapse(instance);
     if (COUNTED.indexOf(select.id) >= 0) countTools(select, instance);
+    if (CLEARABLE.indexOf(select.id) >= 0) clearTool(select, instance);
     if (CAPPED.indexOf(select.id) >= 0) applyCap(select);
   }
 
@@ -94,8 +95,22 @@
       event.preventDefault();
       event.stopPropagation();
       var cross = event.target.closest && event.target.closest("[data-remove]");
-      if (cross) instance.removeItem(cross.getAttribute("data-remove"));
+      if (cross) {
+        // The list is drawn again at once, so what is under the pointer when
+        // the button comes up is another element (an option of the list
+        // below): the click that follows would choose it. It is dropped.
+        swallowClick = true;
+        window.setTimeout(function () { swallowClick = false; }, 600);
+        instance.removeItem(cross.getAttribute("data-remove"));
+      }
     });
+    var swallowClick = false;
+    instance.$dropdown[0].addEventListener("click", function (event) {
+      if (!swallowClick) return;
+      swallowClick = false;
+      event.stopPropagation();
+      event.preventDefault();
+    }, true);
     var labelOf = function (value) {
       var item = instance.getItem(value);
       var text = item && item.length ? item[0].textContent : value;
@@ -316,6 +331,32 @@
     instance.on("change", update);
     instance.on("option_add", update);
     select._cerebroCountUpdate = update;
+    update();
+  }
+
+  // Fields of genes: with more than one chosen, a None takes them all away.
+  var CLEARABLE = ["expression_genes_input", "coordviews_gene"];
+  function clearTool(select, instance) {
+    var host = select.closest(".form-group, .cv-ctl");
+    var label = host && host.querySelector("label");
+    if (!label || label.querySelector(".cv-sections-tools")) return;
+    var tools = document.createElement("span");
+    tools.className = "cv-sections-tools";
+    tools.innerHTML = '<span class="cv-sections-count"></span>' +
+      '<button type="button" data-sections="none">None</button>';
+    label.appendChild(tools);
+    var update = function () {
+      var n = instance.items.length;
+      tools.style.display = n < 2 ? "none" : "";
+      tools.querySelector(".cv-sections-count").textContent = n + " chosen";
+    };
+    tools.onclick = function (event) {
+      var button = event.target.closest && event.target.closest("button[data-sections]");
+      event.preventDefault();
+      event.stopPropagation();
+      if (button && !button.disabled) instance.clear();
+    };
+    instance.on("change", update);
     update();
   }
 

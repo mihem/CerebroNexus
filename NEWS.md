@@ -32,6 +32,9 @@
   Spatial not chosen yet is drawn from a sample of its positions the server
   sends when it is pointed at, in one colour.
   The Background images field always offers None.
+  Removing an item with its cross in the Chosen list no longer chooses the
+  option that moves under the pointer (genes were re-added as one was removed),
+  and the gene fields show "N chosen · None" to clear them in one click.
   The count with All and One now shows from two sections (it needed three), and
   the Projection field has it too.
   A multiple-choice field holding one item is as wide as its chip needs, like
