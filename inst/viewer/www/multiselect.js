@@ -116,6 +116,10 @@
     if (!instance || instance._cerebroSyncing) return;
     var value = select.value;
     if (instance.items.length && String(instance.items[0]) === value) return;
+    // Shiny sets the options first and the value after; the widget takes the
+    // new options in watchPlainOptions, after this. Until then it must not
+    // rewrite the <select> from a list that lacks the value.
+    if (!Object.prototype.hasOwnProperty.call(instance.options, value)) return;
     showPlainValue(instance, value);
   }
 
