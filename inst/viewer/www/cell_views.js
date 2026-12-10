@@ -8150,6 +8150,35 @@
       nonce: Date.now()
     }, { priority: 'event' });
   }
+  // A field that appears because of another (the genes once Colour by is a gene
+  // mode) slides in beside it, then breathes twice so the eye finds it. Hiding
+  // it, or a reader who asked for less motion, is instant.
+  function revealField(el, show) {
+    if (!el) return;
+    if (!show) {
+      el.style.display = 'none';
+      el.classList.remove('cv-field-ring');
+      return;
+    }
+    var wasHidden = el.style.display === 'none';
+    el.style.display = '';
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!wasHidden || still || !el.offsetWidth) return;
+    el.style.transition = 'none';
+    el.style.marginRight = -(el.offsetWidth + 10) + 'px';
+    el.style.opacity = '0';
+    void el.offsetWidth;
+    el.style.transition = 'margin-right 300ms ease-out, opacity 300ms ease-out';
+    el.style.marginRight = '0px';
+    el.style.opacity = '1';
+    setTimeout(function () {
+      el.style.transition = '';
+      el.style.marginRight = '';
+      el.style.opacity = '';
+      el.classList.add('cv-field-ring');
+      setTimeout(function () { el.classList.remove('cv-field-ring'); }, 2100);
+    }, 320);
+  }
   function setColorBy(mode) {
     var deferred = deferredColor(mode);
     if (deferred) {
@@ -8163,10 +8192,9 @@
     var geneCtl = $('cv-gene-ctl'), rgbCtl = $('cv-rgb-ctl');
     var panelColorCtl = $('cv-gene-panel-color-ctl');
     var geneMode = mode === GENE_MODE || mode === GENE_PANELS_MODE;
-    if (geneCtl) geneCtl.style.display = geneMode ? '' : 'none';
-    if (rgbCtl) rgbCtl.style.display = (mode === RGB_MODE) ? '' : 'none';
-    if (panelColorCtl) panelColorCtl.style.display =
-      (mode === GENE_PANELS_MODE) ? '' : 'none';
+    revealField(geneCtl, geneMode);
+    revealField(rgbCtl, mode === RGB_MODE);
+    revealField(panelColorCtl, mode === GENE_PANELS_MODE);
     if (typeof Shiny !== 'undefined' && Shiny.setInputValue) {
       Shiny.setInputValue(
         'coordviews_gene_controls_active',

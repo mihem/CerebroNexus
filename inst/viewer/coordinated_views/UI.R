@@ -255,24 +255,8 @@ tab_coordinated_views <- tabItem(
           tags$label("Colour by", `for` = "cv-pick-color"),
           tags$select(id = "cv-pick-color")
         ),
-        ## One panel per level of a group, for every 2-D embedding.
-        div(
-          class = "cv-ctl",
-          id = "cv-split-ctl",
-          style = "display:none",
-          tags$label("Split by", `for` = "cv-pick-split"),
-          tags$select(id = "cv-pick-split")
-        ),
-        ## The picture behind each shown section, one item per section as on
-        ## Spatial's grid; shown when a section has pictures. None takes them all
-        ## away.
-        div(
-          class = "cv-ctl cv-multiselect-ctl",
-          id = "cv-bg-pick-ctl",
-          style = "display:none",
-          tags$label("Background images"),
-          tags$select(id = "cv-pick-bg", multiple = "multiple")
-        ),
+        ## What Colour by asks for sits right beside it: the genes, the panel
+        ## colours or the three RGB channels.
         ## Mean/per-gene expression picker. Per-gene mode expands the linked
         ## spaces into a gene x space grid; the client enforces a 12-panel cap.
         div(
@@ -312,6 +296,24 @@ tab_coordinated_views <- tabItem(
           id = "cv-rgb-ctl",
           style = "display:none",
           cerebroRgbGeneFields(paste0("coordviews_gene_", c("r", "g", "b")))
+        ),
+        ## One panel per level of a group, for every 2-D embedding.
+        div(
+          class = "cv-ctl",
+          id = "cv-split-ctl",
+          style = "display:none",
+          tags$label("Split by", `for` = "cv-pick-split"),
+          tags$select(id = "cv-pick-split")
+        ),
+        ## The picture behind each shown section, one item per section as on
+        ## Spatial's grid; shown when a section has pictures. None takes them all
+        ## away.
+        div(
+          class = "cv-ctl cv-multiselect-ctl",
+          id = "cv-bg-pick-ctl",
+          style = "display:none",
+          tags$label("Background images"),
+          tags$select(id = "cv-pick-bg", multiple = "multiple")
         ),
         ## Clonal-panel layout switch. Shown only when the data set carries an
         ## immune axis (a "clone" space). The clone panel's X/Y are abstract, so
