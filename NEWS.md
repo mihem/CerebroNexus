@@ -14,6 +14,9 @@
   one plot and says so. The cells are split in the browser from coordinates
   already sent, so large data sets stay responsive. Clonal projection used to
   fall back to one ungrouped plot above 12 groups; it now shows the first 12.
+  The Columns field offers only what can be used: no more columns than panels,
+  and no more than fit at the minimum panel width, so 3 panels give 1 to 3.
+  The same holds for the Columns field of Linked views.
 
 # CerebroNexus 8.5.17
 

@@ -9989,6 +9989,11 @@
       : null;
     var availableCols = Math.max(1,
       Math.floor((usableW + gap) / (minSide + chromeX + gap)));
+    if (!sectionGridActive()) {
+      limitColumnsChoices(
+        document.getElementById(singleActive ? singleActive + '_split_columns' : 'coordviews_columns'),
+        Math.min(k, availableCols));
+    }
     var cols = focusPanel
       ? Math.max(1, Math.min(k + 1, availableCols))
       : Math.max(1, Math.min(overview ? overview.cols : 1, availableCols));
@@ -12256,12 +12261,40 @@
     var cap = panelCap();
     if (cap && !instance.isLocked) {
       el._columnsBefore = instance.getValue();
+      if (!instance.options[String(cap)]) {
+        instance.addOption({ value: String(cap), label: String(cap) });
+      }
       instance.setValue(String(cap), true);
       instance.lock();
     } else if (!cap && instance.isLocked) {
       instance.unlock();
+      el._columnsMost = null;  // the options are worked out again
       instance.setValue(el._columnsBefore || 'auto', true);
     }
+  }
+  // The Columns field offers Auto and 1..N, N being what the layout can use:
+  // no more columns than panels, and no more than fit at the panel's minimum
+  // width (50 panels in a 1400 px window still allow only a handful). What the
+  // user picked is remembered, so a window that grows again gets it back.
+  function limitColumnsChoices(el, most) {
+    var instance = el && el.selectize;
+    if (!instance || instance.isLocked) return;
+    most = Math.max(1, Math.min(8, most));
+    if (!el._columnsListened) {
+      el._columnsListened = true;
+      instance.on('change', function (value) { el._columnsAsked = value; });
+    }
+    if (el._columnsMost === most) return;
+    el._columnsMost = most;
+    var asked = el._columnsAsked || instance.getValue() || 'auto';
+    instance.clear(true);  // clearOptions() keeps the selected one
+    instance.clearOptions();
+    instance.addOption({ value: 'auto', label: 'Auto' });
+    for (var i = 1; i <= most; i++) {
+      instance.addOption({ value: String(i), label: String(i) });
+    }
+    var cols = parseInt(asked, 10);
+    instance.setValue(cols > 0 ? String(Math.min(cols, most)) : 'auto', true);
   }
   function gridSyncZoom() {
     if (sectionGridActive()) {
