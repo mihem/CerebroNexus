@@ -6370,6 +6370,15 @@
       counts.n = D.n;
       if (cacheable) legendCounts.set(values, counts);
     }
+    // Named like the split's own row below: which column the colours are. A
+    // colouring the viewer builds itself (__single_group__...) has no column.
+    var legendName = g.label || (String(colorBy).indexOf('__') === 0 ? '' : groupLabel(colorBy));
+    if (legendName) {
+      var legendTitle = document.createElement('span');
+      legendTitle.className = 'cv-split-legend-title cv-lg-title';
+      legendTitle.textContent = legendName + ':';
+      L.appendChild(legendTitle);
+    }
     g.levels.forEach(function (nm, li) {
       var col = cssColor((g.colors && g.colors[li]) || PAL[li % PAL.length]);
       item('cv-lg' + (hidden.has(li) ? ' off' : ''),
@@ -13455,7 +13464,8 @@
       var group = {
         values: groups,
         levels: levels,
-        colors: Array.isArray(meta.group_colors) ? meta.group_colors : []
+        colors: Array.isArray(meta.group_colors) ? meta.group_colors : [],
+        label: typeof meta.color_variable === 'string' ? meta.color_variable : null
       };
       (meta.shared_filters ? D.groups : D.cat_extra)[groupName] = group;
       mode = groupName;
@@ -13752,7 +13762,8 @@
       D.cat_extra[groupName] = {
         values: aligned.groups,
         levels: aligned.levels,
-        colors: aligned.colors
+        colors: aligned.colors,
+        label: typeof meta.color_variable === 'string' ? meta.color_variable : null
       };
       makeSpace(baseId, meta.space_label || id);
       modes[baseId] = groupName;
@@ -14652,7 +14663,8 @@
       (meta.shared_filters ? D.groups : D.cat_extra)[groupName] = {
         values: values,
         levels: levels,
-        colors: Array.isArray(meta.group_colors) ? meta.group_colors : []
+        colors: Array.isArray(meta.group_colors) ? meta.group_colors : [],
+        label: typeof meta.color_variable === 'string' ? meta.color_variable : null
       };
     } else {
       var fieldName = 'single:' + id + ':value';

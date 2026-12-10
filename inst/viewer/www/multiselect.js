@@ -101,8 +101,29 @@
     }
   }
 
+  // The Immune repertoire page's lists are plain <select>s (their options must
+  // stay in the page: selectize built by the server drops all but the chosen
+  // one inside hidden panels). The browser draws such a list itself, in its
+  // own blue, so selectize is put on them here, from the options they hold,
+  // and they open like every other page's list. Shiny's own update of a list
+  // destroys it again; the next pass puts it back.
+  var PLAIN_PAGE = "#shiny-tab-immune_repertoire";
+  function selectizePlain(select) {
+    if (select.selectize || select.multiple || !select.closest) return;
+    if (!select.closest(PLAIN_PAGE) || !select.id) return;
+    var $ = window.jQuery;
+    if (!$ || !$.fn || !$.fn.selectize) return;
+    var empty = Array.prototype.some.call(select.options, function (option) {
+      return option.value === "";
+    });
+    var plugins = window.Selectize && window.Selectize.plugins &&
+      window.Selectize.plugins["selectize-plugin-a11y"] ? ["selectize-plugin-a11y"] : [];
+    $(select).selectize({ plugins: plugins, allowEmptyOption: empty });
+  }
+
   function enhance(select) {
     if (!select) return;
+    selectizePlain(select);
     var instance = select.selectize;
     if (!instance) return;
 

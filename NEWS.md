@@ -36,8 +36,11 @@
   Colour by is the same column, and the Groups field lines up with the other
   controls on every page.
   The Immune repertoire dropdowns (plain selects, as selectize drops the
-  options of fields rebuilt in hidden panels) are drawn with the same solid
-  caret and text height as the dropdowns of the other pages.
+  options of fields rebuilt in hidden panels) now get selectize in the
+  browser, from the options they hold, so they look the same and open the
+  same amber list as the dropdowns of the other pages.
+  The colour legend names its column ("cell_type:"), as the Split by row
+  under it does.
   The cell count in a panel's title ("1,000 cells") is lighter and smaller than
   the name. The tool column of a short panel is no longer split into two
   columns: it starts lower by less under the small minimap and, where it still
