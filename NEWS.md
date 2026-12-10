@@ -41,6 +41,8 @@
   of the server once per gene and frame, after the pointer rests for a moment).
   The count with All and One now shows from two sections (it needed three), and
   the Projection field has it too.
+  Columns, the least used field, ends the dropdowns on Linked views and Spatial
+  (Spatial's follows Embedding), as it already did on the other pages.
   A multiple-choice field holding one item is as wide as its chip needs, like
   one holding many (it kept a 220 px floor), and the chip of a field that must keep
   its last item has even padding without the cross.

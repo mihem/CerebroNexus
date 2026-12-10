@@ -262,11 +262,6 @@ output[["spatial_projection_scene_UI"]] <- renderUI({
       condition = grid_js,
       div(
         class = "spatial-grid-controls",
-        cerebroColumnsInput(
-          "spatial_projection_grid_columns",
-          most = length(scene$grid_choices),
-          selected = isolate(input[["spatial_projection_grid_columns"]])
-        ),
         selectInput(
           "spatial_projection_grid_projection",
           label = "Embedding",
@@ -276,6 +271,12 @@ output[["spatial_projection_scene_UI"]] <- renderUI({
           ),
           selected = isolate(input[["spatial_projection_grid_projection"]]) %||%
             "__none__"
+        ),
+        ## Columns is the least used: it ends the dropdowns.
+        cerebroColumnsInput(
+          "spatial_projection_grid_columns",
+          most = length(scene$grid_choices),
+          selected = isolate(input[["spatial_projection_grid_columns"]])
         ),
         ## A switch, as Linked views' Cross-view highlight: zooming or panning
         ## one section moves the others to the same part of their tissue.
