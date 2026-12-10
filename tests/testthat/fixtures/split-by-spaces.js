@@ -20,11 +20,20 @@ function space(id) {
 function built(ids) {
   return { spaces: ids.slice(), modes: Object.fromEntries(ids.map(i => [i, 'mode:' + i])) };
 }
-const data = { split: { levels: ['a', 'b'], codes: [1, 0, -1, 1, 0, 1], max_panels: 12 } };
+const data = { split: { column: 'grp', levels: ['a', 'b'], codes: [1, 0, -1, 1, 0, 1], max_panels: 12 } };
 
 var out = (space('s'), applySplitSpaces(data, built(['s'])));
-// The whole projection comes first, over every cell, then one panel per level.
-assert.deepStrictEqual(out.spaces, ['s::split:all', 's::split:0', 's::split:1', 's::split:2']);
+// A reference panel (every cell, coloured by the split column) comes first,
+// then the whole projection, then one panel per level.
+assert.deepStrictEqual(out.spaces,
+  ['s::split:ref', 's::split:all', 's::split:0', 's::split:1', 's::split:2']);
+const ref = spaceById['s::split:ref'];
+assert.strictEqual(ref._splitRef, true);
+assert.strictEqual(ref._cells, null);
+assert.strictEqual(ref.label, 'grp \u00b7 6 cells');
+assert.strictEqual(out.modes['s::split:ref'], '__split_ref__');
+assert.deepStrictEqual(Array.from(D.cat_extra.__split_ref__.values), [1, 0, -1, 1, 0, 1]);
+assert.deepStrictEqual(D.cat_extra.__split_ref__.levels, ['a', 'b']);
 assert.strictEqual(spaceById['s'], undefined);
 assert.strictEqual(spaceById['s::split:all']._cells, null);
 assert.strictEqual(spaceById['s::split:all'].label, 'All cells \u00b7 6 cells');
@@ -44,18 +53,22 @@ assert.strictEqual(spaceById['s::split:0'].x, spaceById['s::split:1'].x);
 // Several spaces (separate gene panels): (whole + levels) x spaces, capped.
 spaceById = {}; space('g1'); space('g2');
 out = applySplitSpaces(data, built(['g1', 'g2']));
-assert.strictEqual(out.spaces.length, 8);
+assert.strictEqual(out.spaces.length, 9);
 assert.strictEqual(spaceById['g1::split:all'].label, 'g1 \u00b7 All cells \u00b7 6 cells');
 assert.strictEqual(spaceById['g1::split:0'].label, 'g1 \u00b7 a \u00b7 2 cells');
 spaceById = {}; space('g1'); space('g2');
 cap = 2;
 out = applySplitSpaces(data, built(['g1', 'g2']));
-assert.deepStrictEqual(out.spaces, ['g1::split:all', 'g1::split:0', 'g2::split:all', 'g2::split:0']);
-cap = 3;
+assert.deepStrictEqual(out.spaces, ['g1::split:ref', 'g1::split:all', 'g1::split:0', 'g2::split:all', 'g2::split:0']);
+cap = 4;
 spaceById = {}; space('s');
 out = applySplitSpaces(data, built(['s']));
-assert.deepStrictEqual(out.spaces, ['s::split:all', 's::split:0', 's::split:1']);
+assert.deepStrictEqual(out.spaces, ['s::split:ref', 's::split:all', 's::split:0', 's::split:1']);
 cap = 0;
+// A page that already colours by the split column needs no reference panel.
+spaceById = {}; space('s');
+out = applySplitSpaces(data, built(['s']), { color_type: 'categorical', color_variable: 'grp' });
+assert.deepStrictEqual(out.spaces, ['s::split:all', 's::split:0', 's::split:1', 's::split:2']);
 
 // A 3-D space, missing codes or a code vector of another length: unchanged.
 spaceById = {}; space('s').z = new Float32Array(6);

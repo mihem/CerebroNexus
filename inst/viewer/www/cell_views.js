@@ -998,6 +998,15 @@
   function panelColorMode(p) {
     return p && p.colorBy ? p.colorBy : colorBy;
   }
+  // The panel the page's own colouring belongs to: the first one that is not
+  // the split's reference panel (coloured by the Split by column).
+  function singleLeadId() {
+    for (var i = 0; i < singleSpaceIds.length; i++) {
+      var space = spaceById[singleSpaceIds[i]];
+      if (!space || !space._splitRef) return singleSpaceIds[i];
+    }
+    return singleSpaceIds[0];
+  }
   function quantisedOrder(vals, span) {
     var counts = new Uint32Array(span + 2), n = vals.length, i, bucket;
     for (i = 0; i < n; i++) {
@@ -1263,6 +1272,10 @@
   }
   function visible(i, p) {
     var mode = panelColorMode(p);
+    // The split's reference panel has its own colours, which the colour
+    // legend's hidden groups do not name.
+    var own = p && spaceById[p.spaceId];
+    if (own && own._splitRef) return true;
     // Continuous modes never hide points (no categorical legend to toggle).
     if (mode === GENE_MODE || mode === RGB_MODE || fieldForMode(mode)) return true;
     var g = catOf(mode);
@@ -4941,7 +4954,7 @@
   // `points` (optional) receives the point index of each row.
   function clientSelectedRows(points) {
     var rows = D.rows, all = rows === 'all';
-    var group = hidden.size ? catOf(singleSpaceModes[singleSpaceIds[0]]) : null;
+    var group = hidden.size ? catOf(singleSpaceModes[singleLeadId()]) : null;
     var out = new Int32Array(sel.size), k = 0;
     sel.forEach(function (i) {
       if (group && hidden.has(+group.values[i])) return;
@@ -5724,7 +5737,7 @@
 
   function reportSingleHiddenGroups() {
     if (!singleActive || typeof Shiny === 'undefined' || !Shiny.setInputValue) return;
-    var group = catOf(singleSpaceModes[singleSpaceIds[0]]);
+    var group = catOf(singleSpaceModes[singleLeadId()]);
     var names = group ? Array.from(hidden).map(function (index) {
       return group.levels[index];
     }).filter(function (name) { return name != null; }) : [];
@@ -6187,7 +6200,48 @@
   }
   // Each group's cell counts by its values array (renderLegend()).
   var legendCounts = new WeakMap();
+  // The split's reference panel is coloured by the Split by column, which the
+  // colour legend above does not name: its own row follows the legend.
+  function appendSplitLegend() {
+    var L = $('cv-legend'); if (!L || !D) return;
+    var ref = null;
+    panels.forEach(function (p) {
+      var space = p.spaceId && spaceById[p.spaceId];
+      if (!ref && space && space._splitRef) ref = p;
+    });
+    var group = ref && catOf(panelColorMode(ref));
+    if (!group) return;
+    var row = document.createElement('div');
+    row.className = 'cv-split-legend';
+    var title = document.createElement('span');
+    title.className = 'cv-split-legend-title';
+    title.textContent = String(spaceById[ref.spaceId].label).replace(/\s+\u00b7\s.*$/, '') + ':';
+    row.appendChild(title);
+    var LIMIT = 24;
+    group.levels.slice(0, LIMIT).forEach(function (name, index) {
+      var item = document.createElement('span');
+      item.className = 'cv-lg cv-split-lg';
+      var dot = document.createElement('span');
+      dot.className = 'cv-dot';
+      dot.style.background = cssColor((group.colors && group.colors[index]) ||
+        PAL[index % PAL.length]);
+      item.appendChild(dot);
+      item.appendChild(document.createTextNode(String(name)));
+      row.appendChild(item);
+    });
+    if (group.levels.length > LIMIT) {
+      var more = document.createElement('span');
+      more.className = 'cv-lg-ct';
+      more.textContent = '+' + (group.levels.length - LIMIT) + ' more';
+      row.appendChild(more);
+    }
+    L.appendChild(row);
+  }
   function renderLegend() {
+    renderLegendMain();
+    appendSplitLegend();
+  }
+  function renderLegendMain() {
     var L = $('cv-legend'); if (!L) return;
     var singlePayload = singleActive && singleView(singleActive);
     L.innerHTML = '';
@@ -9344,10 +9398,12 @@
     for (var k = 0; k < cells.length; k++) if (cells[k].length) shown.push(k);
     var totalShown = shown.length;
     var cap = panelCap(), limit = Math.min(12, cap || Infinity);
-    // Each embedding keeps its unsplit panel first (the global view); it
-    // counts against a browser's panel cap but not the 12-group limit.
-    var perSpace = Math.floor(limit / Math.max(1, order.length));
-    if (cap && cap <= 12) perSpace -= 1;
+    // The global view comes first: one panel of every cell coloured by the
+    // Split by column, then each embedding unsplit, then its groups. They
+    // count against a browser's panel cap but not the 12-group limit.
+    var capped = !!cap && cap <= 12;
+    var perSpace = Math.floor((limit - (capped ? 1 : 0)) / Math.max(1, order.length));
+    if (capped) perSpace -= 1;
     perSpace = Math.max(1, perSpace);
     shown = shown.slice(0, perSpace);
     if (notify) {
@@ -9362,7 +9418,7 @@
         notify.remove('coordviews_split_limit');
       }
     }
-    var out = [];
+    var out = [], referenced = false;
     order.forEach(function (spaceId) {
       var source = spaceById[spaceId];
       if (!source || source.z || !source._projectionName || isSpatialSpace(source) ||
@@ -9380,6 +9436,18 @@
           unit: { nx: new Float32Array(D.n), ny: new Float32Array(D.n) }
         };
         splitRangeCache.set(source.x, range);
+      }
+      if (!referenced) {
+        referenced = true;
+        var refId = spaceId + '::split:ref';
+        spaceById[refId] = Object.assign({}, source, {
+          id: refId,
+          label: groupLabel(linkedSplitBy) + ' \u00b7 ' + D.n.toLocaleString() + ' cells',
+          _panelColorMode: linkedSplitBy,
+          _splitRef: true,
+          _unit: null
+        });
+        out.push(refId);
       }
       out.push(spaceId);
       shown.forEach(function (slot) {
@@ -9413,6 +9481,7 @@
     ensurePanelSlots(orderedSpaces().length);
     buildPanels();
     layoutPanels();
+    renderLegend();
     updateSpaceScopedControls();
     renderMeta();
     resizeAll();
@@ -13519,6 +13588,21 @@
       spaceById[spaceId] = space;
       spaces.push(spaceId);
       modes[spaceId] = mode;
+      // The reference panel of a split: every cell, coloured by the split
+      // column whose codes (in frame order) the frame carries.
+      var ref = data.split_ref;
+      if (panel.ref && ref && Array.isArray(ref.codes) && Array.isArray(ref.levels)) {
+        frameRows = frameRows || alignedRows(keys);
+        var refValues = new Int32Array(D.n).fill(-1);
+        for (var r = 0; r < ref.codes.length; r++) {
+          var refAt = frameRows[r];
+          if (refAt != null && refAt >= 0 && refAt < D.n) refValues[refAt] = ref.codes[r];
+        }
+        D.cat_extra = D.cat_extra || {};
+        D.cat_extra.__split_ref__ = { values: refValues, levels: ref.levels.map(String) };
+        space._splitRef = true;
+        modes[spaceId] = '__split_ref__';
+      }
     });
     gridLive = null;
     if (data.grid_stream && !gridStreamComplete(data.grid_stream) && !channelModes) {
@@ -13673,7 +13757,7 @@
         makeSpace(spaceId, entry[0]); modes[spaceId] = FIELD_PREFIX + fieldName;
       });
     }
-    return applySplitSpaces(data, { spaces: spaces, modes: modes });
+    return applySplitSpaces(data, { spaces: spaces, modes: modes }, meta);
   }
   // The [min, max] of the finite values of `values`, or null.
   function finiteRange(values) {
@@ -13697,7 +13781,7 @@
   // an index array and nothing is copied. All panels share one axis range, so
   // the groups can be compared. `built` is returned unchanged when the frame
   // cannot be split (3-D, no codes, codes of another length).
-  function applySplitSpaces(data, built) {
+  function applySplitSpaces(data, built, meta) {
     var split = data.split;
     if (!split || !D || !D.n || !built.spaces.length) return built;
     var codes = split.values || split.codes;
@@ -13733,12 +13817,17 @@
     if (rows) cells.forEach(function (list) { list.sort(); });
     var shown = [];
     for (i = 0; i <= empty; i++) if (sizes[i] > 0) shown.push(i);
+    // The split keeps the global view: a reference panel of every cell
+    // coloured by the Split by column comes first (unless the page already
+    // colours by that column), then each space's own whole projection, then
+    // the groups. They count against a browser's panel cap, not against the
+    // page's own 12-group limit.
+    var wantRef = !(meta && meta.color_type === 'categorical' &&
+      String(meta.color_variable) === String(split.column));
     var maxPanels = Number(split.max_panels) || 12, cap = panelCap();
     var limit = Math.min(maxPanels, cap || Infinity);
-    // The first panel of each space is the whole projection (all cells), so
-    // the split never loses the global view. It counts against a browser's
-    // panel cap, not against the page's own 12-group limit.
-    var perSpace = Math.floor(limit / built.spaces.length);
+    var perSpace = Math.floor((limit - (cap && cap <= maxPanels && wantRef ? 1 : 0)) /
+      built.spaces.length);
     if (cap && cap <= maxPanels) perSpace -= 1;
     shown = shown.slice(0, Math.max(1, perSpace));
     if (!shown.length) return built;
@@ -13750,6 +13839,43 @@
       nx: new Float32Array(D.n), ny: new Float32Array(D.n)
     };
     var out = { spaces: [], modes: {} };
+    if (wantRef) {
+      var refGroup = '__split_ref__';
+      var refCodes = new Int32Array(D.n).fill(-1);
+      for (i = 0; i < total; i++) {
+        at = rows ? rows[i] : i;
+        var refCode = Number(codes[i]);
+        if (at != null && at >= 0 && at < D.n && refCode >= 0 && refCode < empty) {
+          refCodes[at] = refCode;
+        }
+      }
+      var named = D.groups && D.groups[split.column];
+      D.cat_extra = D.cat_extra || {};
+      // The column's own colours, by level name when the page loaded it.
+      var refColors = named && named.colors && named.levels
+        ? levels.map(function (name) {
+          return named.colors[named.levels.map(String).indexOf(name)];
+        }) : null;
+      D.cat_extra[refGroup] = {
+        values: refCodes, levels: levels,
+        colors: refColors && refColors.every(Boolean) ? refColors : undefined
+      };
+      var refId = built.spaces[0] + '::split:ref';
+      var refBase = spaceById[built.spaces[0]];
+      spaceById[refId] = Object.assign({}, refBase, {
+        id: refId,
+        label: String(split.column) + ' \u00b7 ' + D.n.toLocaleString() + ' cells',
+        _projectionName: refId,
+        _cells: null,
+        _unitArrays: unitArrays,
+        _splitRef: true,
+        _splitLevel: -2,
+        xRange: ranges.x || refBase.xRange,
+        yRange: ranges.y || refBase.yRange
+      });
+      out.spaces.push(refId);
+      out.modes[refId] = refGroup;
+    }
     built.spaces.forEach(function (baseId) {
       var base = spaceById[baseId];
       delete spaceById[baseId];
@@ -13792,7 +13918,7 @@
     var view = singleActive && singleView(singleActive);
     if (!view) return;
     view.selection = selectedCellIds();
-    var group = catOf(singleSpaceModes[singleSpaceIds[0]]);
+    var group = catOf(singleSpaceModes[singleLeadId()]);
     view.hiddenGroups = group ? Array.from(hidden).map(function (index) {
       return group.levels[index];
     }).filter(function (name) { return name != null; }) : [];
@@ -13961,7 +14087,7 @@
       }
       loadSpaceImage(space);
     });
-    colorBy = singleSpaceModes[singleSpaceIds[0]] || colorBy;
+    colorBy = singleSpaceModes[singleLeadId()] || colorBy;
     hidden = new Set(); groupFilter = {}; deferredColorRequest = null;
     applySingleClientFilters(id);
     sel = null; selectionSource = null;
@@ -13994,7 +14120,7 @@
     pctMask = null; rebuildPctMask();
     dissolvePct = 0; dissolveThresh = null; evidenceOn = false; nicheSet = null;
     unpinTip(); closeCard(); cardMeta = null;
-    var group = catOf(singleSpaceModes[singleSpaceIds[0]]);
+    var group = catOf(singleSpaceModes[singleLeadId()]);
     if (group && Array.isArray(payload.hiddenGroups)) {
       payload.hiddenGroups.forEach(function (name) {
         var index = group.levels.indexOf(String(name)); if (index >= 0) hidden.add(index);

@@ -610,9 +610,10 @@ output[["ir_selection_status_UI"]] <- renderUI({
 ## Within a panel, cells without the receptor come first and the most expanded
 ## clones last, so they are painted on top. Panels share axis ranges and are
 ## titled with their group and the number of cells that carry the receptor.
-## The first panel is the whole projection (`whole`: every cell of the frame,
-## whatever its group), so the split keeps the global view.
-ir_clonal_umap_panels <- function(df, projection) {
+## The first two panels keep the global view: every cell of the frame coloured
+## by the split column (`ref`, its codes in `split_ref`), then every cell
+## coloured as the groups are (`whole`).
+ir_clonal_umap_panels <- function(df, projection, group_label = "Group") {
   groups <- df$.umap_group
   order_rows <- order(
     as.integer(groups),
@@ -664,6 +665,21 @@ ir_clonal_umap_panels <- function(df, projection) {
       y_range = y_range
     )
   })
+  reference <- list(
+    id = "ref",
+    label = paste0(
+      group_label,
+      "  ·  ",
+      format(length(x), big.mark = ","),
+      " cells"
+    ),
+    start = 0L,
+    count = length(x),
+    whole = TRUE,
+    ref = TRUE,
+    x_range = x_range,
+    y_range = y_range
+  )
   whole <- list(
     id = "all",
     label = paste0(
@@ -687,7 +703,15 @@ ir_clonal_umap_panels <- function(df, projection) {
     group_code = match(label, levels) - 1L,
     levels = levels,
     colors = colors,
-    panels = c(list(whole), panels[!vapply(panels, is.null, logical(1))])
+    split_ref = list(
+      column = group_label,
+      levels = levels(groups),
+      codes = as.integer(groups) - 1L
+    ),
+    panels = c(
+      list(reference, whole),
+      panels[!vapply(panels, is.null, logical(1))]
+    )
   )
 }
 
@@ -846,7 +870,7 @@ observe(
     }
     if (grouped) {
       df <- grouping$df
-      grouped_view <- ir_clonal_umap_panels(df, projection)
+      grouped_view <- ir_clonal_umap_panels(df, projection, group_by)
       ## Name cells by canonical row when the browser can resolve the rows from
       ## the cell-name resource; otherwise the frame carries the barcodes.
       names_resource <- viewerCellNamesResourceFor(grouped_view$rows)
@@ -886,6 +910,7 @@ observe(
               x = grouped_view$x,
               y = grouped_view$y,
               panels = grouped_view$panels,
+              split_ref = grouped_view$split_ref,
               point_size = point_size,
               point_opacity = alpha,
               point_line = if (point_border) {
