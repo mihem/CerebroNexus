@@ -4,7 +4,7 @@ const start = source.indexOf('  function finiteRange(');
 const end = source.indexOf('  function stashSingleState(');
 assert(start > 0 && end > start, 'split builder not found');
 var D = { n: 6 }, spaceById = {}, cap = 0, singleActive = null;
-const document = { getElementById: () => null };
+const document = { getElementById: () => null, querySelectorAll: () => [] };
 function $() { return null; }
 function panelCap() { return cap; }
 function keysArePositional() { return true; }
@@ -93,26 +93,35 @@ assert.strictEqual(splitGroupsSpec.total, 5);
 assert.deepStrictEqual(splitGroupsSpec.shown, [0, 1, 2]);
 assert.strictEqual(splitLimitNote(3, 5),
   'Showing the first 3 of 5 groups. Choose one in Groups to see it.');
-splitPicked.g2 = 'e';
+setSplitPick('g2', 'e');
 spaceById = {}; space('s');
 out = applySplitSpaces(wide, built(['s']));
 assert.deepStrictEqual(out.spaces, ['s::split:ref', 's::split:all', 's::split:4']);
-// A group that is gone from the frame falls back to all.
-splitPicked.g2 = 'zzz';
+// The pick belongs to its page: another page splitting by the same column
+// still starts at All groups, and keeps the first page's pick for its return.
+singleActive = 'other_page';
 spaceById = {}; space('s');
 out = applySplitSpaces(wide, built(['s']));
 assert.strictEqual(out.spaces.length, 5);
-delete splitPicked.g2;
+assert.strictEqual(splitPick('g2'), null);
+singleActive = null;
+assert.strictEqual(splitPick('g2'), 'e');
+// A group that is gone from the frame falls back to all.
+setSplitPick('g2', 'zzz');
+spaceById = {}; space('s');
+out = applySplitSpaces(wide, built(['s']));
+assert.strictEqual(out.spaces.length, 5);
+resetSplitPick();
 // Another Split by column starts again at All groups, and so does the same one
 // after Split by was set to None.
-splitPicked.g2 = 'e';
+setSplitPick('g2', 'e');
 var other = { split: { column: 'g3', levels: ['a', 'b', 'c', 'd', 'e'],
   codes: [0, 1, 2, 3, 4, 4], max_panels: 3 } };
 spaceById = {}; space('s');
 out = applySplitSpaces(other, built(['s']));
 assert.strictEqual(out.spaces.length, 5);
-assert.deepStrictEqual(splitPicked, {});
-splitPicked.g3 = 'e';
+assert.strictEqual(splitPick('g2'), null);
+setSplitPick('g3', 'e');
 spaceById = {}; space('s');
 applySplitSpaces({}, built(['s']));
 spaceById = {}; space('s');

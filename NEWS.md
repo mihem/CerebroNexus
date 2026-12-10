@@ -40,6 +40,10 @@
   options of fields rebuilt in hidden panels) now get selectize in the
   browser, from the options they hold, so they look the same and open the
   same amber list as the dropdowns of the other pages.
+  The group picked in Groups belongs to its page: Projection, Gene expression,
+  Trajectory and Linked views no longer share it when they split by the same
+  column. The field fades in when a split starts and its border breathes in
+  amber three times (not with reduced motion).
   The colour legend names its column ("cell_type:"), as the Split by row
   under it does.
   The cell count in a panel's title ("1,000 cells") is lighter and smaller than

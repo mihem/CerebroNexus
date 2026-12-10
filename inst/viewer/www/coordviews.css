@@ -1014,6 +1014,27 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 /* Groups: all the groups Split by draws, or just one of them. */
 .cv-split-groups { flex: 0 1 190px; min-width: 150px; margin: 0; position: relative; }
 .cv-split-groups .cv-split-note:empty { display: none; }
+/* Groups comes in with the split: it fades in from the left, then its field
+   breathes in amber three times to say it is new. */
+.cv-split-groups { animation: cv-groups-in .35s ease-out both; }
+/* The ring is a layer over the field: the field's own shadow is fixed. */
+.cv-split-groups .selectize-control { position: relative; }
+.cv-split-groups .selectize-control::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  border-radius: var(--r-sm);
+  animation: cv-groups-breathe 1.8s ease-in-out .35s 3;
+}
+@keyframes cv-groups-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cv-groups-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); opacity: 0; }
+  50% { box-shadow: 0 0 0 4px rgba(245, 158, 11, .4), inset 0 0 0 1px var(--c-amber-200); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-split-groups, .cv-split-groups .selectize-control::after { animation: none; }
+}
 .cv-split-groups .cv-split-count { color: var(--c-text-2); margin-left: 6px; font-size: 11px; }
 .cv-split-groups .cv-split-note {
   position: absolute; top: 100%; left: 0; margin-top: 3px; white-space: nowrap;

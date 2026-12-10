@@ -9410,7 +9410,7 @@
   function splitLinkedSpaces(order) {
     splitGroupsSpec = null;
     var out = splitLinkedSpacesCore(order);
-    if (!splitGroupsSpec) { splitColumn = null; splitPicked = {}; }
+    if (!splitGroupsSpec) resetSplitPick();
     syncSplitGroups(splitGroupsSpec);
     return out;
   }
@@ -13838,9 +13838,20 @@
   // right of Split by shows All groups (the default) or just one of them, which
   // is also how a group past the limit is reached; a note says so for as long
   // as groups are left out. The limits are read here and nowhere else.
-  var splitPicked = {};         // split column -> the one group shown (absent: all)
-  var splitColumn = null;       // the column the pick belongs to; another resets it
+  // Each page keeps its own Split by state: the column it was last split by and
+  // the one group it shows (none: all). A page's pick is never another page's,
+  // also when both split by the same column.
+  var splitPicked = {};         // page -> { column, group }
   var splitGroupsSpec = null;
+  function splitScope() { return singleActive || '__linked__'; }
+  function splitPick(column) {
+    var state = splitPicked[splitScope()];
+    return state && state.column === column ? state.group : null;
+  }
+  function setSplitPick(column, group) {
+    splitPicked[splitScope()] = { column: column, group: group };
+  }
+  function resetSplitPick() { delete splitPicked[splitScope()]; }
   var SPLIT_ALL = '__all__';
   function splitLimits() {
     var sent = (D && D.split_limits) || {};
@@ -13849,8 +13860,9 @@
   // The slots (levels, N/A last) to draw: the group picked, else the first.
   function splitSlots(column, names, present, perSpace) {
     // A new Split by column starts again at All groups.
-    if (column !== splitColumn) { splitColumn = column; splitPicked = {}; }
-    var one = splitPicked[column];
+    var state = splitPicked[splitScope()];
+    if (state && state.column !== column) resetSplitPick();
+    var one = splitPick(column);
     if (one != null) {
       var hit = present.filter(function (slot) { return names[slot] === one; });
       if (hit.length) return hit;
@@ -13881,7 +13893,7 @@
       box.remove(); box = null;
     }
     if (!anchor) return;
-    var one = splitPicked[spec.column];
+    var one = splitPick(spec.column);
     var current = one != null && spec.present.some(function (slot) {
       return spec.names[slot] === one;
     }) ? one : SPLIT_ALL;
@@ -13905,8 +13917,7 @@
         },
         onChange: function (value) {
           var column = box._spec.column;
-          if (value === SPLIT_ALL || !value) delete splitPicked[column];
-          else splitPicked[column] = value;
+          setSplitPick(column, value === SPLIT_ALL || !value ? null : value);
           setTimeout(box._spec.apply, 0);
         }
       });
@@ -13927,7 +13938,7 @@
   function applySplitSpaces(data, built, meta) {
     splitGroupsSpec = null;
     var out = applySplitSpacesCore(data, built, meta);
-    if (!splitGroupsSpec) { splitColumn = null; splitPicked = {}; }
+    if (!splitGroupsSpec) resetSplitPick();
     syncSplitGroups(splitGroupsSpec);
     return out;
   }
