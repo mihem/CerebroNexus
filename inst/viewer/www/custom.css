@@ -4218,3 +4218,23 @@ body .selectize-control.multi.cerebro-single-option .selectize-input > .item {
   border-color: var(--c-border) !important;
 }
 body .selectize-control.multi.cerebro-single-option .selectize-input { padding-right: 30px !important; }
+
+/* Settings: a section with nothing to show loses its heading
+   (settings_drawer.js), and the checkboxes that the toolbar's Panel shape
+   switch and the sidebar's Preferences already own are not drawn twice. They
+   stay in the page, so the switch and the saved views keep working. */
+.cerebro-settings-section.is-empty { display: none !important; }
+.cerebro-settings-content .form-group:has(> .checkbox input[id$="_keep_square"]),
+.cerebro-settings-content .form-group:has(> .checkbox input#cv-square-plots),
+.cerebro-settings-content .form-group:has(> .checkbox input#expression_projection_plotting_order),
+.cerebro-settings-content .checkbox:has(input[id$="_keep_square"]),
+.cerebro-settings-content .checkbox:has(input#cv-square-plots),
+.cerebro-settings-content .checkbox:has(input#expression_projection_plotting_order) {
+  display: none !important;
+}
+/* Spatial: Embedding follows Sections (both choose what is shown); Columns and
+   Sync zoom stay at the end of the fields. */
+body .cerebro-viz-toolbar .form-group:has(#spatial_projection_sections) { order: -2; }
+body .cerebro-viz-toolbar .spatial-grid-controls > .form-group:has(#spatial_projection_grid_projection) {
+  order: -1;
+}

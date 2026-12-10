@@ -28,6 +28,13 @@
   its value, on every page, so it reads as fixed rather than broken. Fields
   that can be emptied or toggled (genes, background images, sections, an
   option such as None) are never locked.
+  On Spatial, Embedding now follows Sections, and Columns and Sync zoom end the
+  fields. Settings no longer repeat what is already on the page: "Keep plots
+  square" (the toolbar's Panel shape switch) and Gene expression's "Highest
+  expression on top" (Preferences) are not drawn twice, and a section with
+  nothing to show loses its heading. The Trajectory Settings drawer showed no
+  Appearance or Data controls (point size, opacity, border, % of cells); it
+  draws them now.
   The multi-select fields that choose panels (Linked views' Projection and
   Sections, Spatial's Sections) stay open while you remove items from their
   Chosen list: Selectize took a click there for one outside the field and
