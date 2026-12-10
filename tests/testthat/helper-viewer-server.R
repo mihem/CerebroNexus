@@ -114,7 +114,11 @@ viewer_server_load <- function(
     assign("trajectory_split_by", function() NULL, envir = scope)
   }
   if (!exists("viewerSplitNotifyLimit", envir = scope, inherits = FALSE)) {
-    assign("viewerSplitNotifyLimit", function(...) invisible(NULL), envir = scope)
+    assign(
+      "viewerSplitNotifyLimit",
+      function(...) invisible(NULL),
+      envir = scope
+    )
   }
   if (!exists("viewerSplitNotify3D", envir = scope, inherits = FALSE)) {
     assign("viewerSplitNotify3D", function(...) invisible(NULL), envir = scope)
