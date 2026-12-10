@@ -12656,7 +12656,7 @@
     card.setAttribute('data-side', side);
     card.style.setProperty('--cv-chosen-arrow', Math.round(middle - top - 5) + 'px');
   }
-  window.addEventListener('cerebro:chosen-hover', function (event) {
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('cerebro:chosen-hover', function (event) {
     chosenLast = event.detail && event.detail.value != null ? event.detail : null;
     showChosenHover(event.detail || {});
   });
