@@ -529,6 +529,9 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 13px; font-weight: 650; cursor: pointer;
 }
+.coordviews-page .cv-pane-head .cv-ptitle .cv-ptitle-count {
+  font-size: 11px; font-weight: 400; color: var(--c-text-2);
+}
 .coordviews-page .cv-role-badge {
   display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
   border: 1px solid var(--c-border); border-radius: 999px;
@@ -561,7 +564,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
    above the minimap's corner and wraps into extra columns to the left when the
    canvas is too short for one column. */
 .coordviews-page .cv-panebar {
-  position: absolute; top: 6px; bottom: 100px; right: 6px; z-index: 4;
+  position: absolute; top: 6px; bottom: var(--cv-bar-bottom, 100px); right: 6px; z-index: 4;
   display: flex; flex-flow: column wrap-reverse; align-content: flex-start; gap: 4px;
   /* Hidden until the pointer is over the panel — but with pointer-events off
      while invisible, so a click that lands where an invisible button sits does
@@ -572,6 +575,11 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   opacity: 0; pointer-events: none; transition: opacity .15s ease;
 }
 .coordviews-page .cv-panebar .cv-tbtn { pointer-events: none; }
+/* A short panel: the column is drawn tighter before it wraps, and under a small
+   minimap it starts lower by less. */
+.coordviews-page .cv-pane.cv-narrow { --cv-bar-bottom: 80px; }
+.coordviews-page .cv-pane.cv-bar-tight .cv-panebar { gap: 2px; }
+.coordviews-page .cv-pane.cv-bar-tight .cv-tbtn { height: 18px; }
 .coordviews-page .cv-pane:hover .cv-panebar,
 .coordviews-page .cv-panebar:focus-within {
   opacity: 1;

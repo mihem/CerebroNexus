@@ -1836,6 +1836,9 @@
     resizePanelLayers(p, width, height, dpr);
     if (p.pane) {
       p.pane.classList.toggle('cv-narrow', width < 420);
+      // The tool column stops above the minimap: where that leaves less than the
+      // buttons need, they are drawn tighter before they wrap into a second column.
+      p.pane.classList.toggle('cv-bar-tight', height < 6 + 178 + (width < 420 ? 80 : 100));
       p.pane.classList.toggle('cv-square-plot', keepPlotsSquare);
     }
     project(p);
@@ -13367,7 +13370,16 @@
   // A panel's title; an RGB channel's panel gets its channel's colour dot.
   function setPaneTitle(title, space, fallback) {
     if (!title) return;
-    title.textContent = space ? space.label : fallback;
+    var text = String(space ? space.label : fallback);
+    // The cell count ("name · 1,000 cells") is lighter and smaller than the name.
+    var counted = /^(.*?)(\s\u00b7\s[\d,]+ cells?)$/.exec(text);
+    title.textContent = counted ? counted[1] : text;
+    if (counted) {
+      var count = document.createElement('span');
+      count.className = 'cv-ptitle-count';
+      count.textContent = counted[2];
+      title.appendChild(count);
+    }
     var channel = space && space._rgbChannel;
     if (channel && RGB_CHANNELS[channel]) {
       var dot = document.createElement('span');

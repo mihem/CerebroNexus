@@ -32,6 +32,10 @@
   every chosen section, not the first six, from one read of the gene.
   Restoring a Linked views state that had a zoomed Split by panel no longer
   fails with "invalid view lens".
+  The cell count in a panel's title ("1,000 cells") is lighter and smaller than
+  the name. The tool column of a short panel is no longer split into two
+  columns: it starts lower by less under the small minimap and, where it still
+  does not fit, its buttons are drawn tighter before it wraps.
   A dropdown with only one option (such as Projection when a data set has one
   embedding) is locked and drawn greyed, with a lock and "only one" after
   its value, on every page, so it reads as fixed rather than broken. Fields
