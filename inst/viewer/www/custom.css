@@ -3739,6 +3739,19 @@ body .cerebro-viz-toolbar .selectize-control.single .selectize-input {
   padding-right: 32px !important;
 }
 body .cerebro-viz-toolbar select.form-control { padding-right: 28px !important; }
+/* The Immune repertoire's dropdowns are plain <select>s (selectize drops the
+   options of fields rebuilt inside hidden panels): drawn like the selectize
+   fields of the other pages, with the same solid caret and text height. */
+body #shiny-tab-immune_repertoire select.form-control,
+body .cerebro-viz-toolbar select.form-control:not(.selectized) {
+  -webkit-appearance: none; appearance: none;
+  padding: 6px 32px 6px 12px !important; line-height: 22px;
+  background-color: var(--c-white) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='5' viewBox='0 0 10 5'%3E%3Cpath d='M0 0h10L5 5z' fill='%23333'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 15px center !important;
+  background-size: 10px 5px !important;
+  text-overflow: ellipsis;
+}
 /* A checkbox or radio group is as wide as its labels. */
 body .cerebro-viz-toolbar .form-group:has(> .checkbox),
 body .cerebro-viz-toolbar .form-group.shiny-input-checkboxgroup,

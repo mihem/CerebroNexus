@@ -35,6 +35,9 @@
   On Linked views the Split by colour row under the legend is left out when
   Colour by is the same column, and the Groups field lines up with the other
   controls on every page.
+  The Immune repertoire dropdowns (plain selects, as selectize drops the
+  options of fields rebuilt in hidden panels) are drawn with the same solid
+  caret and text height as the dropdowns of the other pages.
   The cell count in a panel's title ("1,000 cells") is lighter and smaller than
   the name. The tool column of a short panel is no longer split into two
   columns: it starts lower by less under the small minimap and, where it still
