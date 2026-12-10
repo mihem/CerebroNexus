@@ -12334,17 +12334,26 @@
         : null;
     }
     if (field === 'spatial_projection_sections') return chosenSectionPreview(value);
-    if (field === 'expression_genes_input') return chosenGenePreview(value);
+    if (field === 'expression_genes_input' || field === 'coordviews_gene') return chosenGenePreview(field, value);
     return null;
   }
   // A gene of the Gene(s) list: its values over the plotted cells come from the
   // server (a sample of them), once for each gene and frame, and are drawn on
   // the projection shown.
+  // The field of the genes, and the input its page answers the preview request on.
+  var GENE_FIELDS = { expression_genes_input: 'expression_gene_preview_request',
+    coordviews_gene: 'coordviews_gene_preview_request' };
   var chosenGeneRows = { frame: null, rows: {} };
-  function chosenGenePreview(gene) {
-    var panel = panels.filter(function (p) {
+  function chosenGenePreview(field, gene) {
+    // The projection shown (Linked views may show sections too, which list
+    // only the cells they hold).
+    var shown = panels.filter(function (p) {
       return p.spaceId && p.pane && visibleRect(p.pane);
-    })[0];
+    });
+    var panel = shown.filter(function (p) {
+      var sp = spaceById[p.spaceId];
+      return sp && !sp._cells && sp.x && sp.x.length === D.n;
+    })[0] || shown[0];
     var space = panel && spaceById[panel.spaceId];
     if (!space || !space.x || !space.y) return null;
     if (chosenGeneRows.frame !== D) chosenGeneRows = { frame: D, rows: {} };
@@ -12368,7 +12377,7 @@
     }
     if (!held && typeof Shiny !== 'undefined' && Shiny.setInputValue) {
       chosenGeneRows.rows[gene] = { waiting: true };
-      Shiny.setInputValue('expression_gene_preview_request',
+      Shiny.setInputValue(GENE_FIELDS[field],
         { gene: gene, key: currentDatasetContextKey() + '::' + gene, nonce: Date.now() },
         { priority: 'event' });
     }
@@ -12380,7 +12389,7 @@
     chosenGeneRows.rows[message.gene] = { v: [].concat(message.v), n: message.n,
       step: message.step, max: message.max };
     var last = chosenLast;
-    if (last && last.field === 'expression_genes_input' && last.value === message.gene) {
+    if (last && GENE_FIELDS[last.field] && last.value === message.gene) {
       showChosenHover(last);
     }
   }
@@ -12715,7 +12724,7 @@
     clearTimeout(chosenTimer);
     // A list of genes is long: the pointer passes many on its way, and only
     // the one it rests on is asked for.
-    if (detail.field === 'expression_genes_input' && detail.value != null) {
+    if (GENE_FIELDS[detail.field] && detail.value != null) {
       hideChosenHover();
       chosenTimer = setTimeout(function () { showChosenHover(detail); }, 180);
       return;

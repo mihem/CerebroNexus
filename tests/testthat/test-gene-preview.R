@@ -1,7 +1,7 @@
 test_that("a gene preview samples every step-th cell and keeps the order", {
   scope <- new.env()
   sys.source(
-    viewer_test_path("gene_expression", "func_gene_preview.R"),
+    viewer_test_path("core", "func_gene_preview.R"),
     scope
   )
   sample <- scope$expression_gene_preview_sample

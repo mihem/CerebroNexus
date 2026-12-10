@@ -1664,6 +1664,36 @@ cv_expression_feedback <- function(ok, rgb = FALSE) {
   })
 }
 
+## Preview of a gene in the Gene(s) list: its values over all cells, as a
+## sample (func_gene_preview.R), for the card cell_views.js draws on a projection.
+observeEvent(input[["coordviews_gene_preview_request"]], {
+  request <- input[["coordviews_gene_preview_request"]]
+  req(
+    is.list(request),
+    length(request[["gene"]]) == 1L,
+    length(request[["key"]]) == 1L,
+    coordviews_visible()
+  )
+  gene <- as.character(request[["gene"]])
+  req(gene %in% getGeneNames())
+  n <- getNumberOfCells()
+  sampled <- expression_gene_preview_sample(
+    cv_gene_values(gene, cells = cv_expression_cells(), n = n)
+  )
+  req(!is.null(sampled), identical(sampled$n, as.integer(n)))
+  session$sendCustomMessage(
+    "expression_gene_preview",
+    c(
+      list(
+        gene = gene,
+        key = as.character(request[["key"]]),
+        dataset_context = viewer_loaded_dataset_context()
+      ),
+      sampled
+    )
+  )
+})
+
 observeEvent(
   list(
     input[["coordviews_gene"]],
