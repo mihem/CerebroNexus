@@ -8150,20 +8150,12 @@
       nonce: Date.now()
     }, { priority: 'event' });
   }
-  // A field that appears because of another (the genes once Colour by is a gene
-  // mode) slides in beside it, then breathes twice so the eye finds it. Hiding
-  // it, or a reader who asked for less motion, is instant.
-  function revealField(el, show) {
-    if (!el) return;
-    if (!show) {
-      el.style.display = 'none';
-      el.classList.remove('cv-field-ring');
-      return;
-    }
-    var wasHidden = el.style.display === 'none';
-    el.style.display = '';
+  // A field that appears because of another (the genes once Colour by or Display
+  // mode asks for them) slides in beside it, then breathes twice so the eye
+  // finds it. Hiding it, or a reader who asked for less motion, is instant.
+  function slideIn(el) {
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!wasHidden || still || !el.offsetWidth) return;
+    if (still || !el.offsetWidth) return;
     el.style.transition = 'none';
     el.style.marginRight = -(el.offsetWidth + 10) + 'px';
     el.style.opacity = '0';
@@ -8178,6 +8170,56 @@
       el.classList.add('cv-field-ring');
       setTimeout(function () { el.classList.remove('cv-field-ring'); }, 2100);
     }, 320);
+  }
+  function revealField(el, show) {
+    if (!el) return;
+    if (!show) {
+      el.style.display = 'none';
+      el.classList.remove('cv-field-ring');
+      return;
+    }
+    var wasHidden = el.style.display === 'none';
+    el.style.display = '';
+    if (wasHidden) slideIn(el);
+  }
+  // The other pages show a field by a conditional panel (Spatial's Gene and RGB
+  // channels, Gene expression's Gene(s) and RGB channels). A panel that comes up
+  // within a moment of a reader changing a toolbar field animates its fields;
+  // one that comes up with the page, or a data set, does not.
+  var toolbarChangeAt = 0;
+  function toolbarBoxes(root, out) {
+    Array.prototype.forEach.call(root.children, function (child) {
+      if (getComputedStyle(child).display === 'contents') {
+        toolbarBoxes(child, out);
+      } else if (child.offsetWidth && child.matches('.form-group, .cerebro-groups-switches')) {
+        out.push(child);
+      }
+    });
+    return out;
+  }
+  function watchToolbarReveals() {
+    if (!window.jQuery || !document.body) return;
+    window.jQuery(document).on('change', '.cerebro-viz-toolbar select, .cerebro-viz-toolbar input',
+      function () { toolbarChangeAt = Date.now(); });
+    new MutationObserver(function (records) {
+      if (Date.now() - toolbarChangeAt > 1500) return;
+      records.forEach(function (record) {
+        var el = record.target;
+        if (!el.classList || !el.classList.contains('shiny-conditional--shown') ||
+            (record.oldValue || '').indexOf('shiny-conditional--shown') >= 0 ||
+            !el.closest('.cerebro-viz-toolbar') ||
+            el.closest('.coordviews-page')) return;
+        toolbarBoxes(el, []).forEach(slideIn);
+      });
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'],
+      attributeOldValue: true, subtree: true });
+  }
+  if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', watchToolbarReveals);
+    } else {
+      watchToolbarReveals();
+    }
   }
   function setColorBy(mode) {
     var deferred = deferredColor(mode);

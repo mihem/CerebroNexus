@@ -17,16 +17,6 @@
   position: relative;
 }
 .coordviews-page .cv-ctl { display: flex; flex-direction: column; gap: 0; }
-/* A field that just appeared breathes twice: a ring of one width all round
-   (an outline, so nothing clips it and it follows the corners). */
-@keyframes cv-field-breathe {
-  0%, 100% { outline-color: transparent; outline-width: 0; }
-  50% { outline-color: var(--c-amber); outline-width: 4px; }
-}
-.coordviews-page .cv-ctl.cv-field-ring :is(.selectize-input, select) {
-  outline: 0 solid transparent; outline-offset: 0;
-  animation: cv-field-breathe 1s ease-in-out 2;
-}
 /* Let actual container width decide the rows, independent of selection count. */
 .coordviews-page .cv-filters {
   display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px;
