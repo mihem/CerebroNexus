@@ -12386,26 +12386,43 @@
       var items = sections && sections.selectize && sections.selectize.items;
       var section = items && items[0];
       if (!section) return null;
-      var skey = currentDatasetContextKey() + '::' + section + '::' + gene;
+      // The embedding beside the sections, when the page shows one, is drawn
+      // from the cells of every section chosen.
+      var beside = document.getElementById('spatial_projection_grid_projection');
+      var embedding = beside && beside.value && beside.value !== '__none__' && items.length > 1
+        ? beside.value : '';
+      var skey = currentDatasetContextKey() + '::' + section + '::' + gene + '::' + embedding +
+        '::' + (embedding ? items.join('|') : '');
       var got = chosenGeneRows.rows[skey];
       if (got && got.v) {
-        var spick = [];
-        for (var q = 0; q < got.v.length; q++) spick.push(q);
-        spick.sort(function (a, b) { return got.v[a] - got.v[b]; });
         var spalette = chosenGenePalette(shown[0]);
-        return { label: gene + ' · ' + section, x: got.x, y: got.y, spatial: true, noMap: true,
-          picks: spick,
-          colorAt: function (i) {
-            var t = got.max > 0 ? got.v[i] / got.max : 0;
-            return geneChannelColor(field, t) ||
-              (spalette ? spalette[Math.round(Math.max(0, Math.min(1, t)) * 255)] : viridisCss(t));
-          },
-          note: 'Expression on ' + section + ', 0 to ' + got.max.toFixed(1) + ' (this gene alone)' };
+        var part = function (label, data) {
+          var order = [];
+          for (var q = 0; q < data.v.length; q++) order.push(q);
+          order.sort(function (a, b) { return data.v[a] - data.v[b]; });
+          return { label: label, x: data.x, y: data.y, spatial: !!data.section, noMap: true,
+            picks: order,
+            colorAt: function (i) {
+              var t = got.max > 0 ? data.v[i] / got.max : 0;
+              return geneChannelColor(field, t) ||
+                (spalette ? spalette[Math.round(Math.max(0, Math.min(1, t)) * 255)] : viridisCss(t));
+            } };
+        };
+        var one = part(section, { x: got.x, y: got.y, v: got.v, section: true });
+        var note = 'Expression, 0 to ' + got.max.toFixed(1) + ' (this gene alone)';
+        if (got.embedding) {
+          return { label: gene, noMap: true, note: note,
+            pair: [part(got.embedding.label, got.embedding), one] };
+        }
+        one.label = gene + ' · ' + section;
+        one.note = 'Expression on ' + section + ', 0 to ' + got.max.toFixed(1) + ' (this gene alone)';
+        return one;
       }
       if (!got && typeof Shiny !== 'undefined' && Shiny.setInputValue) {
         chosenGeneRows.rows[skey] = { waiting: true };
         Shiny.setInputValue(GENE_FIELDS[field],
-          { gene: gene, section: section, key: skey, nonce: Date.now() },
+          { gene: gene, section: section, embedding: embedding, sections: items.slice(),
+            key: skey, nonce: Date.now() },
           { priority: 'event' });
       }
       return null;
@@ -12445,8 +12462,11 @@
     if (!message || !message.v || !datasetMessageFresh(message)) return;
     if (chosenGeneRows.frame !== D) chosenGeneRows = { frame: D, rows: {} };
     if (message.section != null) {
+      var emb = message.embedding;
       chosenGeneRows.rows[message.key] = { v: [].concat(message.v), x: [].concat(message.x),
-        y: [].concat(message.y), max: message.max };
+        y: [].concat(message.y), max: message.max,
+        embedding: emb && emb.v ? { label: emb.label, v: [].concat(emb.v), x: [].concat(emb.x),
+          y: [].concat(emb.y) } : null };
     } else {
       chosenGeneRows.rows[message.gene] = { v: [].concat(message.v), n: message.n,
         step: message.step, max: message.max };
@@ -12517,9 +12537,9 @@
   }
   // The thumbnail fills a box of CHOSEN_W x CHOSEN_H CSS px with what it shows:
   // the box takes the aspect of the content, so nothing is letterboxed.
-  var CHOSEN_W = 232, CHOSEN_H = 176;
-  function chosenCanvas(aw, ah) {
-    var s = Math.min(CHOSEN_W / aw, CHOSEN_H / ah);
+  var CHOSEN_W = 232, CHOSEN_H = 176, CHOSEN_PAIR_W = 150;
+  function chosenCanvas(aw, ah, boxW, boxH) {
+    var s = Math.min((boxW || CHOSEN_W) / aw, (boxH || CHOSEN_H) / ah);
     var w = Math.max(48, Math.round(aw * s)), h = Math.max(48, Math.round(ah * s));
     var canvas = document.createElement('canvas');
     canvas.width = w * 2; canvas.height = h * 2;   // twice the size: sharp on screens that scale
@@ -12572,7 +12592,8 @@
   }
   // A projection or section no panel shows: its points, drawn small, in the
   // colours the views use (a sample of at most 20000 cells).
-  function chosenSketch(src) {
+  function chosenSketch(src, box) {
+    if (src.pair) return chosenSketchPair(src.pair);
     var ref = panels.filter(function (p) {
       return p.spaceId && p.pane && visibleRect(p.pane) && p.ok;
     })[0];
@@ -12596,7 +12617,7 @@
     if (!idx.length) return null;
     var dw = (x1 - x0) || 1, dh = (y1 - y0) || 1;
     var aspect = src.spatial ? Math.max(0.3, Math.min(3.5, dw / dh)) : 4 / 3;
-    var canvas = chosenCanvas(aspect * 100, 100);
+    var canvas = chosenCanvas(aspect * 100, 100, box && box[0], box && box[1]);
     var context = canvas.getContext('2d');
     if (!context) return null;
     context.fillStyle = '#ffffff';
@@ -12622,6 +12643,23 @@
       context.fill();
     });
     return canvas;
+  }
+  // Two sketches side by side, each named below: the embedding and the section.
+  function chosenSketchPair(parts) {
+    var row = document.createElement('div');
+    row.className = 'cv-chosen-pair';
+    parts.forEach(function (part) {
+      var cell = document.createElement('div');
+      var canvas = chosenSketch(part, [CHOSEN_PAIR_W, CHOSEN_H]);
+      if (!canvas) return;
+      cell.appendChild(canvas);
+      var name = document.createElement('div');
+      name.className = 'cv-chosen-note';
+      name.textContent = part.label;
+      cell.appendChild(name);
+      row.appendChild(cell);
+    });
+    return row.childNodes.length ? row : null;
   }
   // A Background images chip shows its picture: the file itself, whole.
   function chosenPictureThumb(space, img) {
@@ -12717,6 +12755,8 @@
     }
     var card = chosenCard;
     card.textContent = '';
+    // Two thumbnails side by side (a gene on Spatial with an embedding) need more room.
+    card.style.width = source && source.pair ? '336px' : '';
     var thumb = isPicture ? chosenPictureThumb(space, image)
       : panel ? chosenPointsThumb(panel) : chosenSketch(source);
     if (thumb) {

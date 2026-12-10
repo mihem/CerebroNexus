@@ -37,8 +37,9 @@
   and the gene fields show "N chosen · None" to clear them in one click.
   Pointing at a gene in a gene list (Gene expression, Linked views and Spatial,
   including the RGB channel boxes) shows the card with the gene's expression on
-  the plot, or on the section on the Spatial page (a sample of the cells, asked
-  of the server once per gene and frame, after the pointer rests for a moment).
+  the plot, or on the section on the Spatial page, beside the embedding when
+  the page shows one, on the same colour scale (a sample of the cells, asked of
+  the server once per gene and frame, after the pointer rests for a moment).
   The count with All and One now shows from two sections (it needed three), and
   the Projection field has it too.
   Columns, the least used field, ends the dropdowns on Linked views and Spatial
