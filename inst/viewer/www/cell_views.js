@@ -6214,6 +6214,8 @@
     });
     var group = ref && catOf(panelColorMode(ref));
     if (!group) return;
+    // The main legend already lists these groups when it colours by the column.
+    if (panelColorMode(ref) === colorBy) return;
     var row = document.createElement('div');
     row.className = 'cv-split-legend';
     var title = document.createElement('span');

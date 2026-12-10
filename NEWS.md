@@ -32,6 +32,9 @@
   every chosen section, not the first six, from one read of the gene.
   Restoring a Linked views state that had a zoomed Split by panel no longer
   fails with "invalid view lens".
+  On Linked views the Split by colour row under the legend is left out when
+  Colour by is the same column, and the Groups field lines up with the other
+  controls on every page.
   The cell count in a panel's title ("1,000 cells") is lighter and smaller than
   the name. The tool column of a short panel is no longer split into two
   columns: it starts lower by less under the small minimap and, where it still
