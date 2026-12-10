@@ -240,6 +240,7 @@
   var COUNTED = [
     "spatial_projection_sections",
     "cv-pick-spatial",
+    "cv-pick-proj",
     "cv-pick-bg",
     "spatial_projection_grid_background_images"
   ];
@@ -274,9 +275,9 @@
       var total = units();
       var chosen = instance.items.length;
       var cap = panelCap();
-      // None is always there; the other fields' All and One need three
-      // sections to be worth showing.
-      tools.style.display = total < (canBeEmpty ? 1 : 3) ? "none" : "";
+      // None is always there; the other fields' All and One are shown when
+      // there is more than one thing to choose.
+      tools.style.display = total < (canBeEmpty ? 1 : 2) ? "none" : "";
       tools.querySelector(".cv-sections-count").textContent = chosen + " of " + total;
       var all = tools.querySelector('[data-sections="all"]');
       all.disabled = chosen >= total || (cap > 0 && chosen >= cap);
