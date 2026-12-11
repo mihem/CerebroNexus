@@ -63,6 +63,35 @@ demo_viewer_dir <- function(
   file.path(demo_dataset_dir(id, data_dir), "viewer", match.arg(backend))
 }
 
+## Viewer files are reused while they exist. Warns when they are older than
+## a file of the demo's builder/ (<dataset>/viewer/<backend>/<crb> next to
+## <dataset>/builder/): the Builder input was made again after them. Nothing
+## is rebuilt here; that can take hours. Returns TRUE when it warned.
+demo_warn_stale_viewer <- function(crb_path, label = basename(crb_path)) {
+  builder <- file.path(dirname(dirname(dirname(crb_path))), "builder")
+  viewer <- c(crb_path, sub("[.]crb$", ".h5", crb_path))
+  viewer <- viewer[file.exists(viewer)]
+  inputs <- list.files(builder, recursive = TRUE, full.names = TRUE)
+  if (!length(viewer) || !length(inputs)) {
+    return(invisible(FALSE))
+  }
+  built <- min(file.mtime(viewer))
+  newer <- inputs[file.mtime(inputs) > built]
+  if (!length(newer)) {
+    return(invisible(FALSE))
+  }
+  warning(
+    label,
+    ": the Viewer files were made before the Builder input ",
+    basename(newer[[1L]]),
+    " and were used as they are. Add --force (with --stage=viewer) to make ",
+    "them again from it.",
+    call. = FALSE,
+    immediate. = TRUE
+  )
+  invisible(TRUE)
+}
+
 demo_check_backend <- function(backend, supported, label) {
   backend <- match.arg(backend, c("h5", "embedded"))
   if (!backend %in% supported) {

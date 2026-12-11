@@ -261,6 +261,7 @@ for (id in opts$data) {
       backend = backend,
       overwrite = rebuild
     )
+    demo_warn_stale_viewer(crb, paste0("[", id, "]"))
     ## Only demos with tissue pictures have a `pictures` default
     where <- if (identical(opts$pictures, "default")) {
       entry$pictures

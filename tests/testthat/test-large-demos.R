@@ -77,6 +77,38 @@ test_that("demo_check_backend, demo_stage_ready, and demo_publish_dir enforce cl
   expect_identical(readLines(file.path(target, "file.txt")), "v2")
 })
 
+test_that("Viewer files older than their Builder input are flagged, not rebuilt", {
+  env <- demos_env()
+  root <- withr::local_tempdir()
+  builder <- file.path(root, "ds", "builder")
+  viewer <- file.path(root, "ds", "viewer", "h5")
+  dir.create(builder, recursive = TRUE)
+  dir.create(viewer, recursive = TRUE)
+  input <- file.path(builder, "ds.h5ad")
+  crb <- file.path(viewer, "cerebro_ds.crb")
+  h5 <- file.path(viewer, "cerebro_ds.h5")
+  file.create(c(input, crb, h5))
+  then <- Sys.time() - 3600
+  Sys.setFileTime(input, then - 60)
+  Sys.setFileTime(c(crb, h5), then)
+
+  expect_no_warning(expect_false(env$demo_warn_stale_viewer(crb, "[ds]")))
+
+  ## the Builder input made again after the Viewer files
+  Sys.setFileTime(input, then + 60)
+  expect_warning(
+    expect_true(env$demo_warn_stale_viewer(crb, "[ds]")),
+    "\\[ds\\]: the Viewer files were made before the Builder input ds.h5ad"
+  )
+  ## the older of the CRB and its H5 counts
+  Sys.setFileTime(crb, then + 120)
+  expect_warning(env$demo_warn_stale_viewer(crb, "[ds]"), "ds.h5ad")
+
+  ## nothing to compare with: no warning
+  unlink(builder, recursive = TRUE)
+  expect_no_warning(expect_false(env$demo_warn_stale_viewer(crb, "[ds]")))
+})
+
 test_that("a SHA-256 is checked with or without a system tool", {
   env <- demos_env()
   f <- withr::local_tempfile()
