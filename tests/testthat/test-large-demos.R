@@ -170,3 +170,100 @@ test_that("demo_write_h5ad produces a valid AnnData readable by convertH5adToCer
   obj <- CerebroNexus::readCerebro(crb)
   expect_identical(nrow(obj$meta_data), 4L)
 })
+
+test_that("demo_write_h5ad writes the encodings anndata needs, in memory and streamed", {
+  skip_if_not_installed("rhdf5")
+  env <- demos_env()
+  root <- withr::local_tempdir()
+  counts <- Matrix::Matrix(
+    c(1, 0, 2, 0, 3, 1, 0, 4, 2, 0, 1, 5),
+    nrow = 3L,
+    ncol = 4L,
+    sparse = TRUE,
+    dimnames = list(c("G1", "G2", "G3"), c("c1", "c2", "c3", "c4"))
+  )
+  ## One-level categories and no var columns are what anndata failed on
+  obs <- data.frame(
+    sample = rep("only", 4L),
+    cluster = factor(c("A", "B", "A", "B")),
+    score = c(0.5, 1, 1.5, 2)
+  )
+  in_memory <- file.path(root, "memory.h5ad")
+  env$demo_write_h5ad(
+    in_memory,
+    counts,
+    colnames(counts),
+    obs,
+    rownames(counts),
+    colors = list(cluster = c(A = "#000000", B = "#FFFFFF"))
+  )
+  streamed <- file.path(root, "streamed.h5ad")
+  env$demo_write_h5ad(
+    streamed,
+    list(from = in_memory, group = "X", keep = c(1L, 3L)),
+    c("c1", "c3"),
+    obs[c(1L, 3L), ],
+    rownames(counts)
+  )
+
+  for (file in c(in_memory, streamed)) {
+    listing <- rhdf5::h5ls(file, all = TRUE)
+    at <- function(path) {
+      listing[paste0(listing$group, "/", listing$name) == path, ]
+    }
+    for (frame in c("obs", "var")) {
+      attrs <- rhdf5::h5readAttributes(file, frame)
+      expect_true("column-order" %in% names(attrs), info = file)
+    }
+    expect_identical(
+      as.character(rhdf5::h5readAttributes(file, "obs")[["column-order"]]),
+      c("sample", "cluster", "score")
+    )
+    expect_identical(at("/obs/sample/categories")$rank, 1L, info = file)
+    expect_identical(
+      as.vector(rhdf5::h5read(file, "obs/sample/categories")),
+      "only"
+    )
+  }
+  expect_identical(
+    as.vector(rhdf5::h5read(in_memory, "uns/cluster_colors")),
+    c("#000000", "#FFFFFF")
+  )
+  sce <- CerebroNexus::readH5adAsSCE(streamed)
+  expect_identical(colnames(sce), c("c1", "c3"))
+  expect_equal(
+    as.matrix(SummarizedExperiment::assay(sce, 1L)),
+    as.matrix(counts[, c(1L, 3L)]),
+    ignore_attr = TRUE
+  )
+
+  ## The official reader, when a Python with anndata is at hand
+  python <- Sys.which("python3")
+  has_anndata <- nzchar(python) &&
+    identical(
+      suppressWarnings(system2(
+        python,
+        c("-c", shQuote("import anndata")),
+        stdout = FALSE,
+        stderr = FALSE
+      )),
+      0L
+    )
+  skip_if_not(has_anndata, "python3 with anndata not available")
+  for (file in c(in_memory, streamed)) {
+    out <- system2(
+      python,
+      c(
+        "-c",
+        shQuote(paste0(
+          "import anndata,sys; a=anndata.read_h5ad(sys.argv[1]); ",
+          "print(a.shape[0], a.shape[1], ','.join(a.obs.columns))"
+        )),
+        shQuote(file)
+      ),
+      stdout = TRUE,
+      stderr = TRUE
+    )
+    expect_null(attr(out, "status"), info = paste(out, collapse = "\n"))
+  }
+})

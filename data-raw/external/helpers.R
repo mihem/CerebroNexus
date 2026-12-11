@@ -468,33 +468,10 @@ demo_embed_pictures <- function(crb_path) {
   embedded
 }
 
-## Minimal streaming .h5ad writer for datasets exceeding 2^31 - 1 non-zero values
-## (or merging many files directly to CSR without Python). Used only when
-## official R/Python in-memory objects cannot hold the full sparse matrix.
-.demo_h5ad_attrs <- function(file, path, attrs, group = TRUE) {
-  handle <- rhdf5::H5Fopen(file)
-  on.exit(rhdf5::H5Fclose(handle), add = TRUE)
-  loc <- if (group) {
-    rhdf5::H5Gopen(handle, path)
-  } else {
-    rhdf5::H5Dopen(handle, path)
-  }
-  on.exit(
-    if (group) rhdf5::H5Gclose(loc) else rhdf5::H5Dclose(loc),
-    add = TRUE,
-    after = FALSE
-  )
-  for (nm in names(attrs)) {
-    val <- attrs[[nm]]
-    rhdf5::h5writeAttribute(
-      val,
-      loc,
-      nm,
-      asScalar = length(val) == 1L && !is.numeric(val)
-    )
-  }
-}
-
+## Streaming .h5ad writer for matrices an in-memory object cannot hold (more
+## than 2^31 - 1 non-zero values) or that are merged from many files. Only X is
+## written here, in slices; obs, var, obsm and uns go through the package's
+## AnnData writer (R/exportToH5ad.R), so the file opens with anndata as it is.
 .demo_h5ad_create_array <- function(file, name, n, type) {
   rhdf5::h5createDataset(
     file,
@@ -504,62 +481,6 @@ demo_embed_pictures <- function(crb_path) {
     chunk = max(1, min(n, 2^20)),
     level = 1L
   )
-}
-
-.demo_h5ad_write_frame <- function(file, group, index, columns = list()) {
-  rhdf5::h5write(as.character(index), file, paste0(group, "/_index"))
-  .demo_h5ad_attrs(
-    file,
-    paste0(group, "/_index"),
-    list("encoding-type" = "string-array", "encoding-version" = "0.2.0"),
-    group = FALSE
-  )
-  for (nm in names(columns)) {
-    val <- columns[[nm]]
-    path <- paste0(group, "/", nm)
-    if (is.character(val)) {
-      val <- factor(val)
-    }
-    if (is.factor(val)) {
-      rhdf5::h5createGroup(file, path)
-      codes <- as.integer(val) - 1L
-      codes[is.na(codes)] <- -1L
-      .demo_h5ad_create_array(
-        file,
-        paste0(path, "/codes"),
-        length(codes),
-        "H5T_STD_I32LE"
-      )
-      rhdf5::h5write(codes, file, paste0(path, "/codes"))
-      rhdf5::h5write(levels(val), file, paste0(path, "/categories"))
-      .demo_h5ad_attrs(
-        file,
-        path,
-        list(
-          "encoding-type" = "categorical",
-          "encoding-version" = "0.2.0",
-          ordered = 0L
-        )
-      )
-    } else {
-      rhdf5::h5write(as.numeric(val), file, path)
-      .demo_h5ad_attrs(
-        file,
-        path,
-        list("encoding-type" = "array", "encoding-version" = "0.2.0"),
-        group = FALSE
-      )
-    }
-  }
-  attrs <- list(
-    "encoding-type" = "dataframe",
-    "encoding-version" = "0.2.0",
-    "_index" = "_index"
-  )
-  if (length(columns)) {
-    attrs[["column-order"]] <- names(columns)
-  }
-  .demo_h5ad_attrs(file, group, attrs)
 }
 
 demo_write_h5ad <- function(
@@ -585,19 +506,7 @@ demo_write_h5ad <- function(
     add = TRUE
   )
   rhdf5::h5createFile(stage)
-  for (g in c(
-    "X",
-    "obs",
-    "var",
-    "obsm",
-    "obsp",
-    "uns",
-    "layers",
-    "varm",
-    "varp"
-  )) {
-    rhdf5::h5createGroup(stage, g)
-  }
+  rhdf5::h5createGroup(stage, "X")
 
   if (inherits(x, "dgCMatrix")) {
     n <- length(x@x)
@@ -692,38 +601,38 @@ demo_write_h5ad <- function(
     as.integer(shape),
     c(length(obs_index), length(var_index))
   ))
-  .demo_h5ad_attrs(
+  CerebroNexus:::.h5adPutAttrs(
     stage,
     "X",
-    list(
-      "encoding-type" = "csr_matrix",
-      "encoding-version" = "0.1.0",
-      shape = as.integer(shape)
-    )
+    scalars = list(
+      `encoding-type` = "csr_matrix",
+      `encoding-version` = "0.1.0"
+    ),
+    arrays = list(shape = as.integer(shape))
   )
-  .demo_h5ad_write_frame(stage, "obs", obs_index, as.list(obs))
-  .demo_h5ad_write_frame(stage, "var", var_index)
+  obs <- lapply(as.list(obs), function(x) if (is.character(x)) factor(x) else x)
+  CerebroNexus:::.h5adPutDataFrame(stage, "obs", obs_index, obs)
+  CerebroNexus:::.h5adPutDataFrame(
+    stage,
+    "var",
+    var_index,
+    list(gene_symbols = var_index)
+  )
+  for (g in c("obsm", "obsp", "uns", "layers", "varm", "varp")) {
+    CerebroNexus:::.h5adPutGroup(stage, g, "dict", "0.1.0")
+  }
   for (nm in names(obsm)) {
-    rhdf5::h5write(t(as.matrix(obsm[[nm]])), stage, paste0("obsm/", nm))
-    .demo_h5ad_attrs(
+    CerebroNexus:::.h5adPutArray(
       stage,
       paste0("obsm/", nm),
-      list("encoding-type" = "array", "encoding-version" = "0.2.0"),
-      group = FALSE
+      t(as.matrix(obsm[[nm]]))
     )
   }
   for (nm in names(colors)) {
-    lvls <- levels(if (is.factor(obs[[nm]])) obs[[nm]] else factor(obs[[nm]]))
+    lvls <- levels(obs[[nm]])
     cols <- unname(colors[[nm]][lvls])
     cols[is.na(cols)] <- "#BFBFBF"
-    rhdf5::h5write(cols, stage, paste0("uns/", nm, "_colors"))
-  }
-  for (g in c("obsm", "obsp", "uns", "layers", "varm", "varp")) {
-    .demo_h5ad_attrs(
-      stage,
-      g,
-      list("encoding-type" = "dict", "encoding-version" = "0.1.0")
-    )
+    CerebroNexus:::.h5adPutStrings(stage, paste0("uns/", nm, "_colors"), cols)
   }
   rhdf5::h5closeAll()
   if (!file.rename(stage, path)) {
