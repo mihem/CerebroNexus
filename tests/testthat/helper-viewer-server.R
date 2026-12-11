@@ -109,6 +109,13 @@ viewer_server_load <- function(
     character(1)
   )
   found_names <- found_events <- character()
+  ## The Split by helpers are not what these harnesses exercise: no split.
+  if (!exists("trajectory_split_by", envir = scope, inherits = FALSE)) {
+    assign("trajectory_split_by", function() NULL, envir = scope)
+  }
+  if (!exists("viewerSplitNotify3D", envir = scope, inherits = FALSE)) {
+    assign("viewerSplitNotify3D", function(...) invisible(NULL), envir = scope)
+  }
   for (statement in expressions) {
     if (!is.call(statement)) {
       next

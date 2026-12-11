@@ -34,6 +34,41 @@
     }
   }
 
+  // A section with nothing to show (its controls are not drawn for this page
+  // or data set, or are hidden because the toolbar already has them) loses
+  // its heading too, instead of leaving a title over a blank.
+  function syncEmptySections(drawer) {
+    drawer._cerebroEmptySync = false;
+    Array.prototype.forEach.call(
+      drawer.querySelectorAll('.cerebro-settings-section'),
+      function (section) {
+        var content = section.querySelector('.cerebro-settings-content');
+        if (!content) return;
+        var shown = Array.prototype.some.call(
+          content.querySelectorAll('input, select, textarea, button'),
+          function (control) { return control.getClientRects().length > 0; }
+        );
+        var empty = !shown && !content.innerText.trim();
+        section.classList.toggle('is-empty', empty);
+      }
+    );
+  }
+
+  function watchEmptySections(drawer) {
+    if (drawer._cerebroEmptyWatch) return;
+    drawer._cerebroEmptyWatch = true;
+    var schedule = function () {
+      if (drawer._cerebroEmptySync) return;
+      drawer._cerebroEmptySync = true;
+      window.requestAnimationFrame(function () { syncEmptySections(drawer); });
+    };
+    new MutationObserver(schedule).observe(drawer, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ['style', 'class', 'hidden']
+    });
+    schedule();
+  }
+
   function ensureDragHandle(drawer) {
     var titlebar = drawer.querySelector('.cerebro-settings-titlebar');
     if (!titlebar || titlebar.querySelector('.cerebro-settings-drag')) return;
@@ -157,6 +192,7 @@
     }
     setModalMode(drawer);
     ensureDragHandle(drawer);
+    watchEmptySections(drawer);
     drawer.classList.add('is-mounted');
     positionDrawer(drawer);
     void drawer.offsetWidth;

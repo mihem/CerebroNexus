@@ -2136,7 +2136,7 @@ cv_build_bundle <- function(
     ## million-cell wire payload.
     expression_space <- list(
       id = "expression",
-      label = paste0(default_projection, " (expression)")
+      label = default_projection
     )
     spaces[[length(spaces) + 1L]] <- expression_space
   }
@@ -2216,6 +2216,10 @@ cv_build_bundle <- function(
     cells = I(cells),
     n = n,
     groups = groups,
+    ## What Split by may offer and draw (core/split_by.R).
+    split_limits = if (exists("viewerSplitLimits", mode = "function")) {
+      viewerSplitLimits()
+    },
     cat_extra = cat_extra,
     cat_skipped = cat_skipped,
     fields = fields,

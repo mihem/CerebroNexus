@@ -1522,7 +1522,7 @@ test_that("Linked views consumes the selected dataset point appearance", {
   expression_space <- bundle$spaces[[which(
     vapply(bundle$spaces, `[[`, character(1), "id") == "expression"
   )]]
-  expect_identical(expression_space$label, "tsne (expression)")
+  expect_identical(expression_space$label, "tsne")
   expect_identical(bundle$default_group, "region")
   expect_identical(bundle$default_point_size, 5)
   expect_identical(bundle$default_point_opacity, 0.7)

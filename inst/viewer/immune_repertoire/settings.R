@@ -460,7 +460,19 @@ ir_analysis_panel <- function(more = FALSE) {
 
 output$ir_primary_param_panel <- shiny::bindEvent(
   renderUI({
-    ir_analysis_panel(more = FALSE)
+    panel <- ir_analysis_panel(more = FALSE)
+    if (identical(ir_tab(), "Clonal UMAP")) {
+      tagList(
+        panel,
+        viewerSplitLayoutControls(
+          "ir_clonalUMAP_projection",
+          "ir_p_umap_group_by",
+          condition = "input.ir_p_umap_group_by && input.ir_p_umap_group_by !== ''"
+        )
+      )
+    } else {
+      panel
+    }
   }),
   ir_tab(),
   data_set()

@@ -109,10 +109,11 @@ test_that("Group by is visible on plots whose grouping it drives", {
   activate_ir_tab(app)
 
   # Global controls are now rendered server-side per tab (no conditionalPanel),
-  # so visibility = the control element exists and is laid out.
+  # so visibility = the control element exists and is laid out (a select that
+  # multiselect.js has turned into a selectize field is laid out as its wrapper).
   groupby_visible <- function() {
     app$wait_for_js(
-      "(function(){var e=document.querySelector('#ir_groupBy');return !!e && e.offsetParent!==null;})()",
+      "(function(){var e=document.querySelector('#ir_groupBy');return !!e && (e.offsetParent!==null || (!!e.selectize && e.selectize.$wrapper[0].offsetParent!==null));})()",
       timeout = 45000
     )
     TRUE
@@ -122,6 +123,18 @@ test_that("Group by is visible on plots whose grouping it drives", {
       "(function(){var e=document.querySelector('#%s');return e?e.querySelectorAll('option').length:0;})();",
       id
     ))
+  }
+  # The field shows the option the page's <select> holds (the server moves it
+  # through updateSelectInput(), which the field is not told of by Shiny).
+  field_shows_value <- function(id) {
+    app$wait_for_js(
+      sprintf(
+        "(function(){var e=document.querySelector('#%s');if(!e||!e.selectize)return false;var o=e.options[e.selectedIndex];return !!o && e.selectize.$control.text().trim()===o.text.trim();})()",
+        id
+      ),
+      timeout = 20000
+    )
+    TRUE
   }
 
   app$set_inputs(ir_tabs = "Abundance", wait_ = FALSE)
@@ -150,6 +163,24 @@ test_that("Group by is visible on plots whose grouping it drives", {
   )))
   expect_gte(as.numeric(n_options("ir_pair_x_group")), 2)
   expect_gte(as.numeric(n_options("ir_pair_y_group")), 2)
+  # An empty value ("None", "Manual group comparison") is shown as well.
+  for (id in c("ir_groupBy", "ir_pair_compare", "ir_pair_x_group")) {
+    expect_true(field_shows_value(id), info = id)
+  }
+  # Choosing X's group for Y moves Y; the Y field follows.
+  app$run_js(paste0(
+    "var x=document.querySelector('#ir_pair_x_group'),",
+    "y=document.querySelector('#ir_pair_y_group');",
+    "x.selectize.setValue(y.value);"
+  ))
+  app$wait_for_idle(timeout = 45000)
+  expect_true(field_shows_value("ir_pair_y_group"))
+  expect_equal(
+    app$get_js(
+      "(function(){var x=document.querySelector('#ir_pair_x_group'),y=document.querySelector('#ir_pair_y_group');return x.value!==y.value;})()"
+    ),
+    TRUE
+  )
   expect_true(isTRUE(app$get_js(
     "(function(){return document.querySelector('#ir_groupBy option[value=\"cell_type\"]') !== null;})();"
   )))
@@ -167,6 +198,23 @@ test_that("Group by is visible on plots whose grouping it drives", {
   )
   expect_gte(as.numeric(n_options("ir_pair_x_group")), 2)
   expect_gte(as.numeric(n_options("ir_pair_y_group")), 2)
+  # New choices reach the fields as well, and replace the old ones: the
+  # previous value must not stay in the list.
+  for (id in c("ir_pair_x_group", "ir_pair_y_group")) {
+    expect_true(field_shows_value(id), info = id)
+    listed <- function(of) {
+      app$get_js(sprintf(
+        "(function(){var e=document.querySelector('#%s');return (%s).map(String).sort().join('|');})()",
+        id,
+        of
+      ))
+    }
+    expect_equal(
+      listed("Object.keys(e.selectize.options)"),
+      listed("Array.from(e.options).map(function(o){return o.value;})"),
+      info = id
+    )
+  }
 })
 
 test_that("Chain is visible on plots whose scRepertoire API accepts it", {
@@ -175,7 +223,7 @@ test_that("Chain is visible on plots whose scRepertoire API accepts it", {
 
   chain_visible <- function() {
     app$wait_for_js(
-      "(function(){var e=document.querySelector('#ir_chain');return !!e && e.offsetParent!==null;})()",
+      "(function(){var e=document.querySelector('#ir_chain');return !!e && (e.offsetParent!==null || (!!e.selectize && e.selectize.$wrapper[0].offsetParent!==null));})()",
       timeout = 45000
     )
     TRUE
@@ -561,17 +609,19 @@ test_that("grouped Clonal UMAP panels brush their own cells and share them", {
     )
   )
   metadata <- groups$getMetaData()
-  expect_equal(panels, length(unique(metadata$sample)))
+  ## Two panels come first: every cell coloured by the group, and the whole
+  ## projection; then one panel per group.
+  expect_equal(panels, length(unique(metadata$sample)) + 2L)
 
-  ## A brush in the second panel selects only cells of the second group, and the
-  ## cells below the plot are those.
-  app$run_js(paste0(visible_boxes, "[1].click()"))
-  ## The canvas of the second panel, whichever layers its pane has attached.
+  ## A brush in the second group's panel (after the two leading ones) selects
+  ## only cells of that group, and the cells below the plot are those.
+  app$run_js(paste0(visible_boxes, "[3].click()"))
+  ## The canvas of the second group's panel, whichever layers its pane has attached.
   box <- app$get_js(paste0(
     "(function(){const panes=Array.from(document.querySelectorAll('",
     host,
     " .cv-pane')).filter(p=>p.getClientRects().length>0);",
-    "const c=Array.from(panes[1].querySelectorAll('canvas:not(.cv-mini)'))",
+    "const c=Array.from(panes[3].querySelectorAll('canvas:not(.cv-mini)'))",
     ".filter(c=>c.getClientRects().length>0)[0];",
     "const r=c.getBoundingClientRect();",
     "return {x:r.x,y:r.y,w:r.width,h:r.height};})()"
@@ -626,7 +676,7 @@ test_that("grouped Clonal UMAP panels brush their own cells and share them", {
   expect_length(saved_group, 1L)
   expect_identical(saved_group[[1L]]$values[[1L]], "sample")
   expect_identical(sort(unlist(config$selection$cells)), selected)
-  expect_identical(config$selection$geometry$panel, 1L)
+  expect_identical(config$selection$geometry$panel, 3L)
 
   ## Reset the page: ungroup and clear the selection.
   app$set_inputs(ir_p_umap_group_by = "", wait_ = FALSE)
@@ -664,7 +714,7 @@ test_that("grouped Clonal UMAP panels brush their own cells and share them", {
   )
   restored <- app$get_js(paste0(state, ".capture()"))
   expect_identical(sort(unlist(restored$selection$cells)), selected)
-  expect_identical(restored$selection$geometry$panel, 1L)
+  expect_identical(restored$selection$geometry$panel, 3L)
   app$wait_for_js(
     "document.getElementById('ir_clonalUMAP_number_of_selected_cells').textContent.includes('Selected')"
   )

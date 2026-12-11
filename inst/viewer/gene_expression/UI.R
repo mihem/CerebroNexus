@@ -61,6 +61,7 @@ tab_gene_expression <- tabItem(
               )
             ),
             uiOutput("expression_projection_gene_color_mode_UI"),
+            uiOutput("expression_projection_split_by_UI"),
             uiOutput("expression_genes_displayed")
           ),
           cerebroToolbarActions(
