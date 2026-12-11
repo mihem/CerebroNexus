@@ -227,6 +227,7 @@ The settings panel provides three controls:
 - **Clone call**: which clonotype identifier to use for analysis
   (`gene`, `nt`, `aa`, or `strict`)
 - **Group by**: a metadata grouping variable for faceted comparisons
+  (Clonal projection calls it **Split by**, see below)
 - **Chain**: filter to TCR chains (TRA, TRB, TRG, TRD), BCR chains (IGH,
   IGK, IGL), or all (`both`)
 
@@ -243,7 +244,10 @@ interpretation with example guidance.
 - **Clonal projection**: overlays clone-expansion level
   (Single/Small/Medium/Large/Hyperexpanded) on the cell projection,
   reusing the dataset’s UMAP/tSNE coordinates; a Receptor (TCR/BCR) and
-  Projection selector drive it
+  Projection selector drive it. **Split by** cuts the projection into
+  one panel per group of a metadata column (**Columns** sets the layout,
+  **Sync zoom** links the panels); the first 12 groups are shown, and
+  the Group filters in Settings pick others
 - **Abundance**: ranks clonotypes by cell count; steep drop-off
   indicates oligoclonal dominance
 - **Diversity**: Shannon entropy with bootstrap confidence intervals

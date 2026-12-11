@@ -42,7 +42,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,7 +115,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Immune Repertoire Analysis in CerebroNexus</h1>
             
-            <h4 data-toc-skip class="date">10 December, 2026</h4>
+            <h4 data-toc-skip class="date">11 December, 2026</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/vignettes/articles/immune_repertoire_analysis.Rmd" class="external-link"><code>vignettes/articles/immune_repertoire_analysis.Rmd</code></a></small>
       <div class="d-none name"><code>immune_repertoire_analysis.Rmd</code></div>
@@ -346,7 +346,8 @@ analysis (<code>gene</code>, <code>nt</code>, <code>aa</code>, or
 <code>strict</code>)</li>
 <li>
 <strong>Group by</strong>: a metadata grouping variable for faceted
-comparisons</li>
+comparisons (Clonal projection calls it <strong>Split by</strong>, see
+below)</li>
 <li>
 <strong>Chain</strong>: filter to TCR chains (TRA, TRB, TRG, TRD),
 BCR chains (IGH, IGK, IGL), or all (<code>both</code>)</li>
@@ -367,7 +368,11 @@ interpretation with example guidance.</p>
 <strong>Clonal projection</strong>: overlays clone-expansion level
 (Single/Small/Medium/Large/Hyperexpanded) on the cell projection,
 reusing the dataset’s UMAP/tSNE coordinates; a Receptor (TCR/BCR) and
-Projection selector drive it</li>
+Projection selector drive it. <strong>Split by</strong> cuts the
+projection into one panel per group of a metadata column
+(<strong>Columns</strong> sets the layout, <strong>Sync zoom</strong>
+links the panels); the first 12 groups are shown, and the Group filters
+in Settings pick others</li>
 <li>
 <strong>Abundance</strong>: ranks clonotypes by cell count; steep
 drop-off indicates oligoclonal dominance</li>

@@ -30,6 +30,12 @@ changes.
 Shows cells positioned along the trajectory in a 2D projection. Cells
 are coloured by pseudotime state. Hover to see cell metadata.
 
+**Split by** cuts the projection into one panel per group of a
+categorical metadata column, with the trajectory path drawn on every
+panel. **Columns** sets the layout and **Sync zoom** pans and zooms all
+panels together. Up to 12 panels are shown; the Group filters in
+Settings pick which groups.
+
 ### Distribution along pseudotime
 
 Density or scatter plots showing how cells are distributed along

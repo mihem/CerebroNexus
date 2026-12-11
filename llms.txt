@@ -9,6 +9,8 @@ documentation](https://www.mheming.com/CerebroNexus/).
   browser
 - **Linked views:** embeddings and tissue side by side; cells selected
   in one light up in the others
+- **Split by:** cut any 2D projection into side-by-side panels by a
+  metadata column, with shared axes and colours
 - **Spatial:** tissue sections and their pictures, many sections at once
   in a grid
 - **Gene expression:** marker genes, pathways and expression across
