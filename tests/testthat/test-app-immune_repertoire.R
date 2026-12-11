@@ -198,9 +198,22 @@ test_that("Group by is visible on plots whose grouping it drives", {
   )
   expect_gte(as.numeric(n_options("ir_pair_x_group")), 2)
   expect_gte(as.numeric(n_options("ir_pair_y_group")), 2)
-  # New choices reach the fields as well.
+  # New choices reach the fields as well, and replace the old ones: the
+  # previous value must not stay in the list.
   for (id in c("ir_pair_x_group", "ir_pair_y_group")) {
     expect_true(field_shows_value(id), info = id)
+    listed <- function(of) {
+      app$get_js(sprintf(
+        "(function(){var e=document.querySelector('#%s');return (%s).map(String).sort().join('|');})()",
+        id,
+        of
+      ))
+    }
+    expect_equal(
+      listed("Object.keys(e.selectize.options)"),
+      listed("Array.from(e.options).map(function(o){return o.value;})"),
+      info = id
+    )
   }
 })
 

@@ -157,6 +157,9 @@
       var value = select.value;
       instance._cerebroSyncing = true;
       try {
+        // clearOptions() keeps the option of a chosen item: drop the item first,
+        // or the old value stays in the list.
+        instance.clear(true);
         instance.clearOptions();
         instance.addOption(Array.prototype.map.call(select.options, function (option) {
           return { value: option.value, text: option.text };
