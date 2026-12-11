@@ -75,10 +75,7 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
     format(n_take, big.mark = ","),
     format(n_cells, big.mark = ",")
   ))
-  sketch_counts <- methods::as(
-    as.matrix(tenx[, idx, drop = FALSE]),
-    "dgCMatrix"
-  )
+  sketch_counts <- methods::as(tenx[, idx, drop = FALSE], "dgCMatrix")
   obj <- Seurat::CreateSeuratObject(counts = sketch_counts, assay = "RNA")
   obj <- Seurat::NormalizeData(obj, verbose = FALSE)
   obj <- Seurat::FindVariableFeatures(
