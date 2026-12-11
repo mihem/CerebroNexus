@@ -44,6 +44,41 @@ test_that("artifact features follow the selected assay layer order", {
   })
 })
 
+test_that("the artifact identity expects every spatial section, not the preview", {
+  local({
+    builder_repo_source("preview.R")
+    builder_repo_source("recommend.R")
+    builder_repo_source("plan.R")
+
+    entry <- builder_task6_entry()
+    all_sections <- sprintf("section_%02d", seq_len(40L))
+    entry$dataset_profile$spatial <- list(
+      sections = all_sections[seq_len(32L)],
+      section_names = all_sections,
+      section_count = 40L,
+      sections_truncated = TRUE
+    )
+    identity <- .builder_plan_artifact_identity(
+      entry,
+      included_groups = "cluster",
+      included_projections = "umap"
+    )
+    expect_identical(identity$spatial_sections, all_sections)
+
+    ## A profile that kept only the capped preview cannot say what the build
+    ## writes, so planning refuses it instead of guessing.
+    entry$dataset_profile$spatial$section_names <- NULL
+    expect_error(
+      .builder_plan_artifact_identity(
+        entry,
+        included_groups = "cluster",
+        included_projections = "umap"
+      ),
+      "invalid_artifact_identity"
+    )
+  })
+})
+
 test_that("plan input boundaries always return structured failures", {
   local({
     builder_repo_source("preview.R")

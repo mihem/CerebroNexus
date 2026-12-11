@@ -368,7 +368,19 @@
     setdiff(generated_metadata, source_metadata)
   ))
   spatial <- if (is.list(profile$spatial)) profile$spatial else list()
-  spatial_sections <- spatial$sections %||% character()
+  ## `sections` is only the interface preview, capped at a few dozen; the build
+  ## writes every section, so the plan expects the full `section_names`. A
+  ## profile that kept only the capped preview cannot say what the build will
+  ## write: it has to be read again.
+  if (
+    is.null(spatial[["section_names"]]) &&
+      isTRUE(spatial[["sections_truncated"]])
+  ) {
+    stop("invalid_artifact_identity", call. = FALSE)
+  }
+  spatial_sections <- spatial[["section_names"]] %||%
+    spatial[["sections"]] %||%
+    character()
   if (!is.character(spatial_sections) || anyNA(spatial_sections)) {
     spatial_sections <- character()
   }

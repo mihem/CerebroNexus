@@ -1,4 +1,10 @@
-panel_script <- testthat::test_path("..", "..", "data-raw", "demo_gene_panel.R")
+panel_script <- testthat::test_path(
+  "..",
+  "..",
+  "data-raw",
+  "bundled",
+  "gene_panel.R"
+)
 
 test_that("demo panels retain protected rare genes, cells and exact values", {
   skip_if_not(file.exists(panel_script))
@@ -110,7 +116,7 @@ test_that("shipped demo panels retain usable sparse expression and spatial ident
 })
 
 test_that("Spatial demo verification reads qs2 and retains the injected image", {
-  script <- test_path("..", "..", "data-raw", "build_spatial_demos.R")
+  script <- test_path("..", "..", "data-raw", "bundled", "spatial.R")
   skip_if_not(file.exists(script), "Repository-only demo builder")
   # Execute the real post-export function, without downloading/processing data.
   assignment <- Filter(

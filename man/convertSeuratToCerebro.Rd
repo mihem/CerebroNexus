@@ -31,7 +31,9 @@ convertSeuratToCerebro(
   tcr_file = NULL,
   h5_compression_level = 1L,
   immune_sidecar = c("auto", "always", "never"),
-  immune_sidecar_threshold = 100000L
+  immune_sidecar_threshold = 100000L,
+  viewer_binary = c("auto", "always", "never"),
+  viewer_binary_threshold = 100000L
 )
 }
 \arguments{
@@ -139,6 +141,10 @@ default: \code{NULL}.}
 \code{\link{exportFromSeurat}}: the gzip level of the H5 file (default 1;
 0 is uncompressed), and whether and from which size the immune repertoire is
 stored in a sibling file.}
+
+\item{viewer_binary, viewer_binary_threshold}{Passed to
+\code{\link{exportFromSeurat}}: whether and from which number of cells the
+Viewer Pack is built beside the CRB.}
 }
 \value{
 This function does not return a value. It saves a Cerebro object (.crb file)

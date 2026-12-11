@@ -778,9 +778,14 @@
 #'     each with its image as an embedded PNG and its extent in spot-coordinate
 #'     space: spot coordinates (\code{obsm["spatial"]}) are full-resolution
 #'     pixels and an image is the full-resolution picture scaled by its
-#'     \code{tissue_*_scalef}, so it covers \code{[0, width/scale]} by
-#'     \code{[0, height/scale]}. The image keeps its own orientation (row 0 on
-#'     top); flip it for display in the Spatial tab, as for Seurat objects.
+#'     \code{tissue_*_scalef}. Pixel rows count downwards while the Viewer
+#'     draws y upwards, so when the file has Visium scale factors the spot
+#'     coordinates are read as \code{(pxl_col, -pxl_row)} and an image covers
+#'     \code{[0, width/scale]} by \code{[-height/scale, 0]}. Spots and image
+#'     then line up without any flip, the right way up, and
+#'     \code{metadata(sce)$spatial_coordinate_frame} is
+#'     \code{"pixels_y_negated"} (\code{\link{exportToH5ad}} writes the pixel
+#'     rows back).
 #' }
 #' Sparse \code{X} (CSR or CSC) and dense \code{X} are supported. A CSR matrix
 #' is used as it is, because the CSR of cells x genes is the CSC of genes x
@@ -1065,6 +1070,15 @@ readH5adAsSCE <- function(
 
   row_data <- .h5adAsFrame(list(index = genes, columns = var$columns))
   embeddings <- .h5adReadObsm(ctx, cells, verbose)
+  ## Visium spots are full-resolution pixels with rows counting downwards: put
+  ## them in the Viewer's upright frame, as their pictures are placed. A
+  ## SpatialData table (`.root`) is placed by the store's own transformations.
+  visium_frame <- is.null(.root) &&
+    .h5adHasVisiumScale(ctx) &&
+    is.matrix(embeddings$spatial)
+  if (visium_frame) {
+    embeddings$spatial <- .spatialPixelFlipY(embeddings$spatial)
+  }
   sce <- SingleCellExperiment::SingleCellExperiment(
     assays = assays,
     colData = .h5adAsFrame(obs),
@@ -1114,13 +1128,22 @@ readH5adAsSCE <- function(
       sce@metadata$immune_repertoire <- repertoire
     }
   }
-  trajectories <- .h5adReadTrajectories(ctx, obs, embeddings, verbose)
+  trajectories <- .h5adReadTrajectories(
+    ctx,
+    obs,
+    embeddings,
+    verbose,
+    spatial_frame = if (visium_frame) .spatialPixelFrame()
+  )
   if (length(trajectories)) {
     sce@metadata$trajectories <- trajectories
   }
   colors <- .h5adReadColors(ctx, obs$columns)
   if (length(colors)) {
     sce@metadata$group_colors <- colors
+  }
+  if (visium_frame) {
+    sce@metadata$spatial_coordinate_frame <- .spatialPixelFrame()
   }
   images <- .h5adReadSpatialImages(ctx, spatial_images, verbose)
   if (length(images)) {
@@ -1190,8 +1213,14 @@ readH5adAsSCE <- function(
   ## convertSCEToSeurat(): counts and logcounts by name, else the first assay
   ## is counts when its first 100,000 stored values are whole numbers.
   x_is_counts <- NULL
+  x_is_data <- NULL
   counts_assay <- if ("counts" %in% assay_names) "counts"
   data_assay <- if ("logcounts" %in% assay_names) "logcounts"
+  ## counts but no logcounts: a log-normalised X beside them is the data layer
+  if (!is.null(counts_assay) && is.null(data_assay) && "X" %in% assay_names) {
+    x_is_data <- .h5adFirstValuesLogNormalised(csr_source("X"), n_genes)
+    if (x_is_data) data_assay <- "X"
+  }
   if (is.null(counts_assay) && is.null(data_assay)) {
     first <- assay_names[[1L]]
     x_is_counts <- .h5adFirstValuesWhole(csr_source(first), n_genes)
@@ -1248,6 +1277,7 @@ readH5adAsSCE <- function(
   }
   list(
     x_is_counts = x_is_counts,
+    x_is_data = x_is_data,
     cell_totals = cell_totals,
     totals_from_counts = !is.null(counts_assay),
     stored_values = stored_values,
@@ -1265,8 +1295,26 @@ readH5adAsSCE <- function(
 #' @keywords internal
 #' @noRd
 .h5adFirstValuesWhole <- function(source, n_genes, n = 100000L) {
+  sample <- .h5adFirstValues(source, n_genes, n)
+  length(sample) > 0L && all(sample == round(sample))
+}
+
+#' Whether a log-normalised `X` sits beside a `counts` layer: its first 100,000
+#' values (as above) are not negative and not all whole numbers, the rule
+#' convertSCEToSeurat() applies to the assay it has read.
+#' @keywords internal
+#' @noRd
+.h5adFirstValuesLogNormalised <- function(source, n_genes, n = 100000L) {
+  sample <- .h5adFirstValues(source, n_genes, n)
+  length(sample) > 0L && all(sample >= 0) && !all(sample == round(sample))
+}
+
+#' The first `n` values a dgCMatrix built from this CSR source would store.
+#' @keywords internal
+#' @noRd
+.h5adFirstValues <- function(source, n_genes, n = 100000L) {
   if (!source$nnz) {
-    return(FALSE)
+    return(numeric())
   }
   rows <- min(source$n_obs, findInterval(n, source$indptr) + 1L)
   block <- .h5adStreamReadBlock(source, 0, rows)
@@ -1277,8 +1325,7 @@ readH5adAsSCE <- function(
     dims = c(n_genes, rows)
   )
   values <- built@x
-  sample <- if (length(values) > n) values[seq_len(n)] else values
-  length(sample) > 0L && all(sample == round(sample))
+  if (length(values) > n) values[seq_len(n)] else values
 }
 
 #' How the genes run inside the cells of a CSR block (`gene`: 0-based gene of

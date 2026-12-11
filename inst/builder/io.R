@@ -1287,6 +1287,18 @@ builder_kill_native_picker <- function(picker) {
 
 ## The readers below are package functions; a Builder worker loads the
 ## package runtime only on request, so request it before calling them.
+## An internal function of the package. A worker started from a source tree has
+## the package's code in its global environment, where an installed package's
+## namespace (possibly another version) does not reach; an installed package
+## keeps it in its namespace. Call .builder_io_require_package() first.
+.builder_io_package_function <- function(name) {
+  found <- get0(name, envir = globalenv(), mode = "function", inherits = TRUE)
+  if (is.null(found)) {
+    found <- utils::getFromNamespace(name, "CerebroNexus")
+  }
+  found
+}
+
 .builder_io_require_package <- function() {
   if (exists("builder_worker_require_capability", mode = "function")) {
     builder_worker_require_capability("package")
@@ -1953,6 +1965,19 @@ builder_read_object <- function(path, metadata_only = NA) {
         " object, not a Seurat object."
       )
     ))
+  }
+  ## A Visium slice read by Seurat enters as the sections of the other sources.
+  if (length(obj@images)) {
+    .builder_io_require_package()
+    visium <- any(vapply(
+      obj@images,
+      .builder_io_package_function(".isSeuratVisiumImage"),
+      logical(1)
+    ))
+    if (visium) {
+      obj <- .builder_io_package_function(".seuratVisiumToSections")(obj)
+      converted <- TRUE
+    }
   }
   list(object = obj, format = fmt$label, converted = converted)
 }

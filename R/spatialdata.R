@@ -53,6 +53,26 @@
   result
 }
 
+#' The coordinate systems an element is placed in, each with its own affine
+#'
+#' An element lists one transformation per coordinate system it is in (a
+#' spatialdata-io Visium picture is in the section's system and in a "downscaled"
+#' one); each entry leads to its own system and is not applied after the others.
+#' @return Named list: system -> 3x3 affine matrix.
+#' @keywords internal
+#' @noRd
+.sdSystems <- function(transformations, axes) {
+  result <- list()
+  for (entry in transformations) {
+    system <- as.character(entry$output$name %||% "")
+    affine <- .sdAffine(list(entry), axes)
+    if (nzchar(system) && !is.null(affine)) {
+      result[[system]] <- affine
+    }
+  }
+  result
+}
+
 #' Centre of one geometry in WKB (point, polygon or multipolygon; the area-
 #' weighted centroid of polygons).
 #' @keywords internal
@@ -243,19 +263,16 @@
       next
     }
     axes <- vapply(scale$axes, function(a) as.character(a$name), character(1))
-    ## the coordinate system the picture is placed in
-    outer <- scale$coordinateTransformations
-    target <- if (length(outer)) {
-      as.character(outer[[1L]]$output$name %||% "")
-    } else {
-      ""
+    ## the coordinate system the picture shares with the shapes of one region
+    systems <- .sdSystems(scale$coordinateTransformations, axes)
+    usable <- names(systems)[names(systems) %in% names(shape_region)]
+    usable <- usable[!is.na(shape_region[usable])]
+    if (!length(usable)) {
+      next
     }
-    region <- if (target %in% names(shape_region)) {
-      shape_region[[target]]
-    } else {
-      NA_character_
-    }
-    if (is.na(region) || !region %in% regions) {
+    target <- usable[[1L]]
+    region <- shape_region[[target]]
+    if (!region %in% regions) {
       next
     }
     labels <- vapply(
@@ -289,7 +306,7 @@
     width <- dim(pixels)[[2L]]
 
     to_system <- .sdAffine(level$coordinateTransformations, axes)
-    placed <- .sdAffine(outer, axes)
+    placed <- systems[[target]]
     shape_to_system <- shape_meta[[target]]
     if (is.null(to_system) || is.null(placed) || is.null(shape_to_system)) {
       next
@@ -407,8 +424,14 @@
 #'
 #' Pictures with three channels are attached to the section whose coordinate
 #' system they are placed in, as \code{metadata(sce)$spatial_images}, with their
-#' extent worked out from the transformations. Points, labels, other shapes and
-#' single-channel images are not read.
+#' extent worked out from the transformations. An element lists the coordinate
+#' systems it is in, each with its own transformation (a spatialdata-io Visium
+#' picture is in the section's system and in a "downscaled" one); a picture
+#' is matched to its shapes through a system they share. Rows count downwards in
+#' a picture's pixels, so when every section has its picture the spots and the
+#' pictures are put in the Viewer's upright frame, \code{(x, -y)}, and
+#' \code{metadata(sce)$spatial_coordinate_frame} says so. Points, labels, other
+#' shapes and single-channel images are not read.
 #'
 #' Zarr v2 and v3 stores are read (including sharded arrays) with zstd, gzip,
 #' Blosc (lz4, zstd or zlib) or no compression; any other codec stops with its
@@ -515,20 +538,27 @@ readSpatialDataAsSCE <- function(
 
   ## shapes elements of the regions: where they sit in their coordinate system
   shape_meta <- list()
-  shape_region <- list()
+  shape_region <- character()
   for (region in regions) {
     directory <- file.path(path, "shapes", region)
     node <- tryCatch(.zarrNode(directory), error = function(e) NULL)
     if (is.null(node)) {
       next
     }
-    transformations <- node$attributes$coordinateTransformations
-    system <- as.character(transformations[[1L]]$output$name %||% "")
     axes <- as.character(unlist(node$attributes$axes %||% c("x", "y")))
-    affine <- .sdAffine(transformations, axes)
-    if (nzchar(system) && !is.null(affine)) {
-      shape_meta[[system]] <- affine
-      shape_region[[system]] <- region
+    systems <- .sdSystems(node$attributes$coordinateTransformations, axes)
+    for (system in names(systems)) {
+      ## a system several regions share ("global") places no picture
+      shape_region[[system]] <- if (
+        system %in%
+          names(shape_region) &&
+          !identical(shape_region[[system]], region)
+      ) {
+        NA_character_
+      } else {
+        region
+      }
+      shape_meta[[system]] <- systems[[system]]
     }
   }
 
@@ -575,10 +605,6 @@ readSpatialDataAsSCE <- function(
       coordinates <- matrix_xy
     }
   }
-  if (!is.null(coordinates)) {
-    SingleCellExperiment::reducedDim(sce, "spatial") <- coordinates
-  }
-
   if (
     length(unique(cell_region[!is.na(cell_region)])) > 1L ||
       length(regions) > 1L
@@ -593,6 +619,30 @@ readSpatialDataAsSCE <- function(
     spatial_images,
     verbose
   )
+  ## Pictures and spots share the store's pixel frame, rows counting downwards.
+  ## When every section has its picture, put both in the Viewer's upright frame
+  ## (y = -row), as the other Visium readers do.
+  if (
+    length(images) &&
+      !is.null(coordinates) &&
+      all(unique(cell_region[!is.na(cell_region)]) %in% names(images))
+  ) {
+    coordinates <- .spatialPixelFlipY(coordinates)
+    images <- lapply(images, lapply, function(image) {
+      bounds <- image$histology_image_bounds
+      image$histology_image_bounds <- c(
+        xmin = bounds[["xmin"]],
+        xmax = bounds[["xmax"]],
+        ymin = -bounds[["ymax"]],
+        ymax = -bounds[["ymin"]]
+      )
+      image
+    })
+    sce@metadata$spatial_coordinate_frame <- .spatialPixelFrame()
+  }
+  if (!is.null(coordinates)) {
+    SingleCellExperiment::reducedDim(sce, "spatial") <- coordinates
+  }
   if (length(images)) {
     sce@metadata$spatial_images <- images
   }

@@ -7,407 +7,329 @@ run_demo <- function(options, scope = new.env(parent = globalenv())) {
   sys.source(launcher, scope)
 }
 
-test_that("run-demo prepares the data sets --data names and opens the Viewer", {
-  keys <- c("1m", "ren", "cosmx", "tcell", "allen", "eae", "ms", "xenium-prime")
-  variables <- paste0("CEREBRO_", toupper(gsub("-", "_", keys)), "_DEMO_CRB")
-  withr::local_envvar(stats::setNames(
-    rep(NA, length(keys) + 1L),
-    c(variables, "CEREBRO_VISIUM_DEMOS")
+test_that("run-demo prepares selected demos and launches Viewer or Builder", {
+  root <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
+  helpers_path <- file.path(root, "data-raw", "external", "helpers.R")
+  registry_path <- file.path(root, "data-raw", "external", "registry.R")
+  testthat::skip_if_not(
+    file.exists(helpers_path) && file.exists(registry_path),
+    "repository-only launcher"
+  )
+  reg_env <- new.env(parent = globalenv())
+  sys.source(helpers_path, reg_env)
+  sys.source(registry_path, reg_env)
+  reg <- reg_env$demo_registry()
+
+  env_vars <- vapply(reg, function(x) x$viewer_env, character(1))
+  withr::local_envvar(stats::setNames(rep(NA, length(env_vars)), env_vars))
+  ## The data directory has no default; the user has to name one
+  withr::local_envvar(c(
+    CEREBRO_DATA_DIR = tempfile("demo-data-"),
+    CEREBRO_LARGE_CACHE = NA
   ))
-  datasets <- stats::setNames(tempfile(paste0(keys, "-")), keys)
-  file.create(datasets)
-  withr::defer(unlink(datasets))
-  root <- normalizePath(testthat::test_path("..", ".."))
+
+  fake_crbs <- stats::setNames(
+    tempfile(paste0(names(reg), "-"), fileext = ".crb"),
+    names(reg)
+  )
+  file.create(fake_crbs)
+  withr::defer(unlink(fake_crbs))
+
   loaded <- NULL
+  launched_viewer <- NULL
+  launched_builder <- NULL
   testthat::local_mocked_bindings(
     load_all = function(path, ...) loaded <<- path,
     .package = "pkgload"
   )
-  ## The default port is busy: the launcher falls back to a random one.
   testthat::local_mocked_bindings(
-    randomPort = function(...) {
-      if (length(list(...))) stop("port in use") else 18765L
-    },
+    randomPort = function(...) 18765L,
     .package = "httpuv"
   )
   testthat::local_mocked_bindings(
     runApp = function(appDir, host, port, launch.browser) {
-      launched <<- list(appDir, host, port, launch.browser)
+      launched_viewer <<- list(appDir = appDir, host = host, port = port)
     },
     .package = "shiny"
   )
-  runs <- list(
-    list(options = character(), expected = "1m"),
-    list(options = "--data=cosmx", expected = "cosmx"),
-    list(options = "--data=xenium-prime", expected = "xenium-prime"),
-    list(options = "--data=tcell,ren,1m", expected = c("1m", "ren", "tcell")),
-    list(options = "--data=ms,allen,eae", expected = c("allen", "eae", "ms"))
-  )
-  fake <- function(key) {
-    function() {
-      prepared <<- c(prepared, key)
-      datasets[[key]]
-    }
-  }
-  for (run in runs) {
-    prepared <- packs <- pictured <- character()
-    launched <- NULL
-    scope <- new.env(parent = globalenv())
-    scope$source <- function(file, local) {
-      scope$prepareViewer1mBenchmarkData <- fake("1m")
-      scope$prepareViewerRenDemoData <- fake("ren")
-      scope$prepareViewerCosMxDemoData <- fake("cosmx")
-      scope$prepareViewerTcellDemoData <- fake("tcell")
-      scope$prepareViewerAllenDemoData <- fake("allen")
-      scope$prepareViewerKukanjaDemoData <- function(set) fake(set)()
-      scope$prepareViewerPicturesKukanja <- function(set) {
-        pictured <<- c(pictured, set)
-      }
-      scope$prepareViewerXeniumPrimeDemoData <- fake("xenium-prime")
-      ## A Viewer Pack for each prepared data set.
-      scope$prepareDemoViewerPack <- function(crb) {
-        packs <<- c(packs, basename(crb))
-      }
-    }
-    run_demo(run$options, scope)
-    label <- paste(c("run-demo", run$options), collapse = " ")
-    expect_identical(loaded, root, label = label)
-    expect_identical(prepared, run$expected, label = label)
-    ## The Kukanja sets get their section pictures after their CRBs.
-    expect_identical(
-      pictured,
-      intersect(run$expected, c("eae", "ms")),
-      label = label
-    )
-    names <- basename(datasets[run$expected])
-    expect_identical(packs, as.vector(names), label = label)
-    expect_identical(
-      unname(Sys.getenv(variables)),
-      unname(ifelse(keys %in% run$expected, normalizePath(datasets), "")),
-      label = label
-    )
-    expect_identical(
-      launched,
-      list(file.path(root, "inst"), "127.0.0.1", 18765L, TRUE),
-      label = label
-    )
-  }
-})
-
-test_that("run-demo rejects unknown options and data sets", {
-  for (options in list("--everything", "--data=mouse", "--data=")) {
-    expect_error(
-      run_demo(options),
-      paste0(
-        "Usage: Rscript run-demo.R [--data=1m,ren,cosmx,tcell,allen,eae,ms,xenium-prime,",
-        "dlpfc,mouse_brain,breast,prostate] [--prepare-only]"
-      ),
-      fixed = TRUE
-    )
-  }
-})
-
-test_that("run-demo builds the Visium sets with the Builder beside the others", {
-  withr::local_envvar(c(
-    CEREBRO_1M_DEMO_CRB = NA,
-    CEREBRO_REN_DEMO_CRB = NA,
-    CEREBRO_COSMX_DEMO_CRB = NA,
-    CEREBRO_TCELL_DEMO_CRB = NA,
-    CEREBRO_ALLEN_DEMO_CRB = NA,
-    CEREBRO_EAE_DEMO_CRB = NA,
-    CEREBRO_MS_DEMO_CRB = NA,
-    CEREBRO_VISIUM_DEMOS = NA
-  ))
+  exported <- NULL
   testthat::local_mocked_bindings(
-    load_all = function(path, ...) NULL,
-    .package = "pkgload"
+    createShinyApp = function(...) exported <<- list(...),
+    .package = "CerebroNexus"
   )
-  root <- withr::local_tempdir()
-  crb <- file.path(root, "1m.crb")
-  file.create(crb)
-  runs <- list(
-    list(options = "--data=1m,dlpfc,breast", launches = 1L),
-    list(options = c("--data=prostate", "--prepare-only"), launches = 0L)
-  )
-  for (run in runs) {
-    built <- character()
-    launches <- 0L
-    scope <- new.env(parent = globalenv())
-    scope$source <- function(file, local) {
-      scope$prepareViewer1mBenchmarkData <- function() crb
-      scope$.viewer1mVersion <- 1L
-      scope$prepareDemoViewerPack <- function(crb) NULL
-      scope$prepareBuilderVisiumDemoData <- function(id) {
-        file.path(root, paste0("visium_", id, "_sce.rds"))
-      }
-      scope$prepareViewerVisiumDemoData <- function(id, repo_root) {
-        expect_identical(
-          repo_root,
-          normalizePath(testthat::test_path("..", ".."))
-        )
-        built <<- c(built, id)
-        demo <- file.path(root, paste0(id, ".rds"))
-        file.create(demo)
-        demo
-      }
-    }
-    testthat::local_mocked_bindings(
-      runApp = function(...) launches <<- launches + 1L,
-      .package = "shiny"
-    )
-    label <- paste(c("run-demo", run$options), collapse = " ")
-    expect_message(
-      run_demo(run$options, scope),
-      "built by the Builder from",
-      label = label
-    )
-    selected <- strsplit(sub("^--data=", "", run$options[[1L]]), ",")[[1L]]
-    visium <- intersect(selected, c("dlpfc", "breast", "prostate"))
-    expect_identical(built, visium, label = label)
-    expect_identical(
-      strsplit(Sys.getenv("CEREBRO_VISIUM_DEMOS"), .Platform$path.sep)[[1L]],
-      normalizePath(file.path(root, paste0(visium, ".rds")), winslash = "/"),
-      label = label
-    )
-    expect_identical(
-      nzchar(Sys.getenv("CEREBRO_1M_DEMO_CRB")),
-      "1m" %in% selected,
-      label = label
-    )
-    expect_identical(launches, run$launches, label = label)
-  }
-})
-
-test_that("a Builder-built Visium App is kept as a Viewer data set", {
-  helper <- testthat::test_path(
-    "..",
-    "..",
-    "data-raw",
-    "large-demo",
-    "prepare_builder_visium_data.R"
-  )
-  skip_if_not(file.exists(helper))
-  env <- new.env(parent = globalenv())
-  sys.source(helper, env)
-  app <- withr::local_tempdir()
-  dir.create(file.path(app, "private-data"))
-  dir.create(file.path(app, "spatial-assets"))
-  writeLines("crb", file.path(app, "private-data", "01-dlpfc-visium.crb"))
-  writeLines("png", file.path(app, "spatial-assets", "u1.png"))
-  bounds <- c(xmin = 0, xmax = 10, ymin = 0, ymax = 10)
-  saveRDS(
-    list(
-      crb_file_to_load = c(visium = "private-data/01-dlpfc-visium.crb"),
-      spatial_images = list(
-        visium = list(
-          A = list(
-            hires = list(path = "spatial-assets/u1.png", bounds = bounds)
-          )
-        )
-      ),
-      spatial_image_settings = list(
-        visium = list(
-          A = list(hires = list(flip_y = TRUE))
-        )
-      ),
-      viewer_content = list(
-        visium = list(display = list(spatial_layout = "grid"))
-      ),
-      point_size = c(visium = 5),
-      point_opacity = c(visium = 1)
-    ),
-    file.path(app, "cerebro_config.rds")
-  )
-  stage <- withr::local_tempdir()
-  env$.viewerVisiumKeepApp(app, stage, "Human DLPFC")
-  expect_setequal(
-    list.files(stage, recursive = TRUE),
-    c("01-dlpfc-visium.crb", "demo.rds", "pictures/u1.png")
-  )
-  demo <- readRDS(file.path(stage, "demo.rds"))
-  expect_identical(demo$label, "Human DLPFC")
-  expect_identical(demo$crb, "01-dlpfc-visium.crb")
-  expect_identical(demo$spatial_images$A$hires$path, "pictures/u1.png")
-  expect_identical(demo$spatial_images$A$hires$bounds, bounds)
-  expect_true(demo$spatial_image_settings$A$hires$flip_y)
-  expect_identical(demo$viewer_content$display$spatial_layout, "grid")
-  expect_identical(demo$point_size, 5)
-})
-
-test_that("Visium demo sections name complete, sized downloads", {
-  helper <- testthat::test_path(
-    "..",
-    "..",
-    "data-raw",
-    "large-demo",
-    "prepare_builder_visium_data.R"
-  )
-  skip_if_not(file.exists(helper))
-  env <- new.env(parent = globalenv())
-  sys.source(helper, env)
-  datasets <- env$.builderVisiumDatasets()
-  expect_setequal(
-    names(datasets),
-    c("dlpfc", "mouse_brain", "breast", "prostate")
-  )
-  for (id in names(datasets)) {
-    sections <- datasets[[id]]$sections
-    expect_gt(nrow(sections), 1L)
-    expect_false(anyDuplicated(sections$section) > 0L, label = id)
-    for (index in seq_len(nrow(sections))) {
-      files <- env$.builderVisiumSectionFiles(
-        id,
-        sections[index, , drop = FALSE]
-      )
-      expect_true(
-        all(vapply(
-          files,
-          function(file) {
-            is.character(file$url) &&
-              startsWith(file$url, "https://") &&
-              is.numeric(file$size) &&
-              file$size > 0
-          },
-          logical(1)
-        )),
-        label = paste(id, sections$section[[index]])
-      )
-      ## Every section brings a photograph: its own file or the 10x archive.
-      expect_true(
-        any(c("image", "spatial") %in% names(files)),
-        label = paste(id, sections$section[[index]])
-      )
-    }
-  }
-})
-
-test_that("demo preparation reuses valid packs and rebuilds missing or stale first frames", {
-  helper <- testthat::test_path(
-    "..",
-    "..",
-    "data-raw",
-    "large-demo",
-    "prepare_viewer_pack.R"
-  )
-  skip_if_not(file.exists(helper))
-  env <- new.env(parent = globalenv())
-  sys.source(helper, env)
-  result <- list(valid = FALSE)
-  builds <- 0L
   testthat::local_mocked_bindings(
-    validateViewerPack = function(file, full) {
-      expect_true(full)
-      result
-    },
-    buildViewerPack = function(file, viewer_binary, overwrite) {
-      expect_identical(file, "fixture.crb")
-      expect_identical(viewer_binary, "always")
-      expect_true(overwrite)
-      builds <<- builds + 1L
-      "fixture.viewer"
+    launchCerebroBuilder = function(port, launch.browser) {
+      launched_builder <<- list(port = port, launch.browser = launch.browser)
     },
     .package = "CerebroNexus"
   )
-  expect_message(
-    env$prepareDemoViewerPack("fixture.crb"),
-    "Preparing Viewer Pack"
+
+  make_scope <- function(calls) {
+    scope <- new.env(parent = globalenv())
+    orig_source <- base::source
+    scope$source <- function(file, local = FALSE, ...) {
+      if (endsWith(file, "helpers.R") || endsWith(file, "registry.R")) {
+        orig_source(file, local = scope)
+        ## The fake CRBs are empty files: only record where pictures go
+        scope$demo_externalize_pictures <- function(crb_path) {
+          calls$pictures <- c(calls$pictures, "external")
+          0L
+        }
+        scope$demo_embed_pictures <- function(crb_path) {
+          calls$pictures <- c(calls$pictures, "embedded")
+          0L
+        }
+      } else {
+        scope$download_1m <- function(data_dir = NULL, overwrite = FALSE) {
+          calls$log <<- c(calls$log, "download:1m")
+          "src_1m"
+        }
+        scope$prepare_builder_1m <- function(
+          data_dir = NULL,
+          overwrite = FALSE
+        ) {
+          calls$log <<- c(calls$log, "builder:1m")
+          "bld_1m"
+        }
+        scope$prepare_viewer_1m <- function(
+          data_dir = NULL,
+          backend = "h5",
+          overwrite = FALSE
+        ) {
+          calls$log <<- c(calls$log, paste0("viewer:1m:", backend))
+          fake_crbs[["1m"]]
+        }
+        scope$download_visium <- function(
+          id,
+          data_dir = NULL,
+          overwrite = FALSE
+        ) {
+          calls$log <<- c(calls$log, paste0("download:", id))
+          paste0("src_", id)
+        }
+        scope$prepare_builder_visium <- function(
+          id,
+          data_dir = NULL,
+          overwrite = FALSE
+        ) {
+          calls$log <<- c(calls$log, paste0("builder:", id))
+          paste0("bld_", id)
+        }
+        scope$prepare_viewer_visium <- function(
+          id,
+          data_dir = NULL,
+          backend = "embedded",
+          overwrite = FALSE
+        ) {
+          calls$log <<- c(calls$log, paste0("viewer:", id, ":", backend))
+          calls$data_dir <<- data_dir
+          calls$overwrite <<- overwrite
+          fake_crbs[[id]]
+        }
+      }
+    }
+    scope
+  }
+
+  ## 1. Default run prepares 1m viewer (h5) and launches Viewer
+  calls <- new.env(parent = emptyenv())
+  calls$log <- character()
+  run_demo(character(), make_scope(calls))
+  expect_identical(loaded, root)
+  expect_identical(calls$log, "viewer:1m:h5")
+  expect_identical(
+    Sys.getenv("CEREBRO_1M_DEMO_CRB"),
+    normalizePath(fake_crbs[["1m"]])
   )
-  expect_identical(builds, 1L)
-  result <- list(
-    valid = TRUE,
-    path = "fixture.viewer",
-    manifest = list(
-      hla_chains = c("TRA", "TRB"),
-      assets = data.frame(
-        path = c("hla_tcr/TRA.first.v3.qs2", "hla_tcr/TRB.first.v3.qs2")
-      )
+  expect_false(is.null(launched_viewer))
+  expect_identical(launched_viewer$port, 18765L)
+
+  ## 2. --stage=builder stops without launching any app
+  launched_viewer <- NULL
+  launched_builder <- NULL
+  calls$log <- character()
+  run_demo(c("--data=dlpfc", "--stage=builder"), make_scope(calls))
+  expect_identical(calls$log, "builder:dlpfc")
+  expect_null(launched_viewer)
+  expect_null(launched_builder)
+
+  ## 3. --app=builder prepares builder/ and launches Builder UI
+  calls$log <- character()
+  run_demo(c("--data=dlpfc", "--app=builder"), make_scope(calls))
+  expect_identical(calls$log, "builder:dlpfc")
+  expect_null(launched_viewer)
+  expect_false(is.null(launched_builder))
+  expect_identical(launched_builder$port, 18765L)
+
+  ## 4. --stage=source only downloads
+  calls$log <- character()
+  run_demo(c("--data=1m,dlpfc", "--stage=source"), make_scope(calls))
+  expect_identical(calls$log, c("download:1m", "download:dlpfc"))
+
+  ## 5. Invalid options fail clearly
+  expect_error(run_demo("--data=nope", make_scope(calls)), "Unknown demo")
+  expect_error(
+    run_demo("--stage=invalid", make_scope(calls)),
+    "--stage must be"
+  )
+  expect_error(run_demo("--bogus", make_scope(calls)), "Unknown option")
+  ## --stage=builder is the one way to ask for the Builder stage
+  expect_error(run_demo("--builder", make_scope(calls)), "Unknown option")
+
+  ## 6. No --data-dir and no environment variable: stop before doing anything
+  withr::local_envvar(c(CEREBRO_DATA_DIR = NA, CEREBRO_LARGE_CACHE = NA))
+  calls$log <- character()
+  loaded <- NULL
+  expect_error(
+    run_demo("--data=dlpfc", make_scope(calls)),
+    "No data directory is set"
+  )
+  expect_identical(calls$log, character())
+  expect_null(loaded)
+  ## ... but an explicit --data-dir is enough
+  calls$log <- character()
+  run_demo(
+    c("--data=dlpfc", "--stage=builder", "--data-dir=D:/explicit"),
+    make_scope(calls)
+  )
+  expect_identical(calls$log, "builder:dlpfc")
+
+  ## 7. --export-app writes one app for every chosen demo and opens nothing
+  app_dir <- file.path(tempfile("apps-"), "visium-app")
+  launched_viewer <- NULL
+  calls$log <- character()
+  run_demo(
+    c(
+      "--data=dlpfc,breast",
+      paste0("--export-app=", app_dir),
+      "--data-dir=D:/explicit"
+    ),
+    make_scope(calls)
+  )
+  expect_identical(
+    calls$log,
+    c("viewer:dlpfc:embedded", "viewer:breast:embedded")
+  )
+  expect_identical(calls$data_dir, "D:/explicit")
+  expect_identical(names(exported$cerebro_data), c("dlpfc", "breast"))
+  expect_identical(names(exported$dataset_labels), c("dlpfc", "breast"))
+  expect_identical(exported$result_dir, app_dir)
+  expect_false(exported$launch_browser)
+  expect_null(launched_viewer)
+
+  ## 8. Without a data directory an export stops like any other run: the data
+  ## never goes to a place the user did not name
+  exported <- NULL
+  calls$log <- character()
+  expect_error(
+    run_demo(
+      c("--data=dlpfc", paste0("--export-app=", app_dir)),
+      make_scope(calls)
+    ),
+    "No data directory is set"
+  )
+  expect_null(exported)
+  expect_identical(calls$log, character())
+  expect_false(dir.exists(paste0(app_dir, "-data")))
+
+  ## ... a data directory from the environment is enough
+  withr::local_envvar(c(CEREBRO_DATA_DIR = "D:/from-env"))
+  expect_no_warning(
+    run_demo(
+      c("--data=dlpfc", paste0("--export-app=", app_dir)),
+      make_scope(calls)
     )
   )
-  expect_identical(env$prepareDemoViewerPack("fixture.crb"), "fixture.viewer")
-  expect_identical(builds, 1L)
-  result$manifest$assets <- result$manifest$assets[1L, , drop = FALSE]
-  expect_message(
-    env$prepareDemoViewerPack("fixture.crb"),
-    "Preparing Viewer Pack"
-  )
-  expect_identical(builds, 2L)
-  result$manifest$hla_chains <- character()
-  expect_identical(env$prepareDemoViewerPack("fixture.crb"), "fixture.viewer")
-  expect_identical(builds, 2L)
-})
+  expect_identical(calls$data_dir, NULL)
 
-test_that("a Visium section keeps its spots, picture extent and orientation", {
-  skip_if_not_installed("rhdf5")
-  skip_if_not_installed("png")
-  helper <- testthat::test_path(
-    "..",
-    "..",
-    "data-raw",
-    "large-demo",
-    "prepare_builder_visium_data.R"
-  )
-  skip_if_not(file.exists(helper))
-  env <- new.env(parent = globalenv())
-  sys.source(helper, env)
-  root <- withr::local_tempdir()
-  ## A 10x feature-barcode matrix of 3 genes x 3 barcodes.
-  matrix <- file.path(root, "filtered_feature_bc_matrix.h5")
-  rhdf5::h5createFile(matrix)
-  rhdf5::h5createGroup(matrix, "matrix")
-  rhdf5::h5createGroup(matrix, "matrix/features")
-  rhdf5::h5write(c(1L, 2L, 5L, 3L), matrix, "matrix/data")
-  rhdf5::h5write(c(0L, 2L, 1L, 0L), matrix, "matrix/indices")
-  rhdf5::h5write(c(0L, 2L, 3L, 4L), matrix, "matrix/indptr")
-  rhdf5::h5write(c(3L, 3L), matrix, "matrix/shape")
-  rhdf5::h5write(c("AAA-1", "CCC-1", "GGG-1"), matrix, "matrix/barcodes")
-  rhdf5::h5write(c("Gfap", "Snap25", "Gfap"), matrix, "matrix/features/name")
-  rhdf5::h5closeAll()
-  ## Space Ranger 1 positions: no header; GGG-1 is outside the tissue.
-  positions <- file.path(root, "tissue_positions_list.csv")
-  writeLines(
-    c("AAA-1,1,0,0,100,40", "CCC-1,1,0,2,300,80", "GGG-1,0,1,1,500,90"),
-    positions
-  )
-  scalefactors <- file.path(root, "scalefactors_json.json")
-  writeLines('{"tissue_hires_scalef": 0.5}', scalefactors)
-  image <- file.path(root, "tissue_hires_image.png")
-  png::writePNG(array(0.5, c(60, 80, 3)), image)
-  expect_identical(
-    env$.builderVisiumPngSize(image),
-    c(height = 60, width = 80)
-  )
-  ## Space Ranger 2 writes the same table with a header.
-  headed <- file.path(root, "tissue_positions.csv")
-  writeLines(
-    c(
-      "barcode,in_tissue,array_row,array_col,pxl_row_in_fullres,pxl_col_in_fullres",
-      readLines(positions)
+  ## 9. A filled app folder is not replaced without --force; --force never rebuilds data
+  dir.create(app_dir, recursive = TRUE)
+  file.create(file.path(app_dir, "app.R"))
+  exported <- NULL
+  expect_error(
+    run_demo(
+      c("--data=dlpfc", paste0("--export-app=", app_dir)),
+      make_scope(calls)
     ),
-    headed
+    "already exists"
+  )
+  expect_null(exported)
+  run_demo(
+    c("--data=dlpfc", paste0("--export-app=", app_dir), "--force"),
+    make_scope(calls)
+  )
+  expect_false(is.null(exported))
+  expect_false(calls$overwrite)
+
+  ## 10. --export-app does not mix with --stage or the Builder
+  expect_error(
+    run_demo(
+      c("--data=dlpfc", "--export-app=x", "--stage=builder"),
+      make_scope(calls)
+    ),
+    "cannot be combined"
+  )
+  expect_error(
+    run_demo(
+      c("--data=dlpfc", "--export-app=x", "--app=builder"),
+      make_scope(calls)
+    ),
+    "cannot be combined"
+  )
+
+  ## 11. --pictures takes default, embedded or external, nothing else
+  expect_error(
+    run_demo(c("--data=dlpfc", "--pictures=sidecar"), make_scope(calls)),
+    "--pictures must be"
+  )
+
+  ## ... by default each demo keeps its pictures as the registry says (the big
+  ## ones outside, the small ones inside); a demo without pictures is left alone
+  where <- function(options) {
+    calls$pictures <- character()
+    run_demo(c(options, "--stage=viewer"), make_scope(calls))
+    calls$pictures
+  }
+  expect_identical(reg$dlpfc$pictures, "external")
+  expect_identical(reg$breast$pictures, "embedded")
+  expect_null(reg$`1m`$pictures)
+  expect_identical(where("--data=dlpfc,breast,1m"), c("external", "embedded"))
+  ## ... and the option decides for every demo that has pictures
+  expect_identical(
+    where(c("--data=dlpfc,breast,1m", "--pictures=embedded")),
+    c("embedded", "embedded")
   )
   expect_identical(
-    env$.builderVisiumReadPositions(headed),
-    env$.builderVisiumReadPositions(positions)
+    where(c("--data=dlpfc,breast,1m", "--pictures=external")),
+    c("external", "external")
   )
-  section <- env$.builderVisiumSection(
-    list(
-      matrix = matrix,
-      positions = positions,
-      scalefactors = scalefactors,
-      image = image
-    ),
-    "S1"
+
+  ## 12. Pictures kept beside a CRB are passed on as spatial_images, with
+  ## absolute paths; a CRB without any adds nothing
+  app_dir <- tempfile("apps-")
+  exported <- NULL
+  run_demo(
+    c("--data=dlpfc,breast", paste0("--export-app=", app_dir)),
+    make_scope(calls)
   )
-  expect_identical(colnames(section$counts), c("S1_AAA-1", "S1_CCC-1"))
-  expect_identical(rownames(section$counts), c("Gfap", "Snap25", "Gfap.1"))
-  expect_equal(as.numeric(section$counts[, "S1_AAA-1"]), c(1, 0, 2))
-  ## x is the pixel column, y the pixel row: the picture's orientation,
-  ## which the Builder flips together with its picture.
-  expect_equal(unname(section$coordinates[, "x"]), c(40, 80))
-  expect_equal(unname(section$coordinates[, "y"]), c(100, 300))
-  expect_equal(
-    section$picture$histology_image_bounds,
-    c(xmin = 0, xmax = 160, ymin = 0, ymax = 120)
+  expect_null(exported$spatial_images)
+
+  folder <- sub("[.]crb$", ".pictures", fake_crbs[["breast"]])
+  dir.create(folder)
+  withr::defer(unlink(folder, recursive = TRUE))
+  writeBin(as.raw(1:3), file.path(folder, "s1.png"))
+  saveRDS(
+    list(`spatial [s1]` = list(hires = list(path = "s1.png", bounds = 1:4))),
+    file.path(folder, "pictures.rds")
   )
-  expect_match(section$picture$histology_image, "^data:image/png;base64,")
+  exported <- NULL
+  run_demo(
+    c("--data=dlpfc,breast", paste0("--export-app=", app_dir)),
+    make_scope(calls)
+  )
+  expect_identical(names(exported$spatial_images), "breast")
+  picture <- exported$spatial_images$breast$`spatial [s1]`$hires
+  expect_true(file.exists(picture$path))
+  expect_true(grepl("^([A-Za-z]:)?/", picture$path))
+  expect_identical(picture$bounds, 1:4)
 })

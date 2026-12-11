@@ -363,6 +363,9 @@
 #'   \code{\link{exportFromSeurat}}: the gzip level of the H5 file (default 1;
 #'   0 is uncompressed), and whether and from which size the immune repertoire is
 #'   stored in a sibling file.
+#' @param viewer_binary,viewer_binary_threshold Passed to
+#'   \code{\link{exportFromSeurat}}: whether and from which number of cells the
+#'   Viewer Pack is built beside the CRB.
 #' @param verbose Logical indicating whether to print progress messages; default:
 #'   \code{TRUE}.
 #' @param cell_cycle Character vector of column names in metadata containing
@@ -464,10 +467,13 @@ convertSeuratToCerebro <- function(
   tcr_file = NULL,
   h5_compression_level = 1L,
   immune_sidecar = c("auto", "always", "never"),
-  immune_sidecar_threshold = 100000L
+  immune_sidecar_threshold = 100000L,
+  viewer_binary = c("auto", "always", "never"),
+  viewer_binary_threshold = 100000L
 ) {
   expression_matrix_mode <- match.arg(expression_matrix_mode)
   immune_sidecar <- match.arg(immune_sidecar)
+  viewer_binary <- match.arg(viewer_binary)
   codec <- match.arg(codec)
   if (inherits(seurat_file, "Seurat")) {
     seurat <- seurat_file
@@ -630,6 +636,8 @@ convertSeuratToCerebro <- function(
         codec = codec,
         immune_sidecar = immune_sidecar,
         immune_sidecar_threshold = immune_sidecar_threshold,
+        viewer_binary = viewer_binary,
+        viewer_binary_threshold = viewer_binary_threshold,
         spatial_images = spatial_images,
         .expression_resolution = expr_resolution
       )

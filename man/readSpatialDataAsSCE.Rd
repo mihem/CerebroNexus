@@ -43,8 +43,14 @@ column, copied to \code{colData$library_id}.
 
 Pictures with three channels are attached to the section whose coordinate
 system they are placed in, as \code{metadata(sce)$spatial_images}, with their
-extent worked out from the transformations. Points, labels, other shapes and
-single-channel images are not read.
+extent worked out from the transformations. An element lists the coordinate
+systems it is in, each with its own transformation (a spatialdata-io Visium
+picture is in the section's system and in a "downscaled" one); a picture
+is matched to its shapes through a system they share. Rows count downwards in
+a picture's pixels, so when every section has its picture the spots and the
+pictures are put in the Viewer's upright frame, \code{(x, -y)}, and
+\code{metadata(sce)$spatial_coordinate_frame} says so. Points, labels, other
+shapes and single-channel images are not read.
 
 Zarr v2 and v3 stores are read (including sharded arrays) with zstd, gzip,
 Blosc (lz4, zstd or zlib) or no compression; any other codec stops with its

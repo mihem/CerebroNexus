@@ -152,7 +152,10 @@ image paths or descriptors of the form \code{list(path = ..., bounds = ...)}.
 Supported file extensions are png, jpg, jpeg, and svg. Missing bounds are
 derived from the exported x/y coordinate range. An object whose
 \code{@images} hold a Seurat v4 \code{VisiumV1} image is rejected;
-rebuild it as \code{VisiumV2} with \code{Seurat::Load10X_Spatial()}.}
+rebuild it as \code{VisiumV2} with \code{Seurat::Load10X_Spatial()}. A
+\code{VisiumV2} slice is exported with its spots as (column, minus row) of
+the full-resolution picture, and with the picture it holds placed by the
+scale factor that fits its spots, unless pictures are given here.}
 
 \item{verbose}{Set this to \code{TRUE} if you want additional log messages;
 defaults to \code{FALSE}.}

@@ -13,7 +13,9 @@
 #' category colours), which the export reads from `@misc`.
 #'
 #' The expression matrix is placed by what it holds: a `counts` assay becomes
-#' the `counts` layer and `logcounts` the `data` layer. Without those, the first
+#' the `counts` layer and `logcounts` the `data` layer; when there is a `counts`
+#' assay and no `logcounts`, an `X` assay of non-integer values (the
+#' log-normalised values scanpy keeps in `X`) is the `data` layer. Without those, the first
 #' assay (an AnnData `X`) is used as `counts` when it holds whole numbers and as
 #' `data` otherwise.
 #'
@@ -31,7 +33,14 @@
 #' attaches them to their sections as separate image files, placed at the extent
 #' their scale factor gives.
 #'
-#' @param object A SingleCellExperiment.
+#' A SpatialExperiment (for example from `SpatialExperiment::read10xVisium()`)
+#' is read the same way: its `spatialCoords()` are the coordinates and its
+#' `sample_id` the section, and for Visium the pictures of `imgData()` are the
+#' section pictures, placed by their `scaleFactor`. Visium coordinates are
+#' full-resolution pixels (column, row) and are put in the frame of the
+#' pictures: `(column, -row)`.
+#'
+#' @param object A SingleCellExperiment or SpatialExperiment.
 #' @param main_assay Name of the Seurat assay to create.
 #' @param extra_features Alternative experiments (\code{altExp}, for example
 #'   antibody counts \code{"ADT"}) whose features are added to the assay as
@@ -62,6 +71,9 @@ convertSCEToSeurat <- function(
   }
   if (!methods::is(object, "SingleCellExperiment")) {
     stop("`object` must be a SingleCellExperiment.", call. = FALSE)
+  }
+  if (methods::is(object, "SpatialExperiment")) {
+    object <- .spatialExperimentAsSCE(object)
   }
   assay_names <- SummarizedExperiment::assayNames(object)
   if (!length(assay_names)) {
@@ -114,6 +126,18 @@ convertSCEToSeurat <- function(
   }
   if ("logcounts" %in% assay_names) {
     data <- fetch("logcounts")
+  } else if (!is.null(counts) && "X" %in% assay_names) {
+    ## scanpy keeps the log-normalised values in X and the counts in a layer
+    x <- fetch("X")
+    head <- if (length(x@x) > 100000L) x@x[seq_len(100000L)] else x@x
+    log_normalised <- if (is.logical(deferred$x_is_data)) {
+      isTRUE(deferred$x_is_data)
+    } else {
+      length(head) && all(head >= 0) && !all(head == round(head))
+    }
+    if (log_normalised) {
+      data <- x
+    }
   }
   if (is.null(counts) && is.null(data)) {
     m <- fetch(assay_names[[1L]])
@@ -316,6 +340,7 @@ convertSCEToSeurat <- function(
     ## Seurat stores an image under make.names() of its name ("1" as "X1");
     ## the pictures use that same name so they stay with their section.
     fov_names <- make.unique(make.names(names(spatial$cells)))
+    fovs <- list()
     for (index in seq_along(spatial$cells)) {
       library <- names(spatial$cells)[[index]]
       cells <- spatial$cells[[index]]
@@ -324,14 +349,22 @@ convertSCEToSeurat <- function(
         y = spatial$coordinates[cells, 2L],
         cell = cells
       )
-      fov <- SeuratObject::CreateFOV(
+      fovs[[fov_names[[index]]]] <- SeuratObject::CreateFOV(
         coordinates,
         type = "centroids",
         assay = main_assay,
-        key = paste0("section", length(sections) + 1L, "_")
+        key = paste0("section", index, "_")
       )
-      result[[fov_names[[index]]]] <- fov
       sections[[fov_names[[index]]]] <- spatial$images[[library]]
+    }
+    result <- .attachSeuratImages(result, fovs)
+    ## the frame of the coordinates, per section, so that a section added to
+    ## the object later is not taken for one of these
+    if (.isSpatialPixelFrame(object@metadata$spatial_coordinate_frame)) {
+      result@misc$spatial_coordinate_frame <- stats::setNames(
+        rep(.spatialPixelFrame(), length(fov_names)),
+        fov_names
+      )
     }
     sections <- Filter(length, sections)
     if (length(sections)) {
@@ -346,6 +379,7 @@ convertSCEToSeurat <- function(
   }
   carried$spatial_images <- NULL
   carried$spatial_sections <- NULL
+  carried$spatial_coordinate_frame <- NULL
   if (is.list(carried$trajectories)) {
     carried$trajectories <- .finiteTrajectories(carried$trajectories)
   }
