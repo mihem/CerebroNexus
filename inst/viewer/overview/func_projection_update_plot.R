@@ -45,6 +45,16 @@ overview_projection_update_plot <- function(input) {
       NULL
     }
   )
+  if (!is.null(plot_parameters[["split_by"]])) {
+    split <- viewerSplitPayload(
+      plot_parameters[["split_by"]],
+      viewerProjectionFirstFrameMetadata(),
+      cell_indices,
+      codes_asset = input[["split_resource"]],
+      frame_order = unlist(payload$data$selection_key, use.names = FALSE)
+    )
+    payload$data$split <- split
+  }
   selection_rows <- if (is.list(input[["categorical_resource"]])) {
     seq_len(input[["cell_count"]])
   } else {

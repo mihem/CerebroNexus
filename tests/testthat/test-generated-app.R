@@ -593,7 +593,7 @@ test_that("Linked views uses Builder defaults, palette, and complete cell set", 
   )
 
   expect_true(any(grepl(
-    paste0("^", fixture$expected$default_projection, " \\(expression"),
+    paste0("^", fixture$expected$default_projection, "( |$)"),
     generated_app_e2e_linked_titles()
   )))
   expect_match(

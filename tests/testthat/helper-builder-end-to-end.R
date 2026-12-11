@@ -531,7 +531,11 @@ builder_e2e_run_generated_app <- function(
           paste0(
             "(function() {",
             "var meta = document.getElementById('cv-meta');",
-            "return !!(meta && meta.textContent.indexOf('expression') >= 0);",
+            "var canvases = Array.from(document.querySelectorAll(",
+            "'.cv-pane:not(.cv-hidden) canvas[id^=\"cv-cv-\"]'));",
+            "return !!(meta && /cells/.test(meta.textContent) && ",
+            "canvases.length && canvases.every(function(canvas) {",
+            "return canvas.width > 0 && canvas.height > 0;}));",
             "})()"
           ),
           timeout = 60000

@@ -249,29 +249,14 @@ tab_coordinated_views <- tabItem(
           tags$label("Sections"),
           tags$select(id = "cv-pick-spatial", multiple = "multiple")
         ),
-        ## How many panels a row holds, as on Spatial's grid.
-        div(
-          class = "cv-ctl",
-          id = "cv-columns-ctl",
-          tags$label("Columns", `for` = "coordviews_columns"),
-          cerebroColumnsInput("coordviews_columns", label = NULL)
-        ),
         ## Data, then what colours it: the order of every page's toolbar.
         div(
           class = "cv-ctl",
           tags$label("Colour by", `for` = "cv-pick-color"),
           tags$select(id = "cv-pick-color")
         ),
-        ## The picture behind each shown section, one item per section as on
-        ## Spatial's grid; shown when a section has pictures. None takes them all
-        ## away.
-        div(
-          class = "cv-ctl cv-multiselect-ctl",
-          id = "cv-bg-pick-ctl",
-          style = "display:none",
-          tags$label("Background images"),
-          tags$select(id = "cv-pick-bg", multiple = "multiple")
-        ),
+        ## What Colour by asks for sits right beside it: the genes, the panel
+        ## colours or the three RGB channels.
         ## Mean/per-gene expression picker. Per-gene mode expands the linked
         ## spaces into a gene x space grid; the client enforces a 12-panel cap.
         div(
@@ -312,6 +297,24 @@ tab_coordinated_views <- tabItem(
           style = "display:none",
           cerebroRgbGeneFields(paste0("coordviews_gene_", c("r", "g", "b")))
         ),
+        ## One panel per level of a group, for every 2-D embedding.
+        div(
+          class = "cv-ctl",
+          id = "cv-split-ctl",
+          style = "display:none",
+          tags$label("Split by", `for` = "cv-pick-split"),
+          tags$select(id = "cv-pick-split")
+        ),
+        ## The picture behind each shown section, one item per section as on
+        ## Spatial's grid; shown when a section has pictures. None takes them all
+        ## away.
+        div(
+          class = "cv-ctl cv-multiselect-ctl",
+          id = "cv-bg-pick-ctl",
+          style = "display:none",
+          tags$label("Background images"),
+          tags$select(id = "cv-pick-bg", multiple = "multiple")
+        ),
         ## Clonal-panel layout switch. Shown only when the data set carries an
         ## immune axis (a "clone" space). The clone panel's X/Y are abstract, so
         ## unlike UMAP/Spatial it draws labelled axes and can be re-laid-out
@@ -339,6 +342,14 @@ tab_coordinated_views <- tabItem(
               tags$span("Expansion", tags$br(), "bands")
             )
           )
+        ),
+        ## How many panels a row holds, as on Spatial's grid. It is the least
+        ## used, so it ends the fields.
+        div(
+          class = "cv-ctl",
+          id = "cv-columns-ctl",
+          tags$label("Columns", `for` = "coordviews_columns"),
+          cerebroColumnsInput("coordviews_columns", label = NULL)
         )
       ),
       div(

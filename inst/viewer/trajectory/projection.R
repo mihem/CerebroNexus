@@ -90,6 +90,19 @@ output[["trajectory_projection_data_parameters_UI"]] <- renderUI({
   )
 })
 
+## The Settings drawer sits outside the page while closed, so Shiny counts these
+## as hidden and would never draw them: Appearance and Data stayed empty.
+outputOptions(
+  output,
+  "trajectory_projection_appearance_UI",
+  suspendWhenHidden = FALSE
+)
+outputOptions(
+  output,
+  "trajectory_projection_data_parameters_UI",
+  suspendWhenHidden = FALSE
+)
+
 observe({
   appearance <- current_scatter_defaults()
   for (field in names(appearance)) {

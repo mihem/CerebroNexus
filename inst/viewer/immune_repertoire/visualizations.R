@@ -472,10 +472,6 @@ ir_umap_grouped_data <- function(df, group_by) {
   df
 }
 
-## Every group is a panel with its own canvas and full-length arrays, so the
-## grouped Clonal projection draws at most as many panels as the gene panels.
-IR_CLONAL_UMAP_MAX_PANELS <- 12L
-
 ## Decides whether grouped data (from ir_umap_grouped_data) can be drawn as
 ## panels. `df` is NULL when it cannot; the projection is then drawn without
 ## grouping, so no earlier picture stays on screen. `notice` (or NULL) says
@@ -483,7 +479,7 @@ IR_CLONAL_UMAP_MAX_PANELS <- 12L
 ir_clonal_umap_grouping <- function(
   df,
   group_by,
-  max_panels = IR_CLONAL_UMAP_MAX_PANELS
+  max_panels = viewer_split_max_panels
 ) {
   if (is.null(df) || nrow(df) == 0L) {
     return(list(
@@ -496,21 +492,21 @@ ir_clonal_umap_grouping <- function(
       )
     ))
   }
-  n_groups <- nlevels(droplevels(df$.umap_group))
-  if (n_groups > max_panels) {
+  kept_levels <- levels(droplevels(df$.umap_group))
+  n_groups <- length(kept_levels)
+  truncated <- n_groups > max_panels
+  if (truncated) {
+    kept_levels <- kept_levels[seq_len(max_panels)]
+    keep_rows <- as.character(df$.umap_group) %in% kept_levels
+    df <- df[keep_rows, , drop = FALSE]
+    df$.umap_group <- factor(
+      as.character(df$.umap_group),
+      levels = kept_levels
+    )
     return(list(
-      df = NULL,
+      df = df,
       type = "warning",
-      notice = paste0(
-        "`",
-        group_by,
-        "` has ",
-        n_groups,
-        " groups among the cells shown, more than the ",
-        max_panels,
-        " panels the Clonal projection draws, so it is drawn without ",
-        "grouping. Filter the groups in the settings or group by another column."
-      )
+      notice = viewerSplitLimitNotice(max_panels, n_groups, group_by)
     ))
   }
   ungrouped <- attr(df, "ungrouped_cells") %||% 0L
@@ -602,7 +598,10 @@ output[["ir_selection_status_UI"]] <- renderUI({
 ## Within a panel, cells without the receptor come first and the most expanded
 ## clones last, so they are painted on top. Panels share axis ranges and are
 ## titled with their group and the number of cells that carry the receptor.
-ir_clonal_umap_panels <- function(df, projection) {
+## The first two panels keep the global view: every cell of the frame coloured
+## by the split column (`ref`, its codes in `split_ref`), then every cell
+## coloured as the groups are (`whole`).
+ir_clonal_umap_panels <- function(df, projection, group_label = "Group") {
   groups <- df$.umap_group
   order_rows <- order(
     as.integer(groups),
@@ -654,6 +653,35 @@ ir_clonal_umap_panels <- function(df, projection) {
       y_range = y_range
     )
   })
+  reference <- list(
+    id = "ref",
+    label = paste0(
+      group_label,
+      "  ·  ",
+      format(length(x), big.mark = ","),
+      " cells"
+    ),
+    start = 0L,
+    count = length(x),
+    whole = TRUE,
+    ref = TRUE,
+    x_range = x_range,
+    y_range = y_range
+  )
+  whole <- list(
+    id = "all",
+    label = paste0(
+      "All cells  ·  ",
+      format(sum(!is.na(expansion)), big.mark = ","),
+      if (sum(!is.na(expansion)) == 1L) " cell" else " cells",
+      " with receptor"
+    ),
+    start = 0L,
+    count = length(x),
+    whole = TRUE,
+    x_range = x_range,
+    y_range = y_range
+  )
   list(
     ## NULL when the cells are named by canonical row only.
     keys = if ("barcode" %in% names(df)) as.character(df$barcode[order_rows]),
@@ -663,7 +691,15 @@ ir_clonal_umap_panels <- function(df, projection) {
     group_code = match(label, levels) - 1L,
     levels = levels,
     colors = colors,
-    panels = panels[!vapply(panels, is.null, logical(1))]
+    split_ref = list(
+      column = group_label,
+      levels = levels(groups),
+      codes = as.integer(groups) - 1L
+    ),
+    panels = c(
+      list(reference, whole),
+      panels[!vapply(panels, is.null, logical(1))]
+    )
   )
 }
 
@@ -822,7 +858,7 @@ observe(
     }
     if (grouped) {
       df <- grouping$df
-      grouped_view <- ir_clonal_umap_panels(df, projection)
+      grouped_view <- ir_clonal_umap_panels(df, projection, group_by)
       ## Name cells by canonical row when the browser can resolve the rows from
       ## the cell-name resource; otherwise the frame carries the barcodes.
       names_resource <- viewerCellNamesResourceFor(grouped_view$rows)
@@ -862,6 +898,7 @@ observe(
               x = grouped_view$x,
               y = grouped_view$y,
               panels = grouped_view$panels,
+              split_ref = grouped_view$split_ref,
               point_size = point_size,
               point_opacity = alpha,
               point_line = if (point_border) {

@@ -17,7 +17,7 @@ Cerebro.options <- list(
   ## Keep the source demo runnable directly from inst/ without requiring an
   ## installed CerebroNexus package. Exported apps receive this value in
   ## cerebro_config.rds when createShinyApp() builds them.
-  "cerebro_version" = "8.5.16",
+  "cerebro_version" = "8.5.18",
   ## Bundled embedded-backend demos shown in the sidebar switcher (first entry
   ## loads by default). Provenance and full notes live in data-raw/DATASETS.md.
   "crb_file_to_load" = c(

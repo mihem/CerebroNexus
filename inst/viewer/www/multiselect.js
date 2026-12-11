@@ -21,15 +21,214 @@
     });
   }
 
-  function enhance(select) {
-    if (!select) return;
+  // The fields that choose panels keep at least one: Linked views' embeddings
+  // and sections, and Spatial's sections. Without one there is nothing to show.
+  var KEEP_ONE = ["cv-pick-proj", "cv-pick-spatial", "spatial_projection_sections"];
+  function keepOne(instance) {
+    // Selectize asks before deleting the selection (the cross on a chip, the
+    // Delete and Backspace keys); false cancels it.
+    instance.settings.onDelete = function (values) {
+      return instance.items.length - values.length >= 1;
+    };
+  }
+
+  // The single gene fields (a Gene, an RGB channel) are not collapsed, but the
+  // option under the pointer is announced to the page as in the chosen list
+  // (cell_views.js shows the gene's preview).
+  var PREVIEWED = /^(spatial_projection_feature_to_display|spatial_projection_coexpr_[rgb]|expression_rgb_gene_[rgb]|coordviews_gene_[rgb])$/;
+  function hoverOptions(select, instance) {
+    if (select._cerebroHoverInstance === instance) return;
+    select._cerebroHoverInstance = instance;
+    var dropdown = instance.$dropdown[0];
+    var current = null;
+    var announce = function (value, option) {
+      if (value === current) return;
+      current = value;
+      var detail = { field: select.id, value: value };
+      var item = value != null ? instance.options[value] : null;
+      if (item) detail.label = item.label != null ? item.label : item.text;
+      if (value != null && option) {
+        detail.chip = option.getBoundingClientRect();
+        detail.dropdown = dropdown.getBoundingClientRect();
+      }
+      window.dispatchEvent(new CustomEvent("cerebro:chosen-hover", { detail: detail }));
+    };
+    dropdown.addEventListener("mouseover", function (event) {
+      var option = event.target.closest && event.target.closest(".option[data-value]");
+      if (option && dropdown.contains(option)) {
+        announce(option.getAttribute("data-value"), option);
+      } else {
+        announce(null);
+      }
+    });
+    dropdown.addEventListener("mouseleave", function () { announce(null); });
+    instance.on("dropdown_close", function () { announce(null); });
+  }
+
+  // A field whose one option is already chosen has nothing to choose: it is
+  // locked and drawn greyed, with a lock and "only one" (custom.css), so it
+  // reads as fixed rather than broken. Only a field that must hold exactly
+  // that value is locked: a single choice with no empty option, and the
+  // Linked views embeddings. A field that can be emptied (genes, background
+  // images, an option such as None), or whose items are shown or hidden at
+  // will (sections), is never locked: with one option it still has two states.
+  // Fields that fetch options as the reader types, or let them create their
+  // own, can always take more.
+  var LOCKABLE_MULTI = ["cv-pick-proj"];
+  function syncSingleOption(instance) {
+    var wrapper = instance.$wrapper && instance.$wrapper[0];
+    if (!wrapper) return;
+    var settings = instance.settings || {};
+    var all = Object.keys(instance.options || {});
+    var multi = settings.mode === "multi";
+    var only = !settings.load && !settings.create && all.length === 1 &&
+      instance.items.length === 1 && String(instance.items[0]) === all[0] &&
+      (!multi || LOCKABLE_MULTI.indexOf(instance.$input[0].id) >= 0);
+    if (only === !!instance._cerebroOnlyOption) return;
+    instance._cerebroOnlyOption = only;
+    wrapper.classList.toggle("cerebro-single-option", only);
+    if (only) {
+      instance._cerebroHadTitle = wrapper.getAttribute("title");
+      wrapper.setAttribute("title", "Only one option");
+      instance.lock();
+    } else {
+      if (instance._cerebroHadTitle) {
+        wrapper.setAttribute("title", instance._cerebroHadTitle);
+      } else {
+        wrapper.removeAttribute("title");
+      }
+      instance.unlock();
+    }
+  }
+
+  // The Immune repertoire page's lists are plain <select>s (their options must
+  // stay in the page: selectize built by the server drops all but the chosen
+  // one inside hidden panels). The browser draws such a list itself, in its
+  // own blue, so selectize is put on them here, from the options they hold,
+  // and they open like every other page's list. Shiny knows nothing of the
+  // widget: it updates the <select> (jQuery's val(), or new options), so the
+  // widget follows the <select> (hookPlainValue, watchPlainOptions).
+  var PLAIN_PAGE = "#shiny-tab-immune_repertoire";
+
+  // The widget shows what the <select> holds.
+  function pullPlainValue(select) {
+    var instance = select.selectize;
+    if (!instance || instance._cerebroSyncing) return;
+    var value = select.value;
+    if (instance.items.length && String(instance.items[0]) === value) return;
+    // Shiny sets the options first and the value after; the widget takes the
+    // new options in watchPlainOptions, after this. Until then it must not
+    // rewrite the <select> from a list that lacks the value.
+    if (!Object.prototype.hasOwnProperty.call(instance.options, value)) return;
+    showPlainValue(instance, value);
+  }
+
+  // setValue() drops an empty value ("None"); addItem() keeps it.
+  function showPlainValue(instance, value) {
+    instance._cerebroSyncing = true;
+    try {
+      instance.clear(true);
+      instance.addItem(value, true);
+    } finally {
+      instance._cerebroSyncing = false;
+    }
+  }
+
+  // updateSelectInput(selected = ) reaches a plain <select> through jQuery's
+  // val(), which no event announces.
+  var valueHooked = false;
+  function hookPlainValue() {
+    var hook = window.jQuery && window.jQuery.valHooks && window.jQuery.valHooks.select;
+    if (valueHooked || !hook || !hook.set) return;
+    valueHooked = true;
+    var set = hook.set;
+    hook.set = function (elem) {
+      var result = set.apply(this, arguments);
+      if (elem._cerebroPlain && elem.selectize) pullPlainValue(elem);
+      return result;
+    };
+  }
+
+  // updateSelectInput(choices = ) replaces the <option>s.
+  function watchPlainOptions(select) {
+    new MutationObserver(function () {
+      var instance = select.selectize;
+      if (!instance) return;
+      var value = select.value;
+      instance._cerebroSyncing = true;
+      try {
+        // clearOptions() keeps the option of a chosen item: drop the item first,
+        // or the old value stays in the list.
+        instance.clear(true);
+        instance.clearOptions();
+        instance.addOption(Array.prototype.map.call(select.options, function (option) {
+          return { value: option.value, text: option.text };
+        }));
+        instance.refreshOptions(false);
+      } finally {
+        instance._cerebroSyncing = false;
+      }
+      showPlainValue(instance, value);
+    }).observe(select, { childList: true });
+  }
+
+  function selectizePlain(select) {
+    if (select.selectize || select.multiple || !select.closest) return;
+    if (!select.closest(PLAIN_PAGE) || !select.id) return;
+    var $ = window.jQuery;
+    if (!$ || !$.fn || !$.fn.selectize) return;
+    var empty = Array.prototype.some.call(select.options, function (option) {
+      return option.value === "";
+    });
+    var plugins = window.Selectize && window.Selectize.plugins &&
+      window.Selectize.plugins["selectize-plugin-a11y"] ? ["selectize-plugin-a11y"] : [];
+    var options = select.innerHTML;
+    var chosen = select.value;
+    $(select).selectize({ plugins: plugins, allowEmptyOption: empty });
     var instance = select.selectize;
     if (!instance) return;
+    // Selectize rewrites the <select> to hold only the chosen option. The page
+    // keeps all of them (what a reader, a test and Shiny's updates look at);
+    // the chosen one is marked, as selectize would have left it.
+    instance.updateOriginalInput = function (opts) {
+      var input = this.$input[0];
+      var value = this.items.length ? String(this.items[0]) : "";
+      Array.prototype.forEach.call(input.options, function (option) {
+        option.selected = option.value === value;
+      });
+      if (this.isSetup && !(opts && opts.silent) && !this._cerebroSyncing) {
+        this.trigger("change", this.$input.val());
+      }
+    };
+    select.innerHTML = options;
+    // Selectize leaves out an empty chosen value ("None"); the widget shows it.
+    select.value = chosen;
+    pullPlainValue(select);
+    select._cerebroPlain = true;
+    hookPlainValue();
+    watchPlainOptions(select);
+  }
+
+  function enhance(select) {
+    if (!select) return;
+    selectizePlain(select);
+    var instance = select.selectize;
+    if (!instance) return;
+
+    if (select._cerebroOnlyInstance !== instance) {
+      select._cerebroOnlyInstance = instance;
+      ["option_add", "option_remove", "option_clear", "item_add", "item_remove"]
+        .forEach(function (name) {
+          instance.on(name, function () { syncSingleOption(instance); });
+        });
+    }
+    syncSingleOption(instance);
 
     if (select._cerebroDropdownInstance !== instance) {
       instance.on("dropdown_open", function () { sizeDropdown(instance); });
       select._cerebroDropdownInstance = instance;
     }
+    if (!select.multiple && PREVIEWED.test(select.id)) hoverOptions(select, instance);
     if (!select.multiple || select._cerebroMultiSelectInstance === instance) return;
 
     select.setAttribute("data-placeholder", placeholder);
@@ -40,8 +239,10 @@
     instance.updatePlaceholder();
     instance.$wrapper.addClass("cerebro-multiselect");
     select._cerebroMultiSelectInstance = instance;
+    if (KEEP_ONE.indexOf(select.id) >= 0) keepOne(instance);
     collapse(instance);
     if (COUNTED.indexOf(select.id) >= 0) countTools(select, instance);
+    if (CLEARABLE.indexOf(select.id) >= 0) clearTool(select, instance);
     if (CAPPED.indexOf(select.id) >= 0) applyCap(select);
   }
 
@@ -76,11 +277,28 @@
     var chosen = document.createElement("div");
     chosen.className = "cerebro-ms-chosen";
     chosen.addEventListener("mousedown", function (event) {
-      // Keep the field open; a cross removes its item.
+      // Keep the field open; a cross removes its item. Selectize's own
+      // document-level mousedown treats a click inside this list as one outside
+      // the field and blurs it, so the click goes no further.
       event.preventDefault();
+      event.stopPropagation();
       var cross = event.target.closest && event.target.closest("[data-remove]");
-      if (cross) instance.removeItem(cross.getAttribute("data-remove"));
+      if (cross) {
+        // The list is drawn again at once, so what is under the pointer when
+        // the button comes up is another element (an option of the list
+        // below): the click that follows would choose it. It is dropped.
+        swallowClick = true;
+        window.setTimeout(function () { swallowClick = false; }, 600);
+        instance.removeItem(cross.getAttribute("data-remove"));
+      }
     });
+    var swallowClick = false;
+    instance.$dropdown[0].addEventListener("click", function (event) {
+      if (!swallowClick) return;
+      swallowClick = false;
+      event.stopPropagation();
+      event.preventDefault();
+    }, true);
     var labelOf = function (value) {
       var item = instance.getItem(value);
       var text = item && item.length ? item[0].textContent : value;
@@ -92,7 +310,46 @@
       });
     };
     var many = function () { return instance.items.length > 1; };
+    // A field that must keep one item shows no cross on its last chip.
+    var keepsOne = KEEP_ONE.indexOf(instance.$input[0].id) >= 0;
+    // The chip under the pointer is announced to the page (cell_views.js shows
+    // its panel); null when the pointer leaves the chips or the list changes.
+    var hoverValue = null;
+    var announce = function (value, chip) {
+      if (value === hoverValue) return;
+      hoverValue = value;
+      var detail = { field: instance.$input[0].id, value: value };
+      var option = value != null ? instance.options[value] : null;
+      if (option) {
+        detail.group = option.optgroup;
+        detail.label = option.label != null ? option.label : option.text;
+      }
+      if (value != null && chip) {
+        detail.chip = chip.getBoundingClientRect();
+        detail.dropdown = instance.$dropdown[0].getBoundingClientRect();
+      }
+      window.dispatchEvent(new CustomEvent("cerebro:chosen-hover", { detail: detail }));
+    };
+    chosen.addEventListener("mouseover", function (event) {
+      var chip = event.target.closest && event.target.closest(".cerebro-ms-chip");
+      var cross = chip && chip.querySelector("[data-remove]");
+      announce(cross ? cross.getAttribute("data-remove") : null, chip);
+    });
+    chosen.addEventListener("mouseleave", function () { announce(null); });
+    // The options below the chosen items are announced too: what is not
+    // chosen yet can be seen before it is.
+    var dropdownEl = instance.$dropdown[0];
+    dropdownEl.addEventListener("mouseover", function (event) {
+      var option = event.target.closest && event.target.closest(".option[data-value]");
+      if (option && dropdownEl.contains(option)) {
+        announce(option.getAttribute("data-value"), option);
+      } else if (!(event.target.closest && event.target.closest(".cerebro-ms-chosen"))) {
+        announce(null);
+      }
+    });
+    dropdownEl.addEventListener("mouseleave", function () { announce(null); });
     var fillChosen = function () {
+      if (hoverValue !== null) announce(null);
       if (!wrapper.classList.contains("is-open") || !many()) {
         if (chosen.parentNode) chosen.parentNode.removeChild(chosen);
         return;
@@ -110,6 +367,14 @@
     var update = function () {
       var isMany = many();
       wrapper.classList.toggle("is-many", isMany);
+      wrapper.classList.toggle("is-last", keepsOne && instance.items.length <= 1);
+      if (keepsOne) {
+        if (instance.items.length <= 1) {
+          wrapper.setAttribute("title", "At least one is needed");
+        } else {
+          wrapper.removeAttribute("title");
+        }
+      }
       badge.textContent = isMany ? instance.items.length + "+" : "";
       badge.setAttribute("aria-label", isMany ? "Show all " + instance.items.length : "");
       fillChosen();
@@ -138,6 +403,7 @@
       sizeDropdown(instance);
     };
     var closeChosen = function () {
+      announce(null);
       if (forced) instance.$dropdown.hide();
       forced = false;
       wrapper.style.removeProperty("width");
@@ -160,6 +426,7 @@
       sizeDropdown(instance);
     });
     instance.on("dropdown_close", function () {
+      announce(null);
       if (instance.isFocused) {
         window.setTimeout(openChosen, 0);
       } else {
@@ -176,6 +443,7 @@
   var COUNTED = [
     "spatial_projection_sections",
     "cv-pick-spatial",
+    "cv-pick-proj",
     "cv-pick-bg",
     "spatial_projection_grid_background_images"
   ];
@@ -183,14 +451,15 @@
     var host = select.closest(".form-group, .cv-ctl");
     var label = host && host.querySelector("label");
     if (!label) return;
+    // The pictures of the grid can all be taken away: None; the sections keep
+    // One.
+    var canBeEmpty = select.id === "spatial_projection_grid_background_images" ||
+      select.id === "cv-pick-bg";
     var tools = label.querySelector(".cv-sections-tools");
     if (!tools) {
       tools = document.createElement("span");
       tools.className = "cv-sections-tools";
-      // The pictures of the grid can all be taken away: None; the sections
-      // keep One.
-      var second = (select.id === "spatial_projection_grid_background_images" ||
-        select.id === "cv-pick-bg") ? ["none", "None"] : ["one", "One"];
+      var second = canBeEmpty ? ["none", "None"] : ["one", "One"];
       tools.innerHTML = '<span class="cv-sections-count"></span>' +
         '<button type="button" data-sections="all">All</button>' +
         '<button type="button" data-sections="' + second[0] + '">' + second[1] + '</button>';
@@ -209,7 +478,9 @@
       var total = units();
       var chosen = instance.items.length;
       var cap = panelCap();
-      tools.style.display = total < 3 ? "none" : "";
+      // None is always there; the other fields' All and One are shown when
+      // there is more than one thing to choose.
+      tools.style.display = total < (canBeEmpty ? 1 : 2) ? "none" : "";
       tools.querySelector(".cv-sections-count").textContent = chosen + " of " + total;
       var all = tools.querySelector('[data-sections="all"]');
       all.disabled = chosen >= total || (cap > 0 && chosen >= cap);
@@ -248,6 +519,32 @@
     instance.on("change", update);
     instance.on("option_add", update);
     select._cerebroCountUpdate = update;
+    update();
+  }
+
+  // Fields of genes: with more than one chosen, a None takes them all away.
+  var CLEARABLE = ["expression_genes_input", "coordviews_gene"];
+  function clearTool(select, instance) {
+    var host = select.closest(".form-group, .cv-ctl");
+    var label = host && host.querySelector("label");
+    if (!label || label.querySelector(".cv-sections-tools")) return;
+    var tools = document.createElement("span");
+    tools.className = "cv-sections-tools";
+    tools.innerHTML = '<span class="cv-sections-count"></span>' +
+      '<button type="button" data-sections="none">None</button>';
+    label.appendChild(tools);
+    var update = function () {
+      var n = instance.items.length;
+      tools.style.display = n < 2 ? "none" : "";
+      tools.querySelector(".cv-sections-count").textContent = n + " chosen";
+    };
+    tools.onclick = function (event) {
+      var button = event.target.closest && event.target.closest("button[data-sections]");
+      event.preventDefault();
+      event.stopPropagation();
+      if (button && !button.disabled) instance.clear();
+    };
+    instance.on("change", update);
     update();
   }
 

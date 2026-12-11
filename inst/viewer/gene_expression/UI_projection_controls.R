@@ -37,6 +37,28 @@ outputOptions(
 )
 
 ##----------------------------------------------------------------------------##
+## UI element to split the projection into one panel per group.
+##----------------------------------------------------------------------------##
+output[["expression_projection_split_by_UI"]] <- renderUI({
+  tagList(
+    viewerSplitByInput(
+      "expression_projection_split_by",
+      viewerSplitByChoices(viewerProjectionFirstFrameMetadata(), getGroups())
+    ),
+    viewerSplitLayoutControls(
+      "expression_projection",
+      "expression_projection_split_by"
+    )
+  )
+})
+
+outputOptions(
+  output,
+  "expression_projection_split_by_UI",
+  suspendWhenHidden = FALSE
+)
+
+##----------------------------------------------------------------------------##
 ## Shared or per-gene colours for separate expression panels.
 ##----------------------------------------------------------------------------##
 output[["expression_projection_gene_color_mode_UI"]] <- renderUI({

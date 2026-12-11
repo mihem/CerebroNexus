@@ -2880,8 +2880,11 @@ server <- function(input, output, session) {
   ## Spatial and Gene expression share these colour scales, so they cannot
   ## depend on one page having been opened.
   source(cerebro_root_path("viewer/core/func_color_scale.R"), local = TRUE)
+  ## The gene preview card of Gene expression and Linked views.
+  source(cerebro_root_path("viewer/core/func_gene_preview.R"), local = TRUE)
 
   source(cerebro_root_path("viewer/core/cell_inspection.R"), local = TRUE)
+  source(cerebro_root_path("viewer/core/split_by.R"), local = TRUE)
 
   deferred_viewer_server_files <- c(
     spatial = "spatial/server.R",

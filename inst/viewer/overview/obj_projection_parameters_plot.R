@@ -49,13 +49,34 @@ overview_projection_parameters_plot <- reactive({
   } else {
     getXYranges(projection_data)
   }
+  n_dimensions <- if (is.list(projection_resource)) {
+    as.integer(projection_resource$dimensions)
+  } else {
+    ncol(projection_data)
+  }
+  ## The panels of a split are 2-D.
+  raw_split_by <- input[["overview_projection_split_by"]]
+  if (exists("viewerSplitNotify3D", mode = "function")) {
+    viewerSplitNotify3D(
+      "overview_projection_split_3d",
+      raw_split_by,
+      n_dimensions
+    )
+  }
+  split_by <- if (
+    identical(n_dimensions, 2L) &&
+      exists("viewerSplitByValue", mode = "function") &&
+      exists("viewerSplitByChoices", mode = "function")
+  ) {
+    viewerSplitByValue(
+      raw_split_by,
+      viewerSplitByChoices(metadata, getGroups())
+    )
+  }
   parameters <- list(
     projection = projection,
-    n_dimensions = if (is.list(projection_resource)) {
-      as.integer(projection_resource$dimensions)
-    } else {
-      ncol(projection_data)
-    },
+    n_dimensions = n_dimensions,
+    split_by = split_by,
     color_variable = color_variable,
     point_size = point_size,
     point_opacity = point_opacity,
