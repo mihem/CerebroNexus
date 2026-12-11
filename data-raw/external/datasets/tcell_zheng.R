@@ -482,6 +482,7 @@ prepare_viewer_tcell <- function(
   out_crb <- CerebroNexus::convertH5adToCerebro(
     h5ad_file = h5ad,
     result_dir = stage,
+    viewer_binary = "never",
     groups = c("meta_cluster", "lineage", "cancer_type", "tissue", "dataset"),
     main_group = "meta_cluster",
     experiment_name = "Zheng et al. pan-cancer T cells (398K + TCR)",
@@ -497,7 +498,7 @@ prepare_viewer_tcell <- function(
     .tcell_repertoire(tcr, .tcell_tcr_cells(tcr)),
     obj$meta_data
   ))
-  CerebroNexus::saveCerebro(obj, out_crb)
+  CerebroNexus::saveCerebro(obj, out_crb, viewer_binary = "never")
 
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
   demo_publish_dir(stage, viewer_dir, "T-cell viewer")

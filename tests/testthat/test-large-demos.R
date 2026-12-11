@@ -395,3 +395,48 @@ test_that("the breast Visium viewer is found again on the next run", {
   )
   expect_identical(env$prepare_viewer_visium("breast", data_dir = root), crb)
 })
+
+test_that("demo scripts leave the Viewer Pack to one build at the end", {
+  root <- testthat::test_path("..", "..", "data-raw", "external")
+  files <- c(
+    Sys.glob(file.path(root, "datasets", "*.R")),
+    file.path(root, "helpers.R")
+  )
+  testthat::skip_if_not(length(files) > 1L, "repository-only demo scripts")
+  ## Every CerebroNexus::convert*ToCerebro() and saveCerebro() call
+  found <- list()
+  walk <- function(e, file) {
+    if (!is.call(e)) {
+      return(invisible())
+    }
+    head <- e[[1L]]
+    if (
+      is.call(head) &&
+        identical(head[[1L]], as.name("::")) &&
+        identical(head[[2L]], as.name("CerebroNexus")) &&
+        grepl("^(convert.*ToCerebro|saveCerebro)$", as.character(head[[3L]]))
+    ) {
+      found[[length(found) + 1L]] <<- list(file = basename(file), call = e)
+    }
+    parts <- as.list(e)[-1L]
+    for (i in seq_along(parts)) {
+      ## An empty argument, as in x[, 1], is no expression
+      if (!identical(parts[[i]], quote(expr = ))) {
+        walk(parts[[i]], file)
+      }
+    }
+  }
+  for (file in files) {
+    for (e in parse(file, keep.source = FALSE)) {
+      walk(e, file)
+    }
+  }
+  expect_gt(length(found), 10L)
+  for (hit in found) {
+    expect_identical(
+      hit$call$viewer_binary,
+      "never",
+      info = paste(hit$file, deparse(hit$call[[1L]]))
+    )
+  }
+})

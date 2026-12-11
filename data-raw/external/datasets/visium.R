@@ -642,6 +642,7 @@ prepare_viewer_visium <- function(
     seurat = CerebroNexus::convertSeuratToCerebro(
       seurat_file = builder_file,
       result_dir = stage,
+      viewer_binary = "never",
       assay = "Spatial",
       nUMI = "nCount_Spatial",
       nGene = "nFeature_Spatial",
@@ -655,6 +656,7 @@ prepare_viewer_visium <- function(
       sce_file = CerebroNexus:::.spatialExperimentAsSCE(readRDS(builder_file)),
       .source_name = builder_file,
       result_dir = stage,
+      viewer_binary = "never",
       groups = spec$groups,
       main_group = spec$main_group,
       experiment_name = spec$label,
@@ -666,6 +668,7 @@ prepare_viewer_visium <- function(
     h5ad = CerebroNexus::convertH5adToCerebro(
       h5ad_file = builder_file,
       result_dir = stage,
+      viewer_binary = "never",
       groups = intersect(
         spec$groups,
         c("leiden", "donor", "library_id", "section")
@@ -680,6 +683,7 @@ prepare_viewer_visium <- function(
     spatialdata = CerebroNexus::convertSpatialDataToCerebro(
       path = builder_file,
       result_dir = stage,
+      viewer_binary = "never",
       groups = spec$groups,
       main_group = spec$main_group,
       experiment_name = spec$label,

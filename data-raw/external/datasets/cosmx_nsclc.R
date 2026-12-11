@@ -214,6 +214,7 @@ prepare_viewer_cosmx <- function(
   out_crb <- CerebroNexus::convertSeuratToCerebro(
     seurat_file = rds,
     result_dir = stage,
+    viewer_binary = "never",
     groups = c("sample", "tissue"),
     experiment_name = "CosMx SMI NSCLC (8 sections)",
     organism = "Homo sapiens",

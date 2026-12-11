@@ -321,6 +321,7 @@ prepare_viewer_ren <- function(
   out_crb <- CerebroNexus::convertSCEToCerebro(
     sce_file = sce,
     result_dir = stage,
+    viewer_binary = "never",
     assay = "X",
     groups = c("sampleID", "majorType", "celltype"),
     main_group = "majorType",
@@ -351,7 +352,7 @@ prepare_viewer_ren <- function(
     }
     rep_list <- .ren_build_repertoire(tcr_file, bcr_file)
     obj$addImmuneRepertoire(rep_list)
-    CerebroNexus::saveCerebro(obj, out_crb)
+    CerebroNexus::saveCerebro(obj, out_crb, viewer_binary = "never")
   }
 
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)

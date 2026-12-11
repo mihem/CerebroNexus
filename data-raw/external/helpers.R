@@ -427,7 +427,7 @@ demo_externalize_pictures <- function(crb_path) {
   for (name in names(updated)) {
     cerebro$addSpatialData(name, updated[[name]])
   }
-  CerebroNexus::saveCerebro(cerebro, crb_path)
+  CerebroNexus::saveCerebro(cerebro, crb_path, viewer_binary = "never")
   demo_ensure_viewer_pack(crb_path)
   moved
 }
@@ -462,7 +462,7 @@ demo_embed_pictures <- function(crb_path) {
     }
     cerebro$addSpatialData(name, data)
   }
-  CerebroNexus::saveCerebro(cerebro, crb_path)
+  CerebroNexus::saveCerebro(cerebro, crb_path, viewer_binary = "never")
   unlink(sub("[.]crb$", ".pictures", crb_path), recursive = TRUE)
   demo_ensure_viewer_pack(crb_path)
   embedded

@@ -276,6 +276,7 @@ prepare_viewer_allen <- function(
   out_crb <- CerebroNexus::convertH5adToCerebro(
     h5ad_file = h5ad,
     result_dir = stage,
+    viewer_binary = "never",
     groups = c("section", .allen_levels),
     ## supertype has 1,201 levels, subclass 338
     max_group_levels = 2000L,

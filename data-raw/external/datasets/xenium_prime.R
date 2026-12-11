@@ -242,6 +242,7 @@ prepare_viewer_xenium_prime <- function(
   out_crb <- CerebroNexus::convertSeuratToCerebro(
     seurat_file = rds,
     result_dir = stage,
+    viewer_binary = "never",
     assay = "Xenium",
     nUMI = "nCount_Xenium",
     nGene = "nFeature_Xenium",
@@ -277,7 +278,7 @@ prepare_viewer_xenium_prime <- function(
           histology_image_bounds = bnds
         )
       )
-      CerebroNexus::saveCerebro(crb_obj, out_crb)
+      CerebroNexus::saveCerebro(crb_obj, out_crb, viewer_binary = "never")
     }
   }
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)

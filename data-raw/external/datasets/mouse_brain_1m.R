@@ -192,6 +192,7 @@ prepare_viewer_1m <- function(
   out_crb <- CerebroNexus::convertH5adToCerebro(
     h5ad_file = h5ad,
     result_dir = stage,
+    viewer_binary = "never",
     groups = c("sample", "seurat_clusters"),
     main_group = "seurat_clusters",
     experiment_name = "10x E18 mouse brain (1.3M)",

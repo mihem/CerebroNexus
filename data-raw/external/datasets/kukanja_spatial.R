@@ -233,7 +233,7 @@ prepare_builder_kukanja <- function(
     cerebro$addSpatialData(name, data[[name]])
   }
   if (length(manifest)) {
-    CerebroNexus::saveCerebro(cerebro, crb)
+    CerebroNexus::saveCerebro(cerebro, crb, viewer_binary = "never")
   }
   length(manifest)
 }
@@ -311,6 +311,7 @@ prepare_viewer_kukanja <- function(
   out_crb <- CerebroNexus::convertH5adToCerebro(
     h5ad_file = h5ad,
     result_dir = stage,
+    viewer_binary = "never",
     groups = spec$groups,
     main_group = spec$main_group,
     experiment_name = spec$experiment,
