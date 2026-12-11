@@ -298,6 +298,167 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   out_h5ad
 }
 
+## ---- TCR repertoire ----------------------------------------------------------
+
+## The atlas's recombinant identifier is "V_junction_J" for Smart-seq2 cells
+## and "V|D|J|C|junction" for 10x cells; the 10x layout is rewritten to the
+## Smart-seq2 one.
+.tcell_identifier <- function(identifier) {
+  identifier <- sub(
+    "^([^|]*)\\|[^|]*\\|([^|]*)\\|[^|]*\\|([^|]*)$",
+    "\\1_\\3_\\2",
+    as.character(identifier)
+  )
+  ## Any other layout would drop out of CTgene but stay raw in CTnt.
+  unknown <- unique(identifier[grepl("|", identifier, fixed = TRUE)])
+  if (length(unknown)) {
+    stop(
+      "The T-cell TCR table has ",
+      length(unknown),
+      " identifier(s) in an unknown layout (expected V_junction_J or ",
+      "V|D|J|C|junction), e.g. ",
+      paste(utils::head(unknown, 3L), collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  identifier
+}
+
+## The first and last fields of a "V_junction_J" identifier are the V and J
+## genes.
+.tcell_gene_pair <- function(identifier) {
+  fields <- strsplit(.tcell_identifier(identifier), "_", fixed = TRUE)
+  vapply(
+    fields,
+    function(field) {
+      if (length(field) < 2L) {
+        return(NA_character_)
+      }
+      paste(field[[1L]], field[[length(field)]], sep = ".")
+    },
+    character(1)
+  )
+}
+
+.tcell_join <- function(first, second) {
+  first[is.na(first)] <- ""
+  second[is.na(second)] <- ""
+  sub("_$", "", sub("^_", "", paste(first, second, sep = "_")))
+}
+
+## The TCR table names a cell by `Cell_Name` within its `dataset.old`; the
+## atlas's unique cell name is "<dataset.old>.<cellID>".
+.tcell_tcr_cells <- function(tcr) {
+  paste0(as.character(tcr$dataset.old), ".", as.character(tcr$Cell_Name))
+}
+
+## scRepertoire-style clone calls from the atlas's TCR table. Of the up to two
+## alpha and two beta chains of a cell the first listed (A1, B1) is used; A2 or
+## B2 stand in when the first lacks its identifier or a CDR3, and a chain with
+## neither complete is left out. `CTnt` is the recombinant identifier
+## (V, junction nucleotides, J) of both chains, its fields joined with ":"
+## (the table has no CDR3 nucleotide column).
+.tcell_repertoire <- function(tcr, cells) {
+  required <- c(
+    "CDR3.A1",
+    "CDR3.A2",
+    "CDR3.B1",
+    "CDR3.B2",
+    "Identifier.A1",
+    "Identifier.A2",
+    "Identifier.B1",
+    "Identifier.B2"
+  )
+  missing <- setdiff(required, names(tcr))
+  if (length(missing)) {
+    stop(
+      "The T-cell TCR table lacks: ",
+      paste(missing, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  ## 10x rows mark an absent chain with "-". Some Smart-seq2 CDR3 cells hold
+  ## the assembler's message ("Couldn't find FGXG") instead of a sequence; such
+  ## a chain has no CDR3. A call's identifier and CDR3 come from one chain.
+  absent <- function(x) {
+    x <- as.character(x)
+    x[x %in% c("-", "")] <- NA_character_
+    x
+  }
+  sequence <- function(x) {
+    x <- absent(x)
+    x[!grepl("^[A-Za-z*]+$", x)] <- NA_character_
+    x
+  }
+  pick <- function(id1, aa1, id2, aa2) {
+    complete1 <- !is.na(absent(id1)) & !is.na(sequence(aa1))
+    complete2 <- !is.na(absent(id2)) & !is.na(sequence(aa2))
+    id <- ifelse(
+      complete1,
+      as.character(id1),
+      ifelse(complete2, as.character(id2), NA_character_)
+    )
+    aa <- ifelse(
+      complete1,
+      as.character(aa1),
+      ifelse(complete2, as.character(aa2), NA_character_)
+    )
+    list(id = .tcell_identifier(id), aa = aa)
+  }
+  alpha <- pick(tcr$Identifier.A1, tcr$CDR3.A1, tcr$Identifier.A2, tcr$CDR3.A2)
+  beta <- pick(tcr$Identifier.B1, tcr$CDR3.B1, tcr$Identifier.B2, tcr$CDR3.B2)
+  gene <- .tcell_join(.tcell_gene_pair(alpha$id), .tcell_gene_pair(beta$id))
+  ## "_" separates the two chains, so it cannot also separate the fields
+  ## inside a chain's identifier.
+  nt <- .tcell_join(gsub("_", ":", alpha$id), gsub("_", ":", beta$id))
+  aa <- .tcell_join(alpha$aa, beta$aa)
+  keep <- nzchar(nt) & nzchar(aa)
+  data.frame(
+    barcode = cells[keep],
+    CTgene = gene[keep],
+    CTnt = nt[keep],
+    CTaa = aa[keep],
+    CTstrict = paste(gene[keep], nt[keep], sep = ";"),
+    stringsAsFactors = FALSE
+  )
+}
+
+## One repertoire sample per patient and tissue ("patient (tissue)"), so the
+## Viewer's Compare and Clone Sharing pages follow a patient's clones between
+## tumour, adjacent normal tissue and blood, as the paper does. Calls of cells
+## the CRB lacks are dropped; most cells must be found.
+.tcell_repertoire_by_sample <- function(repertoire, meta) {
+  row <- match(repertoire$barcode, as.character(meta$cell_barcode))
+  found <- !is.na(row)
+  if (mean(found) < 0.9) {
+    stop(
+      "Only ",
+      sum(found),
+      " of ",
+      length(found),
+      " T-cell TCR calls match a cell of the CRB.",
+      call. = FALSE
+    )
+  }
+  repertoire <- repertoire[found, , drop = FALSE]
+  row <- row[found]
+  if (anyDuplicated(repertoire$barcode)) {
+    stop("The T-cell TCR table names a cell twice.", call. = FALSE)
+  }
+  label <- paste0(meta$patient[row], " (", meta$tissue[row], ")")
+  repertoire <- split(
+    repertoire,
+    factor(label, levels = sort(unique(label), method = "radix")),
+    drop = TRUE
+  )
+  lapply(repertoire, function(table) {
+    rownames(table) <- NULL
+    table
+  })
+}
+
 prepare_viewer_tcell <- function(
   data_dir = NULL,
   backend = "h5",
@@ -329,35 +490,14 @@ prepare_viewer_tcell <- function(
     verbose = TRUE
   )
 
-  ## Attach TCR repertoire sidecar if present in builder/
-  tcr_rds <- file.path(bdir, "tcr.rds")
-  if (file.exists(tcr_rds)) {
-    tcr_df <- as.data.frame(readRDS(tcr_rds))
-    if (all(c("Cell_Name", "clone.id") %in% names(tcr_df))) {
-      obj <- CerebroNexus::readCerebro(out_crb)
-      sample_col <- paste0(
-        obj$meta_data$patient,
-        " (",
-        obj$meta_data$tissue,
-        ")"
-      )
-      idx <- match(tcr_df$Cell_Name, obj$meta_data$cell_barcode)
-      valid <- !is.na(idx)
-      if (any(valid)) {
-        rep_df <- data.frame(
-          barcode = as.character(tcr_df$Cell_Name[valid]),
-          CTgene = as.character(tcr_df$clone.id[valid]),
-          CTnt = as.character(tcr_df$clone.id[valid]),
-          CTaa = as.character(tcr_df$clone.id[valid]),
-          CTstrict = as.character(tcr_df$clone.id[valid]),
-          sample = as.character(sample_col[idx[valid]]),
-          stringsAsFactors = FALSE
-        )
-        obj$addImmuneRepertoire(split(rep_df, rep_df$sample))
-        CerebroNexus::saveCerebro(obj, out_crb)
-      }
-    }
-  }
+  ## The TCR table the Builder stage keeps beside the h5ad
+  tcr <- as.data.frame(readRDS(file.path(bdir, "tcr.rds")))
+  obj <- CerebroNexus::readCerebro(out_crb)
+  obj$addImmuneRepertoire(.tcell_repertoire_by_sample(
+    .tcell_repertoire(tcr, .tcell_tcr_cells(tcr)),
+    obj$meta_data
+  ))
+  CerebroNexus::saveCerebro(obj, out_crb)
 
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
   demo_publish_dir(stage, viewer_dir, "T-cell viewer")
