@@ -277,6 +277,8 @@ prepare_viewer_allen <- function(
     h5ad_file = h5ad,
     result_dir = stage,
     groups = c("section", .allen_levels),
+    ## supertype has 1,201 levels, subclass 338
+    max_group_levels = 2000L,
     main_group = "class",
     experiment_name = "Allen whole mouse brain MERFISH (59 sections, 3.9M)",
     organism = "Mus musculus",

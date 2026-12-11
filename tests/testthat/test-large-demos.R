@@ -171,6 +171,49 @@ test_that("demo_write_h5ad produces a valid AnnData readable by convertH5adToCer
   expect_identical(nrow(obj$meta_data), 4L)
 })
 
+test_that("the Allen viewer keeps every taxonomy level as a group", {
+  skip_if_not_installed("rhdf5")
+  env <- demos_env()
+  sys.source(
+    testthat::test_path(
+      "..",
+      "..",
+      "data-raw",
+      "external",
+      "datasets",
+      "allen_merfish.R"
+    ),
+    envir = env
+  )
+  env$demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) NULL
+  root <- withr::local_tempdir()
+  n <- 240L
+  cells <- sprintf("cell%03d", seq_len(n))
+  counts <- Matrix::rsparsematrix(3L, n, 0.5, rand.x = function(k) {
+    as.numeric(sample.int(5L, k, replace = TRUE))
+  })
+  dimnames(counts) <- list(c("G1", "G2", "G3"), cells)
+  ## More levels than convertH5adToCerebro() keeps by default (100)
+  obs <- data.frame(
+    section = rep(c("s1", "s2"), length.out = n),
+    class = rep(c("c1", "c2", "c3"), length.out = n),
+    subclass = sprintf("sub%03d", seq_len(n) %% 120L),
+    supertype = sprintf("super%03d", seq_len(n)),
+    neurotransmitter = rep(c("Glut", "GABA"), length.out = n)
+  )
+  env$demo_write_h5ad(
+    file.path(env$demo_builder_dir("allen", root), "allen_merfish.h5ad"),
+    counts,
+    cells,
+    obs,
+    rownames(counts),
+    obsm = list(spatial = cbind(seq_len(n), rev(seq_len(n))))
+  )
+  crb <- env$prepare_viewer_allen(data_dir = root)
+  groups <- CerebroNexus::readCerebro(crb)$getGroups()
+  expect_true(all(c("subclass", "supertype") %in% groups))
+})
+
 test_that("demo_write_h5ad writes the encodings anndata needs, in memory and streamed", {
   skip_if_not_installed("rhdf5")
   env <- demos_env()
