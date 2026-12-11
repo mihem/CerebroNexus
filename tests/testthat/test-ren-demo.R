@@ -63,3 +63,29 @@ test_that("Ren helper specs and repertoire formatting work cleanly", {
   expect_identical(env$.ren_chain_pair("TRAV1", "TRBV2"), "TRAV1_TRBV2")
   expect_identical(env$.ren_chain_pair("", "TRBV2"), "TRBV2")
 })
+
+test_that("Ren counts per cell are summed from the raw matrix in slices", {
+  skip_if_not_installed("rhdf5")
+  env <- ren_demo_env()
+  counts <- Matrix::Matrix(
+    c(1, 0, 2, 0, 0, 0, 3, 1, 4, 0, 0, 5, 7, 0, 0),
+    nrow = 3L,
+    ncol = 5L,
+    sparse = TRUE,
+    dimnames = list(paste0("G", 1:3), paste0("c", 1:5))
+  )
+  file <- file.path(withr::local_tempdir(), "counts.h5ad")
+  env$demo_write_h5ad(
+    file,
+    counts,
+    colnames(counts),
+    data.frame(sample = rep("s1", 5L)),
+    rownames(counts)
+  )
+  ## Slices smaller than a cell, of a few cells, and of the whole matrix
+  for (block in c(1, 3, 1e6)) {
+    qc <- env$.ren_cell_totals(file, "X", block = block)
+    expect_equal(qc$totals, unname(Matrix::colSums(counts)), info = block)
+    expect_identical(qc$genes, unname(diff(counts@p)), info = block)
+  }
+})

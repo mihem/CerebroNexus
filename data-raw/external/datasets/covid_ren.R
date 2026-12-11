@@ -253,6 +253,39 @@ prepare_builder_ren <- function(data_dir = NULL, overwrite = FALSE) {
   split(combined, combined$sample)
 }
 
+## Counts and detected genes per cell of a CSR matrix (cells in rows) of an
+## h5ad, read in slices of about `block` values: the Ren counts hold 2.3
+## billion of them.
+.ren_cell_totals <- function(h5ad, group, block = 2^26) {
+  ptr <- as.numeric(rhdf5::h5read(
+    h5ad,
+    paste0(group, "/indptr"),
+    bit64conversion = "double"
+  ))
+  n <- length(ptr) - 1L
+  totals <- numeric(n)
+  first <- 1L
+  while (first <= n) {
+    ## The last cell whose values still fit in this slice (at least one)
+    last <- max(first, findInterval(ptr[[first]] + block, ptr) - 1L)
+    last <- min(last, n)
+    count <- ptr[[last + 1L]] - ptr[[first]]
+    if (count > 0) {
+      values <- as.vector(rhdf5::h5read(
+        h5ad,
+        paste0(group, "/data"),
+        start = ptr[[first]] + 1,
+        count = count
+      ))
+      running <- c(0, cumsum(as.double(values)))
+      ends <- ptr[first:(last + 1L)] - ptr[[first]] + 1
+      totals[first:last] <- diff(running[ends])
+    }
+    first <- last + 1L
+  }
+  list(totals = totals, genes = as.integer(diff(ptr)))
+}
+
 prepare_viewer_ren <- function(
   data_dir = NULL,
   backend = "h5",
@@ -281,14 +314,10 @@ prepare_viewer_ren <- function(
   sce <- CerebroNexus::readH5adAsSCE(h5ad, verbose = TRUE, .stream_x = TRUE)
   x_stream <- sce@metadata$.h5ad_x_stream
   sce@metadata$.h5ad_x_stream <- NULL
-  indptr <- as.numeric(rhdf5::h5read(
-    h5ad,
-    "X/indptr",
-    bit64conversion = "double"
-  ))
-  n_gene <- as.integer(diff(indptr))
-  SummarizedExperiment::colData(sce)$nGene <- n_gene
-  SummarizedExperiment::colData(sce)$nUMI <- n_gene
+  ## X holds normalised values; the counts per cell come from raw/X
+  qc <- .ren_cell_totals(h5ad, "raw/X")
+  SummarizedExperiment::colData(sce)$nGene <- qc$genes
+  SummarizedExperiment::colData(sce)$nUMI <- qc$totals
   out_crb <- CerebroNexus::convertSCEToCerebro(
     sce_file = sce,
     result_dir = stage,
