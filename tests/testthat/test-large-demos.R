@@ -310,3 +310,38 @@ test_that("demo_write_h5ad writes the encodings anndata needs, in memory and str
     expect_null(attr(out, "status"), info = paste(out, collapse = "\n"))
   }
 })
+
+test_that("1m cells are scaled like the sketch before they are projected", {
+  skip_if_not_installed("Seurat")
+  env <- demos_env()
+  sys.source(
+    testthat::test_path(
+      "..",
+      "..",
+      "data-raw",
+      "external",
+      "datasets",
+      "mouse_brain_1m.R"
+    ),
+    envir = env
+  )
+  set.seed(1)
+  counts <- Matrix::rsparsematrix(300L, 200L, 0.2, rand.x = function(k) {
+    as.numeric(stats::rpois(k, 3) + 1)
+  })
+  dimnames(counts) <- list(paste0("G", 1:300), paste0("c", 1:200))
+  obj <- Seurat::CreateSeuratObject(counts = counts)
+  obj <- Seurat::NormalizeData(obj, verbose = FALSE)
+  obj <- Seurat::FindVariableFeatures(obj, nfeatures = 60L, verbose = FALSE)
+  obj <- Seurat::ScaleData(obj, verbose = FALSE)
+  obj <- Seurat::RunPCA(obj, npcs = 5L, verbose = FALSE)
+
+  model <- env$.m1_sketch_model(obj)
+  ## The sketch's own cells land where its PCA put them
+  normalised <- env$demo_log_normalize(counts)[model$features, , drop = FALSE]
+  expect_equal(
+    unname(env$.m1_project(normalised, model)),
+    unname(SeuratObject::Embeddings(obj, "pca")),
+    tolerance = 1e-6
+  )
+})

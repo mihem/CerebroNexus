@@ -26,6 +26,27 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
   )
 }
 
+## What placing a cell next to the sketch needs: the PCA's features, their
+## log-normalised mean and sd over the sketch (as ScaleData() scaled them) and
+## the loadings in the same feature order.
+.m1_sketch_model <- function(obj) {
+  loadings <- SeuratObject::Loadings(obj, reduction = "pca")
+  features <- rownames(loadings)
+  data <- SeuratObject::LayerData(obj, layer = "data")[features, , drop = FALSE]
+  mean <- Matrix::rowMeans(data)
+  n <- ncol(data)
+  sd <- sqrt(pmax(Matrix::rowMeans(data^2) - mean^2, 0) * n / (n - 1L))
+  list(features = features, mean = mean, sd = sd, loadings = loadings)
+}
+
+## PCA scores of log-normalised cells (the model's features x cells): scaled
+## like ScaleData() (z-score, capped at 10), then projected on the loadings.
+.m1_project <- function(normalised, model) {
+  scaled <- (as.matrix(normalised) - model$mean) / model$sd
+  scaled[!is.finite(scaled)] <- 0
+  crossprod(pmin(scaled, 10), model$loadings)
+}
+
 .m1_sketch_analysis <- function(h5_path, n_sketch = 50000L, seed = 42L) {
   demo_require_packages(
     c(
@@ -73,12 +94,7 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
   obj <- Seurat::FindClusters(obj, resolution = 0.5, verbose = FALSE)
 
   ## Project all 1.3M cells into the sketch PCA/UMAP space in blocks
-  loadings <- SeuratObject::Loadings(obj, reduction = "pca")
-  center <- Matrix::rowMeans(SeuratObject::LayerData(obj, layer = "data")[
-    vargenes,
-    ,
-    drop = FALSE
-  ])
+  model <- .m1_sketch_model(obj)
   sketch_pca <- SeuratObject::Embeddings(obj, "pca")
   sketch_clusters <- as.character(Seurat::Idents(obj))
   threads <- max(
@@ -102,7 +118,7 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
   all_umi <- numeric(n_cells)
   all_gene <- integer(n_cells)
 
-  vidx <- match(vargenes, genes)
+  vidx <- match(model$features, genes)
   block <- 50000L
   for (start in seq(1L, n_cells, by = block)) {
     end <- min(start + block - 1L, n_cells)
@@ -110,9 +126,10 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
     sub_counts <- methods::as(tenx[, cols, drop = FALSE], "dgCMatrix")
     all_umi[cols] <- Matrix::colSums(sub_counts)
     all_gene[cols] <- diff(sub_counts@p)
-    sub_norm <- demo_log_normalize(sub_counts)[vidx, , drop = FALSE]
-    centered <- as.matrix(sub_norm) - center
-    pcs <- crossprod(centered, loadings)
+    pcs <- .m1_project(
+      demo_log_normalize(sub_counts)[vidx, , drop = FALSE],
+      model
+    )
     all_umap[cols, ] <- uwot::umap_transform(pcs, model = umap_model)
     nn <- FNN::get.knnx(sketch_pca, pcs, k = 1L)$nn.index[, 1L]
     all_cluster[cols] <- sketch_clusters[nn]
