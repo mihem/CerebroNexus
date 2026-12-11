@@ -77,6 +77,38 @@ test_that("demo_check_backend, demo_stage_ready, and demo_publish_dir enforce cl
   expect_identical(readLines(file.path(target, "file.txt")), "v2")
 })
 
+test_that("a SHA-256 is checked with or without a system tool", {
+  env <- demos_env()
+  f <- withr::local_tempfile()
+  writeBin(charToRaw("abc"), f)
+  abc <- "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  good <- list(size = 3, sha256 = toupper(abc))
+  bad <- list(size = 3, sha256 = strrep("0", 64))
+
+  if (nzchar(Sys.which("sha256sum")) || nzchar(Sys.which("shasum"))) {
+    expect_identical(env$demo_file_checksum(f, good)$observed, abc)
+    expect_true(env$demo_validate_file(f, good, checksum = TRUE))
+    expect_error(
+      env$demo_validate_file(f, bad, checksum = TRUE),
+      "Checksum mismatch"
+    )
+  }
+
+  withr::local_envvar(c(PATH = ""))
+  if (exists("sha256sum", envir = asNamespace("tools"), inherits = FALSE)) {
+    expect_identical(env$demo_file_checksum(f, good)$observed, abc)
+    expect_error(
+      env$demo_validate_file(f, bad, checksum = TRUE),
+      "Checksum mismatch"
+    )
+  } else {
+    expect_warning(
+      expect_null(env$demo_file_checksum(f, good)),
+      "Cannot check the SHA-256"
+    )
+  }
+})
+
 test_that("a download that fails its check is removed so the next run starts anew", {
   env <- demos_env()
   root <- withr::local_tempdir()

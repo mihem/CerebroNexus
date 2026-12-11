@@ -114,6 +114,8 @@ demo_require_packages <- function(packages, label) {
 
 demo_file_checksum <- function(path, spec) {
   if (!is.null(spec$sha256)) {
+    ## The system tool is faster on large files; tools::sha256sum() (R >= 4.5)
+    ## covers systems without one
     tool <- Sys.which("sha256sum")
     args <- shQuote(path)
     if (!nzchar(tool)) {
@@ -121,6 +123,21 @@ demo_file_checksum <- function(path, spec) {
       args <- c("-a", "256", shQuote(path))
     }
     if (!nzchar(tool)) {
+      tools_ns <- asNamespace("tools")
+      if (exists("sha256sum", envir = tools_ns, inherits = FALSE)) {
+        sha256 <- get("sha256sum", envir = tools_ns)
+        return(list(
+          observed = tolower(unname(sha256(path))),
+          expected = tolower(spec$sha256)
+        ))
+      }
+      warning(
+        "Cannot check the SHA-256 of ",
+        basename(path),
+        ": no sha256sum or shasum found, and this R has no ",
+        "tools::sha256sum().",
+        call. = FALSE
+      )
       return(NULL)
     }
     output <- system2(tool, args, stdout = TRUE, stderr = TRUE)
