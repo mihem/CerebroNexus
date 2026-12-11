@@ -70,8 +70,6 @@
       opts$force <- TRUE
     } else if (identical(arg, "--prepare-only")) {
       opts$stage <- "viewer"
-    } else if (identical(arg, "--builder")) {
-      opts$stage <- "builder"
     } else if (startsWith(arg, "--data=")) {
       opts$data <- strsplit(sub("^--data=", "", arg), ",", fixed = TRUE)[[1L]]
       opts$data <- opts$data[nzchar(opts$data)]

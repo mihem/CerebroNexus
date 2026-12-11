@@ -173,6 +173,8 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
     "--stage must be"
   )
   expect_error(run_demo("--bogus", make_scope(calls)), "Unknown option")
+  ## --stage=builder is the one way to ask for the Builder stage
+  expect_error(run_demo("--builder", make_scope(calls)), "Unknown option")
 
   ## 6. No --data-dir and no environment variable: stop before doing anything
   withr::local_envvar(c(CEREBRO_DATA_DIR = NA, CEREBRO_LARGE_CACHE = NA))

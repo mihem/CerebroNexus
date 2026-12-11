@@ -43,6 +43,8 @@ Rscript run-demo.R --data=1m --data-dir=D:/data --force  # custom dir + force re
 | 2 | `CEREBRO_DATA_DIR` env var | Add to `~/.Renviron` to share across worktrees |
 | 3 | `CEREBRO_LARGE_CACHE` env var | Legacy alias (supported for compatibility) |
 
+A cache from the older `data-raw/large-demo` scripts keeps its downloads in the same `<dataset>/source/` folders, so a file of the same name is not downloaded again. Its `<dataset>/prepared/` folders are not read; delete them.
+
 There is no default location. The data takes up to about 160 GB, so `run-demo.R` stops with an error unless you pass `--data-dir` or set `CEREBRO_DATA_DIR`; nothing is written to your user profile or R cache.
 
 Every dataset uses three sibling folders under `<data_dir>/<dataset>/`:
