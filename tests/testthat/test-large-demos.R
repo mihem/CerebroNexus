@@ -345,3 +345,53 @@ test_that("1m cells are scaled like the sketch before they are projected", {
     tolerance = 1e-6
   )
 })
+
+test_that("the breast Visium viewer is found again on the next run", {
+  skip_if_not_installed("SpatialExperiment")
+  env <- demos_env()
+  sys.source(
+    testthat::test_path(
+      "..",
+      "..",
+      "data-raw",
+      "external",
+      "datasets",
+      "visium.R"
+    ),
+    envir = env
+  )
+  env$demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) NULL
+  root <- withr::local_tempdir()
+  cells <- paste0("c", 1:4)
+  counts <- matrix(
+    c(1, 0, 2, 3, 0, 1, 1, 1),
+    2L,
+    4L,
+    dimnames = list(c("g1", "g2"), cells)
+  )
+  spe <- SpatialExperiment::SpatialExperiment(
+    assays = list(counts = counts, logcounts = log1p(counts)),
+    colData = S4Vectors::DataFrame(
+      sample_id = c("s1", "s1", "s2", "s2"),
+      cluster = c("a", "b", "a", "b"),
+      row.names = cells
+    ),
+    spatialCoords = cbind(
+      pxl_col_in_fullres = c(200, 400, 300, 600),
+      pxl_row_in_fullres = c(100, 300, 200, 500)
+    )
+  )
+  builder <- env$demo_builder_dir(env$.visium_folder_id("breast"), root)
+  dir.create(builder, recursive = TRUE)
+  saveRDS(spe, file.path(builder, "breast_spe.rds"))
+
+  crb <- env$prepare_viewer_visium("breast", data_dir = root)
+  expect_identical(basename(crb), "cerebro_breast_spe.crb")
+  expect_true(file.exists(crb))
+  ## A second run reuses it instead of converting again
+  testthat::local_mocked_bindings(
+    convertSCEToCerebro = function(...) stop("converted again"),
+    .package = "CerebroNexus"
+  )
+  expect_identical(env$prepare_viewer_visium("breast", data_dir = root), crb)
+})

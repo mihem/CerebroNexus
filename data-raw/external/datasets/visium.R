@@ -653,6 +653,7 @@ prepare_viewer_visium <- function(
     ),
     spe = CerebroNexus::convertSCEToCerebro(
       sce_file = CerebroNexus:::.spatialExperimentAsSCE(readRDS(builder_file)),
+      .source_name = builder_file,
       result_dir = stage,
       groups = spec$groups,
       main_group = spec$main_group,
@@ -688,6 +689,19 @@ prepare_viewer_visium <- function(
       verbose = TRUE
     )
   )
+  ## The reuse check above looks for this name
+  if (!identical(basename(out_crb), basename(crb))) {
+    stop(
+      "Visium ",
+      id,
+      " wrote ",
+      basename(out_crb),
+      ", expected ",
+      basename(crb),
+      ".",
+      call. = FALSE
+    )
+  }
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
   demo_publish_dir(stage, viewer_dir, paste("Visium", id, "viewer"))
   file.path(viewer_dir, basename(out_crb))
