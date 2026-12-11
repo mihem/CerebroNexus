@@ -77,6 +77,56 @@ test_that("demo_check_backend, demo_stage_ready, and demo_publish_dir enforce cl
   expect_identical(readLines(file.path(target, "file.txt")), "v2")
 })
 
+test_that("a download that fails its check is removed so the next run starts anew", {
+  env <- demos_env()
+  root <- withr::local_tempdir()
+  remote <- file.path(root, "remote.bin")
+  writeBin(as.raw(1:200), remote)
+  url <- paste0("file://", normalizePath(remote, winslash = "/"))
+  if (!startsWith(url, "file:///")) {
+    url <- sub("^file://", "file:///", url)
+  }
+  gone <- paste0(url, ".missing")
+  dest <- file.path(root, "out", "x.bin")
+  partial <- paste0(dest, ".part")
+  good <- list(url = url, size = 200, md5 = unname(tools::md5sum(remote)))
+  bad <- modifyList(good, list(md5 = strrep("0", 32)))
+
+  expect_error(
+    suppressMessages(env$demo_download_file(bad, dest)),
+    "does not match its checksum; it was removed"
+  )
+  expect_false(file.exists(partial))
+  expect_false(file.exists(dest))
+
+  expect_identical(suppressMessages(env$demo_download_file(good, dest)), dest)
+  expect_identical(readBin(dest, "raw", 300), as.raw(1:200))
+  expect_false(file.exists(partial))
+
+  ## a kept file is used as it is
+  expect_identical(
+    env$demo_download_file(modifyList(good, list(url = gone)), dest),
+    dest
+  )
+
+  ## a partial file longer than the whole is dropped and fetched again
+  unlink(dest)
+  writeBin(as.raw(rep(9L, 300)), partial)
+  expect_identical(suppressMessages(env$demo_download_file(good, dest)), dest)
+  expect_identical(readBin(dest, "raw", 300), as.raw(1:200))
+
+  ## a partial file of full length is only checked, never fetched again
+  file.rename(dest, partial)
+  expect_identical(
+    suppressMessages(env$demo_download_file(
+      modifyList(good, list(url = gone)),
+      dest
+    )),
+    dest
+  )
+  expect_false(file.exists(partial))
+})
+
 test_that("demo_registry covers all 12 demos and every dataset script parses cleanly", {
   env <- demos_env()
   reg <- env$demo_registry()

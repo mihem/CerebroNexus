@@ -172,9 +172,18 @@ demo_download_file <- function(spec, destination, overwrite = FALSE) {
   if (file.exists(destination)) {
     unlink(destination, force = TRUE)
   }
+  ## A partial file longer than the whole cannot be resumed; one exactly as
+  ## long only needs its check
+  held <- if (file.exists(partial)) file.size(partial) else 0
+  if (!is.null(spec$size) && held > spec$size) {
+    unlink(partial, force = TRUE)
+  }
+  complete <- !is.null(spec$size) && held == spec$size
 
   curl <- Sys.which("curl")
-  if (nzchar(curl)) {
+  if (complete) {
+    message("Checking the downloaded ", basename(destination), " ...")
+  } else if (nzchar(curl)) {
     status <- system2(
       curl,
       c(
@@ -191,7 +200,14 @@ demo_download_file <- function(spec, destination, overwrite = FALSE) {
       )
     )
     if (!identical(status, 0L)) {
-      stop("Download failed for ", basename(destination), ".", call. = FALSE)
+      stop(
+        "Download failed for ",
+        basename(destination),
+        " from ",
+        spec$url,
+        ". Run again to resume it.",
+        call. = FALSE
+      )
     }
   } else {
     if (file.exists(partial)) {
@@ -202,10 +218,26 @@ demo_download_file <- function(spec, destination, overwrite = FALSE) {
     utils::download.file(spec$url, partial, mode = "wb", method = "libcurl")
   }
 
-  if (!demo_validate_file(partial, spec, checksum = TRUE)) {
+  ## A bad file is removed: resuming it again could never repair it
+  problem <- tryCatch(
+    if (demo_validate_file(partial, spec, checksum = TRUE)) {
+      NULL
+    } else {
+      "is incomplete or has the wrong size"
+    },
+    error = function(e) conditionMessage(e)
+  )
+  if (!is.null(problem)) {
+    unlink(partial, force = TRUE)
     stop(
-      "Downloaded file is incomplete: ",
+      "The download of ",
       basename(destination),
+      " ",
+      sub("^Checksum mismatch.*$", "does not match its checksum", problem),
+      "; it was removed. Run again to download it anew. If that fails ",
+      "the same way, the file at ",
+      spec$url,
+      " may have changed.",
       call. = FALSE
     )
   }
