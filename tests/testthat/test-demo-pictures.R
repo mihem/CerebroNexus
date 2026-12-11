@@ -86,6 +86,53 @@ test_that("moving pictures out is repeatable and leaves other CRBs alone", {
   expect_false(dir.exists(sub("[.]crb$", ".pictures", plain)))
 })
 
+test_that("an unchanged CRB is not read again to move its pictures", {
+  helpers <- demo_helpers()
+  crb <- demo_picture_crb(withr::local_tempdir())
+  folder <- sub("[.]crb$", ".pictures", crb)
+  reads <- 0L
+  helpers$CerebroNexus_read <- CerebroNexus::readCerebro
+  local_mocked_bindings(
+    readCerebro = function(...) {
+      reads <<- reads + 1L
+      helpers$CerebroNexus_read(...)
+    },
+    .package = "CerebroNexus"
+  )
+
+  expect_identical(helpers$demo_externalize_pictures(crb), 2L)
+  expect_identical(reads, 1L)
+  ## the note on the CRB is not part of the list the Viewer gets
+  expect_null(attr(helpers$demo_pictures_manifest(crb), "crb"))
+
+  expect_identical(helpers$demo_externalize_pictures(crb), 0L)
+  expect_identical(reads, 1L)
+
+  ## a CRB written again is read again, and noted afresh
+  Sys.setFileTime(crb, Sys.time() + 60)
+  expect_identical(helpers$demo_externalize_pictures(crb), 0L)
+  expect_identical(reads, 2L)
+  expect_identical(helpers$demo_externalize_pictures(crb), 0L)
+  expect_identical(reads, 2L)
+
+  ## so is one whose pictures went missing
+  unlink(list.files(folder, "[.]png$", full.names = TRUE)[[1L]])
+  expect_identical(helpers$demo_externalize_pictures(crb), 0L)
+  expect_identical(reads, 3L)
+  expect_length(
+    unlist(helpers$demo_pictures_manifest(crb), recursive = FALSE),
+    1L
+  )
+
+  ## a manifest from before the note is read once, then noted
+  manifest <- helpers$demo_pictures_manifest(crb)
+  saveRDS(manifest, file.path(folder, "pictures.rds"))
+  expect_identical(helpers$demo_externalize_pictures(crb), 0L)
+  expect_identical(helpers$demo_externalize_pictures(crb), 0L)
+  expect_identical(reads, 4L)
+  expect_identical(helpers$demo_pictures_manifest(crb), manifest)
+})
+
 test_that("a folder left by an older run does not leak into the manifest", {
   helpers <- demo_helpers()
   crb <- demo_picture_crb(withr::local_tempdir())

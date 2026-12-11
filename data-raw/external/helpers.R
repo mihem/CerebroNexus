@@ -392,6 +392,7 @@ demo_pictures_manifest <- function(crb_path, absolute = FALSE) {
     return(NULL)
   }
   manifest <- readRDS(file)
+  attr(manifest, "crb") <- NULL
   if (absolute) {
     manifest <- lapply(manifest, function(section) {
       lapply(section, function(image) {
@@ -412,9 +413,32 @@ demo_pictures_manifest <- function(crb_path, absolute = FALSE) {
 ## anything beyond the image and its bounds (an alignment) stay embedded. Safe
 ## to repeat: with nothing left to move, nothing changes. Returns the number of
 ## pictures moved.
+##
+## `pictures.rds` notes the size and time of the CRB it was last checked
+## against (attribute "crb", which readers of the list never see); while the
+## CRB and the listed files are unchanged, the CRB is not read again.
 demo_externalize_pictures <- function(crb_path) {
-  cerebro <- CerebroNexus::readCerebro(crb_path)
   folder <- sub("[.]crb$", ".pictures", crb_path)
+  record <- file.path(folder, "pictures.rds")
+  stamp <- function() {
+    info <- file.info(crb_path)
+    list(size = unname(info$size), mtime = as.numeric(info$mtime))
+  }
+  save_manifest <- function(manifest, checked) {
+    attr(manifest, "crb") <- checked
+    saveRDS(manifest, record)
+  }
+  if (file.exists(record)) {
+    known <- readRDS(record)
+    listed <- unlist(lapply(known, function(s) vapply(s, `[[`, "", "path")))
+    if (
+      identical(attr(known, "crb"), stamp()) &&
+        all(file.exists(file.path(folder, listed)))
+    ) {
+      return(0L)
+    }
+  }
+  cerebro <- CerebroNexus::readCerebro(crb_path)
   manifest <- demo_pictures_manifest(crb_path) %||% list()
   plain <- c("histology_image", "histology_image_bounds", "image_label")
   extensions <- c(png = "png", jpeg = "jpg", jpg = "jpg", `svg+xml` = "svg")
@@ -464,10 +488,13 @@ demo_externalize_pictures <- function(crb_path) {
   stale <- length(manifest) > 0L && !identical(kept, manifest)
   manifest <- kept
   if (!moved && !stale) {
+    if (file.exists(record)) {
+      save_manifest(manifest, stamp())
+    }
     return(0L)
   }
   ## Manifest first: the pictures must never exist only in a CRB being saved
-  saveRDS(manifest, file.path(folder, "pictures.rds"))
+  saveRDS(manifest, record)
   listed <- unlist(lapply(manifest, function(s) vapply(s, `[[`, "", "path")))
   unlink(setdiff(
     list.files(folder, full.names = TRUE),
@@ -477,6 +504,9 @@ demo_externalize_pictures <- function(crb_path) {
     cerebro$addSpatialData(name, updated[[name]])
   }
   CerebroNexus::saveCerebro(cerebro, crb_path, viewer_binary = "never")
+  if (file.exists(record)) {
+    save_manifest(manifest, stamp())
+  }
   demo_ensure_viewer_pack(crb_path)
   moved
 }
