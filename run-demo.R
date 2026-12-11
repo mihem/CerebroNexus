@@ -29,8 +29,7 @@
 ##   --export-app=DIR    Prepare viewer/ for the chosen demos, then write one
 ##                       standalone Viewer app into DIR (all chosen demos in one
 ##                       app) and exit. Copy DIR anywhere; start it with
-##                       shiny::runApp("DIR"). Without --data-dir the working
-##                       data goes to "DIR-data" (a warning says so)
+##                       shiny::runApp("DIR"). Needs --data-dir like any run
 ##   --force             Force rebuild of the requested stage (with
 ##                       --export-app: also replace an existing DIR)
 ##   --prepare-only      Alias for --stage=viewer
@@ -183,8 +182,8 @@ if (opts$list_only) {
   quit(status = 0L)
 }
 
-## Exporting an app: the app folder must be free, and the working data may go
-## next to it when the user named no data directory (a warning says so)
+## Exporting an app: the app folder must be free. The working data goes where
+## the user says, like any other run
 export_dir <- NULL
 if (!is.null(opts$export_app)) {
   export_dir <- sub(
@@ -202,20 +201,6 @@ if (!is.null(opts$export_app)) {
       export_dir,
       "\nChoose another folder, or add --force to replace it.",
       call. = FALSE
-    )
-  }
-  data_dir_named <- !is.null(opts$data_dir) ||
-    !inherits(try(demo_data_dir(NULL), silent = TRUE), "try-error")
-  if (!data_dir_named) {
-    opts$data_dir <- paste0(export_dir, "-data")
-    warning(
-      "No --data-dir and no CEREBRO_DATA_DIR: the working data (original files, ",
-      "Builder inputs, Viewer files; up to about 160 GB for all demos) is kept in\n  ",
-      opts$data_dir,
-      "\nIt lets a later run skip the download. Pass --data-dir=<path> to put it ",
-      "elsewhere, or delete that folder once the app is exported.",
-      call. = FALSE,
-      immediate. = TRUE
     )
   }
 }

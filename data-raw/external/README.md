@@ -89,7 +89,7 @@ Rscript -e "shiny::runApp('D:/apps/visium-app')"
 
 `DIR` holds `app.R` and the Viewer data (`.crb`, plus `.h5`, pictures and the Viewer Pack where a demo has them); it has no `source/` or `builder/`. The data is copied into `DIR`, so the folder stands alone. `DIR` must be new or empty; `--force` replaces it.
 
-The working data (`source/`, `builder/`, `viewer/`) goes to `--data-dir` as usual and is reused by later exports. If neither `--data-dir` nor `CEREBRO_DATA_DIR` is given, `--export-app` does not stop: it keeps the working data in `DIR-data` next to the app and prints a warning saying so. Delete that folder when you no longer need to rebuild.
+The working data (`source/`, `builder/`, `viewer/`) goes to `--data-dir` as usual and is reused by later exports. Like every run, `--export-app` stops when neither `--data-dir` nor `CEREBRO_DATA_DIR` is given.
 
 ## Dataset overview
 

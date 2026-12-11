@@ -215,20 +215,22 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
   expect_false(exported$launch_browser)
   expect_null(launched_viewer)
 
-  ## 8. Without a data directory the working data goes next to the app, with a warning
+  ## 8. Without a data directory an export stops like any other run: the data
+  ## never goes to a place the user did not name
   exported <- NULL
   calls$log <- character()
-  expect_warning(
+  expect_error(
     run_demo(
       c("--data=dlpfc", paste0("--export-app=", app_dir)),
       make_scope(calls)
     ),
-    "kept in"
+    "No data directory is set"
   )
-  expect_identical(calls$data_dir, paste0(app_dir, "-data"))
-  expect_false(is.null(exported))
+  expect_null(exported)
+  expect_identical(calls$log, character())
+  expect_false(dir.exists(paste0(app_dir, "-data")))
 
-  ## ... a named data directory (argument or environment) gives no warning
+  ## ... a data directory from the environment is enough
   withr::local_envvar(c(CEREBRO_DATA_DIR = "D:/from-env"))
   expect_no_warning(
     run_demo(
