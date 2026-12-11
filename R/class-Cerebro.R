@@ -1242,13 +1242,10 @@ Cerebro <- R6::R6Class(
     #' @param data \code{list} containing 'coordinates' (data.frame) and
     #'   'expression' (sparse matrix, or the reference to the object's matrix
     #'   that \code{getSpatialData(hydrate_expression = FALSE)} returns).
-    #'   Backgrounds are stored in 'histology_images', a uniquely named list of
-    #'   image payloads. Each payload contains either 'histology_image' (a
-    #'   base64 \code{data:} URI: the picture is inside the CRB) or
-    #'   'histology_image_file' (\code{images/<name>} with a png, jpg or svg
-    #'   name: the picture is a file of the \code{images} folder next to the
-    #'   CRB), and 'histology_image_bounds' (xmin/xmax/ymin/ymax in coordinate
-    #'   space), and may contain a declarative 'histology_alignment'.
+    #'   Embedded backgrounds are stored in 'histology_images', a uniquely
+    #'   named list of image payloads. Each payload contains 'histology_image' (a base64 \code{data:} URI),
+    #'   'histology_image_bounds' (xmin/xmax/ymin/ymax in coordinate space), and
+    #'   may contain a declarative 'histology_alignment'.
     #'   Bounds omitted from a payload are derived from the coordinates. The
     #'   singular 'histology_image' / 'histology_image_bounds' fields are
     #'   rejected.

@@ -776,25 +776,6 @@
     )
     data <- .normalizeSpatialDataImages(data, spatial_name)
     images <- data[["histology_images"]]
-    ## An App carries its CRBs and sidecars, not the images folder beside a CRB.
-    beside <- names(images)[vapply(
-      images,
-      function(image) !is.null(image[["histology_image_file"]]),
-      logical(1)
-    )]
-    if (length(beside)) {
-      stop(
-        "Dataset `",
-        dataset,
-        "` keeps the picture `",
-        beside[[1L]],
-        "` of spatial `",
-        spatial_name,
-        "` in the images folder next to its CRB, which an App does not carry. ",
-        "Embed the pictures in the CRB, or pass them as `spatial_images`.",
-        call. = FALSE
-      )
-    }
     if (is.null(images)) character() else names(images)
   })
   names(catalog) <- available

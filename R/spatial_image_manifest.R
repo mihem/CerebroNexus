@@ -133,62 +133,39 @@
     payload_context <- paste0(context, " image `", label, "`")
     valid_fields <- c(
       "histology_image",
-      "histology_image_file",
       "histology_image_bounds",
       "histology_alignment",
       "image_label",
       "roi_field",
       "roi_value"
     )
-    ## The picture is inside the CRB (`histology_image`, a data URI) or a
-    ## file of the `images/` folder next to it (`histology_image_file`).
     if (
       !is.list(payload) ||
         is.null(names(payload)) ||
+        !"histology_image" %in% names(payload) ||
         anyDuplicated(names(payload)) ||
-        any(!names(payload) %in% valid_fields) ||
-        sum(c("histology_image", "histology_image_file") %in% names(payload)) !=
-          1L
+        any(!names(payload) %in% valid_fields)
     ) {
       stop(
         payload_context,
-        " must contain `histology_image` or `histology_image_file`, ",
-        "and optional `histology_image_bounds`.",
+        " must contain `histology_image` and optional ",
+        "`histology_image_bounds`.",
         call. = FALSE
       )
     }
 
     image <- payload[["histology_image"]]
-    image_file <- payload[["histology_image_file"]]
-    if (is.null(image_file)) {
-      valid_image <- is.character(image) &&
-        length(image) == 1L &&
-        !is.na(image) &&
-        grepl(
-          "^data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}$",
-          image
-        )
-      if (!valid_image) {
-        stop(
-          payload_context,
-          " must contain one base64 `data:image/...` URI.",
-          call. = FALSE
-        )
-      }
-    } else if (
-      !is.character(image_file) ||
-        length(image_file) != 1L ||
-        is.na(image_file) ||
-        !grepl(
-          "^images/[A-Za-z0-9][A-Za-z0-9._-]*[.](png|jpe?g|svg)$",
-          image_file,
-          ignore.case = TRUE
-        )
-    ) {
+    valid_image <- is.character(image) &&
+      length(image) == 1L &&
+      !is.na(image) &&
+      grepl(
+        "^data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/]+={0,2}$",
+        image
+      )
+    if (!valid_image) {
       stop(
         payload_context,
-        " `histology_image_file` must be `images/<name>` with a png, jpg or ",
-        "svg name.",
+        " must contain one base64 `data:image/...` URI.",
         call. = FALSE
       )
     }
@@ -215,12 +192,8 @@
       stop(payload_context, " display label must be non-empty.", call. = FALSE)
     }
     result <- c(
-      if (is.null(image_file)) {
-        list(histology_image = image)
-      } else {
-        list(histology_image_file = image_file)
-      },
       list(
+        histology_image = image,
         histology_image_bounds = .spatialImageBounds(
           payload[["histology_image_bounds"]],
           coordinates,

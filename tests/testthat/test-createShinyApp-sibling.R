@@ -134,28 +134,6 @@ test_that("spatial preflight does not hydrate molecule sidecars", {
   expect_identical(hydrate_values, FALSE)
 })
 
-test_that("an App refuses pictures that sit in the images folder beside a CRB", {
-  object <- new.env(parent = emptyenv())
-  object$availableSpatial <- function() "fov1"
-  object$getSpatialData <- function(name, hydrate_molecules = TRUE) {
-    list(
-      coordinates = data.frame(x = 1:2, y = 3:4),
-      expression = matrix(numeric(), nrow = 0L, ncol = 2L),
-      histology_images = list(
-        DAPI = list(
-          histology_image_file = "images/s1.png",
-          histology_image_bounds = c(xmin = 0, xmax = 5, ymin = 0, ymax = 5)
-        )
-      )
-    )
-  }
-
-  expect_error(
-    .readBundleSpatialCatalog(object, "Dataset"),
-    "keeps the picture `DAPI` of spatial `fov1` in the images folder"
-  )
-})
-
 test_that("CRB preflight releases the current dataset after an inspection error", {
   events <- character()
 
