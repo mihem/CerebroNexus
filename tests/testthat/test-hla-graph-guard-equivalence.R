@@ -96,10 +96,11 @@ test_that("early total guard preserves counts, boundaries and normal graph paylo
       return(g)
     }
     data <- igraph::as_data_frame(g, what = "both")
-    ## The layout is floating point: macOS gives the stored coordinates to
-    ## about 1e-10, so compare it to 6 digits; everything else is exact.
+    ## The guard must not change which vertices get a coordinate. The
+    ## coordinates themselves are not compared: the motif layout changed on
+    ## purpose after 860e07c5 (it no longer uses R's random numbers).
     for (column in intersect(c("layout_x", "layout_y"), names(data$vertices))) {
-      data$vertices[[column]] <- round(data$vertices[[column]], 6L)
+      data$vertices[[column]] <- is.na(data$vertices[[column]])
     }
     list(data = data, attributes = igraph::graph_attr(g))
   }

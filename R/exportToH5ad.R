@@ -500,7 +500,7 @@
 #' crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
 #' h5ad <- tempfile(fileext = ".h5ad")
 #' exportToH5ad(crb, h5ad)
-#' # then, in Python: adata = anndata.read_h5ad("example.h5ad")
+#' # The file opens in Python with read_h5ad from the anndata module.
 #' }
 #'
 #' @seealso \code{\link{convertH5adToCerebro}}, \code{\link{readH5adAsSCE}},

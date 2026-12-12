@@ -30,37 +30,52 @@ ir_help_has_example <- function(tab) {
   !identical(ir_help_demo_kind(tab), "none")
 }
 
-## ---- Local RNG boundary ------------------------------------------------ ##
-## set.seed() changes the RNG stream for the entire Shiny R process, including
-## other sessions. Generate reproducible help data without changing the
-## caller's stream. This is base R because bundled runtime code cannot rely on
-## withr, which is only a Suggests dependency.
-ir_with_preserved_seed <- function(seed, expr) {
-  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-  old_seed <- if (had_seed) {
-    get(".Random.seed", envir = globalenv(), inherits = FALSE)
-  } else {
-    NULL
+## ---- Reproducible draws without R's RNG ------------------------------- ##
+## The help data must be the same every time, but set.seed() would change the
+## RNG stream of the whole Shiny R process, other sessions included, and CRAN
+## does not allow a package to change .Random.seed. So the demos draw from
+## their own generator: a sample() replacement fed by the Park-Miller
+## "minimal standard" generator (exact in doubles: 48271 * 2^31 < 2^53).
+ir_demo_sampler <- function(seed) {
+  modulus <- 2147483647
+  state <- as.double(seed) %% modulus
+  if (state == 0) {
+    state <- 1
   }
-  on.exit(
-    {
-      if (had_seed) {
-        assign(".Random.seed", old_seed, envir = globalenv())
-      } else if (
-        exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-      ) {
-        rm(".Random.seed", envir = globalenv())
-      }
-    },
-    add = TRUE
-  )
-  set.seed(seed)
-  force(expr)
+  uniform <- function(k) {
+    out <- numeric(k)
+    for (i in seq_len(k)) {
+      state <<- (state * 48271) %% modulus
+      out[[i]] <- state / modulus
+    }
+    out
+  }
+  pick <- function(n, k) pmin(floor(uniform(k) * n) + 1L, n)
+  function(x, size, replace = FALSE, prob = NULL) {
+    n <- length(x)
+    if (!is.null(prob)) {
+      edges <- cumsum(prob) / sum(prob)
+      index <- pmin(findInterval(uniform(size), edges) + 1L, n)
+      return(x[index])
+    }
+    if (replace) {
+      return(x[pick(n, size)])
+    }
+    stopifnot(size <= n)
+    out <- x[0L]
+    for (i in seq_len(size)) {
+      k <- pick(length(x), 1L)
+      out <- c(out, x[k])
+      x <- x[-k]
+    }
+    out
+  }
 }
 
 ## ---- Synthetic BCR demo ----------------------------------------------- ##
 ir_make_bcr_demo_data <- function(seed = 42L) {
-  ir_with_preserved_seed(seed, {
+  local({
+    sample <- ir_demo_sampler(seed)
     n <- 200L
 
     make_ctgene <- function(iso) {
@@ -148,7 +163,8 @@ ir_make_bcr_demo_data <- function(seed = 42L) {
 
 ## ---- Synthetic TCR demo ----------------------------------------------- ##
 ir_make_tcr_demo_data <- function(seed = 7L) {
-  ir_with_preserved_seed(seed, {
+  local({
+    sample <- ir_demo_sampler(seed)
     aa <- strsplit("ARNDCQEGHILKMFPSTWYV", "")[[1]]
     vs <- c("TRBV5-1", "TRBV7-9", "TRBV19", "TRBV20-1", "TRBV28")
     js <- c("TRBJ1-1", "TRBJ2-1", "TRBJ2-7")

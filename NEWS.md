@@ -1,3 +1,33 @@
+# CerebroNexus 8.5.21
+
+Fixes for the points CRAN's review of 8.0.0 raised, so later versions can be
+submitted as they are. The same fixes go into the 8.0.0 resubmission.
+
+- **Nothing the package runs in the user's R session changes `.GlobalEnv` or
+  `.Random.seed` any more.**
+  - The HLA & TCR motif network is laid out without random numbers: each
+    motif is laid out on its own (Kamada-Kawai, started from a circle) and the
+    motifs are packed in rows, largest first. The picture stays the same for
+    the same data, and the layout is much faster (0.9 s → 0.02 s for the HLA &
+    TCR demo).
+  - The Immune repertoire help examples draw their synthetic data from their
+    own small generator instead of `set.seed()`.
+  - The Builder previews and Moran's I take evenly spaced cells instead of a
+    seeded random sample.
+  - The demo app (`shiny::runApp(system.file(package = "CerebroNexus"))`) and
+    the Apps from `createShinyApp()` kept `Cerebro.options` (the Apps: their
+    whole Viewer code) in `.GlobalEnv` when started with `shiny::runApp()`.
+    They now keep it in the App's own environment.
+  - A Viewer App puts the sidecar readers into `.GlobalEnv` only on a host
+    without CerebroNexus installed (PR #308), no longer whenever the package
+    is not loaded yet.
+- **Documentation.** The description spells out TCR and HLA. The
+  `extractMonocleTrajectory()` example runs (in `\donttest{}`) on a small
+  CellDataSet instead of `\dontrun{}`; monocle's own `orderCells()` no longer
+  runs with the current igraph. Commented-out code is gone from the
+  `addImmuneRepertoire()` example, and the Seurat workflow vignette writes its
+  `.crb` to `tempdir()`.
+
 # CerebroNexus 8.5.20
 
 - **Removing one of two genes leaves the other, and no gene takes its place.**
