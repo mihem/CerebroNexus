@@ -63,15 +63,21 @@ alleles.
 
 ## Test environments
 
-`R CMD check --as-cran` on the built tarball, with `_R_CHECK_LIMIT_CORES_=true`:
+`R CMD check --as-cran` on the built tarball, with `_R_CHECK_LIMIT_CORES_=true`.
+
+This resubmission, on the tarball submitted here:
+
+* win-builder, R-devel (2026-12-10 r91053 ucrt), Windows Server 2022: 0 errors
+  | 0 warnings | 1 note (below)
+* Linux (local), R 4.6.1, also with `_R_CHECK_DEPENDS_ONLY_=true` (suggested
+  packages not available): 0 errors | 0 warnings | 0 notes
+
+The first submission of 8.0.0, in addition:
 
 * Windows 11 x64 (local), R 4.6.1 (ucrt), Rtools 4.5, including the PDF manual
 * Ubuntu (WSL, local), R 4.6.1, also with `_R_CHECK_DEPENDS_ONLY_=true`
-  (suggested packages not available)
 * Ubuntu (GitHub Actions), R 4.6.1
 * R-hub, R-devel (2026-11-09 r90865): Linux, Windows and macOS arm64
-* win-builder, R-devel (2026-11-07 r90850 ucrt), Windows Server 2022: 0 errors
-  | 0 warnings | 1 note (below), on the tarball submitted here
 
 ## R CMD check results
 
