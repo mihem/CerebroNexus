@@ -71,7 +71,8 @@ alleles.
 
 This resubmission, on the tarball submitted here:
 
-* win-builder, R-devel, Windows Server 2022: RESULT PENDING
+* win-builder, R-devel (2026-12-10 r91053 ucrt), Windows Server 2022: 0 errors
+  | 0 warnings | 1 note (below)
 * Linux (local), R 4.6.1, also with `_R_CHECK_DEPENDS_ONLY_=true` (suggested
   packages not available): 0 errors | 0 warnings | 0 notes
 
