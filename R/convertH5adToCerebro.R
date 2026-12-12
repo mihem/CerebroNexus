@@ -86,19 +86,22 @@
 #' embedding exists, as on the other routes. Receptor chains written by scirpy
 #' (\code{obsm["airr"]}) fill the Immune repertoire page.
 #'
-#' @examplesIf nzchar(system.file(package = "rhdf5")) && nzchar(system.file(package = "SingleCellExperiment"))
+#' @examples
 #' \donttest{
-#' h5ad <- tempfile(fileext = ".h5ad")
-#' exportToH5ad(
-#'   system.file("extdata/examples/example.crb", package = "CerebroNexus"),
-#'   h5ad
-#' )
-#' convertH5adToCerebro(
-#'   h5ad_file = h5ad,
-#'   result_dir = file.path(tempdir(), "output"),
-#'   groups = c("seurat_clusters", "sample"),
-#'   expression_matrix_mode = "h5"
-#' )
+#' if (requireNamespace("rhdf5", quietly = TRUE) &&
+#'     requireNamespace("SingleCellExperiment", quietly = TRUE)) {
+#'   h5ad <- tempfile(fileext = ".h5ad")
+#'   exportToH5ad(
+#'     system.file("extdata/examples/example.crb", package = "CerebroNexus"),
+#'     h5ad
+#'   )
+#'   convertH5adToCerebro(
+#'     h5ad_file = h5ad,
+#'     result_dir = file.path(tempdir(), "output"),
+#'     groups = c("seurat_clusters", "sample"),
+#'     expression_matrix_mode = "h5"
+#'   )
+#' }
 #' }
 #'
 #' @seealso \code{\link{readH5adAsSCE}}, \code{\link{convertSCEToCerebro}}

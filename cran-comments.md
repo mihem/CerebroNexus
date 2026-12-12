@@ -11,6 +11,10 @@ points raised, and what changed:
   monocle and Seurat) and in `if (requireNamespace(...))` for monocle, Seurat
   and igraph. It fills the trajectory slots itself because monocle's own
   `orderCells()` no longer runs with the current igraph.
+* **Examples that need packages in Suggests.** All of them are now wrapped in
+  `if (requireNamespace("pkgname", quietly = TRUE)) {}`, visible in the help
+  page. Before, 16 of them used roxygen's `@examplesIf`, which hides the check
+  in `\dontshow{}`.
 * **Commented-out example code.** Removed from `addImmuneRepertoire.Rd`. The
   other input forms are described under the `tcr` and `from_metadata`
   arguments. Two other example comments that read like code

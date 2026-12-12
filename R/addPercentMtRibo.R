@@ -17,17 +17,19 @@
 #' Seurat object with two new meta data columns containing the percentage of
 #' mitochondrial and ribosomal gene expression for each cell.
 #'
-#' @examplesIf nzchar(system.file(package = "SeuratObject"))
+#' @examples
 #' \donttest{
-#' ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
-#' pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-#'   package = "CerebroNexus"))
-#' pbmc <- addPercentMtRibo(
-#'   object = pbmc,
-#'   assay = 'RNA',
-#'   organism = 'hg',
-#'   gene_nomenclature = 'name'
-#' )
+#' if (requireNamespace("SeuratObject", quietly = TRUE)) {
+#'   ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
+#'   pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+#'     package = "CerebroNexus"))
+#'   pbmc <- addPercentMtRibo(
+#'     object = pbmc,
+#'     assay = 'RNA',
+#'     organism = 'hg',
+#'     gene_nomenclature = 'name'
+#'   )
+#' }
 #' }
 #'
 #' @import dplyr
