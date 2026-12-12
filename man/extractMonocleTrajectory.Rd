@@ -40,6 +40,7 @@ calculated, and stores it in the specified Seurat object. Trajectory info
 \donttest{
 if (requireNamespace("monocle", quietly = TRUE) &&
     requireNamespace("Seurat", quietly = TRUE) &&
+    requireNamespace("SeuratObject", quietly = TRUE) &&
     requireNamespace("igraph", quietly = TRUE)) {
   seurat <- readRDS(
     system.file("extdata/examples/pbmc_seurat.rds", package = "CerebroNexus")

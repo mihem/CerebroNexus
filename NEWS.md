@@ -24,9 +24,11 @@ submitted as they are. The same fixes go into the 8.0.0 resubmission.
 - **Documentation.** The description spells out TCR and HLA. The
   `extractMonocleTrajectory()` example runs (in `\donttest{}`) on a small
   CellDataSet instead of `\dontrun{}`; monocle's own `orderCells()` no longer
-  runs with the current igraph. Commented-out code is gone from the
-  `addImmuneRepertoire()` example, and the Seurat workflow vignette writes its
-  `.crb` to `tempdir()`.
+  runs with the current igraph. Examples that need a package from Suggests
+  check for it with a visible `if (requireNamespace(...))` instead of
+  roxygen's `@examplesIf`, which hid the check. Commented-out code is gone
+  from the `addImmuneRepertoire()` example, and the Seurat workflow vignette
+  writes its `.crb` to `tempdir()`.
 
 # CerebroNexus 8.5.20
 

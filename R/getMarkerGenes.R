@@ -33,26 +33,28 @@
 #' Seurat object with marker gene results for the specified grouping variables
 #' stored in \code{object@misc$marker_genes}.
 #'
-#' @examplesIf nzchar(system.file(package = "Seurat"))
+#' @examples
 #' \donttest{
-#' ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
-#' pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-#'   package = "CerebroNexus"))
-#' ## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
-#' ## organism = NULL leaves it out.
-#' pbmc <- getMarkerGenes(
-#'   object = pbmc,
-#'   assay = 'RNA',
-#'   organism = NULL,
-#'   groups = c('sample','seurat_clusters'),
-#'   name = 'cerebro_seurat',
-#'   only_pos = TRUE,
-#'   min_pct = 0.7,
-#'   thresh_logFC = 0.25,
-#'   thresh_p_val = 0.01,
-#'   test = 'wilcox',
-#'   verbose = TRUE
-#' )
+#' if (requireNamespace("Seurat", quietly = TRUE)) {
+#'   ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
+#'   pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+#'     package = "CerebroNexus"))
+#'   ## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
+#'   ## organism = NULL leaves it out.
+#'   pbmc <- getMarkerGenes(
+#'     object = pbmc,
+#'     assay = 'RNA',
+#'     organism = NULL,
+#'     groups = c('sample','seurat_clusters'),
+#'     name = 'cerebro_seurat',
+#'     only_pos = TRUE,
+#'     min_pct = 0.7,
+#'     thresh_logFC = 0.25,
+#'     thresh_p_val = 0.01,
+#'     test = 'wilcox',
+#'     verbose = TRUE
+#'   )
+#' }
 #' }
 #'
 #' @importFrom rlang .data :=
