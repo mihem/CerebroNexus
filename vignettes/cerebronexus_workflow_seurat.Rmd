@@ -362,7 +362,7 @@ exportFromSeurat(
   seurat,
   assay = 'RNA',
   slot = 'data',
-  file = paste0('cerebro_pbmc_seurat_', Sys.Date(), '.crb'),
+  file = file.path(tempdir(), paste0('cerebro_pbmc_seurat_', Sys.Date(), '.crb')),
   experiment_name = 'pbmc',
   organism = 'hg',
   groups = c('sample','seurat_clusters','cell_type_singler_blueprintencode_main'),

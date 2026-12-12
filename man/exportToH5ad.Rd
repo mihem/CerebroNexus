@@ -70,7 +70,7 @@ private temporary file and moved into place only when complete.
 crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
 h5ad <- tempfile(fileext = ".h5ad")
 exportToH5ad(crb, h5ad)
-# then, in Python: adata = anndata.read_h5ad("example.h5ad")
+# The file opens in Python with read_h5ad from the anndata module.
 }
 \dontshow{\}) # examplesIf}
 }

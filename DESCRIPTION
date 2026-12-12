@@ -9,10 +9,12 @@ Authors@R: c(
 Description: Interactive 'Shiny' application for exploring and sharing
     single-cell and spatial transcriptomics data, with coordinated views of
     gene expression, immune repertoires, trajectories, spatial images and
-    HLA-TCR motifs. Data from 'Seurat', 'SingleCellExperiment', 'AnnData',
-    'MuData' or 'SpatialData' objects are converted into a portable data file
-    that can be browsed in the application. A point-and-click builder creates
-    these files and standalone apps for deployment on a 'Shiny' server.
+    sequence motifs of T cell receptors (TCR) linked to human leukocyte
+    antigen (HLA) alleles. Data from 'Seurat', 'SingleCellExperiment',
+    'AnnData', 'MuData' or 'SpatialData' objects are converted into a portable
+    data file that can be browsed in the application. A point-and-click
+    builder creates these files and standalone apps for deployment on a
+    'Shiny' server.
 URL: https://www.mheming.com/CerebroNexus/,
     https://github.com/mihem/CerebroNexus
 BugReports: https://github.com/mihem/CerebroNexus/issues

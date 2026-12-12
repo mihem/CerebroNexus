@@ -31,8 +31,9 @@ output[["spatial_projection_morans_i"]] <- renderText({
   n <- length(cell_index)
   idx <- seq_len(n)
   if (n > max_cells) {
-    set.seed(42) # stable score across re-renders
-    idx <- sort(sample(idx, max_cells))
+    ## Evenly spaced, so the score is stable across re-renders without
+    ## set.seed(), which would re-seed every session of this R process.
+    idx <- as.integer(round(seq(1, n, length.out = max_cells)))
   }
 
   score <- morans_i(

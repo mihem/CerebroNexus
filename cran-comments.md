@@ -1,11 +1,65 @@
+## Resubmission
+
+This is a resubmission of CerebroNexus 8.0.0. Thank you for the review. The
+points raised, and what changed:
+
+* **Acronyms in the description.** HLA and TCR are now spelled out: "T cell
+  receptors (TCR)" and "human leukocyte antigen (HLA)".
+* **`\dontrun{}`.** The example of `extractMonocleTrajectory()` (the only
+  `\dontrun{}`) now runs. It builds a small monocle CellDataSet from the
+  bundled PBMC data and is wrapped in `\donttest{}` (about 5 s, mostly loading
+  monocle and Seurat) and in `if (requireNamespace(...))` for monocle, Seurat
+  and igraph. It fills the trajectory slots itself because monocle's own
+  `orderCells()` no longer runs with the current igraph.
+* **Commented-out example code.** Removed from `addImmuneRepertoire.Rd`. The
+  other input forms are described under the `tcr` and `from_metadata`
+  arguments. Two other example comments that read like code
+  (`createShinyApp.Rd`, `exportToH5ad.Rd`) are now plain sentences.
+* **Writing to the home filespace.** No function has a default output path.
+  The vignettes now write to `tempdir()`; before, their (not evaluated) code
+  wrote to the working directory. Examples and tests write only to
+  `tempdir()`. Three things use the user cache directory
+  `tools::R_user_dir("CerebroNexus", "cache")`, as the CRAN policy allows,
+  each small and kept up to date:
+  * `downloadDemoData()`, only when called, and the Builder, when an example
+    that is not shipped is opened, store the demo files they download there
+    (at most about 6 MB, one fixed version, each file checked by MD5).
+  * The Viewer keeps its encoded immune repertoire tables there and deletes
+    out-of-date entries when it writes a new one.
+  * The Builder records the output folders of its builds in a small text
+    file, to clean up after a crash, and drops each folder from it once that
+    folder is clean.
+
+  The tests point this directory to `tempdir()`.
+* **Changing `.GlobalEnv`.** Nothing in the package changes the user's
+  `.GlobalEnv` or `.Random.seed` any more:
+  * The HLA motif layout, the immune repertoire help examples and the cell
+    subsamples of the Builder previews and of Moran's I used to set a seed
+    and put `.Random.seed` back. They no longer use R's random number generator: the
+    layout is deterministic (Kamada-Kawai from a circle), the subsamples take
+    evenly spaced cells, and the help examples draw from their own small
+    generator.
+  * The demo app and the standalone apps from `createShinyApp()` assigned
+    their settings (and the standalone apps their whole Viewer code) in
+    `.GlobalEnv` when started with `shiny::runApp()`. They now keep them in
+    the app's own environment.
+  * The Builder (`launchCerebroBuilder()`, a Shiny app) does its work in
+    background R processes that it starts and stops itself (callr). The
+    Builder code that runs in those processes keeps its functions and state
+    in their own global environment. That is not the user's workspace: the
+    user's R session is not touched. We understand this to fall under the
+    exception for 'shiny' packages in the CRAN cookbook ("Writing to the
+    .GlobalEnv"), and are happy to change it if you see it differently.
+
 ## Submission
 
-This is a new submission of CerebroNexus 8.0.0.
+This is a new submission of CerebroNexus 8.0.0 (see "Resubmission" above).
 
 CerebroNexus is an interactive 'Shiny' application for exploring and sharing
 single-cell and spatial transcriptomics data, with coordinated views of gene
-expression, immune repertoires, trajectories, spatial images and HLA-TCR
-motifs.
+expression, immune repertoires, trajectories, spatial images and sequence
+motifs of T cell receptors (TCR) linked to human leukocyte antigen (HLA)
+alleles.
 
 ## Test environments
 
@@ -25,8 +79,8 @@ motifs.
 
 * This is a new submission.
 * "Possibly misspelled words in DESCRIPTION" (win-builder): HLA and TCR are
-  immunology abbreviations and transcriptomics is a standard term. All are
-  spelled correctly.
+  immunology abbreviations, now spelled out in the description, and
+  transcriptomics is a standard term. All are spelled correctly.
 
 ## Reverse dependencies
 
@@ -50,8 +104,6 @@ None (new package).
 * Every exported function has a runnable example. Examples that need a
   suggested package check that it is installed; those that take more than a
   few seconds (loading 'SingleCellExperiment' or 'Seurat') are in `\donttest{}`.
-* `extractMonocleTrajectory()` keeps `\dontrun{}`: it needs a monocle (version
-  2) CellDataSet, and monocle is not on CRAN.
 
 ## Tests
 

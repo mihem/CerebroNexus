@@ -275,7 +275,8 @@ app_dir <- createShinyApp(
   max_request_size = 8000,
   overwrite = TRUE
 )
-# Run with shiny::runApp(app_dir) or deploy the directory to Shiny Server.
+# app_dir now holds a Shiny app: start it with runApp from shiny, or copy
+# the directory to a Shiny Server.
 }
 
 }
