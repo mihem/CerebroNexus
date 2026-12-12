@@ -475,8 +475,7 @@ describe_seurat <- function(object, metadata_groups = NULL) {
     ## What the object already carries that Cerebro can show. Worth surfacing:
     ## these light up whole pages, and their absence is the usual reason a
     ## page the user expected is missing.
-    extras = describe_misc(object),
-    suggested_dir = file.path(path.expand("~"), "cerebro")
+    extras = describe_misc(object)
   )
 }
 
