@@ -125,11 +125,13 @@ test_that("Group by is visible on plots whose grouping it drives", {
     ))
   }
   # The field shows the option the page's <select> holds (the server moves it
-  # through updateSelectInput(), which the field is not told of by Shiny).
+  # through updateSelectInput(), which the field is not told of by Shiny). The
+  # label is the field's own option: selectize empties the text of the <select>'s
+  # <option> for an empty value ("None"), where the field still shows it.
   field_shows_value <- function(id) {
     app$wait_for_js(
       sprintf(
-        "(function(){var e=document.querySelector('#%s');if(!e||!e.selectize)return false;var o=e.options[e.selectedIndex];return !!o && e.selectize.$control.text().trim()===o.text.trim();})()",
+        "(function(){var e=document.querySelector('#%s');if(!e||!e.selectize)return false;var o=e.selectize.options[e.value]||e.options[e.selectedIndex];if(!o)return false;var t=o.text!==undefined?o.text:o.label;return e.selectize.$control.text().trim()===String(t).trim();})()",
         id
       ),
       timeout = 20000
@@ -202,18 +204,13 @@ test_that("Group by is visible on plots whose grouping it drives", {
   # previous value must not stay in the list.
   for (id in c("ir_pair_x_group", "ir_pair_y_group")) {
     expect_true(field_shows_value(id), info = id)
-    listed <- function(of) {
-      app$get_js(sprintf(
-        "(function(){var e=document.querySelector('#%s');return (%s).map(String).sort().join('|');})()",
-        id,
-        of
-      ))
-    }
-    expect_equal(
-      listed("Object.keys(e.selectize.options)"),
-      listed("Array.from(e.options).map(function(o){return o.value;})"),
-      info = id
-    )
+    # The field's own list holds the new groups only (selectize keeps just the
+    # chosen option in the <select> itself).
+    listed <- app$get_js(sprintf(
+      "(function(){var e=document.querySelector('#%s');return Object.keys(e.selectize.options).map(String).sort().join('|');})()",
+      id
+    ))
+    expect_false(grepl("sample_", listed, fixed = TRUE), info = id)
   }
 })
 
