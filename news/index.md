@@ -1,5 +1,21 @@
 # Changelog
 
+## CerebroNexus 8.5.20
+
+- **Removing one of two genes leaves the other, and no gene takes its
+  place.** A field with two or more items shows its first chip and a
+  count; its list starts with every chosen item and a cross. A cross
+  removes its item when the button goes down. With one item left the
+  list goes away and the options move up, so another gene was under the
+  pointer when the button came up. Selectize chooses an option on
+  mouseup as well as on click, and only the click was dropped: that gene
+  was added in place of the removed one. Both are dropped now. The cross
+  on the field’s own chip did nothing while the field held several
+  items: pressing it opened the field, which hides its chips, so the
+  click missed the cross. It now removes its item without opening the
+  field. This holds for every such field (genes, sections, Linked views’
+  embeddings); a test presses each cross with the mouse.
+
 ## CerebroNexus 8.5.19
 
 - **The Gene expression page no longer freezes the browser on a data set

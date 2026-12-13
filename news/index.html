@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.19</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.20</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,6 +89,11 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.20" id="cerebronexus-8520">CerebroNexus 8.5.20<a class="anchor" aria-label="anchor" href="#cerebronexus-8520"></a></h2>
+<ul><li>
+<strong>Removing one of two genes leaves the other, and no gene takes its place.</strong> A field with two or more items shows its first chip and a count; its list starts with every chosen item and a cross. A cross removes its item when the button goes down. With one item left the list goes away and the options move up, so another gene was under the pointer when the button came up. Selectize chooses an option on mouseup as well as on click, and only the click was dropped: that gene was added in place of the removed one. Both are dropped now. The cross on the field’s own chip did nothing while the field held several items: pressing it opened the field, which hides its chips, so the click missed the cross. It now removes its item without opening the field. This holds for every such field (genes, sections, Linked views’ embeddings); a test presses each cross with the mouse.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.19" id="cerebronexus-8519">CerebroNexus 8.5.19<a class="anchor" aria-label="anchor" href="#cerebronexus-8519"></a></h2>
 <ul><li>
