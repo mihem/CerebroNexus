@@ -310,12 +310,27 @@
         instance.removeItem(cross.getAttribute("data-remove"));
       }
     });
+    // Selectize chooses an option on mouseup as well as on click: both are
+    // dropped, or the option now under the pointer is added in place of the
+    // removed item (with one item left the list goes away and the options
+    // move up).
     var swallowClick = false;
-    instance.$dropdown[0].addEventListener("click", function (event) {
+    var swallow = function (event) {
       if (!swallowClick) return;
-      swallowClick = false;
+      if (event.type === "click") swallowClick = false;
       event.stopPropagation();
       event.preventDefault();
+    };
+    instance.$dropdown[0].addEventListener("mouseup", swallow, true);
+    instance.$dropdown[0].addEventListener("click", swallow, true);
+    // The cross on the field's own chip: Selectize's mousedown would open the
+    // field, which hides its chips while it holds several (custom.css), so the
+    // click that removes the item (remove_button) would find no cross. That
+    // mousedown is kept from Selectize; the click then removes the item.
+    control.addEventListener("mousedown", function (event) {
+      if (!many() || !(event.target.closest && event.target.closest(".remove"))) return;
+      event.preventDefault();
+      event.stopPropagation();
     }, true);
     var labelOf = function (value) {
       var item = instance.getItem(value);
