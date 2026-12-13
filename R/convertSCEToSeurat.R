@@ -48,13 +48,16 @@
 #' @param verbose Print what was converted.
 #' @return A Seurat object.
 #' @md
-#' @examplesIf nzchar(system.file(package = "SingleCellExperiment")) && nzchar(system.file(package = "SeuratObject"))
+#' @examples
 #' \donttest{
-#' sce <- readRDS(
-#'   system.file("extdata/examples/pbmc_SCE.rds", package = "CerebroNexus")
-#' )
-#' seurat <- convertSCEToSeurat(sce)
-#' seurat
+#' if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
+#'     requireNamespace("SeuratObject", quietly = TRUE)) {
+#'   sce <- readRDS(
+#'     system.file("extdata/examples/pbmc_SCE.rds", package = "CerebroNexus")
+#'   )
+#'   seurat <- convertSCEToSeurat(sce)
+#'   seurat
+#' }
 #' }
 #' @export
 convertSCEToSeurat <- function(

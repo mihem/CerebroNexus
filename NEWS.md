@@ -1,3 +1,86 @@
+# CerebroNexus 8.5.22
+
+- **Large demos: one path from public data to a Viewer app.** `run-demo.R`
+  turns 12 public data sets into Builder inputs and Viewer files, and with
+  `--export-app=DIR` into a standalone Viewer app. Each data set goes through
+  `source/` (the official download, size and checksum checked), `builder/`
+  (the object its own reader gives: Seurat, SpatialExperiment, AnnData or
+  SpatialData) and `viewer/` (CerebroNexus converters). Finished steps are
+  reused. `--data-dir` (or `CEREBRO_DATA_DIR`) is required: the full set takes
+  about 160 GB, so there is no default place. `--pictures` keeps tissue pictures
+  inside the CRB or in files beside it.
+- **Builder: what the 12 data sets needed.**
+  - The plan keeps the full section names (the preview cap of 32 is only for
+    the screen), so data sets with dozens of sections build.
+  - Features whose names differ only in letter case are different features.
+  - Table content the plan filters out stays out of the CRB.
+  - Visium sections and their pictures are read from SpatialExperiment, Seurat
+    and SpatialData objects.
+  - Builder h5ad files are written with the package's AnnData writer, so
+    anndata opens them.
+
+# CerebroNexus 8.5.21
+
+Fixes for the points CRAN's review of 8.0.0 raised, so later versions can be
+submitted as they are. The same fixes go into the 8.0.0 resubmission.
+
+- **Nothing the package runs in the user's R session assigns objects in
+  `.GlobalEnv` any more, and no code sets a seed or writes to
+  `.Random.seed`.** The few places that still draw random numbers (for
+  example a random subset of cells to plot) use R's generator as usual, so
+  they follow the user's own seed.
+  - The HLA & TCR motif network is laid out without random numbers: each
+    motif is laid out on its own (Kamada-Kawai, started from a circle) and the
+    motifs are packed in rows, largest first. The picture stays the same for
+    the same data, and the layout is much faster (0.9 s → 0.02 s for the HLA &
+    TCR demo).
+  - The Immune repertoire help examples draw their synthetic data from their
+    own small generator instead of `set.seed()`.
+  - The Builder previews and Moran's I take evenly spaced cells instead of a
+    seeded random sample.
+  - The demo app (`shiny::runApp(system.file(package = "CerebroNexus"))`) and
+    the Apps from `createShinyApp()` kept `Cerebro.options` (the Apps: their
+    whole Viewer code) in `.GlobalEnv` when started with `shiny::runApp()`.
+    They now keep it in the App's own environment.
+  - A Viewer App puts the sidecar readers into `.GlobalEnv` only on a host
+    without CerebroNexus installed (PR #308), no longer whenever the package
+    is not loaded yet.
+- **Documentation.** The description spells out TCR and HLA. The
+  `extractMonocleTrajectory()` example runs (in `\donttest{}`) on a small
+  CellDataSet instead of `\dontrun{}`; monocle's own `orderCells()` no longer
+  runs with the current igraph. Examples that need a package from Suggests
+  check for it with a visible `if (requireNamespace(...))` instead of
+  roxygen's `@examplesIf`, which hid the check. Commented-out code is gone
+  from the `addImmuneRepertoire()` example, and the Seurat workflow vignette
+  writes its `.crb` to `tempdir()`.
+
+# CerebroNexus 8.5.20
+
+- **Removing one of two genes leaves the other, and no gene takes its place.**
+  A field with two or more items shows its first chip and a count; its list
+  starts with every chosen item and a cross. A cross removes its item when the
+  button goes down. With one item left the list goes away and the options
+  move up, so another gene was under the pointer when the button came up.
+  Selectize chooses an option on mouseup as well as on click, and only the
+  click was dropped: that gene was added in place of the removed one. Both are
+  dropped now. The cross on the field's own chip did nothing while the field
+  held several items: pressing it opened the field, which hides its chips, so
+  the click missed the cross. It now removes its item without opening the
+  field. This holds for every such field (genes, sections, Linked views'
+  embeddings); a test presses each cross with the mouse.
+
+# CerebroNexus 8.5.19
+
+- **The Gene expression page no longer freezes the browser on a data set with
+  many genes.** 8.5.18 locks a dropdown whose one option is already chosen,
+  and checked for that at every option Selectize added. The gene fields get
+  the whole gene list in one call, so each of its options went through all
+  options added before it: with 23,000 genes the page stopped answering for
+  over a minute when Gene expression was first opened, and a channel field
+  with a gene chosen did the same. The check now runs once after such a call,
+  and does not list the options of a field that cannot be locked. Adding
+  20,000 genes takes about 0.1 s instead of over 30 s; a test keeps it so.
+
 # CerebroNexus 8.5.18
 
 - **Split by: any 2D projection can be cut into side-by-side panels.** Pick a

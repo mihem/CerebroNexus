@@ -27,19 +27,24 @@
 #' Seurat object with GSVA results for the specified grouping variables
 #' stored in object@misc$enriched_pathways$<name>
 #'
-#' @examplesIf all(nzchar(vapply(c("Seurat", "GSVA", "qvalue", "future.apply"), function(p) system.file(package = p), "")))
+#' @examples
 #' \donttest{
-#' pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-#'   package = "CerebroNexus"))
-#' example_gene_set <- system.file("extdata/example_gene_set.gmt",
-#'   package = "CerebroNexus")
-#' pbmc <- performGeneSetEnrichmentAnalysis(
-#'   object = pbmc,
-#'   GMT_file = example_gene_set,
-#'   groups = 'seurat_clusters',
-#'   thresh_p_val = 0.05,
-#'   thresh_q_val = 0.1
-#' )
+#' if (requireNamespace("Seurat", quietly = TRUE) &&
+#'     requireNamespace("GSVA", quietly = TRUE) &&
+#'     requireNamespace("qvalue", quietly = TRUE) &&
+#'     requireNamespace("future.apply", quietly = TRUE)) {
+#'   pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+#'     package = "CerebroNexus"))
+#'   example_gene_set <- system.file("extdata/example_gene_set.gmt",
+#'     package = "CerebroNexus")
+#'   pbmc <- performGeneSetEnrichmentAnalysis(
+#'     object = pbmc,
+#'     GMT_file = example_gene_set,
+#'     groups = 'seurat_clusters',
+#'     thresh_p_val = 0.05,
+#'     thresh_q_val = 0.1
+#'   )
+#' }
 #' }
 #'
 #' @importFrom rlang .data :=

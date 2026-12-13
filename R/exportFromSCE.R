@@ -88,21 +88,23 @@
 #' @return
 #' No data returned.
 #'
-#' @examplesIf nzchar(system.file(package = "SingleCellExperiment"))
+#' @examples
 #' \donttest{
-#' pbmc <- readRDS(system.file("extdata/examples/pbmc_SCE.rds",
-#'   package = "CerebroNexus"))
-#' exportFromSCE(
-#'   object = pbmc,
-#'   file = file.path(tempdir(), 'pbmc_SCE.crb'),
-#'   experiment_name = 'PBMC',
-#'   organism = 'hg',
-#'   groups = c('sample','cluster'),
-#'   nUMI = 'nUMI',
-#'   nGene = 'nGene',
-#'   use_delayed_array = FALSE,
-#'   verbose = TRUE
-#' )
+#' if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
+#'   pbmc <- readRDS(system.file("extdata/examples/pbmc_SCE.rds",
+#'     package = "CerebroNexus"))
+#'   exportFromSCE(
+#'     object = pbmc,
+#'     file = file.path(tempdir(), 'pbmc_SCE.crb'),
+#'     experiment_name = 'PBMC',
+#'     organism = 'hg',
+#'     groups = c('sample','cluster'),
+#'     nUMI = 'nUMI',
+#'     nGene = 'nGene',
+#'     use_delayed_array = FALSE,
+#'     verbose = TRUE
+#'   )
+#' }
 #' }
 #'
 #' @importFrom methods as

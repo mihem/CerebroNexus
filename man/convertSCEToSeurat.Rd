@@ -63,13 +63,14 @@ full-resolution pixels (column, row) and are put in the frame of the
 pictures: \verb{(column, -row)}.
 }
 \examples{
-\dontshow{if (nzchar(system.file(package = "SingleCellExperiment")) && nzchar(system.file(package = "SeuratObject"))) withAutoprint(\{ # examplesIf}
 \donttest{
-sce <- readRDS(
-  system.file("extdata/examples/pbmc_SCE.rds", package = "CerebroNexus")
-)
-seurat <- convertSCEToSeurat(sce)
-seurat
+if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
+    requireNamespace("SeuratObject", quietly = TRUE)) {
+  sce <- readRDS(
+    system.file("extdata/examples/pbmc_SCE.rds", package = "CerebroNexus")
+  )
+  seurat <- convertSCEToSeurat(sce)
+  seurat
 }
-\dontshow{\}) # examplesIf}
+}
 }

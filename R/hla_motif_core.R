@@ -825,12 +825,6 @@ hla_node_sample_origin <- function(samples_all) {
   )
 }
 
-## Seed for the motif layout. Fixed so the same graph always draws the same
-## picture: a layout that reshuffled between sessions would make two screenshots
-## of one analysis impossible to compare, and the page's whole export/manifest
-## story rests on a view being reproducible.
-HLA_LAYOUT_SEED <- 42L
-
 #' Coordinates for drawing a motif graph, computed in igraph
 #'
 #' The browser used to do this: `visPhysics(stabilization = 150)` ran a
@@ -839,45 +833,59 @@ HLA_LAYOUT_SEED <- 42L
 #' only tracks Shiny's recalculation) had long since vanished, leaving a blank
 #' canvas. igraph does the same job in C in ~75ms.
 #'
-#' `layout_components` rather than a plain force layout, because a motif network
-#' is BY CONSTRUCTION a set of disconnected components (that is what a motif is).
-#' A force layout has to push those apart with repulsion alone, which is both the
-#' slow part and a bad picture — it is what the min-motif-size default exists to
-#' avoid ("the layout collapses to a ring"). Laying each component out on its own
-#' and packing the results is the shape of the actual data.
+#' A motif network is BY CONSTRUCTION a set of disconnected components (that is
+#' what a motif is). A force layout of the whole graph has to push those apart
+#' with repulsion alone, which is both the slow part and a bad picture — it is
+#' what the min-motif-size default exists to avoid ("the layout collapses to a
+#' ring"). So each component is laid out on its own and the results are packed
+#' in rows, largest first, from the top.
+#'
+#' The layout uses no random numbers, so the same graph always draws the same
+#' picture (two screenshots of one analysis stay comparable) without seeding
+#' R's random number generator: Kamada-Kawai started from a circle is
+#' deterministic, unlike Fruchterman-Reingold and igraph's component packing.
 #'
 #' @param graph A [hla_build_motif_graph()] igraph.
-#' @param seed RNG seed; the layout is randomized and must not be.
 #' @return A two-column matrix of coordinates, one row per vertex, or NULL.
 #' @keywords internal
-hla_motif_layout <- function(graph, seed = HLA_LAYOUT_SEED) {
+hla_motif_layout <- function(graph) {
   if (!hla_motif_graph_ok(graph)) {
     return(NULL)
   }
-  # Seed locally and put the caller's RNG stream back. set.seed() in a Shiny
-  # session is a global side effect: silently re-seeding from here would make
-  # every later random draw in that session — in any other tab — follow from
-  # this seed.
-  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-  old_seed <- if (had_seed) {
-    get(".Random.seed", envir = globalenv(), inherits = FALSE)
-  } else {
-    NULL
+  membership <- igraph::components(graph)$membership
+  members <- unname(split(seq_along(membership), membership))
+  members <- members[order(
+    -lengths(members),
+    vapply(members, `[`, integer(1), 1L)
+  )]
+  pieces <- lapply(members, function(index) {
+    if (length(index) == 1L) {
+      return(matrix(0, 1L, 2L))
+    }
+    part <- igraph::induced_subgraph(graph, index)
+    xy <- igraph::layout_with_kk(part, coords = igraph::layout_in_circle(part))
+    sweep(xy, 2L, apply(xy, 2L, min))
+  })
+  widths <- vapply(pieces, function(xy) max(xy[, 1L]), numeric(1))
+  heights <- vapply(pieces, function(xy) max(xy[, 2L]), numeric(1))
+  gap <- 1
+  row_width <- max(widths, sqrt(sum((widths + gap) * (heights + gap))))
+  layout <- matrix(NA_real_, igraph::vcount(graph), 2L)
+  x <- 0
+  top <- 0
+  row_height <- 0
+  for (k in seq_along(pieces)) {
+    if (x > 0 && x + widths[[k]] > row_width) {
+      x <- 0
+      top <- top - row_height - gap
+      row_height <- 0
+    }
+    layout[members[[k]], 1L] <- pieces[[k]][, 1L] + x
+    layout[members[[k]], 2L] <- pieces[[k]][, 2L] + top - heights[[k]]
+    x <- x + widths[[k]] + gap
+    row_height <- max(row_height, heights[[k]])
   }
-  on.exit(
-    {
-      if (had_seed) {
-        assign(".Random.seed", old_seed, envir = globalenv())
-      } else if (
-        exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-      ) {
-        rm(".Random.seed", envir = globalenv())
-      }
-    },
-    add = TRUE
-  )
-  set.seed(seed)
-  igraph::layout_components(graph, layout = igraph::layout_with_fr)
+  layout
 }
 
 #' Is a motif-graph result a usable igraph?

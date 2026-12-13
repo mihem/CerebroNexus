@@ -50,19 +50,23 @@ labels to cell clusters from single-cell RNA-sequencing data", Diaz-Mejia et
 al., F1000Research (2019).
 }
 \examples{
-\dontshow{if (all(nzchar(vapply(c("Seurat", "GSVA", "qvalue", "future.apply"), function(p) system.file(package = p), "")))) withAutoprint(\{ # examplesIf}
 \donttest{
-pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-  package = "CerebroNexus"))
-example_gene_set <- system.file("extdata/example_gene_set.gmt",
-  package = "CerebroNexus")
-pbmc <- performGeneSetEnrichmentAnalysis(
-  object = pbmc,
-  GMT_file = example_gene_set,
-  groups = 'seurat_clusters',
-  thresh_p_val = 0.05,
-  thresh_q_val = 0.1
-)
+if (requireNamespace("Seurat", quietly = TRUE) &&
+    requireNamespace("GSVA", quietly = TRUE) &&
+    requireNamespace("qvalue", quietly = TRUE) &&
+    requireNamespace("future.apply", quietly = TRUE)) {
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"))
+  example_gene_set <- system.file("extdata/example_gene_set.gmt",
+    package = "CerebroNexus")
+  pbmc <- performGeneSetEnrichmentAnalysis(
+    object = pbmc,
+    GMT_file = example_gene_set,
+    groups = 'seurat_clusters',
+    thresh_p_val = 0.05,
+    thresh_q_val = 0.1
+  )
 }
-\dontshow{\}) # examplesIf}
+}
+
 }

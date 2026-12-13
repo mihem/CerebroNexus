@@ -420,21 +420,23 @@
 #' \code{VisiumV1} images are rejected with guidance to rebuild them as
 #' \code{VisiumV2} images.
 #'
-#' @examplesIf nzchar(system.file(package = "SeuratObject"))
+#' @examples
 #' \donttest{
-#' input_dir <- system.file("extdata/examples", package = "CerebroNexus")
-#' result_dir <- file.path(tempdir(), "output")
-#' convertSeuratToCerebro(
-#'   seurat_file = file.path(input_dir, "pbmc_seurat.rds"),
-#'   result_dir = result_dir,
-#'   assay = "RNA",
-#'   slot = "data",
-#'   experiment_name = "PBMC example",
-#'   organism = "Human",
-#'   groups = c("sample", "seurat_clusters"),
-#'   groups_naming = list("seurat_clusters" = "cluster")
-#' )
-#' # Creates cerebro_pbmc_seurat.crb in result_dir.
+#' if (requireNamespace("SeuratObject", quietly = TRUE)) {
+#'   input_dir <- system.file("extdata/examples", package = "CerebroNexus")
+#'   result_dir <- file.path(tempdir(), "output")
+#'   convertSeuratToCerebro(
+#'     seurat_file = file.path(input_dir, "pbmc_seurat.rds"),
+#'     result_dir = result_dir,
+#'     assay = "RNA",
+#'     slot = "data",
+#'     experiment_name = "PBMC example",
+#'     organism = "Human",
+#'     groups = c("sample", "seurat_clusters"),
+#'     groups_naming = list("seurat_clusters" = "cluster")
+#'   )
+#'   # Creates cerebro_pbmc_seurat.crb in result_dir.
+#' }
 #' }
 #'
 #' @seealso \code{\link{exportFromSeurat}}
