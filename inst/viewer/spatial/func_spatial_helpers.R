@@ -1176,32 +1176,31 @@ spatial_roi_section_context <- function(
   )
 }
 
-## The sample the Spatial main controls show for `requested` (the first sample
-## when it is none of them) and the sections showing it, as in the scene
-## (UI_projection_main_parameters.R).
-spatial_sample_sections <- function(requested) {
-  samples <- spatial_section_samples()$values
-  values <- unique(unlist(samples, use.names = FALSE))
-  sample <- if (
+## The samples of a section and the one its single view shows. The Sample
+## field picks among the samples of the section the Sections field shows, so
+## it is needed only when that section holds more than one: it then shows
+## `requested` when the section has it, otherwise its first sample. A section
+## of one sample (or none) is shown whole, with no Sample field: "".
+spatial_section_sample_choice <- function(spatial_name, requested = "") {
+  samples <- if (is.character(spatial_name) && length(spatial_name) == 1L) {
+    as.character(
+      spatial_section_samples()$values[[spatial_name]] %||% character()
+    )
+  } else {
+    character()
+  }
+  sample <- if (length(samples) < 2L) {
+    ""
+  } else if (
     is.character(requested) &&
       length(requested) == 1L &&
-      requested %in% values
+      requested %in% samples
   ) {
     requested
-  } else if (length(values)) {
-    values[[1L]]
   } else {
-    ""
+    samples[[1L]]
   }
-  sections <- names(samples)
-  if (nzchar(sample)) {
-    sections <- sections[vapply(
-      samples,
-      function(section_values) sample %in% section_values,
-      logical(1)
-    )]
-  }
-  list(sample = sample, sections = sections)
+  list(samples = samples, sample = sample)
 }
 
 ## The metadata column a facet is read from: the first of `candidates` that

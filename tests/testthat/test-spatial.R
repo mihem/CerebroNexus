@@ -1774,7 +1774,7 @@ test_that("spatial sampling is scoped to the selected FOV, sample, and ROI", {
     viewerPackSpatialIndex <- function(...) NULL
     viewerProjectionFirstFrameMetadata <- function() metadata
     viewerProjectionGroupFilters <- function(...) list()
-    spatial_projection_selected_sample <- function() {
+    spatial_projection_selected_sample <- function(spatial_name = NULL) {
       input$spatial_projection_sample %||% ""
     }
     spatial_projection_controls <- reactive(list(

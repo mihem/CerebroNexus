@@ -32,6 +32,17 @@
 - **Loading shows the shape of the page.** The first paint is the app's frame in grey (sidebar, a bar of fields and a card) with the logo and status, instead of a logo alone. A page opening draws grey pills for its fields and a shimmering card for its plot, or grey rows for its result, until its content arrives; the selection hint waits for the plot. A page still loading after a moment shows its plot's or result's shape (legend chips and plot, or subgroups, figures and rows) with one small status line, instead of a spinner card over an empty area. A result being recomputed keeps showing the last one at full strength, with a thin amber line running along its top, instead of fading.
 - **Cmd+K (Ctrl+K) jumps to a page or a gene.** From anywhere, or with the Search button under the data set, a box lists the pages the data set has and, as you type, its genes (names that start with what you typed first); arrows move, Enter opens a page or the gene in Gene expression, Esc closes.
 
+# CerebroNexus 8.5.22
+
+- **The Spatial page's Sample field follows the section shown.** With one
+  section shown, the Sample field listed the samples of every section, while
+  the Sections field chose the section. Choosing a section of another sample
+  left the field on the old one: it read S01 over section S24, and the page
+  took its ROI and Split by choices from S01's section. The field now lists
+  the samples of the section shown, and appears only when that section holds
+  more than one sample (several tissues on one slide). A section of one sample
+  is shown whole, without the field.
+
 # CerebroNexus 8.5.21
 
 Fixes for the points CRAN's review of 8.0.0 raised, so later versions can be

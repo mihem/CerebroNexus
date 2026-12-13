@@ -8,7 +8,7 @@
 ## metadata rows (spatial_section_scope()), not from matching cell names.
 spatial_projection_roi_context_memo <- viewerMemoOne()
 spatial_projection_roi_context <- function(spatial_name, rotation_angle) {
-  sample_value <- spatial_projection_selected_sample()
+  sample_value <- spatial_projection_selected_sample(spatial_name)
   ds <- data_set()
   compute <- function() {
     coordinates <- viewerSpatialCoordinates(spatial_name)
