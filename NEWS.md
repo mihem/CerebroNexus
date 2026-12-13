@@ -1,3 +1,14 @@
+# CerebroNexus 8.5.22
+
+- **The Spatial page's Sample field follows the section shown.** With one
+  section shown, the Sample field listed the samples of every section, while
+  the Sections field chose the section. Choosing a section of another sample
+  left the field on the old one: it read S01 over section S24, and the page
+  took its ROI and Split by choices from S01's section. The field now lists
+  the samples of the section shown, and appears only when that section holds
+  more than one sample (several tissues on one slide). A section of one sample
+  is shown whole, without the field.
+
 # CerebroNexus 8.5.21
 
 Fixes for the points CRAN's review of 8.0.0 raised, so later versions can be
