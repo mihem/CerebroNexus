@@ -35,14 +35,17 @@ points raised, and what changed:
     folder is clean.
 
   The tests point this directory to `tempdir()`.
-* **Changing `.GlobalEnv`.** Nothing in the package changes the user's
-  `.GlobalEnv` or `.Random.seed` any more:
+* **Changing `.GlobalEnv`.** Nothing in the package assigns objects in the
+  user's `.GlobalEnv` any more, and no code sets a seed or writes to
+  `.Random.seed`:
   * The HLA motif layout, the immune repertoire help examples and the cell
     subsamples of the Builder previews and of Moran's I used to set a seed
-    and put `.Random.seed` back. They no longer use R's random number generator: the
-    layout is deterministic (Kamada-Kawai from a circle), the subsamples take
-    evenly spaced cells, and the help examples draw from their own small
-    generator.
+    and put `.Random.seed` back. They no longer use R's random number
+    generator: the layout is deterministic (Kamada-Kawai from a circle), the
+    subsamples take evenly spaced cells, and the help examples draw from
+    their own small generator. The Viewer and the Builder still draw random
+    numbers in a few places (for example a random subset of cells to plot),
+    with R's generator as usual, so these follow the user's own seed.
   * The demo app and the standalone apps from `createShinyApp()` assigned
     their settings (and the standalone apps their whole Viewer code) in
     `.GlobalEnv` when started with `shiny::runApp()`. They now keep them in
