@@ -171,7 +171,7 @@ spatial_projection_cells <- viewerProjectionCells(
     }
     index <- scope_rows(
       spatial_projection_cell_index(),
-      spatial_projection_selected_sample(),
+      spatial_projection_selected_sample(controls$projection),
       input[["spatial_projection_roi"]] %||% ""
     )
     if (length(index) && percentage < 100) {
