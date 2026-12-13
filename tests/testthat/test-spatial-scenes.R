@@ -108,6 +108,105 @@ test_that("Spatial controls offer split-by, reset choices and per-ROI images", {
   })
 })
 
+## Two sections of four cells each. Each section is one sample (s1, s2), or
+## with `shared` the first holds two samples (s1, s2) and the second a third
+## (s3).
+spatial_two_section_server <- function(input, output, session) {
+  viewer_runtime_env(environment())
+  sys.source(
+    viewer_test_path("spatial", "func_spatial_helpers.R"),
+    envir = environment()
+  )
+  data_set <- shiny::reactiveVal("spatial-two-sections")
+  section_cells <- list(fov1 = paste0("a", 1:4), fov2 = paste0("b", 1:4))
+  availableSpatial <- function() names(section_cells)
+  getSpatialData <- function(name, name_cells = TRUE) {
+    list(
+      coordinates = data.frame(
+        x = 1:4,
+        y = 1:4,
+        row.names = section_cells[[name]]
+      ),
+      histology_images = list()
+    )
+  }
+  viewerProjectionFirstFrameMetadata <- function() {
+    data.frame(
+      cell_barcode = unlist(section_cells, use.names = FALSE),
+      sample = if (isTRUE(input$shared)) {
+        rep(c("s1", "s2", "s3"), c(2, 2, 4))
+      } else {
+        rep(c("s1", "s2"), each = 4)
+      },
+      cell_type = rep(c("T", "B"), 4)
+    )
+  }
+  getMetaData <- viewerProjectionFirstFrameMetadata
+  getGroups <- function() "cell_type"
+  serverSideGeneSelector <- function(...) invisible(NULL)
+  viewer_current_dataset_key <- function() "atlas"
+  sys.source(
+    viewer_test_path("spatial", "UI_projection_main_parameters.R"),
+    envir = environment()
+  )
+}
+
+test_that("the Sample field follows the section the Sections field shows", {
+  shiny::testServer(spatial_two_section_server, {
+    ## One sample per section: Sections alone chooses, and every reader of the
+    ## sample takes the section's cells whole.
+    session$setInputs(spatial_projection_sections = "fov2")
+    scene <- spatial_projection_scene()
+    expect_identical(scene$current_spatial, "fov2")
+    expect_identical(scene$selected_sample, "")
+    expect_false(grepl(
+      "spatial_projection_sample",
+      output$spatial_projection_scene_UI$html,
+      fixed = TRUE
+    ))
+    expect_identical(spatial_background_scope()$spatial, "fov2")
+    expect_identical(spatial_background_scope()$sample, "")
+    ## A value left from another data set or section is not taken.
+    session$setInputs(spatial_projection_sample = "s1")
+    expect_identical(spatial_projection_scene()$current_spatial, "fov2")
+    expect_identical(spatial_projection_scene()$selected_sample, "")
+    expect_identical(
+      spatial_section_sample_choice("fov2", "s1"),
+      list(samples = "s2", sample = "")
+    )
+
+    ## A section holding two samples offers those two, its first by default.
+    session$setInputs(
+      shared = TRUE,
+      spatial_projection_sample = NULL,
+      spatial_projection_sections = "fov1"
+    )
+    data_set("spatial-two-sections-shared")
+    session$flushReact()
+    scene <- spatial_projection_scene()
+    expect_identical(scene$current_spatial, "fov1")
+    expect_identical(scene$sample_values, c("s1", "s2"))
+    expect_identical(scene$selected_sample, "s1")
+    html <- output$spatial_projection_scene_UI$html
+    expect_match(html, 'id="spatial_projection_sample"', fixed = TRUE)
+    expect_false(grepl('value="s3"', html, fixed = TRUE))
+    session$setInputs(spatial_projection_sample = "s2")
+    expect_identical(spatial_projection_scene()$selected_sample, "s2")
+    expect_identical(spatial_background_scope()$sample, "s2")
+    ## The other section is one sample again: no Sample field.
+    session$setInputs(spatial_projection_sections = "fov2")
+    scene <- spatial_projection_scene()
+    expect_identical(scene$current_spatial, "fov2")
+    expect_identical(scene$selected_sample, "")
+    expect_identical(spatial_background_scope()$spatial, "fov2")
+    expect_false(grepl(
+      "spatial_projection_sample",
+      output$spatial_projection_scene_UI$html,
+      fixed = TRUE
+    ))
+  })
+})
+
 test_that("Spatial draws split-by panels on the shared interactive Canvas", {
   scope <- viewer_ui_test_env()
   sys.source(viewer_test_path("spatial", "UI.R"), scope)
