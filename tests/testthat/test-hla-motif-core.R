@@ -514,8 +514,10 @@ test_that("the layout is the same under any seed and packs components apart", {
     for (j in seq_along(boxes)[-seq_len(i)]) {
       a <- boxes[[i]]
       b <- boxes[[j]]
-      apart <- a[2L, 1L] < b[1L, 1L] || b[2L, 1L] < a[1L, 1L] ||
-        a[2L, 2L] < b[1L, 2L] || b[2L, 2L] < a[1L, 2L]
+      apart <- a[2L, 1L] < b[1L, 1L] ||
+        b[2L, 1L] < a[1L, 1L] ||
+        a[2L, 2L] < b[1L, 2L] ||
+        b[2L, 2L] < a[1L, 2L]
       expect_true(apart)
     }
   }
