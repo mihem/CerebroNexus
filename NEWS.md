@@ -3,8 +3,11 @@
 Fixes for the points CRAN's review of 8.0.0 raised, so later versions can be
 submitted as they are. The same fixes go into the 8.0.0 resubmission.
 
-- **Nothing the package runs in the user's R session changes `.GlobalEnv` or
-  `.Random.seed` any more.**
+- **Nothing the package runs in the user's R session assigns objects in
+  `.GlobalEnv` any more, and no code sets a seed or writes to
+  `.Random.seed`.** The few places that still draw random numbers (for
+  example a random subset of cells to plot) use R's generator as usual, so
+  they follow the user's own seed.
   - The HLA & TCR motif network is laid out without random numbers: each
     motif is laid out on its own (Kamada-Kawai, started from a circle) and the
     motifs are packed in rows, largest first. The picture stays the same for
