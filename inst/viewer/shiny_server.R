@@ -25,9 +25,13 @@ viewerSource(cerebro_root_path("viewer/core/viewer_pack.R"), environment())
 viewerSource(cerebro_root_path("viewer/core/crb_contract.R"), environment())
 ## Without CerebroNexus installed, deserialized Cerebro R6 methods fall back to
 ## .GlobalEnv for their enclosing namespace; expose the shared sidecar readers
-## there when shiny_server.R is sourced into a local app environment.
+## there when shiny_server.R is sourced into a local app environment. Only on a
+## host without the package: where it is installed, reading a CRB loads its
+## namespace, which has the readers, and the user's .GlobalEnv stays untouched.
 if (
-  !identical(environment(), globalenv()) && !isNamespaceLoaded("CerebroNexus")
+  !identical(environment(), globalenv()) &&
+    !isNamespaceLoaded("CerebroNexus") &&
+    !nzchar(system.file(package = "CerebroNexus"))
 ) {
   assign(".readSidecarFile", .readSidecarFile, envir = globalenv())
   assign(".readRepertoireSidecar", .readRepertoireSidecar, envir = globalenv())

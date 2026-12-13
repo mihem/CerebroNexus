@@ -146,22 +146,24 @@ cells. Other \code{uns}, \code{obsp}, \code{varm} and \code{varp} content is
 not read.
 }
 \examples{
-\dontshow{if (nzchar(system.file(package = "rhdf5")) && nzchar(system.file(package = "SingleCellExperiment"))) withAutoprint(\{ # examplesIf}
 \donttest{
-h5ad <- tempfile(fileext = ".h5ad")
-exportToH5ad(
-  system.file("extdata/examples/example.crb", package = "CerebroNexus"),
-  h5ad
-)
-sce <- readH5adAsSCE(h5ad)
-convertSCEToCerebro(
-  sce,
-  file.path(tempdir(), "output"),
-  assay = "X",
-  groups = "sample"
-)
+if (requireNamespace("rhdf5", quietly = TRUE) &&
+    requireNamespace("SingleCellExperiment", quietly = TRUE)) {
+  h5ad <- tempfile(fileext = ".h5ad")
+  exportToH5ad(
+    system.file("extdata/examples/example.crb", package = "CerebroNexus"),
+    h5ad
+  )
+  sce <- readH5adAsSCE(h5ad)
+  convertSCEToCerebro(
+    sce,
+    file.path(tempdir(), "output"),
+    assay = "X",
+    groups = "sample"
+  )
 }
-\dontshow{\}) # examplesIf}
+}
+
 }
 \seealso{
 \code{\link{convertH5adToCerebro}}, \code{\link{convertSCEToCerebro}}

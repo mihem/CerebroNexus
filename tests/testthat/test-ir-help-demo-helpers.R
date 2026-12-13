@@ -51,7 +51,7 @@ test_that("synthetic help data is deterministic without changing caller RNG", {
   )))
 })
 
-test_that("local seeding restores an initially absent RNG state", {
+test_that("the help data never starts R's RNG", {
   had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
   old_seed <- if (had_seed) {
     get(".Random.seed", envir = globalenv(), inherits = FALSE)
@@ -74,9 +74,8 @@ test_that("local seeding restores an initially absent RNG state", {
   if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
     rm(".Random.seed", envir = globalenv())
   }
-  invisible(
-    help_demo_env$ir_with_preserved_seed(9L, stats::runif(1))
-  )
+  invisible(help_demo_env$ir_make_tcr_demo_data())
+  invisible(help_demo_env$ir_make_bcr_demo_data())
   expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
 })
 
@@ -120,5 +119,19 @@ test_that("backed help examples keep an explicit load boundary", {
       )
       expect_equal(scope$local_reads, 1)
     }
+  )
+})
+
+test_that("the help-data sampler follows sample()'s contract", {
+  draw <- help_demo_env$ir_demo_sampler(11L)
+  picked <- draw(letters, 10L)
+  expect_length(picked, 10L)
+  expect_false(anyDuplicated(picked) > 0L)
+  expect_true(all(draw(1:3, 500L, replace = TRUE) %in% 1:3))
+  weighted <- draw(c("a", "b"), 2000L, replace = TRUE, prob = c(0.9, 0.1))
+  expect_gt(mean(weighted == "a"), 0.8)
+  expect_identical(
+    help_demo_env$ir_demo_sampler(5L)(1:100, 20L, replace = TRUE),
+    help_demo_env$ir_demo_sampler(5L)(1:100, 20L, replace = TRUE)
   )
 })

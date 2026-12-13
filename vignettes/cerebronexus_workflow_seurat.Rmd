@@ -170,7 +170,7 @@ See [Trajectory analysis](https://www.mheming.com/CerebroNexus/articles/trajecto
 Finally, we use CerebroNexus `exportFromSeurat()` to export our Seurat object to a `.crb` file which can be loaded into CerebroNexus.
 
 ```{r export_data, eval=FALSE}
-crb_file <- paste0('cerebro_pbmc_seurat_', Sys.Date(), '.crb')
+crb_file <- file.path(tempdir(), paste0('cerebro_pbmc_seurat_', Sys.Date(), '.crb'))
 
 exportFromSeurat(
   seurat,

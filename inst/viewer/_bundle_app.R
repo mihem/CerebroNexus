@@ -8,7 +8,7 @@ library(shinyWidgets)
 cerebro_root <- "."
 
 if (file.exists("cerebro_config.rds")) {
-  Cerebro.options <<- readRDS("cerebro_config.rds")
+  Cerebro.options <- readRDS("cerebro_config.rds")
 } else {
   stop("cerebro_config.rds not found!")
 }
@@ -28,8 +28,8 @@ embedded_options[c(
   "display.mode"
 )] <- NULL
 
-source(file.path(cerebro_root, "viewer/shiny_UI.R"))
-source(file.path(cerebro_root, "viewer/shiny_server.R"))
+source(file.path(cerebro_root, "viewer/shiny_UI.R"), local = TRUE)
+source(file.path(cerebro_root, "viewer/shiny_server.R"), local = TRUE)
 source(file.path(cerebro_root, "viewer/auth.R"), local = TRUE)
 source(file.path(cerebro_root, "viewer/transport_compat.R"), local = TRUE)
 

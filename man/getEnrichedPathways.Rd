@@ -51,7 +51,7 @@ This function uses the enrichR API to look for enriched pathways in marker
 gene sets of all available grouping variables.
 }
 \examples{
-if (interactive()) {
+if (interactive() && requireNamespace("SeuratObject", quietly = TRUE)) {
   pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
     package = "CerebroNexus"))
   pbmc <- getEnrichedPathways(
