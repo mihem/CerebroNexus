@@ -8,6 +8,10 @@ output[["overview_projection_main_parameters_UI"]] <- renderUI({
     tryCatch(getParameters(), error = function(e) list())
   )
   colour_groups <- viewerColourGroupChoices()
+  split_choices <- viewerSplitByChoices(
+    viewerProjectionFirstFrameMetadata(),
+    getGroups()
+  )
   tagList(
     selectInput(
       "overview_projection_to_display",
@@ -20,6 +24,11 @@ output[["overview_projection_main_parameters_UI"]] <- renderUI({
       label = "Colour by",
       choices = colour_groups$choices,
       selected = colour_groups$selected
+    ),
+    viewerSplitByInput("overview_projection_split_by", split_choices),
+    viewerSplitLayoutControls(
+      "overview_projection",
+      "overview_projection_split_by"
     )
   )
 })

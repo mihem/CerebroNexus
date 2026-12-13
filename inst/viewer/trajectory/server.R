@@ -50,6 +50,12 @@ trajectory_point_color <- viewerControlValue(
   "trajectory_point_color",
   trajectory_default_point_color
 )
+trajectory_split_by <- reactive({
+  viewerSplitByValue(
+    input[["trajectory_split_by"]],
+    viewerSplitByChoices(viewerProjectionFirstFrameMetadata(), getGroups())
+  )
+})
 
 ##----------------------------------------------------------------------------##
 ## Guard: is the selected method/name valid for the CURRENT dataset?

@@ -263,6 +263,20 @@ expression_projection_update_plot <- function(input) {
     output_data[["projection_resource"]] <- trajectory_asset$projection
     output_data[["projection_subset_resource"]] <- trajectory_asset$subset
   }
+  if (!is.null(plot_parameters[["split_by"]])) {
+    split_asset <- if (
+      is.list(output_data[["projection_resource"]]) &&
+        is.null(output_data[["projection_subset_resource"]])
+    ) {
+      viewerMetadataCodesAsset(plot_parameters[["split_by"]])
+    }
+    output_data[["split"]] <- viewerSplitPayload(
+      plot_parameters[["split_by"]],
+      viewerProjectionFirstFrameMetadata(),
+      cell_indices,
+      codes_asset = split_asset
+    )
+  }
   if (plot_parameters[["draw_border"]]) {
     output_data[['point_line']] <- list(
       color = "rgb(196,196,196)",

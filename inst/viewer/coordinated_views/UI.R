@@ -331,6 +331,14 @@ tab_coordinated_views <- tabItem(
             style = "display:none",
             cerebroRgbGeneFields(paste0("coordviews_gene_", c("r", "g", "b")))
           ),
+          ## One panel per level of a group, for every 2-D embedding.
+          div(
+            class = "cv-ctl",
+            id = "cv-split-ctl",
+            style = "display:none",
+            tags$label("Split by", `for` = "cv-pick-split"),
+            tags$select(id = "cv-pick-split")
+          ),
           ## Clonal-panel layout switch. Shown only when the data set carries an
           ## immune axis (a "clone" space). The clone panel's X/Y are abstract, so
           ## unlike UMAP/Spatial it draws labelled axes and can be re-laid-out

@@ -54,6 +54,10 @@ overview_projection_data_to_plot_raw <- reactive({
     NULL
   }
   cells_df <- overview_projection_data()
+  split_by <- plot_parameters[["split_by"]]
+  split_resource <- if (resource_coordinates && !is.null(split_by)) {
+    viewerMetadataCodesAsset(split_by)
+  }
   coordinates <- if (resource_coordinates) {
     list()
   } else {
@@ -71,6 +75,7 @@ overview_projection_data_to_plot_raw <- reactive({
     color_assignments = color_assignments,
     projection_resource = projection_resource,
     categorical_resource = categorical_resource,
+    split_resource = split_resource,
     resource_coordinates = resource_coordinates,
     client_percentage = isTRUE(overview_projection_client_percentage())
   )

@@ -123,8 +123,28 @@ expression_projection_parameters_plot <- reactive({
     y_range <- c(XYranges$y$min, XYranges$y$max)
   }
   display <- current_page_display_defaults("gene")
+  ## The panels of a split are 2-D.
+  raw_split_by <- input[["expression_projection_split_by"]]
+  if (exists("viewerSplitNotify3D", mode = "function")) {
+    viewerSplitNotify3D(
+      "expression_projection_split_3d",
+      raw_split_by,
+      n_dimensions
+    )
+  }
+  split_by <- if (
+    identical(as.integer(n_dimensions), 2L) &&
+      exists("viewerSplitByValue", mode = "function") &&
+      exists("viewerSplitByChoices", mode = "function")
+  ) {
+    viewerSplitByValue(
+      raw_split_by,
+      viewerSplitByChoices(viewerProjectionFirstFrameMetadata(), getGroups())
+    )
+  }
   parameters <- list(
     projection = selected_projection,
+    split_by = split_by,
     ## Not a dependency: the order is a browser patch (event_projection_update_plot.R).
     plot_order = expressionPlotOrderLabel(
       isolate(expression_projection_plotting_order())

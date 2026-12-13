@@ -23,16 +23,18 @@ Get percentage of transcripts of gene list compared to all transcripts per
 cell.
 }
 \examples{
-\dontshow{if (nzchar(system.file(package = "SeuratObject"))) withAutoprint(\{ # examplesIf}
 \donttest{
-## Reading the Seurat object loads SeuratObject, which takes a few seconds.
-pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-  package = "CerebroNexus"))
-pbmc <- calculatePercentGenes(
-  object = pbmc,
-  assay = 'RNA',
-  genes = list('example' = c('FCN1','CD3D'))
-)
+if (requireNamespace("SeuratObject", quietly = TRUE)) {
+  ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"))
+  pbmc <- calculatePercentGenes(
+    object = pbmc,
+    assay = 'RNA',
+    genes = list('example' = c('FCN1','CD3D'))
+  )
 }
-\dontshow{\}) # examplesIf}
+}
+
+
 }

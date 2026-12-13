@@ -107,6 +107,9 @@ test_that("Gene projection host is present before dynamic controls bind", {
       available_crb_files <- list(selected = "tiny")
       ## No Viewer Pack file: the projection's coordinates are read.
       viewerProjectionAsset <- function(...) NULL
+      sys.source(viewer_test_path("core", "split_by.R"), scope)
+      viewerProjectionFirstFrameMetadata <- function() data.frame()
+      getGroups <- function() character()
       sys.source(
         viewer_test_path("gene_expression", "obj_projection_parameters_plot.R"),
         scope

@@ -425,13 +425,16 @@
 #' @param verbose Print what was read.
 #' @return A SingleCellExperiment.
 #' @seealso \code{\link{convertSpatialDataToCerebro}}, \code{\link{readH5adAsSCE}}
-#' @examplesIf nzchar(system.file(package = "SingleCellExperiment")) && nzchar(system.file(package = "arrow"))
+#' @examples
 #' \donttest{
-#' ## A small SpatialData store (50 spots), zipped
-#' sce <- readSpatialDataAsSCE(
-#'   system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus")
-#' )
-#' sce
+#' if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
+#'     requireNamespace("arrow", quietly = TRUE)) {
+#'   ## A small SpatialData store (50 spots), zipped
+#'   sce <- readSpatialDataAsSCE(
+#'     system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus")
+#'   )
+#'   sce
+#' }
 #' }
 #' @export
 readSpatialDataAsSCE <- function(
@@ -614,18 +617,21 @@ readSpatialDataAsSCE <- function(
 #'   \code{groups}, \code{organism}, \code{expression_matrix_mode}).
 #' @return The path of the \code{.crb}, invisibly.
 #' @seealso \code{\link{readSpatialDataAsSCE}}
-#' @examplesIf nzchar(system.file(package = "SingleCellExperiment")) && nzchar(system.file(package = "arrow"))
+#' @examples
 #' \donttest{
-#' dir <- tempfile("cerebro-")
-#' dir.create(dir)
-#' convertSpatialDataToCerebro(
-#'   system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus"),
-#'   result_dir = dir,
-#'   groups = "cell_type",
-#'   verbose = FALSE
-#' )
-#' list.files(dir)
-#' unlink(dir, recursive = TRUE)
+#' if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
+#'     requireNamespace("arrow", quietly = TRUE)) {
+#'   dir <- tempfile("cerebro-")
+#'   dir.create(dir)
+#'   convertSpatialDataToCerebro(
+#'     system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus"),
+#'     result_dir = dir,
+#'     groups = "cell_type",
+#'     verbose = FALSE
+#'   )
+#'   list.files(dir)
+#'   unlink(dir, recursive = TRUE)
+#' }
 #' }
 #' @export
 convertSpatialDataToCerebro <- function(

@@ -66,7 +66,7 @@ IR_PARAM_SPEC <- list(
     ),
     list(
       id = "ir_p_umap_group_by",
-      label = "Group results by",
+      label = "Split by",
       type = "select",
       choices = "<<groups>>",
       value = ""

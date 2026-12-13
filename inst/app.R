@@ -17,7 +17,7 @@ Cerebro.options <- list(
   ## Keep the source demo runnable directly from inst/ without requiring an
   ## installed CerebroNexus package. Exported apps receive this value in
   ## cerebro_config.rds when createShinyApp() builds them.
-  "cerebro_version" = "8.5.17",
+  "cerebro_version" = "8.5.23",
   ## This bundled app ships several distinct demo data sets so the sidebar
   ## "Select dataset:" switcher is visible out of the box: switching changes
   ## the UMAP, the cell-type composition, and the conditional tabs (Immune
@@ -173,7 +173,7 @@ Cerebro.options <- list(
 ## used from the user cache when CerebroNexus::downloadDemoData() put them there;
 ## missing demos are left out (the Trekker demo is only in the source
 ## repository). A demo whose tissue images are missing is shown without them.
-Cerebro.options <<- local({
+Cerebro.options <- local({
   options <- Cerebro.options
   image_paths <- function(x) {
     unlist(lapply(x, function(entry) {

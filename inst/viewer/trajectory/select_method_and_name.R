@@ -66,6 +66,14 @@ output[["trajectory_primary_controls_UI"]] <- renderUI({
       ),
       selected = trajectory_default_point_color(colour_groups),
       width = "100%"
+    ),
+    viewerSplitByInput(
+      "trajectory_split_by",
+      viewerSplitByChoices(viewerProjectionFirstFrameMetadata(), getGroups())
+    ),
+    viewerSplitLayoutControls(
+      "trajectory_projection",
+      "trajectory_split_by"
     )
   )
 })

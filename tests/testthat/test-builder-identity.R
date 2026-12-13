@@ -231,9 +231,9 @@ test_that("projection downsampling keeps the cells of the full-frame sample", {
     group = "groups",
     max_cells = 17L
   )
-  ## The same seeded indices into the cell order that sampling the full,
-  ## reordered frame used before the preview stopped copying it.
-  keep <- .builder_seeded_sample(n, 17L, 42L)
+  ## The same evenly spaced indices into the cell order that sampling the
+  ## full, reordered frame uses.
+  keep <- .builder_spread_sample(n, 17L)
   expect_identical(sampled$cell_barcode, fixture$cells[keep])
   expect_identical(
     sampled$x,

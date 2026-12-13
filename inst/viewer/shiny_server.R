@@ -25,9 +25,13 @@ viewerSource(cerebro_root_path("viewer/core/viewer_pack.R"), environment())
 viewerSource(cerebro_root_path("viewer/core/crb_contract.R"), environment())
 ## Without CerebroNexus installed, deserialized Cerebro R6 methods fall back to
 ## .GlobalEnv for their enclosing namespace; expose the shared sidecar readers
-## there when shiny_server.R is sourced into a local app environment.
+## there when shiny_server.R is sourced into a local app environment. Only on a
+## host without the package: where it is installed, reading a CRB loads its
+## namespace, which has the readers, and the user's .GlobalEnv stays untouched.
 if (
-  !identical(environment(), globalenv()) && !isNamespaceLoaded("CerebroNexus")
+  !identical(environment(), globalenv()) &&
+    !isNamespaceLoaded("CerebroNexus") &&
+    !nzchar(system.file(package = "CerebroNexus"))
 ) {
   assign(".readSidecarFile", .readSidecarFile, envir = globalenv())
   assign(".readRepertoireSidecar", .readRepertoireSidecar, envir = globalenv())
@@ -2880,6 +2884,8 @@ server <- function(input, output, session) {
   ## Spatial and Gene expression share these colour scales, so they cannot
   ## depend on one page having been opened.
   source(cerebro_root_path("viewer/core/func_color_scale.R"), local = TRUE)
+  ## The gene preview card of Gene expression and Linked views.
+  source(cerebro_root_path("viewer/core/func_gene_preview.R"), local = TRUE)
 
   source(cerebro_root_path("viewer/core/cell_inspection.R"), local = TRUE)
   ## The inspector cards' blocks and group summaries, which every page's
@@ -2888,6 +2894,7 @@ server <- function(input, output, session) {
   source(cerebro_root_path("viewer/core/inspector_groups.R"), local = TRUE)
   ## The Cmd+K palette's gene names, from any page.
   source(cerebro_root_path("viewer/core/command_palette.R"), local = TRUE)
+  source(cerebro_root_path("viewer/core/split_by.R"), local = TRUE)
 
   deferred_viewer_server_files <- c(
     spatial = "spatial/server.R",

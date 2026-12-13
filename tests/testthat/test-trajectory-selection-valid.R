@@ -66,6 +66,10 @@ test_that("Trajectory first frame uses the values its selectors bind with", {
         )
       )
       sys.source(
+        viewer_test_path("core", "split_by.R"),
+        scope
+      )
+      sys.source(
         viewer_test_path("trajectory", "select_method_and_name.R"),
         scope
       )

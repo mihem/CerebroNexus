@@ -13,6 +13,7 @@
 - **Your data as it is:** Seurat, SingleCellExperiment, AnnData, MuData or SpatialData
 - **Fast on large data sets:** millions of cells stay smooth in the browser
 - **Linked views:** embeddings and tissue side by side; cells selected in one light up in the others
+- **Split by:** cut any 2D projection into side-by-side panels by a metadata column, with shared axes and colours
 - **Spatial:** tissue sections and their pictures, many sections at once in a grid
 - **Gene expression:** marker genes, pathways and expression across cells and groups
 - **Immune repertoire and HLA-TCR:** clonotypes, motifs and HLA associations

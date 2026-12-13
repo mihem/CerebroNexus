@@ -262,11 +262,6 @@ output[["spatial_projection_scene_UI"]] <- renderUI({
       condition = grid_js,
       div(
         class = "spatial-grid-controls",
-        cerebroColumnsInput(
-          "spatial_projection_grid_columns",
-          most = length(scene$grid_choices),
-          selected = isolate(input[["spatial_projection_grid_columns"]])
-        ),
         selectInput(
           "spatial_projection_grid_projection",
           label = "Embedding",

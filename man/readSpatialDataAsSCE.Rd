@@ -53,15 +53,16 @@ name. Blosc chunks are decoded in R, lz4 (the numcodecs default) at about
 file.
 }
 \examples{
-\dontshow{if (nzchar(system.file(package = "SingleCellExperiment")) && nzchar(system.file(package = "arrow"))) withAutoprint(\{ # examplesIf}
 \donttest{
-## A small SpatialData store (50 spots), zipped
-sce <- readSpatialDataAsSCE(
-  system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus")
-)
-sce
+if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
+    requireNamespace("arrow", quietly = TRUE)) {
+  ## A small SpatialData store (50 spots), zipped
+  sce <- readSpatialDataAsSCE(
+    system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus")
+  )
+  sce
 }
-\dontshow{\}) # examplesIf}
+}
 }
 \seealso{
 \code{\link{convertSpatialDataToCerebro}}, \code{\link{readH5adAsSCE}}
