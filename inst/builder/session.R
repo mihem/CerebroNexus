@@ -368,8 +368,8 @@ builder_session_coords <- function(
       ## Sampled: the alignment preview needs a shape, not every cell.
       n <- length(co[[1]])
       keep <- if (n > args$max_cells) {
-        set.seed(7)
-        sort(sample.int(n, args$max_cells))
+        ## Evenly spaced, not random: no set.seed() in the user's R session.
+        as.integer(round(seq(1, n, length.out = args$max_cells)))
       } else {
         seq_len(n)
       }

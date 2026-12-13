@@ -826,22 +826,24 @@
 #' @return
 #' No data returned.
 #'
-#' @examplesIf nzchar(system.file(package = "Seurat"))
+#' @examples
 #' \donttest{
-#' ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
-#' pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-#'   package = "CerebroNexus"))
-#' exportFromSeurat(
-#'   object = pbmc,
-#'   file = file.path(tempdir(), 'pbmc_Seurat.crb'),
-#'   experiment_name = 'PBMC',
-#'   organism = 'hg',
-#'   groups = c('sample','seurat_clusters'),
-#'   nUMI = 'nCount_RNA',
-#'   nGene = 'nFeature_RNA',
-#'   use_delayed_array = FALSE,
-#'   verbose = TRUE
-#' )
+#' if (requireNamespace("Seurat", quietly = TRUE)) {
+#'   ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
+#'   pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+#'     package = "CerebroNexus"))
+#'   exportFromSeurat(
+#'     object = pbmc,
+#'     file = file.path(tempdir(), 'pbmc_Seurat.crb'),
+#'     experiment_name = 'PBMC',
+#'     organism = 'hg',
+#'     groups = c('sample','seurat_clusters'),
+#'     nUMI = 'nCount_RNA',
+#'     nGene = 'nFeature_RNA',
+#'     use_delayed_array = FALSE,
+#'     verbose = TRUE
+#'   )
+#' }
 #' }
 #'
 #' @import dplyr

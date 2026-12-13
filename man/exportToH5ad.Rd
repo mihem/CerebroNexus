@@ -65,14 +65,15 @@ exported; a message names what was left out. The file is written to a
 private temporary file and moved into place only when complete.
 }
 \examples{
-\dontshow{if (nzchar(system.file(package = "rhdf5"))) withAutoprint(\{ # examplesIf}
 \donttest{
-crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
-h5ad <- tempfile(fileext = ".h5ad")
-exportToH5ad(crb, h5ad)
-# then, in Python: adata = anndata.read_h5ad("example.h5ad")
+if (requireNamespace("rhdf5", quietly = TRUE)) {
+  crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
+  h5ad <- tempfile(fileext = ".h5ad")
+  exportToH5ad(crb, h5ad)
+  # The file opens in Python with read_h5ad from the anndata module.
 }
-\dontshow{\}) # examplesIf}
+}
+
 }
 \seealso{
 \code{\link{convertH5adToCerebro}}, \code{\link{readH5adAsSCE}},

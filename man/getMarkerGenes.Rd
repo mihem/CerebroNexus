@@ -60,26 +60,27 @@ This function gets marker genes for one or multiple grouping variables in
 the meta data of the provided Seurat object.
 }
 \examples{
-\dontshow{if (nzchar(system.file(package = "Seurat"))) withAutoprint(\{ # examplesIf}
 \donttest{
-## Reading the Seurat object loads SeuratObject, which takes a few seconds.
-pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-  package = "CerebroNexus"))
-## organism = NULL skips the online lookup of cell surface genes; use
-## organism = 'hg' or 'mm' to annotate them (needs internet access).
-pbmc <- getMarkerGenes(
-  object = pbmc,
-  assay = 'RNA',
-  organism = NULL,
-  groups = c('sample','seurat_clusters'),
-  name = 'cerebro_seurat',
-  only_pos = TRUE,
-  min_pct = 0.7,
-  thresh_logFC = 0.25,
-  thresh_p_val = 0.01,
-  test = 'wilcox',
-  verbose = TRUE
-)
+if (requireNamespace("Seurat", quietly = TRUE)) {
+  ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"))
+  ## organism = NULL skips the online lookup of cell surface genes; use
+  ## organism = 'hg' or 'mm' to annotate them (needs internet access).
+  pbmc <- getMarkerGenes(
+    object = pbmc,
+    assay = 'RNA',
+    organism = NULL,
+    groups = c('sample','seurat_clusters'),
+    name = 'cerebro_seurat',
+    only_pos = TRUE,
+    min_pct = 0.7,
+    thresh_logFC = 0.25,
+    thresh_p_val = 0.01,
+    test = 'wilcox',
+    verbose = TRUE
+  )
 }
-\dontshow{\}) # examplesIf}
+}
+
 }

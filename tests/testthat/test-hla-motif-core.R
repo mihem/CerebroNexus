@@ -479,9 +479,9 @@ test_that("positions also hold when isolated CDR3s are shown", {
 })
 
 test_that("computing the layout leaves the caller's RNG stream alone", {
-  # hla_motif_layout seeds itself so the picture is reproducible. Doing that
-  # without restoring would re-seed the whole Shiny session from a render call:
-  # every later random draw, in any tab, would follow from HLA_LAYOUT_SEED.
+  # The picture must be reproducible without seeding R's RNG: seeding from a
+  # render call would re-seed the whole Shiny session, and CRAN does not allow
+  # a package to change .Random.seed.
   seg <- hla_parse_ir_segments(make_ir_list(c("CASSL", "CASSF")), "TRB")
   g <- hla_build_motif_graph(seg, min_nodes = 2L)
 
@@ -490,6 +490,35 @@ test_that("computing the layout leaves the caller's RNG stream alone", {
   set.seed(123)
   invisible(hla_motif_layout(g))
   expect_equal(runif(3), expected)
+})
+
+test_that("the layout is the same under any seed and packs components apart", {
+  g <- igraph::disjoint_union(
+    igraph::make_ring(12),
+    igraph::make_star(8, mode = "undirected"),
+    igraph::make_tree(20, mode = "undirected"),
+    igraph::make_full_graph(4),
+    igraph::make_ring(3)
+  )
+  set.seed(1)
+  first <- hla_motif_layout(g)
+  set.seed(99)
+  expect_identical(hla_motif_layout(g), first)
+
+  expect_false(anyNA(first))
+  membership <- igraph::components(g)$membership
+  boxes <- lapply(split(seq_len(nrow(first)), membership), function(index) {
+    apply(first[index, , drop = FALSE], 2L, range)
+  })
+  for (i in seq_along(boxes)) {
+    for (j in seq_along(boxes)[-seq_len(i)]) {
+      a <- boxes[[i]]
+      b <- boxes[[j]]
+      apart <- a[2L, 1L] < b[1L, 1L] || b[2L, 1L] < a[1L, 1L] ||
+        a[2L, 2L] < b[1L, 2L] || b[2L, 2L] < a[1L, 2L]
+      expect_true(apart)
+    }
+  }
 })
 
 test_that("hla_motif_layout declines a graph that is not drawable", {

@@ -174,7 +174,7 @@ Cerebro.options <- list(
 ## used from the user cache when CerebroNexus::downloadDemoData() put them there;
 ## missing demos are left out (the Trekker demo is only in the source
 ## repository). A demo whose tissue images are missing is shown without them.
-Cerebro.options <<- local({
+Cerebro.options <- local({
   options <- Cerebro.options
   image_paths <- function(x) {
     unlist(lapply(x, function(entry) {

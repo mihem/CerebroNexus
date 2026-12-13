@@ -12,22 +12,11 @@
 BUILDER_PREVIEW_MAX <- 1000L
 BUILDER_SPATIAL_PREVIEW_MAX <- 5000L
 
-## Sorted sample of `size` rows from `n`, the same every time, without
-## changing the caller's random number stream (.Random.seed is put back).
-.builder_seeded_sample <- function(n, size, seed) {
-  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-  if (had_seed) {
-    saved <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
-  }
-  on.exit(
-    if (had_seed) {
-      assign(".Random.seed", saved, envir = globalenv())
-    } else {
-      rm(".Random.seed", envir = globalenv())
-    }
-  )
-  set.seed(seed)
-  sort(sample.int(n, size))
+## `size` of `n` rows, evenly spaced and in order: the same rows every time
+## without R's random number generator (set.seed() would change the random
+## numbers of the user's whole R session).
+.builder_spread_sample <- function(n, size) {
+  as.integer(round(seq(1, n, length.out = size)))
 }
 
 .builder_alignment_sample <- function(rows, max_cells) {
@@ -38,7 +27,7 @@ BUILDER_SPATIAL_PREVIEW_MAX <- 5000L
   if (rows <= max_cells) {
     return(seq_len(rows))
   }
-  .builder_seeded_sample(rows, max_cells, 42L)
+  .builder_spread_sample(rows, max_cells)
 }
 
 .builder_alignment_bounds <- function(frame) {
@@ -720,7 +709,7 @@ builder_preview_frame <- function(
   ## Deterministic downsampling: the same object always previews the same way,
   ## so a difference on screen means a difference in the data.
   if (nrow(df) > max_cells) {
-    df <- df[.builder_seeded_sample(nrow(df), max_cells, 42L), , drop = FALSE]
+    df <- df[.builder_spread_sample(nrow(df), max_cells), , drop = FALSE]
   }
   attr(df, "reduction") <- reduction
   attr(df, "capped") <- nrow(emb) > max_cells
@@ -861,7 +850,7 @@ builder_trajectory_preview_catalog <- function(
         ]
         if (nrow(edge_frame) > max_edges) {
           edge_frame <- edge_frame[
-            .builder_seeded_sample(nrow(edge_frame), max_edges, 43L),
+            .builder_spread_sample(nrow(edge_frame), max_edges),
             ,
             drop = FALSE
           ]
