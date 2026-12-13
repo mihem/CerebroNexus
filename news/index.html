@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,6 +89,11 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.19" id="cerebronexus-8519">CerebroNexus 8.5.19<a class="anchor" aria-label="anchor" href="#cerebronexus-8519"></a></h2>
+<ul><li>
+<strong>The Gene expression page no longer freezes the browser on a data set with many genes.</strong> 8.5.18 locks a dropdown whose one option is already chosen, and checked for that at every option Selectize added. The gene fields get the whole gene list in one call, so each of its options went through all options added before it: with 23,000 genes the page stopped answering for over a minute when Gene expression was first opened, and a channel field with a gene chosen did the same. The check now runs once after such a call, and does not list the options of a field that cannot be locked. Adding 20,000 genes takes about 0.1 s instead of over 30 s; a test keeps it so.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.18" id="cerebronexus-8518">CerebroNexus 8.5.18<a class="anchor" aria-label="anchor" href="#cerebronexus-8518"></a></h2>
 <ul><li>

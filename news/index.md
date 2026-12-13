@@ -1,5 +1,18 @@
 # Changelog
 
+## CerebroNexus 8.5.19
+
+- **The Gene expression page no longer freezes the browser on a data set
+  with many genes.** 8.5.18 locks a dropdown whose one option is already
+  chosen, and checked for that at every option Selectize added. The gene
+  fields get the whole gene list in one call, so each of its options
+  went through all options added before it: with 23,000 genes the page
+  stopped answering for over a minute when Gene expression was first
+  opened, and a channel field with a gene chosen did the same. The check
+  now runs once after such a call, and does not list the options of a
+  field that cannot be locked. Adding 20,000 genes takes about 0.1 s
+  instead of over 30 s; a test keeps it so.
+
 ## CerebroNexus 8.5.18
 
 - **Split by: any 2D projection can be cut into side-by-side panels.**
