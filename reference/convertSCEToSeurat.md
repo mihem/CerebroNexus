@@ -69,11 +69,14 @@ separate image files, placed at the extent their scale factor gives.
 
 ``` r
 # \donttest{
-sce <- readRDS(
-  system.file("extdata/examples/pbmc_SCE.rds", package = "CerebroNexus")
-)
-seurat <- convertSCEToSeurat(sce)
-seurat
+if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
+    requireNamespace("SeuratObject", quietly = TRUE)) {
+  sce <- readRDS(
+    system.file("extdata/examples/pbmc_SCE.rds", package = "CerebroNexus")
+  )
+  seurat <- convertSCEToSeurat(sce)
+  seurat
+}
 #> An object of class Seurat 
 #> 230 features across 80 samples within 1 assay 
 #> Active assay: RNA (230 features, 0 variable features)

@@ -179,31 +179,33 @@ files (`bcr_file`/`tcr_file`) is not available for SCE yet.
 
 ``` r
 # \donttest{
-convertSCEToCerebro(
-  sce_file = system.file("extdata/examples/pbmc_SCE.rds",
-    package = "CerebroNexus"),
-  result_dir = file.path(tempdir(), "output"),
-  experiment_name = "PBMC (SCE)",
-  organism = "Human",
-  groups = c("sample", "cluster")
-)
-#> [14:36:09] Calculating most expressed genes and mean expression for each group...
-#> [14:36:09] Processing group: sample
-#> [14:36:09] Processing group: cluster
-#> [14:36:09] Most expressed genes and mean expression calculation completed.
-#> [14:36:09] expression_matrix_mode = "auto": 80 cells, so "embedded".
-#> [14:36:09] Initializing Cerebro object...
-#> [14:36:09] Adding expression data (embedded)...
-#> [14:36:09] Collecting available meta data...
-#> [14:36:09] Extracting all meta data columns...
-#> [14:36:09] Extracting dimensional reductions...
-#> [14:36:09] Will export the following dimensional reductions: UMAP
-#> [14:36:09] Extracting tables of most expressed genes...
-#> [14:36:09] Extracting tables of mean expression...
-#> [14:36:09] No trajectories to extract...
-#> [14:36:09] Overview of Cerebro object:
+if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
+  convertSCEToCerebro(
+    sce_file = system.file("extdata/examples/pbmc_SCE.rds",
+      package = "CerebroNexus"),
+    result_dir = file.path(tempdir(), "output"),
+    experiment_name = "PBMC (SCE)",
+    organism = "Human",
+    groups = c("sample", "cluster")
+  )
+}
+#> [14:53:54] Calculating most expressed genes and mean expression for each group...
+#> [14:53:54] Processing group: sample
+#> [14:53:54] Processing group: cluster
+#> [14:53:54] Most expressed genes and mean expression calculation completed.
+#> [14:53:54] expression_matrix_mode = "auto": 80 cells, so "embedded".
+#> [14:53:54] Initializing Cerebro object...
+#> [14:53:54] Adding expression data (embedded)...
+#> [14:53:54] Collecting available meta data...
+#> [14:53:54] Extracting all meta data columns...
+#> [14:53:54] Extracting dimensional reductions...
+#> [14:53:54] Will export the following dimensional reductions: UMAP
+#> [14:53:54] Extracting tables of most expressed genes...
+#> [14:53:54] Extracting tables of mean expression...
+#> [14:53:54] No trajectories to extract...
+#> [14:53:54] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.20
+#> exporter package version: 8.5.21
 #> experiment name: PBMC (SCE)
 #> organism: Human
 #> date of analysis: 
@@ -222,8 +224,8 @@ convertSCEToCerebro(
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [14:36:09] Saving Cerebro object to: /tmp/nix-shell-4245-3632291498/Rtmp1uNsMv/output/cerebro_pbmc_SCE.crb
-#> [14:36:09] Done!
+#> [14:53:54] Saving Cerebro object to: /tmp/nix-shell-4253-2722032759/RtmpcV1J3p/output/cerebro_pbmc_SCE.crb
+#> [14:53:54] Done!
 #> Successfully exported: cerebro_pbmc_SCE.crb
 # }
 ```

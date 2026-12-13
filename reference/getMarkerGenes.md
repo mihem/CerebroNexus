@@ -91,26 +91,28 @@ variables stored in `object@misc$marker_genes`.
 
 ``` r
 # \donttest{
-## Reading the Seurat object loads SeuratObject, which takes a few seconds.
-pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-  package = "CerebroNexus"))
-## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
-## organism = NULL leaves it out.
-pbmc <- getMarkerGenes(
-  object = pbmc,
-  assay = 'RNA',
-  organism = NULL,
-  groups = c('sample','seurat_clusters'),
-  name = 'cerebro_seurat',
-  only_pos = TRUE,
-  min_pct = 0.7,
-  thresh_logFC = 0.25,
-  thresh_p_val = 0.01,
-  test = 'wilcox',
-  verbose = TRUE
-)
-#> [14:36:15] No information about genes on cell surface because organism is either not specified or not human/mouse.
-#> [14:36:15] Get marker genes for 2 groups in `sample`...
+if (requireNamespace("Seurat", quietly = TRUE)) {
+  ## Reading the Seurat object loads SeuratObject, which takes a few seconds.
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"))
+  ## organism = 'hg' (human) or 'mm' (mouse) adds the column on_cell_surface;
+  ## organism = NULL leaves it out.
+  pbmc <- getMarkerGenes(
+    object = pbmc,
+    assay = 'RNA',
+    organism = NULL,
+    groups = c('sample','seurat_clusters'),
+    name = 'cerebro_seurat',
+    only_pos = TRUE,
+    min_pct = 0.7,
+    thresh_logFC = 0.25,
+    thresh_p_val = 0.01,
+    test = 'wilcox',
+    verbose = TRUE
+  )
+}
+#> [14:54:01] No information about genes on cell surface because organism is either not specified or not human/mouse.
+#> [14:54:01] Get marker genes for 2 groups in `sample`...
 #> Calculating cluster pbmc_1
 #> For a (much!) faster implementation of the Wilcoxon Rank Sum Test,
 #> (default method for FindMarkers) please install the presto package
@@ -122,7 +124,7 @@ pbmc <- getMarkerGenes(
 #> efficient implementation (no further action necessary).
 #> This message will be shown once per session
 #> Calculating cluster pbmc_2
-#> [14:36:15] Get marker genes for 2 groups in `seurat_clusters`...
+#> [14:54:01] Get marker genes for 2 groups in `seurat_clusters`...
 #> Calculating cluster 0
 #> Calculating cluster 1
 # }

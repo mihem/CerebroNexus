@@ -10,7 +10,7 @@ vanished, leaving a blank canvas. igraph does the same job in C in
 ## Usage
 
 ``` r
-hla_motif_layout(graph, seed = HLA_LAYOUT_SEED)
+hla_motif_layout(graph)
 ```
 
 ## Arguments
@@ -19,20 +19,21 @@ hla_motif_layout(graph, seed = HLA_LAYOUT_SEED)
 
   A \[hla_build_motif_graph()\] igraph.
 
-- seed:
-
-  RNG seed; the layout is randomized and must not be.
-
 ## Value
 
 A two-column matrix of coordinates, one row per vertex, or NULL.
 
 ## Details
 
-\`layout_components\` rather than a plain force layout, because a motif
-network is BY CONSTRUCTION a set of disconnected components (that is
-what a motif is). A force layout has to push those apart with repulsion
-alone, which is both the slow part and a bad picture — it is what the
-min-motif-size default exists to avoid ("the layout collapses to a
-ring"). Laying each component out on its own and packing the results is
-the shape of the actual data.
+A motif network is BY CONSTRUCTION a set of disconnected components
+(that is what a motif is). A force layout of the whole graph has to push
+those apart with repulsion alone, which is both the slow part and a bad
+picture — it is what the min-motif-size default exists to avoid ("the
+layout collapses to a ring"). So each component is laid out on its own
+and the results are packed in rows, largest first, from the top.
+
+The layout uses no random numbers, so the same graph always draws the
+same picture (two screenshots of one analysis stay comparable) without
+seeding R's random number generator: Kamada-Kawai started from a circle
+is deterministic, unlike Fruchterman-Reingold and igraph's component
+packing.

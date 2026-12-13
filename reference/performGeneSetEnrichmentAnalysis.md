@@ -70,21 +70,26 @@ stored in object@misc\$enriched_pathways\$\<name\>
 
 ``` r
 # \donttest{
-pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
-  package = "CerebroNexus"))
-example_gene_set <- system.file("extdata/example_gene_set.gmt",
-  package = "CerebroNexus")
-pbmc <- performGeneSetEnrichmentAnalysis(
-  object = pbmc,
-  GMT_file = example_gene_set,
-  groups = 'seurat_clusters',
-  thresh_p_val = 0.05,
-  thresh_q_val = 0.1
-)
-#> [14:36:25] Loading gene sets...
-#> [14:36:25] Loaded 2 gene sets from GMT file.
-#> [14:36:25] Extracting transcript counts from `data` slot of `RNA` assay...
-#> [14:36:25] Performing analysis for 2 subgroups of group `seurat_clusters`...
+if (requireNamespace("Seurat", quietly = TRUE) &&
+    requireNamespace("GSVA", quietly = TRUE) &&
+    requireNamespace("qvalue", quietly = TRUE) &&
+    requireNamespace("future.apply", quietly = TRUE)) {
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"))
+  example_gene_set <- system.file("extdata/example_gene_set.gmt",
+    package = "CerebroNexus")
+  pbmc <- performGeneSetEnrichmentAnalysis(
+    object = pbmc,
+    GMT_file = example_gene_set,
+    groups = 'seurat_clusters',
+    thresh_p_val = 0.05,
+    thresh_q_val = 0.1
+  )
+}
+#> [14:54:10] Loading gene sets...
+#> [14:54:10] Loaded 2 gene sets from GMT file.
+#> [14:54:10] Extracting transcript counts from `data` slot of `RNA` assay...
+#> [14:54:10] Performing analysis for 2 subgroups of group `seurat_clusters`...
 #> ℹ rowNorm='auto' selects 'ecdf' (the input is not processed as sparse)
 #> ℹ GSVA version 3.0.0
 #> ℹ Searching for rows with constant values
@@ -95,6 +100,6 @@ pbmc <- performGeneSetEnrichmentAnalysis(
 #> ℹ Calculating column ranks
 #> ℹ GSVA dense (classical) algorithm
 #> ✔ Calculations finished
-#> [14:36:25] 0 gene sets passed the thresholds across all subgroups of group `seurat_clusters`.
+#> [14:54:11] 0 gene sets passed the thresholds across all subgroups of group `seurat_clusters`.
 # }
 ```

@@ -74,11 +74,14 @@ use an `.h5ad` file.
 
 ``` r
 # \donttest{
-## A small SpatialData store (50 spots), zipped
-sce <- readSpatialDataAsSCE(
-  system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus")
-)
-sce
+if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
+    requireNamespace("arrow", quietly = TRUE)) {
+  ## A small SpatialData store (50 spots), zipped
+  sce <- readSpatialDataAsSCE(
+    system.file("extdata/examples/small_spatialdata.zip", package = "CerebroNexus")
+  )
+  sce
+}
 #> class: SingleCellExperiment 
 #> dim: 30 50 
 #> metadata(0):

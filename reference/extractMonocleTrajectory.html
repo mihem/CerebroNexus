@@ -33,7 +33,7 @@ object@misc$trajectories$monocle2 under the specified name."><meta property="og:
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.20</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.21</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -149,16 +149,56 @@ pseudotime, projection and tree) will be stored in
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co">## Needs a monocle (version 2) CellDataSet; monocle is not on CRAN.</span></span></span>
-<span class="r-in"><span><span class="va">seurat</span> <span class="op">&lt;-</span> <span class="fu">extractMonocleTrajectory</span><span class="op">(</span></span></span>
-<span class="r-in"><span>  monocle <span class="op">=</span> <span class="va">monocle</span>,</span></span>
-<span class="r-in"><span>  seurat <span class="op">=</span> <span class="va">seurat</span>,</span></span>
-<span class="r-in"><span>  trajectory_name <span class="op">=</span> <span class="st">'trajectory_1'</span>,</span></span>
-<span class="r-in"><span>  column_state <span class="op">=</span> <span class="st">'State'</span>,</span></span>
-<span class="r-in"><span>  column_pseudotime <span class="op">=</span> <span class="st">'Pseudotime'</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"monocle"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"Seurat"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"SeuratObject"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"igraph"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">seurat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata/examples/pbmc_seurat.rds"</span>, package <span class="op">=</span> <span class="st">"CerebroNexus"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu">SeuratObject</span><span class="fu">::</span><span class="fu"><a href="https://satijalab.github.io/seurat-object/reference/Layers.html" class="external-link">LayerData</a></span><span class="op">(</span><span class="va">seurat</span>, assay <span class="op">=</span> <span class="st">"RNA"</span>, layer <span class="op">=</span> <span class="st">"counts"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">cds</span> <span class="op">&lt;-</span> <span class="fu">monocle</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/monocle/man/newCellDataSet.html" class="external-link">newCellDataSet</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="va">counts</span>,</span></span>
+<span class="r-in"><span>    phenoData <span class="op">=</span> <span class="fu">methods</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span><span class="st">"AnnotatedDataFrame"</span>, data <span class="op">=</span> <span class="va">seurat</span><span class="op">@</span><span class="va">meta.data</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    featureData <span class="op">=</span> <span class="fu">methods</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/methods/new.html" class="external-link">new</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      <span class="st">"AnnotatedDataFrame"</span>,</span></span>
+<span class="r-in"><span>      data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>        gene_short_name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>        row.names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span></span></span>
+<span class="r-in"><span>      <span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="co">## A toy trajectory in the slots that monocle's reduceDimension and</span></span></span>
+<span class="r-in"><span>  <span class="co">## orderCells fill: the cells lie along a curve through three centres.</span></span></span>
+<span class="r-in"><span>  <span class="va">pseudotime</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">cells</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">cds</span><span class="op">@</span><span class="va">reducedDimS</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">pseudotime</span>, <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">pseudotime</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">cds</span><span class="op">@</span><span class="va">reducedDimS</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">cells</span></span></span>
+<span class="r-in"><span>  <span class="va">cds</span><span class="op">@</span><span class="va">reducedDimK</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">cds</span><span class="op">@</span><span class="va">reducedDimK</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Y_1"</span>, <span class="st">"Y_2"</span>, <span class="st">"Y_3"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">cds</span><span class="op">@</span><span class="va">minSpanningTree</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_data_frame.html" class="external-link">graph_from_data_frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Y_1"</span>, <span class="st">"Y_2"</span><span class="op">)</span>, to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Y_2"</span>, <span class="st">"Y_3"</span><span class="op">)</span>, weight <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    directed <span class="op">=</span> <span class="cn">FALSE</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">cds</span><span class="op">$</span><span class="va">Pseudotime</span> <span class="op">&lt;-</span> <span class="va">pseudotime</span></span></span>
+<span class="r-in"><span>  <span class="va">cds</span><span class="op">$</span><span class="va">State</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">pseudotime</span> <span class="op">&lt;</span> <span class="fl">5</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="va">seurat</span> <span class="op">&lt;-</span> <span class="fu">extractMonocleTrajectory</span><span class="op">(</span></span></span>
+<span class="r-in"><span>    monocle <span class="op">=</span> <span class="va">cds</span>,</span></span>
+<span class="r-in"><span>    seurat <span class="op">=</span> <span class="va">seurat</span>,</span></span>
+<span class="r-in"><span>    trajectory_name <span class="op">=</span> <span class="st">"trajectory_1"</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">seurat</span><span class="op">@</span><span class="va">misc</span><span class="op">$</span><span class="va">trajectories</span><span class="op">$</span><span class="va">monocle2</span><span class="op">$</span><span class="va">trajectory_1</span><span class="op">$</span><span class="va">meta</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                     DR_1      DR_2 pseudotime state</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ATGCCAGAACGACT 0.0000000 0.0000000  0.0000000     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> CATGGCCTGTGCAT 0.1265823 0.1262445  0.1265823     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> GAACCTGATGAACC 0.2531646 0.2504689  0.2531646     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TGACTGGATTCTCA 0.3797468 0.3706854  0.3797468     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> AGTCAGACTGCACA 0.5063291 0.4849702  0.5063291     1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TCTGATACACGTGT 0.6329114 0.5914947  0.6329114     1</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

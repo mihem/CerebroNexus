@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.20</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.21</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,6 +89,20 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.5.21" id="cerebronexus-8521">CerebroNexus 8.5.21<a class="anchor" aria-label="anchor" href="#cerebronexus-8521"></a></h2>
+<p>Fixes for the points CRAN’s review of 8.0.0 raised, so later versions can be submitted as they are. The same fixes go into the 8.0.0 resubmission.</p>
+<ul><li>
+<strong>Nothing the package runs in the user’s R session assigns objects in <code>.GlobalEnv</code> any more, and no code sets a seed or writes to <code>.Random.seed</code>.</strong> The few places that still draw random numbers (for example a random subset of cells to plot) use R’s generator as usual, so they follow the user’s own seed.
+<ul><li>The HLA &amp; TCR motif network is laid out without random numbers: each motif is laid out on its own (Kamada-Kawai, started from a circle) and the motifs are packed in rows, largest first. The picture stays the same for the same data, and the layout is much faster (0.9 s → 0.02 s for the HLA &amp; TCR demo).</li>
+<li>The Immune repertoire help examples draw their synthetic data from their own small generator instead of <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>.</li>
+<li>The Builder previews and Moran’s I take evenly spaced cells instead of a seeded random sample.</li>
+<li>The demo app (<code>shiny::runApp(system.file(package = "CerebroNexus"))</code>) and the Apps from <code><a href="../reference/createShinyApp.html">createShinyApp()</a></code> kept <code>Cerebro.options</code> (the Apps: their whole Viewer code) in <code>.GlobalEnv</code> when started with <code><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">shiny::runApp()</a></code>. They now keep it in the App’s own environment.</li>
+<li>A Viewer App puts the sidecar readers into <code>.GlobalEnv</code> only on a host without CerebroNexus installed (PR <a href="https://github.com/mihem/CerebroNexus/issues/308" class="external-link">#308</a>), no longer whenever the package is not loaded yet.</li>
+</ul></li>
+<li>
+<strong>Documentation.</strong> The description spells out TCR and HLA. The <code><a href="../reference/extractMonocleTrajectory.html">extractMonocleTrajectory()</a></code> example runs (in <code>\donttest{}</code>) on a small CellDataSet instead of <code>\dontrun{}</code>; monocle’s own <code>orderCells()</code> no longer runs with the current igraph. Examples that need a package from Suggests check for it with a visible <code>if (requireNamespace(...))</code> instead of roxygen’s <code>@examplesIf</code>, which hid the check. Commented-out code is gone from the <code><a href="../reference/addImmuneRepertoire.html">addImmuneRepertoire()</a></code> example, and the Seurat workflow vignette writes its <code>.crb</code> to <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.5.20" id="cerebronexus-8520">CerebroNexus 8.5.20<a class="anchor" aria-label="anchor" href="#cerebronexus-8520"></a></h2>
 <ul><li>

@@ -33,7 +33,7 @@ convertSCEToCerebro, or to any other tool that reads SCE."><meta property="og:im
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.20</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.21</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -275,36 +275,39 @@ not read.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="va">h5ad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".h5ad"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="exportToH5ad.html">exportToH5ad</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata/examples/example.crb"</span>, package <span class="op">=</span> <span class="st">"CerebroNexus"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  <span class="va">h5ad</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"rhdf5"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"SingleCellExperiment"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">h5ad</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".h5ad"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="exportToH5ad.html">exportToH5ad</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata/examples/example.crb"</span>, package <span class="op">=</span> <span class="st">"CerebroNexus"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    <span class="va">h5ad</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">sce</span> <span class="op">&lt;-</span> <span class="fu">readH5adAsSCE</span><span class="op">(</span><span class="va">h5ad</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="convertSCEToCerebro.html">convertSCEToCerebro</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="va">sce</span>,</span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"output"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    assay <span class="op">=</span> <span class="st">"X"</span>,</span></span>
+<span class="r-in"><span>    groups <span class="op">=</span> <span class="st">"sample"</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.</span>
-<span class="r-in"><span><span class="va">sce</span> <span class="op">&lt;-</span> <span class="fu">readH5adAsSCE</span><span class="op">(</span><span class="va">h5ad</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="convertSCEToCerebro.html">convertSCEToCerebro</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  <span class="va">sce</span>,</span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"output"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  assay <span class="op">=</span> <span class="st">"X"</span>,</span></span>
-<span class="r-in"><span>  groups <span class="op">=</span> <span class="st">"sample"</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Calculating most expressed genes and mean expression for each group...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Processing group: sample</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Most expressed genes and mean expression calculation completed.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] expression_matrix_mode = "auto": 1,000 cells, so "embedded".</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Initializing Cerebro object...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Adding expression data (embedded)...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Collecting available meta data...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Extracting all meta data columns...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Extracting dimensional reductions...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Will export the following dimensional reductions: UMAP</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Extracting tables of most expressed genes...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Extracting tables of mean expression...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Extracting marker genes table...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Overview of Cerebro object:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Calculating most expressed genes and mean expression for each group...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Processing group: sample</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Most expressed genes and mean expression calculation completed.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] expression_matrix_mode = "auto": 1,000 cells, so "embedded".</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Initializing Cerebro object...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Adding expression data (embedded)...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Collecting available meta data...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Extracting all meta data columns...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Extracting dimensional reductions...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Will export the following dimensional reductions: UMAP</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Extracting tables of most expressed genes...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Extracting tables of mean expression...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Extracting marker genes table...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Overview of Cerebro object:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> class: Cerebro</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.20</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.21</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: SingleCellExperiment</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> organism: Human</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of analysis: </span>
@@ -325,10 +328,11 @@ not read.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Immune repertoire:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> HLA typing: none</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Spatial data:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Saving Cerebro object to: /tmp/nix-shell-4245-3632291498/Rtmp1uNsMv/output/cerebro_SingleCellExperiment.crb</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:36:26] Done!</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Saving Cerebro object to: /tmp/nix-shell-4253-2722032759/RtmpcV1J3p/output/cerebro_SingleCellExperiment.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [14:54:12] Done!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Successfully exported: cerebro_SingleCellExperiment.crb</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

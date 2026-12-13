@@ -1,5 +1,50 @@
 # Changelog
 
+## CerebroNexus 8.5.21
+
+Fixes for the points CRAN’s review of 8.0.0 raised, so later versions
+can be submitted as they are. The same fixes go into the 8.0.0
+resubmission.
+
+- **Nothing the package runs in the user’s R session assigns objects in
+  `.GlobalEnv` any more, and no code sets a seed or writes to
+  `.Random.seed`.** The few places that still draw random numbers (for
+  example a random subset of cells to plot) use R’s generator as usual,
+  so they follow the user’s own seed.
+  - The HLA & TCR motif network is laid out without random numbers: each
+    motif is laid out on its own (Kamada-Kawai, started from a circle)
+    and the motifs are packed in rows, largest first. The picture stays
+    the same for the same data, and the layout is much faster (0.9 s →
+    0.02 s for the HLA & TCR demo).
+  - The Immune repertoire help examples draw their synthetic data from
+    their own small generator instead of
+    [`set.seed()`](https://rdrr.io/r/base/Random.html).
+  - The Builder previews and Moran’s I take evenly spaced cells instead
+    of a seeded random sample.
+  - The demo app
+    (`shiny::runApp(system.file(package = "CerebroNexus"))`) and the
+    Apps from
+    [`createShinyApp()`](https://www.mheming.com/CerebroNexus/reference/createShinyApp.md)
+    kept `Cerebro.options` (the Apps: their whole Viewer code) in
+    `.GlobalEnv` when started with
+    [`shiny::runApp()`](https://rdrr.io/pkg/shiny/man/runApp.html). They
+    now keep it in the App’s own environment.
+  - A Viewer App puts the sidecar readers into `.GlobalEnv` only on a
+    host without CerebroNexus installed (PR
+    [\#308](https://github.com/mihem/CerebroNexus/issues/308)), no
+    longer whenever the package is not loaded yet.
+- **Documentation.** The description spells out TCR and HLA. The
+  [`extractMonocleTrajectory()`](https://www.mheming.com/CerebroNexus/reference/extractMonocleTrajectory.md)
+  example runs (in `\donttest{}`) on a small CellDataSet instead of
+  `\dontrun{}`; monocle’s own `orderCells()` no longer runs with the
+  current igraph. Examples that need a package from Suggests check for
+  it with a visible `if (requireNamespace(...))` instead of roxygen’s
+  `@examplesIf`, which hid the check. Commented-out code is gone from
+  the
+  [`addImmuneRepertoire()`](https://www.mheming.com/CerebroNexus/reference/addImmuneRepertoire.md)
+  example, and the Seurat workflow vignette writes its `.crb` to
+  [`tempdir()`](https://rdrr.io/r/base/tempfile.html).
+
 ## CerebroNexus 8.5.20
 
 - **Removing one of two genes leaves the other, and no gene takes its

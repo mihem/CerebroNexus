@@ -91,29 +91,26 @@ sample tables are treated as absent.
 
 ``` r
 # \donttest{
-seurat <- readRDS(
-  system.file("extdata/examples/pbmc_seurat.rds", package = "CerebroNexus")
-)
-## A clone shared by ten cells of the first sample, in the shape
-## scRepertoire::combineTCR() returns (one data.frame per sample).
-sample <- as.character(seurat$sample[[1]])
-cells <- colnames(seurat)[seurat$sample == sample][1:10]
-tcr <- stats::setNames(list(data.frame(
-  barcode = cells,
-  CTgene = "TRAV1-2.TRAJ33.TRAC_TRBV6-1.TRBJ2-1.TRBC2",
-  CTnt = "TGTGCTGTGAGAGACAGC_TGCGCCAGCAGTGAA",
-  CTaa = "CAVRDSNYQLIW_CASSPGQGNEQFF",
-  CTstrict = paste0(
-    "TRAV1-2.TRAJ33.TRAC;TGTGCTGTGAGAGACAGC_",
-    "TRBV6-1.TRBJ2-1.TRBC2;TGCGCCAGCAGTGAA"
+if (requireNamespace("SeuratObject", quietly = TRUE)) {
+  seurat <- readRDS(
+    system.file("extdata/examples/pbmc_seurat.rds", package = "CerebroNexus")
   )
-)), sample)
-seurat <- addImmuneRepertoire(seurat, tcr = tcr, sample_col = "sample",
-                              verbose = FALSE)
+  ## A clone shared by ten cells of the first sample, in the shape that
+  ## combineTCR from scRepertoire returns (one data.frame per sample).
+  sample <- as.character(seurat$sample[[1]])
+  cells <- colnames(seurat)[seurat$sample == sample][1:10]
+  tcr <- stats::setNames(list(data.frame(
+    barcode = cells,
+    CTgene = "TRAV1-2.TRAJ33.TRAC_TRBV6-1.TRBJ2-1.TRBC2",
+    CTnt = "TGTGCTGTGAGAGACAGC_TGCGCCAGCAGTGAA",
+    CTaa = "CAVRDSNYQLIW_CASSPGQGNEQFF",
+    CTstrict = paste0(
+      "TRAV1-2.TRAJ33.TRAC;TGTGCTGTGAGAGACAGC_",
+      "TRBV6-1.TRBJ2-1.TRBC2;TGCGCCAGCAGTGAA"
+    )
+  )), sample)
+  seurat <- addImmuneRepertoire(seurat, tcr = tcr, sample_col = "sample",
+                                verbose = FALSE)
+}
 # }
-
-## Other inputs: Cell Ranger files, e.g.
-## addImmuneRepertoire(seurat, tcr = "filtered_contig_annotations.csv"),
-## or meta.data columns after scRepertoire::combineExpression():
-## addImmuneRepertoire(seurat)
 ```

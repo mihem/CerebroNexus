@@ -194,7 +194,7 @@ to export our Seurat object to a `.crb` file which can be loaded into
 CerebroNexus.
 
 \
-`crb_file`` ``<-`` `[`paste0`](https://rdrr.io/r/base/paste.html)`(``'cerebro_pbmc_seurat_'``, `[`Sys.Date`](https://rdrr.io/r/base/Sys.time.html)`(``)``, ``'.crb'``)`\
+`crb_file`` ``<-`` `[`file.path`](https://rdrr.io/r/base/file.path.html)`(`[`tempdir`](https://rdrr.io/r/base/tempfile.html)`(``)``, `[`paste0`](https://rdrr.io/r/base/paste.html)`(``'cerebro_pbmc_seurat_'``, `[`Sys.Date`](https://rdrr.io/r/base/Sys.time.html)`(``)``, ``'.crb'``)``)`\
 \
 [`exportFromSeurat`](https://www.mheming.com/CerebroNexus/reference/exportFromSeurat.md)`(`\
 `  ``seurat``,`\

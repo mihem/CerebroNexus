@@ -94,10 +94,12 @@ temporary file and moved into place only when complete.
 
 ``` r
 # \donttest{
-crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
-h5ad <- tempfile(fileext = ".h5ad")
-exportToH5ad(crb, h5ad)
+if (requireNamespace("rhdf5", quietly = TRUE)) {
+  crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
+  h5ad <- tempfile(fileext = ".h5ad")
+  exportToH5ad(crb, h5ad)
+  # The file opens in Python with read_h5ad from the anndata module.
+}
 #> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.
-# then, in Python: adata = anndata.read_h5ad("example.h5ad")
 # }
 ```

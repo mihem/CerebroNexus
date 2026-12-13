@@ -66,7 +66,7 @@ stored in `object@misc$enriched_pathways$<marker_genes_input>_enrichr`
 ## Examples
 
 ``` r
-if (interactive()) {
+if (interactive() && requireNamespace("SeuratObject", quietly = TRUE)) {
   pbmc <- readRDS(system.file("extdata/examples/pbmc_seurat.rds",
     package = "CerebroNexus"))
   pbmc <- getEnrichedPathways(

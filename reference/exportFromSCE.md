@@ -179,30 +179,32 @@ from scanpy's `uns`.
 
 ``` r
 # \donttest{
-pbmc <- readRDS(system.file("extdata/examples/pbmc_SCE.rds",
-  package = "CerebroNexus"))
-exportFromSCE(
-  object = pbmc,
-  file = file.path(tempdir(), 'pbmc_SCE.crb'),
-  experiment_name = 'PBMC',
-  organism = 'hg',
-  groups = c('sample','cluster'),
-  nUMI = 'nUMI',
-  nGene = 'nGene',
-  use_delayed_array = FALSE,
-  verbose = TRUE
-)
-#> [14:36:13] expression_matrix_mode = "auto": 80 cells, so "embedded".
-#> [14:36:13] Initializing Cerebro object...
-#> [14:36:13] Adding expression data (embedded)...
-#> [14:36:13] Collecting available meta data...
-#> [14:36:13] Extracting all meta data columns...
-#> [14:36:13] Extracting dimensional reductions...
-#> [14:36:13] Will export the following dimensional reductions: UMAP
-#> [14:36:13] No trajectories to extract...
-#> [14:36:13] Overview of Cerebro object:
+if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
+  pbmc <- readRDS(system.file("extdata/examples/pbmc_SCE.rds",
+    package = "CerebroNexus"))
+  exportFromSCE(
+    object = pbmc,
+    file = file.path(tempdir(), 'pbmc_SCE.crb'),
+    experiment_name = 'PBMC',
+    organism = 'hg',
+    groups = c('sample','cluster'),
+    nUMI = 'nUMI',
+    nGene = 'nGene',
+    use_delayed_array = FALSE,
+    verbose = TRUE
+  )
+}
+#> [14:53:58] expression_matrix_mode = "auto": 80 cells, so "embedded".
+#> [14:53:58] Initializing Cerebro object...
+#> [14:53:58] Adding expression data (embedded)...
+#> [14:53:58] Collecting available meta data...
+#> [14:53:58] Extracting all meta data columns...
+#> [14:53:58] Extracting dimensional reductions...
+#> [14:53:58] Will export the following dimensional reductions: UMAP
+#> [14:53:58] No trajectories to extract...
+#> [14:53:58] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.20
+#> exporter package version: 8.5.21
 #> experiment name: PBMC
 #> organism: hg
 #> date of analysis: 
@@ -221,7 +223,7 @@ exportFromSCE(
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [14:36:13] Saving Cerebro object to: /tmp/nix-shell-4245-3632291498/Rtmp1uNsMv/pbmc_SCE.crb
-#> [14:36:13] Done!
+#> [14:53:58] Saving Cerebro object to: /tmp/nix-shell-4253-2722032759/RtmpcV1J3p/pbmc_SCE.crb
+#> [14:53:58] Done!
 # }
 ```
