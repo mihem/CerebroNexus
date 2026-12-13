@@ -69,11 +69,19 @@ chosen_remove_page <- function() {
     expect_false(is.null(at), info = selector)
     browser$Input$dispatchMouseEvent(type = "mouseMoved", x = at$x, y = at$y)
     browser$Input$dispatchMouseEvent(
-      type = "mousePressed", x = at$x, y = at$y, button = "left", clickCount = 1
+      type = "mousePressed",
+      x = at$x,
+      y = at$y,
+      button = "left",
+      clickCount = 1
     )
     Sys.sleep(0.1)
     browser$Input$dispatchMouseEvent(
-      type = "mouseReleased", x = at$x, y = at$y, button = "left", clickCount = 1
+      type = "mouseReleased",
+      x = at$x,
+      y = at$y,
+      button = "left",
+      clickCount = 1
     )
     Sys.sleep(0.3)
   }
