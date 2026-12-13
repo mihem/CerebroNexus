@@ -8688,6 +8688,7 @@ body .box > .box-header .cerebro-info-btn {
 body .box > .box-header > .box-tools {
   top: 50%;
   transform: translateY(-50%);
+}
 .cv-pane.cv-chosen-hover { outline: 2px solid var(--c-amber-600, #ea6a0f); outline-offset: 1px; }
 .cerebro-ms-chip { cursor: default; }
 .cv-chosen-card {
