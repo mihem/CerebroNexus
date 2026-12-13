@@ -31,30 +31,12 @@ spatial_projection_scene <- reactive({
 
   spatial_names <- availableSpatial()
   metadata <- viewerProjectionFirstFrameMetadata()
-  section_samples <- spatial_section_samples()
-  sample_values <- unique(unlist(section_samples$values, use.names = FALSE))
-  sample_fields <- section_samples$fields
+  sample_fields <- spatial_section_samples()$fields
   metadata_cols <- setdiff(
     metadata_cols,
     unique(c(sample_fields, spatial_sample_fields))
   )
-  default_sample <- if (length(sample_values)) sample_values[[1L]] else ""
   requested_sample <- input[["spatial_projection_sample"]]
-  selected_sample <- if (dataset_changed) {
-    default_sample
-  } else {
-    requested_sample %||% default_sample
-  }
-  if (!selected_sample %in% sample_values) {
-    selected_sample <- default_sample
-  }
-  if (nzchar(selected_sample)) {
-    spatial_names <- spatial_names[vapply(
-      section_samples$values[spatial_names],
-      function(values) selected_sample %in% values,
-      logical(1)
-    )]
-  }
   ## The single view's section. In the grid the scene keeps the one it had:
   ## changing among several sections only rearranges the drawn panels.
   chosen_sections <- spatial_projection_chosen_sections(
@@ -76,6 +58,18 @@ spatial_projection_scene <- reactive({
   }
   if (is.null(current_spatial) || !(current_spatial %in% spatial_names)) {
     current_spatial <- spatial_names[[1L]]
+  }
+  ## The Sample field follows the section: it offers the section's samples
+  ## when it holds several, and is left out otherwise.
+  sample_choice <- spatial_section_sample_choice(
+    current_spatial,
+    if (dataset_changed) "" else requested_sample %||% ""
+  )
+  selected_sample <- sample_choice$sample
+  sample_values <- if (nzchar(selected_sample)) {
+    sample_choice$samples
+  } else {
+    character()
   }
   spatial_choices <- stats::setNames(spatial_names, spatial_names)
   ## The section's cells by metadata row, kept for the data set: no cell name
@@ -407,40 +401,27 @@ spatial_background_selection_scope <- reactiveVal(NULL)
 
 ## The FOV, sample and ROI the background picker is for: the bound scene
 ## inputs or, until they bind, the values they will bind with (the first
-## sample when there are several, the first section showing it), as the frame
-## takes them (obj_projection_parameters_plot.R). Published on change only, so
-## the scene controls binding in the browser do not render the picker again.
+## section, and its first sample when it holds several), as the frame takes
+## them (obj_projection_parameters_plot.R). Published on change only, so the
+## scene controls binding in the browser do not render the picker again.
 spatial_background_scope <- reactive({
   req(data_set())
   spatial_names <- availableSpatial()
   req(length(spatial_names) > 0)
-  selected_sample <- input[["spatial_projection_sample"]]
-  if (
-    is.null(selected_sample) &&
-      !"spatial_projection_sample" %in% isolate(names(input))
-  ) {
-    samples <- tryCatch(
-      unique(unlist(spatial_section_samples()$values, use.names = FALSE)),
-      error = function(error) character()
-    )
-    selected_sample <- if (length(samples) > 1L) samples[[1L]] else ""
-  }
-  selected_sample <- selected_sample %||% ""
   current_spatial <- spatial_projection_single_section(
     input,
     availableSpatial()
   )
   if (is.null(current_spatial) || !(current_spatial %in% spatial_names)) {
-    shown <- tryCatch(
-      spatial_sample_sections(selected_sample)$sections,
-      error = function(error) character()
-    )
-    current_spatial <- if (length(shown) && shown[[1L]] %in% spatial_names) {
-      shown[[1L]]
-    } else {
-      spatial_names[[1L]]
-    }
+    current_spatial <- spatial_names[[1L]]
   }
+  selected_sample <- tryCatch(
+    spatial_section_sample_choice(
+      current_spatial,
+      input[["spatial_projection_sample"]] %||% ""
+    )$sample,
+    error = function(error) ""
+  )
   roi_values <- spatial_section_scope(
     current_spatial,
     selected_sample,

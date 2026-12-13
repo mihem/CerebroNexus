@@ -20,7 +20,7 @@ test_that("Spatial styling and colour edits do not resample observations", {
     viewerProjectionFirstFrameMetadata <- function() metadata
     getGroups <- function() character()
     viewerProjectionGroupFilters <- function(...) list()
-    spatial_projection_selected_sample <- function() {
+    spatial_projection_selected_sample <- function(spatial_name = NULL) {
       input$spatial_projection_sample %||% ""
     }
     sys.source(

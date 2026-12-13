@@ -52,18 +52,20 @@ spatial_projection_controls <- reactiveVal(NULL)
 ## multi-select), so presence in `input` separates "not yet bound" from "none".
 spatial_input_bound <- function(id) id %in% isolate(names(input))
 
-## Until the Sample control has bound, the sample it will select: the first
-## when there are several (it is shown only then).
-spatial_projection_selected_sample <- function() {
-  value <- input[["spatial_projection_sample"]]
-  if (is.null(value) && !spatial_input_bound("spatial_projection_sample")) {
-    samples <- unique(unlist(
-      spatial_section_samples()$values,
-      use.names = FALSE
-    ))
-    return(if (length(samples) > 1L) samples[[1L]] else "")
+## The sample the single view of `spatial_name` shows: the Sample field's
+## value when the section holds it, the section's first sample until the field
+## binds, and "" (the whole section) for a section of one sample, which shows
+## no Sample field (spatial_section_sample_choice()).
+spatial_projection_selected_sample <- function(
+  spatial_name = spatial_projection_single_section(input, availableSpatial())
+) {
+  if (is.null(spatial_name)) {
+    spatial_name <- availableSpatial()[1L]
   }
-  value %||% ""
+  spatial_section_sample_choice(
+    spatial_name,
+    input[["spatial_projection_sample"]] %||% ""
+  )$sample
 }
 
 observe(
@@ -77,13 +79,8 @@ observe(
     chosen <- spatial_projection_chosen_sections(input, availableSpatial())
     ## A field emptied on its way to another section keeps what is drawn.
     req(length(chosen) || !spatial_input_bound("spatial_projection_sections"))
+    ## Nothing chosen yet: the first section, as the scene takes it.
     projection <- if (length(chosen)) chosen[[1L]] else NULL
-    if (is.null(projection)) {
-      ## Nothing chosen yet: the first section of the shown sample.
-      projection <- spatial_sample_sections(
-        spatial_projection_selected_sample()
-      )$sections[1L]
-    }
     if (is.null(projection) || !(projection %in% spatial_names)) {
       projection <- spatial_names[[1L]]
     }
@@ -387,7 +384,7 @@ spatial_projection_parameters_plot_current <- reactive({
   n_dimensions <- ncol(spatial_data$coordinates)
   spatial_name <- controls$projection
   dataset <- viewer_current_dataset_key()
-  selected_sample <- spatial_projection_selected_sample()
+  selected_sample <- spatial_projection_selected_sample(spatial_name)
   ## The section's ROIs for the sample, from its cells' metadata rows (the
   ## Viewer Pack's section index), kept per section and data set. They depend
   ## only on the section and sample, so colour or feature changes reuse them.
