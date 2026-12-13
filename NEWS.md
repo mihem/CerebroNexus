@@ -1,4 +1,4 @@
-# CerebroNexus 8.5.22
+# CerebroNexus 8.7.0
 
 - **Large demos: one path from public data to a Viewer app.** `run-demo.R`
   turns 12 public data sets into Builder inputs and Viewer files, and with
