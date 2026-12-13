@@ -1,4 +1,4 @@
-# CerebroNexus 8.5.23
+# CerebroNexus 8.6.0
 
 - **Gene ID conversion converts a pasted list.** Paste gene symbols or IDs (one per line, or separated by commas or spaces) and each is matched by symbol in any case, Ensembl ID, Gencode ID with or without version, or Havana ID; terms without a match are listed, and the result can be copied or downloaded. The organism now follows the data set instead of always starting on mouse. Genes the data set has are marked in both tables, can be shown alone, and their symbols open them in the Gene expression tab. The page has the same heading and toolbar as the others, denser rows, and IDs in a monospace face.
 - **The composition card follows Colour by.** It used to count cell types whenever the data set had them, so a plot coloured by cluster showed a card by cell type. It now counts the groups the plot is coloured by, falling back to cell type, on every page and in Linked views. The card also has a strip showing the whole selection at once, a quieter header, and keeps its title, count and strip when collapsed.
