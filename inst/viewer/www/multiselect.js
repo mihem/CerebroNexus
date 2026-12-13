@@ -79,11 +79,16 @@
     var wrapper = instance.$wrapper && instance.$wrapper[0];
     if (!wrapper) return;
     var settings = instance.settings || {};
-    var all = Object.keys(instance.options || {});
     var multi = settings.mode === "multi";
-    var only = !settings.load && !settings.create && all.length === 1 &&
-      instance.items.length === 1 && String(instance.items[0]) === all[0] &&
+    // The options are listed only for a field that could be locked: a gene
+    // field (23,000 options) never needs them.
+    var only = !settings.load && !settings.create &&
+      instance.items.length === 1 &&
       (!multi || LOCKABLE_MULTI.indexOf(instance.$input[0].id) >= 0);
+    if (only) {
+      var all = Object.keys(instance.options || {});
+      only = all.length === 1 && String(instance.items[0]) === all[0];
+    }
     if (only === !!instance._cerebroOnlyOption) return;
     instance._cerebroOnlyOption = only;
     wrapper.classList.toggle("cerebro-single-option", only);
@@ -99,6 +104,19 @@
       }
       instance.unlock();
     }
+  }
+
+  // Selectize fires option_add once per option, also for a list added in one
+  // call (gene-selector.js adds every gene at once). Checking at each event
+  // went through all options each time: 23,000 genes froze the page for over
+  // a minute. The check runs once, after the events of one call.
+  function queueSingleOption(instance) {
+    if (instance._cerebroOnlyQueued) return;
+    instance._cerebroOnlyQueued = true;
+    Promise.resolve().then(function () {
+      instance._cerebroOnlyQueued = false;
+      syncSingleOption(instance);
+    });
   }
 
   // The Immune repertoire page's lists are plain <select>s (their options must
@@ -219,7 +237,7 @@
       select._cerebroOnlyInstance = instance;
       ["option_add", "option_remove", "option_clear", "item_add", "item_remove"]
         .forEach(function (name) {
-          instance.on(name, function () { syncSingleOption(instance); });
+          instance.on(name, function () { queueSingleOption(instance); });
         });
     }
     syncSingleOption(instance);
