@@ -23,15 +23,13 @@ knitr::opts_chunk$set(
 
 # Overview
 
-There are two ways to let other people browse your `.crb` files:
+The [Builder](build_a_data_set_by_pointing.html) creates the App for you.
+Open it with `launchCerebroBuilder()`. In **Build**, choose a public Viewer App
+or one with login. The Builder bundles each `.crb` with its H5 file if it has one.
 
-| Route | Use it when |
-|---|---|
-| `launchCerebro(mode = "closed")` | You start the app yourself, on your computer or on a server with CerebroNexus installed, and want to show fixed data sets without uploads. |
-| `createShinyApp()` | You want a directory that runs on its own: hand it to a colleague, or deploy it to Shiny Server, Posit Connect or shinyapps.io. |
-
-Both can show several data sets with a switcher and your own welcome message;
-`createShinyApp()` can also set the page the App opens on.
+In R, use [`createShinyApp()`](#build-a-self-contained-app) to build the same
+kind of directory for a colleague or a Shiny host. To serve fixed data sets
+directly from your R session, use `launchCerebro(mode = "closed")`.
 
 # Launch with pre-loaded data sets
 
@@ -453,7 +451,7 @@ A `.crb` in a retired format is rejected during preflight, before anything is
 written, with `uses a retired format ... Convert it once with
 CerebroNexus::convertCerebro()`. See
 [Older files and retired formats](million_cell_crb_artifacts.html#older-files-and-retired-formats)
-for what counts as retired.
+for the conversion command.
 
 ### Private data and spatial assets
 
