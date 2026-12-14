@@ -27,19 +27,46 @@ The [Builder](build_a_data_set_by_pointing.html) creates the App for you.
 Open it with `launchCerebroBuilder()`. In **Build**, choose a public Viewer App
 or one with login. The Builder bundles each `.crb` with its H5 file if it has one.
 
-In R, use [`createShinyApp()`](#build-a-self-contained-app) to build the same
-kind of directory for a colleague or a Shiny host. To serve fixed data sets
-directly from your R session, use `launchCerebro(mode = "closed")`.
+# Build a self-contained app
 
-# Launch with pre-loaded data sets
+<span id="setup"></span>
+<span id="quick-start"></span>
 
-Provide the data path and closed mode to `launchCerebro()`. In closed mode, users
-cannot upload their own data sets, which is useful when you share data on a web
-server, for example alongside a publication.
+In R, use `createShinyApp()` to build a directory you can share. This example
+uses the bundled PBMC data. Replace `crb` with the path to your own data set
+and choose where to write the app.
+
+```{r build-pbmc-app}
+library(CerebroNexus)
+
+crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
+out_dir <- file.path(getwd(), "pbmc_app")
+
+createShinyApp(
+  cerebro_data = c("PBMC example" = crb),
+  result_dir = out_dir,
+  launch_browser = FALSE
+)
+```
+
+Open the app locally:
+
+```{r, purl=FALSE}
+shiny::runApp(out_dir)
+```
+
+To share it, copy the whole `pbmc_app` directory. It includes the Viewer, the
+`.crb`, and any H5 or immune repertoire files recorded in the `.crb`.
+See [Deploying the bundle](#deploying-the-bundle) for the R packages your host needs.
+
+# Show a fixed data set from your R session {#launch-with-pre-loaded-data-sets}
+
+To show a data set directly from R, pass its path to `launchCerebro()` with
+`mode = "closed"`. Visitors can browse the data you supply. Uploads are disabled.
 
 ```{r}
 launchCerebro(
-  crb_file_to_load = "~/Cerebro/data_sets/pbmc_v3.crb",
+  crb_file_to_load = crb,
   mode = "closed"
 )
 ```
@@ -65,65 +92,17 @@ custom_welcome_message <- '<h3 style="text-align: center; margin-top: 0px"><stro
   Please contact us at ... if you have any questions.</p>'
 
 launchCerebro(
-  crb_file_to_load = "~/Cerebro/data_sets/pbmc_v3.crb",
+  crb_file_to_load = crb,
   mode = "closed",
   welcome_message = custom_welcome_message
 )
 ```
 
-# Build a self-contained app
-
-`createShinyApp()` bundles a CerebroNexus Shiny app into a single output directory. It copies the Shiny sources shipped under `inst/viewer/`, the requested `.crb` (or `.rds`) data file(s), and the `inst/extdata/` reference files, and writes an `app.R` that wires everything together with a pre-built `Cerebro.options` list. The result is a directory you can serve directly with `shiny-server`, drop behind `rsconnect`/Posit Connect, or launch locally with `shiny::runApp()` — no further calls into `CerebroNexus` are required at runtime.
-
-The workflow is self-contained: the sibling H5 matrix and the immune repertoire
-sidecar, if the `.crb` has them, are copied next to the `.crb`. The generated
-app needs no path outside its own directory.
-
-Self-contained refers to the application code and data, not an embedded R installation. The destination still needs R and the Viewer packages from the exporting version's `DESCRIPTION` Imports, plus backend/content dependencies used by the selected datasets (`BPCells`, `rhdf5`/`HDF5Array`, or `shinymanager >= 1.1.0` for login). Installing the matching CerebroNexus version with the needed optional packages is a convenient way to provision that runtime, although the exported App does not call back into the package.
-
-This is the recommended path when you want to hand a colleague a runnable copy of Cerebro pre-loaded with a specific data set without making them install the package themselves, pin the Shiny sources at a known revision alongside the data, or deploy to a host that doesn't run R interactively (Shiny Server or `shinyapps.io`, for example).
-
-## Setup
-
-The package ships an example `.crb` in `inst/extdata/examples/`, which we use throughout this vignette.
-
-```{r}
-library(CerebroNexus)
-
-crb <- system.file("extdata/examples/example.crb", package = "CerebroNexus")
-file.exists(crb)
-#> [1] TRUE
-```
-
-## Quick start
-
-`cerebro_data` must be a **named** character vector (or list). Names must be non-missing and unique because they are the data set identities used in links; unless you set `dataset_labels`, they are also the names shown in the **Dataset** dropdown. The values are paths to `.crb` (or `.rds`) files.
-
-```{r}
-out_dir <- file.path(tempdir(), "cerebro_app")
-
-createShinyApp(
-  cerebro_data = c("PBMC example" = crb),
-  result_dir   = out_dir,
-  launch_browser = FALSE
-)
-```
-
-After this call, `out_dir` contains the generated `app.R`, a copy of the Shiny sources under `viewer/`, the reference files under `extdata/`, the data file(s) under `private-data/`, and a `cerebro_config.rds` holding the serialized `Cerebro.options`. The `private-data/` directory is private to the R process: the generated app does not register it as an HTTP resource.
-
-Launch it locally:
-
-```{r, purl=FALSE}
-shiny::runApp(out_dir)
-```
-
-On Linux, `bash viewer/start-linux.sh` from `out_dir` prepares authentication-file permissions and starts the App. For Shiny Server/systemd, initialize with `sudo bash viewer/start-linux.sh --prepare-only --user shiny` using the real service account, then start the service normally. See `viewer/AUTHENTICATION-DEPLOYMENT.md` in the exported directory.
-
-## Common parameters
+# Common parameters for `createShinyApp()` {#common-parameters}
 
 | argument | purpose |
 |---|---|
-| `cerebro_data` | named vector/list of `.crb` (or `.rds`) paths; labels and resolved source files must both be unique |
+| `cerebro_data` | named vector or list of distinct `.crb` or `.rds` paths. Give each file a unique name for links and the **Dataset** menu. Use `dataset_labels` to change the displayed names. |
 | `result_dir` | output directory (required; portable basename outside the reserved lock namespace) |
 | `overwrite` | replace `result_dir` after a complete staged build; with `FALSE`, the destination must be absent or empty |
 | `max_request_size` | finite positive numeric request cap in MB; defaults to `8000`; closed Viewers use at most 6 MiB |
@@ -315,8 +294,8 @@ page; switching later to a compatible dataset does not redirect the user after
 manual navigation. Restored shared links take precedence over this default.
 
 `createShinyApp()` has the same `welcome_message` argument as `launchCerebro()`
-(see [Launch with pre-loaded data sets](#launch-with-pre-loaded-data-sets)); it
-sets the text on the Data info page of the generated app.
+to set the text on the Data info page. See the [example for a fixed data
+set](#launch-with-pre-loaded-data-sets).
 
 # External Extra material tables
 
@@ -368,8 +347,14 @@ supply for those keys is overwritten.
 
 # Deploying the bundle
 
-The output directory is self-contained: shipping the folder is all that is
-required. Three common targets:
+The host needs R and the Viewer packages. Installing the version of CerebroNexus
+used to build the app provides its required packages. Include any optional
+packages your data or login uses, such as `BPCells`, `rhdf5`/`HDF5Array`,
+or `shinymanager >= 1.1.0` for login.
+
+On Linux, `bash viewer/start-linux.sh` from `out_dir` prepares authentication-file permissions and starts the App. For Shiny Server/systemd, initialize with `sudo bash viewer/start-linux.sh --prepare-only --user shiny` using the real service account, then start the service normally. See `viewer/AUTHENTICATION-DEPLOYMENT.md` in the exported directory.
+
+Choose how to run or publish the app:
 
 ```{r, purl=FALSE}
 # 1. Local

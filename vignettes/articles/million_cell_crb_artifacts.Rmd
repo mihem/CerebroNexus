@@ -12,9 +12,12 @@ vignette: >
 
 # Choose an expression backend
 
-The [Builder](build_a_data_set_by_pointing.html) chooses the expression backend,
-shows it in **Review**, and keeps the files together. In R, use
-`exportFromSeurat(..., expression_matrix_mode = "h5")` for on-disk expression.
+The [Builder](build_a_data_set_by_pointing.html) chooses where to store the
+expression matrix. In **Review**, you can see whether it will go inside the
+`.crb` or in a separate `.h5` file. The Builder keeps the files together.
+
+In R, use `exportFromSeurat(..., expression_matrix_mode = "h5")` to write the
+matrix to a separate file.
 `convertSeuratToCerebro()` accepts the same setting.
 
 | Mode | Practical use | Files to keep together |
