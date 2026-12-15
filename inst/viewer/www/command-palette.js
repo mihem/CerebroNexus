@@ -194,7 +194,11 @@
     list = overlay.querySelector(".cn-cmdk-list");
     input.addEventListener("input", function () { active = 0; render(); });
     input.addEventListener("keydown", function (event) {
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (event.isComposing) return;
+      if (event.key === "Tab") {
+        // The combobox is the dialog's only tab stop.
+        event.preventDefault();
+      } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         if (!items.length) return;
         active = (active + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
@@ -226,6 +230,13 @@
     if (!overlay) build();
     if (!overlay.hidden) { input.select(); return; }
     returnFocus = document.activeElement;
+    document.dispatchEvent(new CustomEvent("cerebro:overlay-opening", {
+      detail: { owner: "command-palette" }
+    }));
+    // Opening search closes the phone sidebar and makes its trigger inert.
+    if (returnFocus && returnFocus.closest("[inert]")) {
+      returnFocus = document.querySelector(".sidebar-toggle");
+    }
     overlay.hidden = false;
     document.documentElement.classList.add("cn-cmdk-open");
     input.value = "";

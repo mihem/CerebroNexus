@@ -809,7 +809,21 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "})()"
   )
 
-  desktop <- app$get_js(geometry_js)
+  ## is-filled survives tab switches. Wait for the new toolbar and plot
+  ## geometry to settle independently of whether it fits the viewport.
+  settled_geometry <- function() {
+    previous <- NULL
+    stable <- 0L
+    for (attempt in 1:50) {
+      current <- app$get_js(geometry_js)
+      stable <- if (identical(current, previous)) stable + 1L else 0L
+      if (stable >= 3L) return(current)
+      previous <- current
+      Sys.sleep(0.1)
+    }
+    stop("Immune repertoire layout did not settle")
+  }
+  desktop <- settled_geometry()
   expect_gte(desktop$fillHeight, 240)
   expect_lte(desktop$fillBottom, desktop$viewportHeight)
   expect_identical(desktop$fillOverflow, "visible")
@@ -1051,7 +1065,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     timeout = 10000
   )
 
-  narrow <- app$get_js(geometry_js)
+  narrow <- settled_geometry()
   expect_lte(narrow$toolbarBottom, narrow$vizTop + 1)
   expect_lte(narrow$wrapperScrollWidth, narrow$wrapperClientWidth)
   expect_gte(narrow$fillHeight, 240)
@@ -1080,7 +1094,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     timeout = 10000
   )
 
-  phone <- app$get_js(geometry_js)
+  phone <- settled_geometry()
   expect_lte(phone$toolbarBottom, phone$vizTop + 1)
   expect_gte(phone$fillHeight, 240)
 
@@ -1093,9 +1107,30 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   )
   expect_true(isTRUE(page_no_hscroll))
 
+  ## A scripted click on an off-screen link would bypass the mobile menu.
+  expect_true(app$get_js(paste0(
+    "(() => {const t=document.querySelector('.sidebar-toggle');",
+    "const r=t.getBoundingClientRect();",
+    "return t.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()"
+  )))
+  app$click(selector = ".sidebar-toggle")
+  app$wait_for_js("document.body.classList.contains('sidebar-open')")
+  ## Search takes over the phone dialog. Escape returns to a usable toggle.
+  app$click(selector = "[data-command-palette]")
+  app$wait_for_js("document.activeElement.matches('.cn-cmdk-input')")
+  expect_false(app$get_js("document.body.classList.contains('sidebar-open')"))
+  app$run_js(paste0(
+    "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',",
+    "{key:'Escape', bubbles:true}));"
+  ))
+  expect_true(app$get_js("document.activeElement.matches('.sidebar-toggle')"))
+  app$click(selector = ".sidebar-toggle")
+  app$wait_for_js("document.body.classList.contains('sidebar-open')")
+  app$click(selector = 'a[href="#shiny-tab-overview"]')
+  app$wait_for_js("!document.body.classList.contains('sidebar-open')")
+
   ## The mobile shell must clear the fixed navigation toggle, and an inactive
   ## cohort card must not reserve height beyond the toolbar's 7px separator.
-  app$click(selector = 'a[href="#shiny-tab-overview"]')
   app$wait_for_js(
     paste0(
       "document.querySelector('#shiny-tab-overview ",

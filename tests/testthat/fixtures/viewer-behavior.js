@@ -476,6 +476,8 @@ window.viewerScenarios = {
     t.resetPaint();reply({gene:'',ok:false});await t.settle();
     // No gene before and none now: only the colour bar's room can call for a draw.
     t.equal(draws(),size()===before?0:1,'Drawn only for a new panel size, and once');
+    t.resetPaint();reply({gene:'',ok:false});await t.settle();
+    t.equal(draws(),0,'An unchanged unavailable gene leaves the canvas alone');
     reply({gene:'G',ok:true,v:[0,128,255],max:3});await t.settle();
     t.resetPaint();reply({gene:'G',ok:false});await t.settle();
     t.check(draws()>0,'A gene that is no longer available is drawn away');

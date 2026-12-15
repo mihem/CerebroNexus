@@ -17317,9 +17317,9 @@
         clipRange();
         if (colorBy === GENE_MODE) {
           renderColorbar(true, null, m.gene + ' — not available');
-          // Without a previous gene the points are already drawn without one:
-          // only the colour bar can have moved the panels.
-          if (hadGene) drawAll(); else resizeAll(true);
+          // With no previous gene the points are unchanged. The grid's
+          // ResizeObserver already watches cv-cbar and fits it after layout.
+          if (hadGene) drawAll();
           updateMoranBadges();
         }
         return;

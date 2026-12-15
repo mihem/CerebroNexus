@@ -6838,6 +6838,13 @@ body .cn-page-bar > .cerebro-viz-toolbar {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* Keep the gene controls together when they fit across the page but not
+   between the title and the actions. Longer selections can still wrap. */
+@media (min-width: 768px) {
+  #shiny-tab-geneExpression .cn-page-bar .cerebro-viz-primary {
+    flex-basis: max-content;
+  }
+}
 /* Each control's output wrapper lets its field flow in the bar's row (a
    hidden conditional keeps its inline display: none). */
 .cn-page-bar .cerebro-viz-primary > .shiny-html-output,
