@@ -56,7 +56,7 @@ activate_ir_tab <- function(app, timeout = 60000) {
       "var active=document.querySelector(",
       "'#ir_tabs li.active a[data-value=\"Clonal UMAP\"]');",
       "var receptor=document.querySelector('#ir_p_umap_receptor');",
-      "return !!tabs && !!active && !!receptor && receptor.options.length>0;",
+      "return !!tabs && !!active && !!receptor && (receptor.selectize?Object.keys(receptor.selectize.options).length:receptor.options.length)>0;",
       "})()"
     ),
     timeout = timeout
@@ -113,23 +113,25 @@ test_that("Group by is visible on plots whose grouping it drives", {
   # multiselect.js has turned into a selectize field is laid out as its wrapper).
   groupby_visible <- function() {
     app$wait_for_js(
-      "(function(){var e=document.querySelector('#ir_groupBy');return !!e && (e.offsetParent!==null || (!!e.selectize && e.selectize.$wrapper[0].offsetParent!==null));})()",
+      "(function(){var e=document.querySelector('#ir_groupBy'),c=e&&(e.selectize?e.selectize.$wrapper[0]:e);return !!c && c.offsetParent!==null;})()",
       timeout = 45000
     )
     TRUE
   }
   n_options <- function(id) {
     app$get_js(sprintf(
-      "(function(){var e=document.querySelector('#%s');return e?e.querySelectorAll('option').length:0;})();",
+      "(function(){var e=document.querySelector('#%s');return e?(e.selectize?Object.keys(e.selectize.options).length:e.options.length):0;})();",
       id
     ))
   }
   # The field shows the option the page's <select> holds (the server moves it
-  # through updateSelectInput(), which the field is not told of by Shiny).
+  # through updateSelectInput(), which the field is not told of by Shiny). The
+  # label is the field's own option: selectize empties the text of the <select>'s
+  # <option> for an empty value ("None"), where the field still shows it.
   field_shows_value <- function(id) {
     app$wait_for_js(
       sprintf(
-        "(function(){var e=document.querySelector('#%s');if(!e||!e.selectize)return false;var o=e.options[e.selectedIndex];return !!o && e.selectize.$control.text().trim()===o.text.trim();})()",
+        "(function(){var e=document.querySelector('#%s');if(!e||!e.selectize)return false;var o=e.selectize.options[e.value]||e.options[e.selectedIndex];if(!o)return false;var t=o.text!==undefined?o.text:o.label;return e.selectize.$control.text().trim()===String(t).trim();})()",
         id
       ),
       timeout = 20000
@@ -155,7 +157,7 @@ test_that("Group by is visible on plots whose grouping it drives", {
     ""
   )
   app$wait_for_js(
-    "(function(){var x=document.querySelector('#ir_pair_x_group'),y=document.querySelector('#ir_pair_y_group');return !!x && !!y && x.querySelectorAll('option').length>=2 && y.querySelectorAll('option').length>=2;})()",
+    "(function(){var x=document.querySelector('#ir_pair_x_group'),y=document.querySelector('#ir_pair_y_group');return !!x && !!y && (x.selectize?Object.keys(x.selectize.options).length:x.options.length)>=2 && (y.selectize?Object.keys(y.selectize.options).length:y.options.length)>=2;})()",
     timeout = 45000
   )
   expect_true(isTRUE(app$get_js(
@@ -182,7 +184,7 @@ test_that("Group by is visible on plots whose grouping it drives", {
   ))
   expect_true(field_shows_value("ir_pair_y_group"))
   expect_true(isTRUE(app$get_js(
-    "(function(){return document.querySelector('#ir_groupBy option[value=\"cell_type\"]') !== null;})();"
+    "(function(){var e=document.querySelector('#ir_groupBy');return !!(e&&e.selectize&&e.selectize.options['cell_type']);})();"
   )))
   app$set_inputs(ir_groupBy = "cell_type", wait_ = FALSE)
   app$wait_for_idle(timeout = 45000)
@@ -193,7 +195,7 @@ test_that("Group by is visible on plots whose grouping it drives", {
     "cell_type"
   )
   app$wait_for_js(
-    "(function(){var x=document.querySelector('#ir_pair_x_group'),y=document.querySelector('#ir_pair_y_group');return !!x && !!y && x.querySelectorAll('option').length>=2 && y.querySelectorAll('option').length>=2;})()",
+    "(function(){var x=document.querySelector('#ir_pair_x_group'),y=document.querySelector('#ir_pair_y_group');return !!x && !!y && (x.selectize?Object.keys(x.selectize.options).length:x.options.length)>=2 && (y.selectize?Object.keys(y.selectize.options).length:y.options.length)>=2;})()",
     timeout = 45000
   )
   expect_gte(as.numeric(n_options("ir_pair_x_group")), 2)
@@ -202,18 +204,13 @@ test_that("Group by is visible on plots whose grouping it drives", {
   # previous value must not stay in the list.
   for (id in c("ir_pair_x_group", "ir_pair_y_group")) {
     expect_true(field_shows_value(id), info = id)
-    listed <- function(of) {
-      app$get_js(sprintf(
-        "(function(){var e=document.querySelector('#%s');return (%s).map(String).sort().join('|');})()",
-        id,
-        of
-      ))
-    }
-    expect_equal(
-      listed("Object.keys(e.selectize.options)"),
-      listed("Array.from(e.options).map(function(o){return o.value;})"),
-      info = id
-    )
+    # The field's own list holds the new groups only (selectize keeps just the
+    # chosen option in the <select> itself).
+    listed <- app$get_js(sprintf(
+      "(function(){var e=document.querySelector('#%s');return Object.keys(e.selectize.options).map(String).sort().join('|');})()",
+      id
+    ))
+    expect_false(grepl("sample_", listed, fixed = TRUE), info = id)
   }
 })
 
@@ -223,7 +220,7 @@ test_that("Chain is visible on plots whose scRepertoire API accepts it", {
 
   chain_visible <- function() {
     app$wait_for_js(
-      "(function(){var e=document.querySelector('#ir_chain');return !!e && (e.offsetParent!==null || (!!e.selectize && e.selectize.$wrapper[0].offsetParent!==null));})()",
+      "(function(){var e=document.querySelector('#ir_chain'),c=e&&(e.selectize?e.selectize.$wrapper[0]:e);return !!c && c.offsetParent!==null;})()",
       timeout = 45000
     )
     TRUE
@@ -275,25 +272,33 @@ test_that("changing 'Group by' keeps the current plot tab", {
 })
 
 test_that("settings dropdowns render all their options (not just selected)", {
-  # selectize widgets rendered inside hidden conditionalPanels / dynamic UI drop
-  # all but the selected <option>. We use selectize = FALSE so users can
-  # actually choose other values. Assert the real <option> counts here — note
-  # set_inputs() bypasses the DOM, so it cannot catch this regression.
+  # The dropdowns are selectize, as on every other page; their choices live in
+  # the selectize instance (the <select> keeps only the chosen one). A "None"
+  # choice has the value "", which selectize would drop as a placeholder unless
+  # the field allows it (ir_select_input()). Count what the user can pick --
+  # set_inputs() bypasses the DOM, so it cannot catch a lost choice.
   app <- shared_app()
   activate_ir_tab(app)
 
   n_options <- function(id) {
     app$wait_for_js(
       sprintf(
-        "(function(){var e=document.querySelector('#%s');return !!e && e.querySelectorAll('option').length>0;})()",
+        "(function(){var e=document.querySelector('#%s');return !!e && !!e.selectize;})()",
         id
       ),
       timeout = 45000
     )
     app$get_js(sprintf(
-      "(function(){var e=document.querySelector('#%s');return e?e.querySelectorAll('option').length:0;})();",
+      "(function(){var e=document.querySelector('#%s');return e&&e.selectize?Object.keys(e.selectize.options).length:0;})();",
       id
     ))
+  }
+  has_option <- function(id, value) {
+    isTRUE(app$get_js(sprintf(
+      "(function(){var e=document.querySelector('#%s');return !!(e&&e.selectize&&e.selectize.options['%s']);})();",
+      id,
+      value
+    )))
   }
 
   # The global controls (chain / group-by) are hidden on the default Clonal UMAP
@@ -303,6 +308,8 @@ test_that("settings dropdowns render all their options (not just selected)", {
 
   # Group by: None + grouping variables (sample, seurat_clusters, cell_type)
   expect_gte(as.numeric(n_options("ir_groupBy")), 2)
+  ## "None" is still a choice.
+  expect_true(has_option("ir_groupBy", ""))
   # Chain: both + detected chains (TRA/TRB/IGH/IGK/IGL) > 1
   expect_gte(as.numeric(n_options("ir_chain")), 2)
   # Clone call: gene/nt/aa/strict
@@ -351,13 +358,13 @@ test_that("Clonal UMAP tab renders with receptor + projection selectors", {
   n_options <- function(id) {
     app$wait_for_js(
       sprintf(
-        "(function(){var e=document.querySelector('#%s');return !!e && e.querySelectorAll('option').length>0;})()",
+        "(function(){var e=document.querySelector('#%s');return !!e && (e.selectize?Object.keys(e.selectize.options).length:e.options.length)>0;})()",
         id
       ),
       timeout = 45000
     )
     app$get_js(sprintf(
-      "(function(){var e=document.querySelector('#%s');return e?e.querySelectorAll('option').length:0;})();",
+      "(function(){var e=document.querySelector('#%s');return e?(e.selectize?Object.keys(e.selectize.options).length:e.options.length):0;})();",
       id
     ))
   }

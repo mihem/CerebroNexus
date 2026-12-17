@@ -301,6 +301,16 @@ expressionProjectionGeneMeans <- function(data, genes) {
   )
 }
 
+## The `n` genes with the highest mean expression across all cells: the bars
+## of "Expression levels by gene" and the inspector's co-expression candidates.
+expressionTopGeneMeans <- function(data, genes, n = 50L) {
+  dplyr::slice_max(
+    expressionProjectionGeneMeans(data, genes),
+    expression,
+    n = n
+  )
+}
+
 expressionProjectionRenderKey <- function(
   genes,
   display_mode,

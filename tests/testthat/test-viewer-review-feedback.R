@@ -15,21 +15,43 @@ test_that("gene conversion table escapes cell content", {
       Cerebro.options <- list(cerebro_root = viewer_app_test_path())
       ## the table of each organism (shiny_server.R reads it once per process)
       viewerGeneIdTable <- function(organism) {
-        data.frame(symbol = '<img src=x onerror="alert(1)">', id = "ENSG1")
+        data.frame(
+          gencode = "ENSG1.1",
+          ensembl = '<b onclick="x">ENSG1</b>',
+          havana = "",
+          symbol = '<img src=x onerror="alert(1)">',
+          type = "protein_coding"
+        )
       }
       viewer_server_load(
         viewer_server_statements("gene_id_conversion", "server.R"),
         environment(),
-        names = 'output[["gene_info"]]'
+        names = c(
+          "gene_id_dataset_genes",
+          "gene_id_unversioned",
+          "gene_id_dataset_name",
+          "gene_id_symbol_html",
+          "gene_id_datatable",
+          'output[["gene_info"]]'
+        )
       )
     },
     {
       for (species in c("human", "mouse")) {
         session$setInputs(geneIdConversion_organism = species)
         expect_no_error(output$gene_info)
-        expect_identical(attr(widget$x$options, "escapeIdx"), "true")
+        ## DT escapes every column but the symbol, which the page escaped
+        ## itself (it may carry a link to Gene expression).
+        escaped <- as.integer(strsplit(
+          gsub("[^0-9,]", "", attr(widget$x$options, "escapeIdx")),
+          ","
+        )[[1]])
+        expect_setequal(escaped, which(names(widget$x$data) != "symbol"))
         expect_true(widget$x$options$scrollX)
-        expect_identical(widget$x$data$symbol, '<img src=x onerror="alert(1)">')
+        expect_identical(
+          widget$x$data$symbol,
+          "&lt;img src=x onerror=\"alert(1)\"&gt;"
+        )
       }
     }
   )

@@ -62,13 +62,17 @@ test_that("trajectory projection fits the viewport with selectors in the top bar
     "plotTop: plot.getBoundingClientRect().top,",
     "plotBottom: plot.getBoundingClientRect().bottom,",
     "hostBottom: host.getBoundingClientRect().bottom,",
+    "statusTop: status.getBoundingClientRect().top,",
     "statusBottom: status.getBoundingClientRect().bottom",
     "};",
     "})()"
   ))
 
   expect_gte(geometry$plotHeight, 240)
-  expect_lt(geometry$statusBottom, geometry$plotTop)
+  ## The selection status floats over the bottom of the plot (its action
+  ## bar), not in a row above it.
+  expect_gt(geometry$statusTop, geometry$plotTop)
+  expect_lte(geometry$statusBottom, geometry$hostBottom)
   expect_lte(geometry$plotBottom, geometry$hostBottom)
   expect_lte(geometry$hostBottom, geometry$viewport)
   expect_true(app$get_js(paste0(

@@ -30,11 +30,10 @@ output[["expression_by_gene"]] <- renderCerebroChart({
     expression_projection_parameters_color(),
     expression_summary_data()
   )
-  expression_levels <- expressionProjectionGeneMeans(
+  expression_levels <- expressionTopGeneMeans(
     data_set(),
     expression_summary_data()$genes
-  ) %>%
-    dplyr::slice_max(expression, n = 50)
+  )
   color_settings <- expression_projection_parameters_color()
   color_scale <- expressionColorScale(color_settings[["color_scale"]])
   if (!is.list(color_scale)) {

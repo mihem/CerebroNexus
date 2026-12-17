@@ -111,9 +111,11 @@
        using it lets a tall left column shrink the plot on the right. Fall back to
        section.content for any fill that is not inside a plot column (behaviour
        unchanged there). For a well-behaved page whose plot column is the tallest,
-       both frames give the same result. */
+       both frames give the same result. On Gene expression the plot's own
+       column is .cn-insp-main: an inspector beside it (or under it,
+       in a narrow window) is not content below the plot. */
     var content = el.closest(".content");
-    var frame = el.closest(".cerebro-viz-col");
+    var frame = el.closest(".cn-insp-main, .cerebro-viz-col");
     if (!frame) {
       frame = content;
     }

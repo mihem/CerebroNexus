@@ -5,7 +5,8 @@
     const r = el.getBoundingClientRect();
     return {left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height};
   };
-  const toolbar = root.querySelector('.cerebro-viz-toolbar, .cv-topbar');
+  // Projection's toolbar sits in one bar with the title (.cn-page-bar), with no box of its own.
+const toolbar = root.querySelector('.cn-page-bar') || root.querySelector('.cerebro-viz-toolbar, .cv-topbar');
   const canvases = Array.from(root.querySelectorAll('.cv-pane:not(.cv-hidden) canvas:not(.cv-mini)')).filter(visible);
   const actions = Array.from(toolbar.querySelectorAll('.cerebro-toolbar-actions button')).filter(visible);
   const legends = Array.from(root.querySelectorAll('.cv-legend, .hla-legend-row')).filter(el => visible(el) && el.textContent.trim());

@@ -1,6 +1,9 @@
 (page) => {
   const root = document.getElementById('shiny-tab-' + page);
-  const bar = root.querySelector('.cerebro-viz-toolbar, .cv-topbar, .cerebro-groups-controls');
+  // The page bar (title, fields, actions) is the bound where a page has one;
+  // its toolbar then passes its fields into the bar's row and has no box.
+  const bar = root.querySelector('.cn-page-bar') ||
+    root.querySelector('.cerebro-viz-toolbar, .cv-topbar, .cerebro-groups-controls');
   const visible = e => !!e && e.getBoundingClientRect().width > 0 && e.getClientRects().length > 0;
   // A field's own boxes (the three genes of the RGB co-expression field) are
   // part of it, not fields beside it.
@@ -28,7 +31,16 @@
         });
       }
       const control = field.querySelector('.selectize-control, .bootstrap-select, select.form-control');
-      return !visible(control) || Math.abs(control.getBoundingClientRect().width - field.getBoundingClientRect().width) < 2;
+      if (!visible(control)) return true;
+      // A pill in the page bar holds its label and its value: the value is
+      // whole (never cut short) and the select stays inside the pill.
+      if (field.closest('.cn-page-bar')) {
+        const fr = field.getBoundingClientRect(), cr = control.getBoundingClientRect();
+        const items = Array.from(control.querySelectorAll('.selectize-input > .item'));
+        return cr.left >= fr.left - 1 && cr.right <= fr.right + 1 &&
+          items.every(item => item.scrollWidth <= item.clientWidth + 1);
+      }
+      return Math.abs(control.getBoundingClientRect().width - field.getBoundingClientRect().width) < 2;
     }),
     fieldRows: new Set(boxes.map(r => Math.round(r.bottom))).size,
     geneVisible: !!visible(gene),

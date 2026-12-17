@@ -211,9 +211,9 @@ window.viewerScenarios = {
     const pinned=await t.hover(0,true);t.check(pinned.includes('expanded'));t.check(!pinned.includes('sample-one'));
     const config=cerebroLinkedViewsState.capture();config.selection={cells:['b'],indices:[1]};
     cerebroLinkedViewsState.apply(config);await t.settle();
-    t.change('cv-hover',false);await t.settle();
+    t.change('cv-hover','off');await t.settle();
     t.equal(cerebroLinkedViewsState.summary().selectedCellBarcodes,['b'],'Disabling hover preserves selection');
-    t.change('cv-hover',true);await t.settle();
+    t.change('cv-hover','on');await t.settle();
     const noSelection=cerebroLinkedViewsState.capture();noSelection.selection={cells:[],indices:[]};
     t.equal(cerebroLinkedViewsState.apply(noSelection).selectedCells,0);
     t.dataset('B',2);t.resetPaint();t.linked({groups:{cluster:{levels:['NEW'],values:[0,0,0],colors:['#00ff00']}}});await t.settle();
@@ -476,6 +476,8 @@ window.viewerScenarios = {
     t.resetPaint();reply({gene:'',ok:false});await t.settle();
     // No gene before and none now: only the colour bar's room can call for a draw.
     t.equal(draws(),size()===before?0:1,'Drawn only for a new panel size, and once');
+    t.resetPaint();reply({gene:'',ok:false});await t.settle();
+    t.equal(draws(),0,'An unchanged unavailable gene leaves the canvas alone');
     reply({gene:'G',ok:true,v:[0,128,255],max:3});await t.settle();
     t.resetPaint();reply({gene:'G',ok:false});await t.settle();
     t.check(draws()>0,'A gene that is no longer available is drawn away');

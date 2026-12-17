@@ -19,7 +19,8 @@ for (module_file in c(
   "data_qc.R",
   "associations.R",
   "help.R",
-  "help_guide.R"
+  "help_guide.R",
+  "inspector.R"
 )) {
   source(
     cerebro_root_path("viewer", "hla_tcr_motifs", module_file),

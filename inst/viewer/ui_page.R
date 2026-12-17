@@ -87,6 +87,23 @@ ui <- dashboardPage(
       HTML("&times;")
     ),
     uiOutput("crb_file_selector_UI", class = "cerebro-dataset-switcher"),
+    ## Opens the palette that jumps to a page or a gene (www/command-palette.js;
+    ## also Cmd+K or Ctrl+K anywhere).
+    tags$button(
+      type = "button",
+      class = "cn-cmdk-trigger",
+      `data-command-palette` = "",
+      `aria-haspopup` = "dialog",
+      `aria-label` = "Search pages and genes",
+      title = "Go to a page or gene",
+      tags$i(class = "fas fa-magnifying-glass", `aria-hidden` = "true"),
+      tags$span(class = "cn-cmdk-trigger-label", "Search"),
+      tags$kbd(class = "cn-cmdk-trigger-key", "\u2318K")
+    ),
+    ## In the order of a usual analysis: the data set, then exploring its
+    ## cells, the stored results, the specialised analyses the data set has,
+    ## and the tools. Labelled groups (cerebroNavHeader()); Data info stands
+    ## alone at the top.
     sidebarMenu(
       id = "sidebar",
       menuItem(
@@ -95,69 +112,86 @@ ui <- dashboardPage(
         icon = cerebroIcon("info"),
         selected = TRUE
       ),
-      ## Shown by default; hidden for a data set without projections.
-      shiny::tagAppendAttributes(
-        menuItem(
-          "Projection",
-          tabName = "overview",
-          icon = cerebroIcon("home")
+      cerebroNavHeader("Explore", "explore"),
+      cerebroNavGroup(
+        "explore",
+        ## Shown by default; hidden for a data set without projections.
+        shiny::tagAppendAttributes(
+          menuItem(
+            "Projection",
+            tabName = "overview",
+            icon = cerebroIcon("home")
+          ),
+          id = "sidebar_item_overview"
         ),
-        id = "sidebar_item_overview"
+        menuItem(
+          "Gene expression",
+          tabName = "geneExpression",
+          icon = cerebroIcon("signal")
+        ),
+        menuItem(
+          "Groups",
+          tabName = "groups",
+          icon = cerebroIcon("layer-group")
+        ),
+        ## Conditional items are present when shinydashboard binds the
+        ## sidebar, then shown only for data sets that support them. Keeping
+        ## their anchors in the initial DOM lets updateTabItems() select them
+        ## reliably.
+        conditionalSidebarItem(
+          "Linked views",
+          "coordinated_views",
+          "link"
+        )
       ),
-      conditionalSidebarItem(
-        "Linked views",
-        "coordinated_views",
-        "link"
+      cerebroNavHeader("Results", "results"),
+      cerebroNavGroup(
+        "results",
+        conditionalSidebarItem("Marker genes", "markerGenes", "list-alt"),
+        conditionalSidebarItem(
+          "Most expressed genes",
+          "mostExpressedGenes",
+          "bullhorn"
+        ),
+        conditionalSidebarItem(
+          "Enriched pathways",
+          "enrichedPathways",
+          "sitemap"
+        ),
+        conditionalSidebarItem("Extra material", "extra_material", "gift")
       ),
-      menuItem(
-        "Groups",
-        tabName = "groups",
-        icon = cerebroIcon("layer-group")
+      cerebroNavHeader("Specialised", "specialised"),
+      cerebroNavGroup(
+        "specialised",
+        conditionalSidebarItem("Trajectory", "trajectory", "route"),
+        conditionalSidebarItem("Spatial", "spatial", "map-pin"),
+        conditionalSidebarItem("Trekker", "trekker", "map-marked-alt"),
+        conditionalSidebarItem(
+          "Immune repertoire",
+          "immune_repertoire",
+          "dna"
+        ),
+        conditionalSidebarItem(
+          "HLA & TCR Motifs",
+          "hla_tcr_motifs",
+          "fingerprint"
+        )
       ),
-      ## Conditional items are present when shinydashboard binds the sidebar,
-      ## then shown only for data sets that support them. Keeping their anchors
-      ## in the initial DOM lets updateTabItems() select them reliably.
-      conditionalSidebarItem("Marker genes", "markerGenes", "list-alt"),
-      conditionalSidebarItem(
-        "Most expressed genes",
-        "mostExpressedGenes",
-        "bullhorn"
-      ),
-      conditionalSidebarItem(
-        "Enriched pathways",
-        "enrichedPathways",
-        "sitemap"
-      ),
-      conditionalSidebarItem("Extra material", "extra_material", "gift"),
-      conditionalSidebarItem(
-        "Immune repertoire",
-        "immune_repertoire",
-        "dna"
-      ),
-      conditionalSidebarItem("Trajectory", "trajectory", "route"),
-      conditionalSidebarItem("Spatial", "spatial", "map-pin"),
-      conditionalSidebarItem("Trekker", "trekker", "map-marked-alt"),
-      conditionalSidebarItem(
-        "HLA & TCR Motifs",
-        "hla_tcr_motifs",
-        "fingerprint"
-      ),
-      menuItem(
-        "Gene expression",
-        tabName = "geneExpression",
-        icon = cerebroIcon("signal")
-      ),
-      menuItem(
-        "Gene ID conversion",
-        tabName = "geneIdConversion",
-        icon = cerebroIcon("barcode")
-      ),
-      menuItem(
-        "Colour management",
-        tabName = "color_management",
-        icon = cerebroIcon("palette")
-      ),
-      menuItem("About", tabName = "about", icon = cerebroIcon("at"))
+      cerebroNavHeader("Tools", "tools"),
+      cerebroNavGroup(
+        "tools",
+        menuItem(
+          "Gene ID conversion",
+          tabName = "geneIdConversion",
+          icon = cerebroIcon("barcode")
+        ),
+        menuItem(
+          "Colour management",
+          tabName = "color_management",
+          icon = cerebroIcon("palette")
+        ),
+        menuItem("About", tabName = "about", icon = cerebroIcon("at"))
+      )
     ),
     uiOutput("preferences_options", class = "cerebro-sidebar-preferences")
   ),
@@ -208,7 +242,24 @@ ui <- dashboardPage(
     ##  - hla_motifs.*    : HLA association table and the node-size slider.
     tags$head(
       tags$style(HTML(
-        "html, body { background: #f7f7f9; } .cerebro-starting .wrapper { visibility: hidden; } #cerebro-startup { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #f7f7f9; color: #51545c; font: 16px Arial, sans-serif; transition: opacity .12s ease-out; } #cerebro-startup > div { text-align: center; } #cerebro-startup button { margin-top: 16px; } @media (prefers-reduced-motion: reduce) { #cerebro-startup { transition: none; } }"
+        paste(
+          "html, body { background: #f7f7f9; } .cerebro-starting .wrapper { visibility: hidden; }",
+          "#cerebro-startup { position: fixed; inset: 0; z-index: 2147483000; background: #f7f7f9; color: #51545c; font: 13px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; transition: opacity .12s ease-out; }",
+          ".cn-start-shell { position: absolute; inset: 0; display: grid; grid-template-columns: 230px 1fr; }",
+          ".cn-start-side { display: flex; flex-direction: column; gap: 18px; padding: 150px 24px 0; background: #fff; border-right: 1px solid #ececef; }",
+          ".cn-start-main { display: flex; flex-direction: column; gap: 22px; padding: 8px 18px 4px 10px; }",
+          ".cn-start-pills { display: flex; gap: 10px; }",
+          ".cn-start-bar, .cn-start-pill, .cn-start-card { display: block; background: linear-gradient(100deg, #ececef 30%, #f6f6f8 50%, #ececef 70%); background-size: 300% 100%; animation: cn-start-shimmer 1.2s linear infinite; }",
+          ".cn-start-bar { height: 12px; border-radius: 6px; }",
+          ".cn-start-pill { height: 32px; border-radius: 999px; }",
+          ".cn-start-card { flex: 1 1 auto; border-radius: 14px; background: #fff; border: 1px solid #ececef; animation: none; }",
+          ".cn-start-center { position: absolute; inset: 0 0 0 230px; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }",
+          ".cn-start-logo svg { width: 180px; height: auto; display: block; opacity: .9; }",
+          "#cerebro-startup button { margin-top: 4px; }",
+          "@keyframes cn-start-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }",
+          "@media (max-width: 767px) { .cn-start-shell { grid-template-columns: 1fr; } .cn-start-side { display: none; } .cn-start-center { left: 0; } }",
+          "@media (prefers-reduced-motion: reduce) { #cerebro-startup, .cn-start-bar, .cn-start-pill { transition: none; animation: none; } }"
+        )
       )),
       tags$script(HTML(
         "document.documentElement.classList.add('cerebro-starting');"
@@ -238,7 +289,14 @@ ui <- dashboardPage(
       cerebro_js("hla_motifs.js", defer = TRUE),
       cerebro_js("coordviews-config.js", defer = TRUE),
       cerebro_js("viewer-shell.js", defer = TRUE),
+      cerebro_js("motion.js", defer = TRUE),
+      cerebro_js("control-width.js", defer = TRUE),
+      cerebro_js("colour-page.js", defer = TRUE),
       cerebro_js("gene-feedback.js", defer = TRUE),
+      cerebro_js("inspector.js", defer = TRUE),
+      cerebro_js("selection-actions.js", defer = TRUE),
+      cerebro_js("command-palette.js", defer = TRUE),
+      cerebro_js("figure-legend.js", defer = TRUE),
       cerebro_js("view-feedback.js", defer = TRUE),
       cerebro_js("cerebro-charts.js", defer = TRUE),
       cerebro_js("selection-table.js", defer = TRUE),
@@ -247,7 +305,8 @@ ui <- dashboardPage(
       cerebro_js("background-model.js", defer = TRUE),
       cerebro_js("cell_views.js", defer = TRUE),
       cerebro_js("settings_drawer.js", defer = TRUE),
-      cerebro_js("specialist-view-state.js", defer = TRUE)
+      cerebro_js("specialist-view-state.js", defer = TRUE),
+      cerebro_js("result-page.js", defer = TRUE)
     ),
     tags$main(
       id = "main-content",
@@ -259,17 +318,54 @@ ui <- dashboardPage(
         `aria-live` = "polite",
         `aria-atomic` = "true"
       ),
+      ## A page still loading after a moment (viewer-shell.js) shows the shape
+      ## of what is coming instead of an empty area: legend chips over a plot,
+      ## or a result's rail, figures and table rows (custom.css picks one by
+      ## the region the loader is placed in), with one quiet line of status.
       tags$div(
         id = "cerebro-page-loader",
         class = "cerebro-page-loader",
         `aria-hidden` = "true",
         hidden = "hidden",
-        tags$span(
-          class = "cerebro-page-loader-spinner",
-          `aria-hidden` = "true"
+        tags$div(
+          class = "cn-skel-plot-shape",
+          tags$div(
+            class = "cn-skel-row",
+            lapply(c(84, 104, 72), function(width) {
+              tags$span(
+                class = "cn-skel cn-skel-chip",
+                style = sprintf("width:%dpx", width)
+              )
+            })
+          ),
+          tags$div(class = "cn-skel cn-skel-plot")
+        ),
+        tags$div(
+          class = "cn-skel-result-shape",
+          tags$div(
+            class = "cn-skel-row",
+            lapply(c(88, 104, 88), function(width) {
+              tags$span(
+                class = "cn-skel cn-skel-chip",
+                style = sprintf("width:%dpx", width)
+              )
+            })
+          ),
+          tags$div(
+            class = "cn-skel-tiles",
+            lapply(1:4, function(i) tags$span(class = "cn-skel cn-skel-tile"))
+          ),
+          tags$div(
+            class = "cn-skel-lines",
+            lapply(1:7, function(i) tags$span(class = "cn-skel cn-skel-line"))
+          )
         ),
         tags$span(
           class = "cerebro-page-loader-copy",
+          tags$span(
+            class = "cerebro-page-loader-spinner",
+            `aria-hidden` = "true"
+          ),
           tags$span(
             id = "cerebro-page-loader-detail",
             "Preparing data and visualisation…"
@@ -301,11 +397,41 @@ ui <- dashboardPage(
 )
 
 ui$children <- tagList(
+  ## The first paint: the app's frame in grey (sidebar, page bar and a plot
+  ## card) with the logo and a status line, so the page arrives into its own
+  ## shape. Styled inline in the head (custom.css is not loaded yet).
   tags$div(
     id = "cerebro-startup",
     tags$div(
+      class = "cn-start-shell",
+      `aria-hidden` = "true",
       tags$div(
-        style = "width:200px;margin:0 auto 24px",
+        class = "cn-start-side",
+        lapply(c(60, 82, 70, 76, 64, 80, 58, 72), function(width) {
+          tags$span(
+            class = "cn-start-bar",
+            style = sprintf("width:%d%%", width)
+          )
+        })
+      ),
+      tags$div(
+        class = "cn-start-main",
+        tags$div(
+          class = "cn-start-pills",
+          lapply(c(132, 148, 120), function(width) {
+            tags$span(
+              class = "cn-start-pill",
+              style = sprintf("width:%dpx", width)
+            )
+          })
+        ),
+        tags$div(class = "cn-start-card")
+      )
+    ),
+    tags$div(
+      class = "cn-start-center",
+      tags$div(
+        class = "cn-start-logo",
         `aria-hidden` = "true",
         HTML(paste(
           readLines(

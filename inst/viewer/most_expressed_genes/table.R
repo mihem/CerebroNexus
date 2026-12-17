@@ -99,6 +99,23 @@ most_expressed_genes_metric_choices <- reactive({
   metric_choices
 })
 
+## The same choices for another grouping variable leave the controls where
+## they are: only a change of the choices rebuilds them, as Marker genes'
+## controls stay while its grouping changes (the table alone updates, without
+## the controls and its empty table flashing in again).
+## Held in a list: no stored metric (NULL) is a value of its own, not "not
+## yet known".
+most_expressed_genes_metric_shape <- local({
+  shape <- reactiveVal(NULL)
+  observe({
+    choices <- list(most_expressed_genes_metric_choices())
+    if (!identical(choices, isolate(shape()))) {
+      shape(choices)
+    }
+  })
+  shape
+})
+
 ##----------------------------------------------------------------------------##
 ## UI element for output.
 ##----------------------------------------------------------------------------##
@@ -113,7 +130,9 @@ output[["most_expressed_genes_table_or_text_UI"]] <- renderUI({
       "Expression summaries are not included in this data set. Choose a data set with stored expression summaries."
     ))
   }
-  metric_choices <- most_expressed_genes_metric_choices()
+  shape <- most_expressed_genes_metric_shape()
+  req(is.list(shape))
+  metric_choices <- shape[[1L]]
 
   ## If no data available, show message
   if (length(metric_choices) == 0) {
@@ -130,6 +149,7 @@ output[["most_expressed_genes_table_or_text_UI"]] <- renderUI({
   fluidRow(
     column(
       12,
+      class = "cn-meg-metric",
       selectInput(
         inputId = "most_expressed_genes_metric_type",
         label = "Expression metric:",
@@ -150,9 +170,10 @@ output[["most_expressed_genes_table_or_text_UI"]] <- renderUI({
     ),
     column(
       12,
+      class = "cn-table-switches",
       shinyWidgets::materialSwitch(
         inputId = "most_expressed_genes_table_filter_switch",
-        label = "Show results for all subgroups (no pre-filtering):",
+        label = "All subgroups (no pre-filtering)",
         value = cerebroResultTableDefaults$show_all,
         status = "primary",
         inline = TRUE
@@ -210,6 +231,48 @@ output[["most_expressed_genes_filter_subgroups_UI"]] <- renderUI({
 ##----------------------------------------------------------------------------##
 ## Table with results.
 ##----------------------------------------------------------------------------##
+## The value column under the name the table shows it with.
+most_expressed_genes_named <- function(results_df, metric_type) {
+  if (identical(metric_type, "pct") && "pct" %in% colnames(results_df)) {
+    ## getMostExpressedGenes() and convertSeuratToCerebro() store different
+    ## quantities and scales as pct. Without metric provenance, neither the
+    ## values nor their range identify a unit.
+    dplyr::rename(results_df, "Stored score" = pct)
+  } else if (
+    !identical(metric_type, "pct") &&
+      "mean_expr" %in% colnames(results_df)
+  ) {
+    dplyr::rename(results_df, "Mean expression" = mean_expr)
+  } else {
+    results_df
+  }
+}
+
+## Overview above the table: subgroup rail, figures of the shown rows and the
+## "Showing" chip (cerebroResultOverview() in utility_functions.R).
+output[["most_expressed_genes_overview_UI"]] <- renderUI({
+  selected_group <- most_expressed_genes_group()
+  req(selected_group %in% most_expressed_genes_available_groups())
+  metric_type <- most_expressed_genes_metric()
+  req(metric_type)
+  results_df <- most_expressed_genes_selected_table()
+  req(is.data.frame(results_df), nrow(results_df) > 0L)
+  grouped <- identical(colnames(results_df)[[1L]], selected_group)
+  show_all <- isTRUE(most_expressed_genes_show_all())
+  subgroup <- if (grouped && !show_all) most_expressed_genes_subgroup()
+  cerebroResultOverview(
+    most_expressed_genes_named(results_df, metric_type),
+    grouped,
+    show_all,
+    subgroup,
+    function(shown) cerebroExpressionStats(shown, grouped, show_all),
+    "genes",
+    "most_expressed_genes_table_select_group_level",
+    ## Unfiltered, a gene has one row per subgroup: count rows, not genes.
+    noun_all = "rows"
+  )
+})
+
 output[["most_expressed_genes_table"]] <- viewerLazyRender(function() {
   DT::renderDataTable({
     selected_group <- most_expressed_genes_group()
@@ -229,18 +292,8 @@ output[["most_expressed_genes_table"]] <- viewerLazyRender(function() {
       grouped,
       most_expressed_genes_subgroup()
     )
-    if (identical(metric_type, "pct") && "pct" %in% colnames(results_df)) {
-      ## getMostExpressedGenes() and convertSeuratToCerebro() store different
-      ## quantities and scales as pct. Without metric provenance, neither the
-      ## values nor their range identify a unit.
-      results_df <- dplyr::rename(results_df, "Stored score" = pct)
-    } else if (
-      !identical(metric_type, "pct") &&
-        "mean_expr" %in% colnames(results_df)
-    ) {
-      results_df <- dplyr::rename(results_df, "Mean expression" = mean_expr)
-    }
-    cerebroResultTable(
+    results_df <- most_expressed_genes_named(results_df, metric_type)
+    table <- cerebroResultTable(
       results_df,
       paste0(
         ifelse(
@@ -253,6 +306,16 @@ output[["most_expressed_genes_table"]] <- viewerLazyRender(function() {
       hide_long_columns = FALSE,
       number_formatting = !identical(metric_type, "pct")
     )
+    ## The stored score has no unit to format by (above): shown with four
+    ## significant digits instead of seventeen; the data keep every digit.
+    if (
+      identical(metric_type, "pct") &&
+        "Stored score" %in% colnames(results_df) &&
+        is.numeric(results_df[["Stored score"]])
+    ) {
+      table <- DT::formatSignif(table, "Stored score", digits = 4)
+    }
+    table
   })
 })
 outputOptions(output, "most_expressed_genes_table_or_text_UI", priority = 10)
@@ -286,8 +349,10 @@ most_expressed_genes_info <- list(
     <br>
     <b>Mean expression</b><br>
     The average normalized expression level of each gene across all cells in each group. Higher values indicate genes with stronger overall expression in the group.<br>
+    <h4>Overview</h4>
+    Above the table, while it is filtered to one subgroup, a row of buttons lists every subgroup with its number of genes; a click shows that subgroup. Boxes below give the number of genes shown, the gene with the highest value of the selected metric and, when all subgroups are shown, their number. All figures are read from the rows the table shows. A chip states how many genes are shown, and for which subgroup.
     <h4>Options</h4>
-    <b>Show results for all subgroups (no pre-filtering)</b><br>
+    <b>All subgroups (no pre-filtering)</b><br>
     When active, the subgroup section element will disappear and instead the table will be shown for all subgroups. Subgroups can still be selected through the dedicated column filter, which also allows to select multiple subgroups at once. While using the column filter is more elegant, it can become laggy with very large tables, hence to option to filter the table beforehand. Please note that this feature only works if the first column was recognized as holding assignments to one of the grouping variables, e.g. 'sample' or 'clusters', otherwise your choice here will be ignored and the whole table shown without pre-filtering.<br>
     <br>
     <em>Columns can be re-ordered by dragging their respective header.</em>"

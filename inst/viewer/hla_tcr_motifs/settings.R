@@ -24,7 +24,7 @@ HLA_TWO_LINE_RENDER <- I(
     },
     item: function(item, escape) {
       var p = item.label.split('|');
-      return '<div class=\"item\">' + escape(p[0]) + '</div>';
+      return '<div class=\"item\" data-two-line=\"true\">' + escape(p[0]) + '</div>';
     }
   }"
 )

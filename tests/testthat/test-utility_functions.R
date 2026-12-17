@@ -1198,3 +1198,51 @@ test_that("embedded images larger than a million base64 characters stay whole", 
   expect_match(env$viewerEmbeddedImageUrl(uri, session = mock), "^session/")
   expect_identical(readBin(served, "raw", file.size(served)), bytes)
 })
+
+test_that("highlighted tables use accent bars, group dots and logical badges", {
+  env <- viewer_runtime_env(new.env())
+  env$getGroups <- function() "cell_type"
+  env$getCellCycle <- function() character()
+  env$reactive_colors <- function() {
+    list(cell_type = c(B = "#ffb000", T = "#00a0a0"))
+  }
+  table <- data.frame(
+    cell_type = c("B", "T"),
+    pct.1 = c(0.5, 0.9),
+    on_cell_surface = c(TRUE, FALSE)
+  )
+  dt <- env$prettifyTable(
+    table,
+    filter = "none",
+    dom = "t",
+    color_highlighting = TRUE,
+    number_formatting = TRUE
+  )
+  js <- paste(dt$x$options$rowCallback, collapse = "\n")
+  expect_match(js, "#f97316", fixed = TRUE)
+  expect_false(grepl("#2f6fd6", js, fixed = TRUE))
+  expect_match(js, "radial-gradient(circle, #ffb000 4px", fixed = TRUE)
+  expect_false(grepl("background-color\\W+#ffb000", js))
+  defs <- dt$x$options$columnDefs
+  badge <- Filter(function(d) identical(d$targets, 2L), defs)
+  expect_length(badge, 1L)
+  expect_match(
+    paste(as.character(badge[[1L]]$render), collapse = "\n"),
+    "cn-bool",
+    fixed = TRUE
+  )
+})
+
+test_that("logical badges are off without colour highlighting", {
+  env <- viewer_runtime_env(new.env())
+  env$getGroups <- function() character()
+  env$getCellCycle <- function() character()
+  dt <- env$prettifyTable(
+    data.frame(x = c(TRUE, FALSE)),
+    filter = "none",
+    dom = "t",
+    color_highlighting = FALSE
+  )
+  defs <- dt$x$options$columnDefs
+  expect_false(any(vapply(defs, function(d) !is.null(d$render), logical(1))))
+})

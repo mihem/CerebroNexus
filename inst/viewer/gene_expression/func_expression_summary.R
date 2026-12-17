@@ -1,3 +1,6 @@
+## Separate panels: one panel per gene, as many as are chosen (the grid adds
+## rows and the page scrolls once panels would fall below their smallest
+## size, cell_views.js). A 3D projection has no flat panels: the mean.
 expressionSummaryMode <- function(display_mode, gene_count, dimensions = 2) {
   if (identical(display_mode, "rgb")) {
     return("rgb")
@@ -5,8 +8,7 @@ expressionSummaryMode <- function(display_mode, gene_count, dimensions = 2) {
   if (
     identical(display_mode, "separate") &&
       identical(dimensions, 2L) &&
-      gene_count >= 2 &&
-      gene_count <= 9
+      gene_count >= 2
   ) {
     return("separate")
   }

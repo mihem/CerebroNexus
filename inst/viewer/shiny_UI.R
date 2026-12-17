@@ -69,20 +69,75 @@ boxTitle <- function(title) {
 
 ## Stored-result pages share a stable frame; only their demanded content is
 ## dynamic. This does not gate rendering or read any dataset contents.
-cerebroResultPage <- function(title, controls_id, result_id, info_id) {
+## `overview_id` adds an output above the result; `aside` is static UI shown
+## beside it (Marker genes' gene panel). `actions` is static UI at the right
+## of the heading. Without them the frame is unchanged.
+cerebroResultPage <- function(
+  title,
+  controls_id,
+  result_id,
+  info_id,
+  overview_id = NULL,
+  aside = NULL,
+  actions = NULL
+) {
+  result <- uiOutput(result_id, class = "cerebro-result-slot")
+  if (!is.null(aside)) {
+    result <- div(
+      class = "cerebro-result-layout",
+      div(class = "cerebro-result-main", result),
+      aside
+    )
+  }
+  body <- div(
+    class = "cerebro-page-loading-region",
+    if (!is.null(overview_id)) {
+      uiOutput(overview_id, class = "cerebro-result-overview")
+    },
+    result
+  )
+  ## One bar, as on the plot pages (.cn-page-bar): the title and its info,
+  ## the result's controls as pills, the actions. The result follows in a
+  ## card without a header of its own.
   tagList(
-    div(class = "cerebro-viz-page-heading", h1(title)),
-    uiOutput(
-      controls_id,
-      class = "cerebro-result-controls cerebro-viz-toolbar"
-    ),
-    fluidRow(cerebroBox(
-      title = tagList(boxTitle(title), cerebroInfoButton(info_id)),
+    div(
+      class = "cn-page-bar cn-page-bar-result",
       div(
-        class = "cerebro-page-loading-region",
-        uiOutput(result_id, class = "cerebro-result-slot")
+        class = "cerebro-viz-page-heading",
+        h1(title),
+        cerebroInfoButton(
+          info_id,
+          label = "Info",
+          icon = cerebroIcon("circle-info"),
+          class = "cerebro-page-info-btn",
+          `aria-label` = paste("About", title)
+        ),
+        if (!is.null(actions)) div(class = "cerebro-page-actions", actions)
+      ),
+      div(
+        class = "cerebro-viz-toolbar",
+        uiOutput(
+          controls_id,
+          class = "cerebro-result-controls cerebro-viz-primary"
+        )
       )
-    ))
+    ),
+    fluidRow(cerebroBox(title = NULL, body, collapsible = FALSE))
+  )
+}
+
+## Heading button that shows the page `target` (its tab pane's id) in full
+## screen; www/result-page.js toggles it, keeps its icon and aria-pressed in
+## step and hides it where the browser has no full screen.
+cerebroFullscreenButton <- function(target) {
+  tags$button(
+    type = "button",
+    class = "btn btn-default cn-result-fullscreen",
+    title = "Full screen",
+    `aria-label` = "Full screen",
+    `aria-pressed` = "false",
+    `data-cerebro-fullscreen` = target,
+    icon("expand")
   )
 }
 
@@ -91,6 +146,7 @@ cerebroSettingsButton <- function(id, target) {
     type = "button",
     id = id,
     class = "cerebro-more-btn",
+    title = "Settings",
     `aria-expanded` = "false",
     `aria-controls` = target,
     `data-cerebro-drawer-target` = target,
@@ -98,6 +154,23 @@ cerebroSettingsButton <- function(id, target) {
     tags$span("Settings"),
     tags$span(class = "cerebro-more-caret")
   )
+}
+
+## The sidebar's groups (ui_page.R): a label above the items of a group, and
+## each item marked with its group. A group whose items the data set does
+## not have hides its label (custom.css, .cerebro-nav-header).
+cerebroNavHeader <- function(label, group) {
+  tags$li(
+    class = "cerebro-nav-header",
+    `data-nav-group` = group,
+    role = "presentation",
+    label
+  )
+}
+cerebroNavGroup <- function(group, ...) {
+  lapply(list(...), function(item) {
+    shiny::tagAppendAttributes(item, `data-nav-group` = group)
+  })
 }
 
 conditionalSidebarItem <- function(label, tab_name, icon_name) {
@@ -117,7 +190,8 @@ cerebroVizPageHeader <- function(title, info_id, subtitle, meta_id = NULL) {
       info_id,
       label = "Info",
       icon = cerebroIcon("circle-info"),
-      class = "cerebro-page-info-btn"
+      class = "cerebro-page-info-btn",
+      `aria-label` = paste("About", title)
     )
   )
 }
@@ -157,15 +231,81 @@ cerebroSettingsDrawer <- function(id, ...) {
   )
 }
 
-cerebroCellViewOutput <- function(id) {
+## `card`: the legend and the plot share one card (custom.css,
+## .cn-plot-card): the legend sits inside its top edge and the pane draws no
+## frame or title of its own when it is the only one.
+cerebroCellViewOutput <- function(id, card = FALSE) {
   div(
     id = paste0(id, "_cell_view_host"),
     class = "coordviews-page cerebro-cell-view-host cerebro-page-loading-region",
     `data-cell-view-id` = id,
-    div(class = "cerebro-cell-view-surface", `aria-live` = "polite"),
+    div(
+      class = paste(
+        c("cerebro-cell-view-surface", if (card) "cn-plot-card"),
+        collapse = " "
+      ),
+      `aria-live` = "polite"
+    ),
     shiny::uiOutput(
       paste0(id, "_composition"),
       class = "cerebro-selection-composition-slot"
+    )
+  )
+}
+
+## A page's plot area with a collapsible inspector column on its right
+## (www/inspector.js, the .cn-insp-* rules in custom.css). Collapsed by
+## default to a round toggle on the plot's right edge; the browser reports
+## the state as input `<id>_open`, so the server builds the body only while
+## the panel is open. `body` defaults to the output `<id>_UI`.
+## `selection_card`: whether the panel has a Selection card of the plot's
+## cells. Such a panel opens on a new selection (inspector.js) and takes the
+## floating composition card's place (custom.css); FALSE for one that reads
+## something else (genes, motifs).
+cerebroInspectorLayout <- function(
+  id,
+  main,
+  title,
+  body = shiny::uiOutput(paste0(id, "_UI")),
+  icon = "bar-chart",
+  selection_card = TRUE
+) {
+  body_id <- paste0(id, "_body")
+  div(
+    class = "cn-insp-split",
+    div(class = "cn-insp-main", main),
+    tags$aside(
+      id = id,
+      class = "cn-insp-panel",
+      `data-cn-inspector` = id,
+      `data-selection-card` = if (isTRUE(selection_card)) "true" else "false",
+      `data-title` = title,
+      `aria-label` = title,
+      tags$button(
+        type = "button",
+        class = "cn-insp-toggle",
+        `aria-expanded` = "false",
+        `aria-controls` = body_id,
+        `aria-label` = paste("Show", title),
+        title = paste("Show", title),
+        ## Shown as the button's text only in a narrow window (custom.css).
+        `data-title` = title,
+        span(class = "cn-insp-toggle-chevron", `aria-hidden` = "true")
+      ),
+      div(
+        id = body_id,
+        class = "cn-insp-body",
+        inert = NA,
+        div(
+          class = "cn-insp-inner",
+          div(
+            class = "cn-insp-title",
+            cerebroIcon(icon),
+            span(title)
+          ),
+          body
+        )
+      )
     )
   )
 }

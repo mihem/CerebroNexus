@@ -31,16 +31,17 @@ output[["extra_material_content_UI"]] <- renderUI({
     fluidRow(
       column(
         12,
+        class = "cn-table-switches",
         shinyWidgets::materialSwitch(
           inputId = "extra_material_table_number_formatting",
-          label = "Automatically format numbers:",
+          label = "Auto number format",
           value = extra_material_switch_defaults$number_formatting,
           status = "primary",
           inline = TRUE
         ),
         shinyWidgets::materialSwitch(
           inputId = "extra_material_table_color_highlighting",
-          label = "Highlight values with colours:",
+          label = "Highlight values",
           value = extra_material_switch_defaults$color_highlighting,
           status = "primary",
           inline = TRUE

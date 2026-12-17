@@ -766,7 +766,8 @@ test_that("{shinytest2} recording: marker_genes", {
   )
   expect_false(is.null(table_val))
 
-  ## verify expected columns are present in the table header
+  ## verify expected columns are present in the table header (shown with
+  ## spaces for underscores, prettifyTable())
   parsed <- jsonlite::fromJSON(table_val, simplifyVector = FALSE)
   container_html <- parsed$x$container
   for (col in c(
@@ -779,7 +780,7 @@ test_that("{shinytest2} recording: marker_genes", {
     "on_cell_surface"
   )) {
     expect_true(
-      grepl(col, container_html, fixed = TRUE),
+      grepl(gsub("_", " ", col, fixed = TRUE), container_html, fixed = TRUE),
       label = paste("column present:", col)
     )
   }
@@ -1044,9 +1045,12 @@ test_that("{shinytest2} recording: about", {
   app$set_inputs(sidebar = "about")
   app$wait_for_idle(timeout = 10000)
 
-  about_text <- retry_get_value(app, output = "about")
-  expect_false(is.null(about_text))
-  expect_true(nchar(about_text) > 0)
+  about <- retry_get_value(app, output = "about")
+  expect_false(is.null(about))
+  ## A rendered UI: its HTML holds the hero and the cards.
+  about_html <- if (is.list(about)) about$html else about
+  expect_match(about_html, "cn-about-hero", fixed = TRUE)
+  expect_match(about_html, "cn-about-card", fixed = TRUE)
 })
 
 test_that("createShinyApp bundles a working app", {

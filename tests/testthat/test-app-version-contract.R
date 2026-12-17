@@ -11,7 +11,14 @@ test_that("About renders configured versions and an explicit missing-version fal
         } else {
           "unknown"
         }
-        expect_match(output$about, paste0("v", expected, "<br>"), fixed = TRUE)
+        ## The version chip beside the name, and the citation's version.
+        html <- output$about$html
+        expect_match(
+          html,
+          paste0('class="cn-about-version">v', expected, "<"),
+          fixed = TRUE
+        )
+        expect_match(html, paste0("Version ", expected, ". "), fixed = TRUE)
       }
     )
   }

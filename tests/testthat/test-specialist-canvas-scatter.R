@@ -67,12 +67,22 @@ test_that("selection composition shows count, top groups, and Other", {
     source = "umap",
     metadata = metadata,
     groups = c("sample", "cell_type"),
-    color_variable = "sample",
+    color_variable = "cell_type",
     composition = TRUE
   ))
 
   expect_match(card, ">8 / 8<", fixed = TRUE)
   expect_match(card, "Selected cells · by cell_type", fixed = TRUE)
+  ## The card follows the plot's colour, not cell type first.
+  by_sample <- as.character(env$cerebroSelectionSummary(
+    selection,
+    source = "umap",
+    metadata = metadata,
+    groups = c("sample", "cell_type"),
+    color_variable = "sample",
+    composition = TRUE
+  ))
+  expect_match(by_sample, "Selected cells · by sample", fixed = TRUE)
   expect_match(card, "T cells", fixed = TRUE)
   expect_match(card, "Other", fixed = TRUE)
   expect_match(card, "cerebro-selection-composition-drag", fixed = TRUE)

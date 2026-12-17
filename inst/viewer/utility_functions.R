@@ -2672,11 +2672,12 @@ cerebroSelectionSummary <- function(
   }
 
   if (isTRUE(composition)) {
+    # The plot's colour first, so the card reads like the plot.
     comp_candidates <- unique(c(
-      cell_type_group,
       if (!is.null(color_variable) && color_variable %in% groups) {
         color_variable
       },
+      cell_type_group,
       groups
     ))
     comp_candidates <- comp_candidates[
@@ -2755,13 +2756,27 @@ cerebroSelectionSummary <- function(
           class = "cerebro-selection-composition-value",
           shiny::tags$span(
             class = "cerebro-selection-composition-count",
-            paste0(
-              formatC(count, format = "f", big.mark = ",", digits = 0),
-              " · "
-            )
+            formatC(count, format = "f", big.mark = ",", digits = 0)
           ),
-          paste0(round(percent), "%")
+          shiny::tags$b(paste0(round(percent), "%"))
         )
+      )
+    })
+    ## The whole selection in one bar, a segment per group: the summary that
+    ## stays when the card is collapsed.
+    stack <- lapply(names(shown_counts), function(label) {
+      count <- unname(shown_counts[[label]])
+      color <- if (identical(label, "Other")) {
+        "#aeb5bb"
+      } else {
+        unname(color_map[label])
+      }
+      if (is.null(color) || is.na(color) || !nzchar(color)) {
+        color <- "#aeb5bb"
+      }
+      shiny::tags$i(
+        style = paste0("flex-grow:", count, ";background:", color),
+        title = paste0(label, " ", round(100 * count / total_counted), "%")
       )
     })
     return(shiny::tags$div(
@@ -2796,6 +2811,11 @@ cerebroSelectionSummary <- function(
       shiny::tags$div(
         class = "cerebro-selection-composition-sub",
         paste0("Selected ", unit, " · by ", comp_group)
+      ),
+      shiny::tags$div(
+        class = "cerebro-selection-composition-stack",
+        `aria-hidden` = "true",
+        stack
       ),
       shiny::tags$div(
         class = "cerebro-selection-composition-rows",
@@ -2977,7 +2997,8 @@ prettifyTable <- function(
   columns_hide = NULL,
   download_file_name = NULL,
   page_length_default = 15,
-  page_length_menu = c(15, 30, 50, 100, 1000)
+  page_length_menu = c(15, 30, 50, 100, 1000),
+  words_for_names = FALSE
 ) {
   ## Coerce toggle-like args to a clean scalar logical. Shiny materialSwitch
   ## can transiently pass NULL / NA through input[[...]] while the UI is being
@@ -3135,8 +3156,16 @@ prettifyTable <- function(
   ## - align characters in left
   ## - align factors/logicals in center
   ## - align numerics to the right
+  ## `words_for_names`: column names that are field names (a stored result's
+  ## "p_val_adj") read as words ("p val adj"); the data keep their names
+  ## (downloads, filters). Off where names are data (a group's levels).
   table <- DT::datatable(
     table,
+    colnames = if (isTRUE(words_for_names)) {
+      gsub("_", " ", colnames(table), fixed = TRUE)
+    } else {
+      colnames(table)
+    },
     class = "stripe table-bordered table-condensed",
     escape = escape,
     extensions = table_extensions,
@@ -3262,11 +3291,12 @@ prettifyTable <- function(
     ## Highlight colours pulled from the shared chart theme (mirrors the
     ## Viewer palette and cerebro_plotly_theme()), so the table
     ## heat/bars read as the same design system as the plots instead of the old
-    ## orange/red/pink mix. Magnitude ramps use the accent; magnitude bars use
-    ## the signal blue; logical up/down uses the up/down tokens.
+    ## orange/red/pink mix. Magnitude ramps and bars use the accent; logicals
+    ## render as badges (styled in custom.css).
     chart_theme <- tryCatch(cerebro_plotly_theme(), error = function(e) NULL)
     ramp_hi <- if (is.null(chart_theme)) "#f97316" else chart_theme$accent
-    bar_col <- if (is.null(chart_theme)) "#2f6fd6" else chart_theme$signal
+    ## Bars share the accent with the ramps: one warm signal per table.
+    bar_col <- ramp_hi
     up_col <- if (is.null(chart_theme)) "#4c9a6b" else chart_theme$up
     down_col <- if (is.null(chart_theme)) "#c05b5b" else chart_theme$down
 
@@ -3323,8 +3353,20 @@ prettifyTable <- function(
           table <- table %>%
             DT::formatStyle(
               i,
-              backgroundColor = DT::styleEqual(names(colors), colors),
-              fontWeight = 'bold'
+              ## A colour dot before the label instead of a full-cell fill:
+              ## the group colour stays, the text stays readable.
+              backgroundImage = DT::styleEqual(
+                names(colors),
+                sprintf(
+                  "radial-gradient(circle, %s 4px, transparent 4.5px)",
+                  colors
+                )
+              ),
+              backgroundRepeat = "no-repeat",
+              backgroundSize = "10px 10px",
+              backgroundPosition = "10px center",
+              paddingLeft = "26px",
+              fontWeight = "600"
             )
         }
       }
@@ -3338,14 +3380,21 @@ prettifyTable <- function(
     table <- bar(table, columns_percent, c(0, 1))
     table <- ramp(table, columns_only_numeric)
 
-    ## logicals
+    ## logicals: a small badge, green for TRUE, muted for FALSE.
     if (length(columns_logical)) {
-      table <- table %>%
-        DT::formatStyle(
-          columns_logical,
-          color = DT::styleEqual(c(TRUE, FALSE), c(up_col, down_col)),
-          fontWeight = DT::styleEqual(c(TRUE, FALSE), c('bold', 'normal'))
-        )
+      table$x$options$columnDefs <- c(
+        table$x$options$columnDefs,
+        list(list(
+          targets = as.integer(columns_logical - 1L),
+          render = DT::JS(
+            "function(d, t) {",
+            "  if (t !== 'display' || d === null) return d;",
+            "  var v = String(d).toLowerCase() === 'true';",
+            "  return '<span class=\"cn-bool cn-bool-' + v + '\">' + String(d).toLowerCase() + '</span>';",
+            "}"
+          )
+        ))
+      )
     }
 
     ## grouping variables and cell cycle assignments
@@ -6165,16 +6214,28 @@ cerebroRegisterInfo <- function(input, input_id, info) {
 
 ## Help for the "Automatically format numbers" and "Highlight values with
 ## colours" switches of the prettified tables; ends every table info box.
-cerebroTableOptionsHelp <- function() {
-  "
-    <b>Automatically format numbers</b><br>
+## short_labels names them as cerebroResultTableControls() labels them.
+cerebroTableOptionsHelp <- function(short_labels = FALSE) {
+  labels <- if (isTRUE(short_labels)) {
+    c("Auto number format", "Highlight values")
+  } else {
+    c("Automatically format numbers", "Highlight values with colours")
+  }
+  paste0(
+    "
+    <b>",
+    labels[[1L]],
+    "</b><br>
     When active, columns in the table that contain different types of numeric values will be formatted based on what they <u>seem</u> to be. The algorithm will look for integers (no decimal values), percentages, p-values, log-fold changes and apply different formatting schemes to each of them. Importantly, this process does that always work perfectly. If it fails and hinders working with the table, automatic formatting can be deactivated.<br>
     <em>This feature does not work on columns that contain 'NA' values.</em><br>
-    <b>Highlight values with colours</b><br>
+    <b>",
+    labels[[2L]],
+    "</b><br>
     Similar to the automatic formatting option, when active, CerebroNexus will look for known columns in the table (those that contain grouping variables), try to interpret column content, and use colours and other stylistic elements to facilitate quick interpretation of the values. If you prefer the table without colours and/or the identification does not work properly, you can simply deactivate this feature.<br>
     <em>This feature does not work on columns that contain 'NA' values.</em><br>
     <br>
     <em>Columns can be re-ordered by dragging their respective header.</em>"
+  )
 }
 
 cerebroSelectedCellsTableInfo <- function() {
@@ -6184,7 +6245,7 @@ cerebroSelectedCellsTableInfo <- function() {
       "
       Table containing meta data (some columns may be hidden, check the 'Column visibility' button) for cells selected in the plot using the box or lasso selection tool. If you want the table to contain all cells in the data set, you must select all cells in the plot. The table can be saved to disk in CSV or Excel format for further analysis.
       <h4>Options</h4>",
-      cerebroTableOptionsHelp()
+      cerebroTableOptionsHelp(short_labels = TRUE)
     ))
   )
 }
@@ -6205,25 +6266,28 @@ cerebroSelectedCellsTableUI <- function(prefix) {
       cerebroInfoButton(paste0(prefix, "_details_selected_cells_table_info"))
     ),
     shiny::tagList(
-      shinyWidgets::materialSwitch(
-        inputId = paste0(
-          prefix,
-          "_details_selected_cells_table_number_formatting"
+      shiny::div(
+        class = "cn-table-switches",
+        shinyWidgets::materialSwitch(
+          inputId = paste0(
+            prefix,
+            "_details_selected_cells_table_number_formatting"
+          ),
+          label = "Auto number format",
+          value = TRUE,
+          status = "primary",
+          inline = TRUE
         ),
-        label = "Automatically format numbers:",
-        value = TRUE,
-        status = "primary",
-        inline = TRUE
-      ),
-      shinyWidgets::materialSwitch(
-        inputId = paste0(
-          prefix,
-          "_details_selected_cells_table_color_highlighting"
-        ),
-        label = "Highlight values with colours:",
-        value = TRUE,
-        status = "primary",
-        inline = TRUE
+        shinyWidgets::materialSwitch(
+          inputId = paste0(
+            prefix,
+            "_details_selected_cells_table_color_highlighting"
+          ),
+          label = "Highlight values",
+          value = TRUE,
+          status = "primary",
+          inline = TRUE
+        )
       ),
       DT::dataTableOutput(paste0(prefix, "_details_selected_cells_table"))
     )
@@ -6472,23 +6536,24 @@ cerebroResultTableControls <- function(prefix, results_df, grouped) {
   shiny::fluidRow(
     shiny::column(
       12,
+      class = "cn-result-switches",
       shinyWidgets::materialSwitch(
         inputId = paste0(prefix, "_table_filter_switch"),
-        label = "Show results for all subgroups (no pre-filtering):",
+        label = "All subgroups (no pre-filtering)",
         value = cerebroResultTableDefaults$show_all,
         status = "primary",
         inline = TRUE
       ),
       shinyWidgets::materialSwitch(
         inputId = paste0(prefix, "_table_number_formatting"),
-        label = "Automatically format numbers:",
+        label = "Auto number format",
         value = cerebroResultTableDefaults$number_formatting,
         status = "primary",
         inline = TRUE
       ),
       shinyWidgets::materialSwitch(
         inputId = paste0(prefix, "_table_color_highlighting"),
-        label = "Highlight values with colours:",
+        label = "Highlight values",
         value = cerebroResultTableDefaults$color_highlighting,
         status = "primary",
         inline = TRUE
@@ -6532,6 +6597,283 @@ cerebroFilterResultRows <- function(results_df, show_all, grouped, selected) {
   results_df[results_df[[1L]] == selected, , drop = FALSE]
 }
 
+## Overview above a stored-result table (Most expressed genes, Enriched
+## pathways; Marker genes renders its own with the same pieces). Everything
+## shown is read from the rows the table shows; a figure whose column the
+## stored table lacks is left out. `prefix` is the class prefix, so Marker
+## genes keeps its own classes.
+
+## The first of `candidates` that is a column of `results_df`, or NULL.
+cerebroResultColumn <- function(results_df, candidates) {
+  hit <- candidates[candidates %in% colnames(results_df)]
+  if (length(hit)) hit[[1L]] else NULL
+}
+
+## Subgroup rail: one button per subgroup with its row count. `select_id`
+## names the subgroup selector the rail drives (www/result-page.js); that
+## selector stays the single source of the filter.
+cerebroResultRail <- function(
+  results_df,
+  current,
+  prefix = "cn-result",
+  select_id = NULL
+) {
+  choices <- as.character(cerebroResultSubgroupChoices(results_df))
+  ## A missing subgroup has no button: it cannot be selected either.
+  choices <- choices[!is.na(choices)]
+  counts <- table(factor(as.character(results_df[[1L]]), levels = choices))
+  rail <- paste0(prefix, "-rail")
+  shiny::div(
+    class = rail,
+    role = "group",
+    `aria-label` = paste("Subgroups of", colnames(results_df)[[1L]]),
+    `data-select` = select_id,
+    lapply(choices, function(choice) {
+      active <- identical(choice, as.character(current))
+      shiny::tags$button(
+        type = "button",
+        class = paste(paste0(rail, "-btn"), if (active) "is-active"),
+        `data-level` = choice,
+        `aria-pressed` = if (active) "true" else "false",
+        shiny::tags$span(class = paste0(rail, "-name"), choice),
+        shiny::tags$span(
+          class = paste0(rail, "-count"),
+          format(counts[[choice]], big.mark = ",")
+        )
+      )
+    })
+  )
+}
+
+## One boxed figure: a label, a value and an optional detail line.
+cerebroResultStat <- function(
+  label,
+  value,
+  detail = NULL,
+  prefix = "cn-result"
+) {
+  stat <- paste0(prefix, "-stat")
+  shiny::div(
+    class = stat,
+    shiny::tags$span(class = paste0(stat, "-label"), label),
+    shiny::tags$span(class = paste0(stat, "-value"), value),
+    if (!is.null(detail)) {
+      shiny::tags$span(class = paste0(stat, "-detail"), detail)
+    }
+  )
+}
+
+## A row of figures; NULL when there is none.
+cerebroResultStats <- function(stats, class = "cn-result-stats") {
+  stats <- Filter(Negate(is.null), stats)
+  if (!length(stats)) {
+    return(NULL)
+  }
+  shiny::div(class = class, stats)
+}
+
+## How many rows the table shows, and for which subgroup.
+cerebroResultShowing <- function(
+  n,
+  grouped,
+  subgroup,
+  noun = "rows",
+  prefix = "cn-result"
+) {
+  showing <- paste0(prefix, "-showing")
+  shiny::div(
+    class = showing,
+    shiny::tags$span(
+      class = paste0(showing, "-chip"),
+      "Showing ",
+      shiny::tags$strong(format(n, big.mark = ",")),
+      if (length(subgroup) == 1L) {
+        shiny::tagList(paste0(" ", noun, " for "), shiny::tags$strong(subgroup))
+      } else if (isTRUE(grouped)) {
+        paste0(" ", noun, " across all subgroups")
+      } else {
+        paste0(" ", noun)
+      }
+    )
+  )
+}
+
+## A figure as the overview prints it: three significant digits, or
+## scientific notation for very small or large values.
+cerebroResultFormatNumber <- function(x) {
+  if (x != 0 && (abs(x) < 1e-3 || abs(x) >= 1e5)) {
+    formatC(x, format = "e", digits = 2)
+  } else {
+    format(signif(x, 3), big.mark = ",", scientific = FALSE)
+  }
+}
+
+## Most expressed genes: the gene column and the metric's value column (the
+## column most_expressed_genes_named() names after the metric, else the first
+## numeric column).
+cerebroExpressionColumns <- function(results_df, grouped) {
+  skip <- if (isTRUE(grouped)) colnames(results_df)[[1L]] else character()
+  numeric <- vapply(results_df, is.numeric, logical(1))
+  values <- setdiff(colnames(results_df)[numeric], skip)
+  values <- c(intersect(c("Stored score", "Mean expression"), values), values)
+  list(
+    gene = cerebroResultColumn(
+      results_df,
+      c("gene", "genes", "feature", "gene_name", "symbol")
+    ),
+    value = if (length(values)) values[[1L]] else NULL
+  )
+}
+
+cerebroExpressionStats <- function(shown, grouped, show_all) {
+  columns <- cerebroExpressionColumns(shown, grouped)
+  top <- NULL
+  if (!is.null(columns$value) && any(!is.na(shown[[columns$value]]))) {
+    i <- which.max(shown[[columns$value]])
+    top <- cerebroResultStat(
+      paste("Top", columns$value),
+      cerebroResultFormatNumber(shown[[columns$value]][[i]]),
+      if (!is.null(columns$gene)) as.character(shown[[columns$gene]][[i]])
+    )
+  }
+  ## Distinct genes: across all subgroups each gene has one row per subgroup.
+  genes <- if (is.null(columns$gene)) {
+    nrow(shown)
+  } else {
+    length(unique(as.character(shown[[columns$gene]])))
+  }
+  list(
+    cerebroResultStat("Genes", format(genes, big.mark = ",")),
+    top,
+    if (isTRUE(grouped) && isTRUE(show_all)) {
+      cerebroResultStat(
+        "Subgroups",
+        format(length(unique(as.character(shown[[1L]]))), big.mark = ",")
+      )
+    }
+  )
+}
+
+## Enriched pathways: Enrichr stores Term, Adjusted.P.value, Combined.Score
+## and db; GSVA stores name, enrichment_score, p_value and q_value. Enrichr's
+## Old.* columns are left out.
+cerebroPathwayColumns <- function(results_df) {
+  columns <- colnames(results_df)
+  numeric <- columns[vapply(results_df, is.numeric, logical(1))]
+  current <- numeric[!grepl("^old", numeric, ignore.case = TRUE)]
+  adjusted <- current[
+    grepl("adj", current, ignore.case = TRUE) &
+      grepl("p", current, ignore.case = TRUE)
+  ]
+  if (!length(adjusted)) {
+    adjusted <- intersect(c("q_value", "qvalue", "qval", "FDR"), current)
+  }
+  score <- intersect(
+    c("Combined.Score", "combined_score", "enrichment_score", "NES", "score"),
+    current
+  )
+  if (!length(score)) {
+    score <- current[grepl("score", current, ignore.case = TRUE)]
+  }
+  list(
+    term = cerebroResultColumn(
+      results_df,
+      c("Term", "term", "name", "pathway", "Pathway", "gene_set", "Description")
+    ),
+    padj = if (length(adjusted)) adjusted[[1L]] else NULL,
+    score = if (length(score)) score[[1L]] else NULL,
+    database = cerebroResultColumn(
+      results_df,
+      c("db", "database", "Database", "collection", "Collection", "library")
+    )
+  )
+}
+
+cerebroPathwayStats <- function(shown) {
+  columns <- cerebroPathwayColumns(shown)
+  term <- function(i) {
+    if (!is.null(columns$term)) as.character(shown[[columns$term]][[i]])
+  }
+  padj <- if (!is.null(columns$padj)) shown[[columns$padj]]
+  score <- if (!is.null(columns$score)) shown[[columns$score]]
+  top <- if (!is.null(padj) && any(!is.na(padj))) {
+    i <- which.min(padj)
+    cerebroResultStat(
+      paste("Min", columns$padj),
+      formatC(padj[[i]], format = "e", digits = 2),
+      term(i)
+    )
+  } else if (!is.null(score) && any(!is.na(score))) {
+    i <- which.max(score)
+    cerebroResultStat(
+      paste("Max", columns$score),
+      cerebroResultFormatNumber(score[[i]]),
+      term(i)
+    )
+  }
+  list(
+    cerebroResultStat("Terms", format(nrow(shown), big.mark = ",")),
+    if (!is.null(padj) && any(!is.na(padj))) {
+      cerebroResultStat(
+        paste(columns$padj, "< 0.05"),
+        format(sum(padj < 0.05, na.rm = TRUE), big.mark = ",")
+      )
+    },
+    top,
+    if (!is.null(columns$database)) {
+      databases <- unique(as.character(shown[[columns$database]]))
+      cerebroResultStat(
+        if (grepl("collection", columns$database, ignore.case = TRUE)) {
+          "Collections"
+        } else {
+          "Databases"
+        },
+        format(sum(!is.na(databases)), big.mark = ",")
+      )
+    }
+  )
+}
+
+## The whole overview: the rail while the table is filtered to one subgroup,
+## the figures of `stats(shown)` and the "Showing" chip. NULL when the table
+## shows no row.
+cerebroResultOverview <- function(
+  results_df,
+  grouped,
+  show_all,
+  subgroup,
+  stats,
+  noun,
+  select_id,
+  noun_all = noun
+) {
+  if (!is.data.frame(results_df) || !nrow(results_df)) {
+    return(NULL)
+  }
+  filtered <- isTRUE(grouped) && !isTRUE(show_all) && length(subgroup) == 1L
+  shown <- if (filtered) {
+    results_df[as.character(results_df[[1L]]) == subgroup, , drop = FALSE]
+  } else {
+    results_df
+  }
+  if (!nrow(shown)) {
+    return(NULL)
+  }
+  shiny::div(
+    class = "cn-result-overview",
+    if (filtered) {
+      cerebroResultRail(results_df, subgroup, select_id = select_id)
+    },
+    cerebroResultStats(stats(shown)),
+    cerebroResultShowing(
+      nrow(shown),
+      grouped,
+      if (filtered) subgroup,
+      noun = if (filtered) noun else noun_all
+    )
+  )
+}
+
 cerebroResultTable <- function(
   results_df,
   download_file_name,
@@ -6557,7 +6899,8 @@ cerebroResultTable <- function(
     columns_percentage = columns_percentage,
     download_file_name = download_file_name,
     page_length_default = 20,
-    page_length_menu = c(20, 50, 100)
+    page_length_menu = c(20, 50, 100),
+    words_for_names = TRUE
   )
 }
 
@@ -7138,7 +7481,13 @@ cerebroResultPageServer <- function(
   ## viewerOutputTab()). Guarded so standalone testServer() tests stay lazy.
   outputOptions(output, id("table_or_text_UI"), priority = 10)
   outputOptions(output, id("table"), suspendWhenHidden = FALSE)
-  invisible(NULL)
+  ## Pages that add their own views of the same result (Marker genes'
+  ## overview) read these instead of the inputs, so they follow the table.
+  invisible(list(
+    result = selected_result,
+    subgroup = subgroup,
+    show_all = show_all
+  ))
 }
 
 ## Drop selected cells whose group the legend hides, so counts and the

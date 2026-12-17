@@ -1,12 +1,17 @@
+## The functions of a viewer file, and those of its upper-case constants
+## that stand on their own (such as IR_SELECT_EMPTY_INIT, which
+## ir_select_input() reads); a constant built from other files is skipped.
 repeat_definitions <- function(file, env) {
   for (x in parse(file)) {
-    if (
-      is.call(x) &&
-        as.character(x[[1]])[1] %in% c("<-", "=") &&
-        is.call(x[[3]]) &&
-        identical(x[[3]][[1]], as.name("function"))
-    ) {
+    if (!is.call(x) || !as.character(x[[1]])[1] %in% c("<-", "=")) {
+      next
+    }
+    if (is.call(x[[3]]) && identical(x[[3]][[1]], as.name("function"))) {
       eval(x, env)
+    } else if (
+      is.name(x[[2]]) && grepl("^[A-Z][A-Z0-9_]+$", as.character(x[[2]]))
+    ) {
+      try(eval(x, env), silent = TRUE)
     }
   }
 }

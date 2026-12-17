@@ -19,19 +19,22 @@ output[["expression_details_selected_cells_UI"]] <- renderUI({
         cerebroInfoButton("expression_details_selected_cells_info")
       ),
       tagList(
-        shinyWidgets::materialSwitch(
-          inputId = "expression_details_selected_cells_number_formatting",
-          label = "Automatically format numbers:",
-          value = TRUE,
-          status = "primary",
-          inline = TRUE
-        ),
-        shinyWidgets::materialSwitch(
-          inputId = "expression_details_selected_cells_color_highlighting",
-          label = "Highlight values with colours:",
-          value = TRUE,
-          status = "primary",
-          inline = TRUE
+        div(
+          class = "cn-table-switches",
+          shinyWidgets::materialSwitch(
+            inputId = "expression_details_selected_cells_number_formatting",
+            label = "Auto number format",
+            value = TRUE,
+            status = "primary",
+            inline = TRUE
+          ),
+          shinyWidgets::materialSwitch(
+            inputId = "expression_details_selected_cells_color_highlighting",
+            label = "Highlight values",
+            value = TRUE,
+            status = "primary",
+            inline = TRUE
+          )
         ),
         uiOutput("expression_details_selected_cells_table_UI")
       )
@@ -144,6 +147,6 @@ expression_details_selected_cells_info <- list(
     "
     Table containing expression values and meta data for cells selected with the box or lasso tool. Mean expression mode adds one averaged expression column; Separate panels and RGB modes add one column per gene or populated channel. If you want the table to contain all cells in the data set, you must select all cells in the plot. The table can be saved to disk in CSV or Excel format for further analysis.
     <h4>Options</h4>",
-    cerebroTableOptionsHelp()
+    cerebroTableOptionsHelp(short_labels = TRUE)
   ))
 )

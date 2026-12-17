@@ -20,8 +20,8 @@ p = T.numericProfile(col('nUMI', [0, 100]), 2);
 assert.equal(T.numberStyle(0, p, { accent: '#ff0000' }), 'background-color:rgb(255,255,255);');
 assert.equal(T.numberStyle(100, p, { accent: '#ff0000' }), 'background-color:rgb(255,3,3);');
 p = T.numericProfile(col('pct_counts', [0, 50, 100]), 3);
-assert.ok(/linear-gradient\(90deg,transparent 50\.0%,#00f 50\.0%\)/.test(
-  T.numberStyle(50, p, { signal: '#00f' })));
+assert.ok(/linear-gradient\(90deg,transparent 50\.0%,#f80 50\.0%\)/.test(
+  T.numberStyle(50, p, { accent: '#f80', signal: '#00f' })));
 
 // The zip is a valid archive of the stored files.
 const enc = new TextEncoder();

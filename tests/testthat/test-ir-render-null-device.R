@@ -10,11 +10,19 @@ ir_null_device_scope <- function() {
     "server.R"
   )
   scope <- ir_scope(
-    c("ir_render_ggplotly", "ir_empty_plotly"),
+    c(
+      "ir_render_ggplotly",
+      "ir_empty_plotly",
+      "ir_plotly_house_style",
+      "IR_PLOTLY_SVG_BUTTON",
+      "ir_plotly_toolbar"
+    ),
     "visualizations.R",
     scope = scope
   )
   scope <- ir_scope("ir_size_profile_plot", "data.R", scope = scope)
+  ## The shared chart theme the page's Plotly figures are styled with.
+  sys.source(viewer_test_path("plotting_functions.R"), envir = scope)
   ## The shared toolbar is plotting_functions.R's business, not this test's.
   scope$cerebro_plotly_toolbar <- function(fig) fig
   scope

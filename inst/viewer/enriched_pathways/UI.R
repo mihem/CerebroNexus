@@ -18,6 +18,8 @@ tab_enriched_pathways <- tabItem(
     "Enriched pathways",
     "enriched_pathways_select_method_and_table_UI",
     "enriched_pathways_table_or_text_UI",
-    "enriched_pathways_info"
+    "enriched_pathways_info",
+    overview_id = "enriched_pathways_overview_UI",
+    actions = cerebroFullscreenButton("shiny-tab-enrichedPathways")
   )
 )
