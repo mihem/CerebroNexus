@@ -5479,11 +5479,24 @@ viewerSpatialCoordinates <- function(name) {
   spatial_data <- getSpatialData(name)
   if (is.null(spatial_data)) NULL else spatial_data[["coordinates"]]
 }
+## Where each of `genes` is in `available`: at the spelling that is typed, when
+## there is one, and otherwise at the first that differs only in letter case
+## (typing `cd8a` finds `CD8A`, and `PISD` stays apart from `Pisd`).
+viewerMatchGenes <- function(
+  genes,
+  available,
+  available_lower = tolower(available)
+) {
+  index <- match(genes, available)
+  other <- is.na(index)
+  index[other] <- match(tolower(genes[other]), available_lower)
+  index
+}
 canonicalGeneSelection <- function(selected, genes) {
   if (!length(selected)) {
     return(selected)
   }
-  index <- match(tolower(selected), tolower(genes))
+  index <- viewerMatchGenes(selected, genes)
   found <- !is.na(index)
   selected[found] <- genes[index[found]]
   selected

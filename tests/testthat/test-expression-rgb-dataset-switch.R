@@ -83,6 +83,26 @@ test_that("gene choice refresh preserves canonical selections and unknown input"
   expect_identical(canonicalGeneSelection(character(), "SNAP25"), character())
 })
 
+test_that("genes that differ only in letter case stay apart, and ignoring case is the fallback", {
+  viewer_runtime_env(environment())
+  available <- c("Pisd", "Gfap", "PISD", "CD8A")
+  ## the spelling that is typed
+  expect_identical(viewerMatchGenes(c("PISD", "Pisd"), available), c(3L, 1L))
+  ## no such spelling: the first that differs only in case
+  expect_identical(
+    viewerMatchGenes(c("cd8a", "pisd", "gfap"), available),
+    c(4L, 1L, 2L)
+  )
+  expect_identical(
+    viewerMatchGenes(c("missing", NA), available),
+    c(NA_integer_, NA_integer_)
+  )
+  expect_identical(
+    canonicalGeneSelection(c("PISD", "pisd", "Pisd"), available),
+    c("PISD", "Pisd", "Pisd")
+  )
+})
+
 test_that("mounted Gene selectors do not restore old input on return", {
   callbacks <- list()
   sent <- list()

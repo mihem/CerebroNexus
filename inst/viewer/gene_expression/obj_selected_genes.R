@@ -32,8 +32,9 @@ observeEvent(
     req(!is.null(source))
     source <- expressionInputGenes(source)
     available <- list_of_genes()
-    genes <- unique(available[match(
-      tolower(source),
+    genes <- unique(available[viewerMatchGenes(
+      source,
+      available,
       expression_lower_genes(available)
     )])
     genes <- genes[!is.na(genes)]
@@ -74,12 +75,15 @@ observeEvent(
     )
     channels <- unique(channels[!is.na(channels) & nzchar(channels)])
     current <- expressionInputGenes(input[["expression_genes_input"]])
-    missing <- channels[!tolower(channels) %in% tolower(current)]
+    missing <- channels[
+      is.na(viewerMatchGenes(channels, current))
+    ]
     req(length(missing) > 0L)
     genes <- c(current, missing)
     available <- list_of_genes()
-    seeded <- unique(available[match(
-      tolower(genes),
+    seeded <- unique(available[viewerMatchGenes(
+      genes,
+      available,
       expression_lower_genes(available)
     )])
     expression_rgb_seed <<- seeded[!is.na(seeded)]
@@ -137,8 +141,9 @@ expression_selected_genes_input <- reactive({
   ## check which are available in the data set
   available <- list_of_genes()
   available_lower <- expression_lower_genes(available)
-  genes_to_display_here <- available[match(
-    tolower(gene_sets[["genes_to_display"]]),
+  genes_to_display_here <- available[viewerMatchGenes(
+    gene_sets[["genes_to_display"]],
+    available,
     available_lower
   )]
   ## get which genes are available in the data set
@@ -153,7 +158,7 @@ expression_selected_genes_input <- reactive({
     if (length(gene) != 1L || is.na(gene) || !nzchar(gene)) {
       return(NULL)
     }
-    index <- match(tolower(gene), available_lower)
+    index <- viewerMatchGenes(gene, available, available_lower)
     if (is.na(index)) NULL else unname(available[index])
   })
   return(gene_sets)

@@ -400,7 +400,8 @@ builder_example_adapter <- function(id, object) {
   }
   cache <- .builder_saved_cache(object)
   ## Only a Seurat serialization can be copied as the snapshot; an h5ad, h5mu or
-  ## SpatialData source is converted, so the file itself still needs its md5.
+  ## SpatialData source is converted, and so is a Seurat object whose Visium
+  ## slices became sections, so the file itself still needs its md5.
   snapshot_reusable <- identical(adapter$type, "file") &&
     isTRUE(adapter$snapshot_reusable) &&
     !isTRUE(read$converted) &&

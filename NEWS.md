@@ -1,3 +1,43 @@
+# CerebroNexus 8.7.0
+
+- **Keep one tissue of a spatial slide in the Builder.** In the Spatial
+  alignment card, "Keep a region" draws one or more shapes on the cells of
+  the section on screen (Slide-seq/Trekker slides with several tissues,
+  Visium, Xenium, ...). "Keep cells inside" stores the shapes with the
+  dataset, and the built CRB then contains only those cells: expression,
+  metadata, coordinates, projections, selected analyses and the Trekker
+  content follow the kept cells, pre-existing whole-slide analysis tables
+  are cleared so they are not exported out of step, and groups left without
+  a cell are no longer listed. Shapes are stored in the section's own
+  coordinates, so rotating or scaling the points afterwards does not move
+  them, and any section rotation, scale and aligned histology image keep
+  their pre-cut frame; "Clear section" and "Clear all" remove them again.
+  Other sections keep all their cells. The regions are saved with the
+  Project. A region cannot yet be combined with trajectories or immune
+  repertoire tables, and the Moran's I and per-type summaries of a Trekker
+  slide still describe the whole slide. The default share of cells the
+  overview and linked views draw follows the kept number of cells and
+  returns to the full-size default when the region is cleared; a value you
+  set yourself is left alone.
+- **Large demos: one path from public data to a Viewer app.** `run-demo.R`
+  turns 12 public data sets into Builder inputs and Viewer files, and with
+  `--export-app=DIR` into a standalone Viewer app. Each data set goes through
+  `source/` (the official download, size and checksum checked), `builder/`
+  (the object its own reader gives: Seurat, SpatialExperiment, AnnData or
+  SpatialData) and `viewer/` (CerebroNexus converters). Finished steps are
+  reused. `--data-dir` (or `CEREBRO_DATA_DIR`) is required: the full set takes
+  about 160 GB, so there is no default place. `--pictures` keeps tissue pictures
+  inside the CRB or in files beside it.
+- **Builder: what the 12 data sets needed.**
+  - The plan keeps the full section names (the preview cap of 32 is only for
+    the screen), so data sets with dozens of sections build.
+  - Features whose names differ only in letter case are different features.
+  - Table content the plan filters out stays out of the CRB.
+  - Visium sections and their pictures are read from SpatialExperiment, Seurat
+    and SpatialData objects.
+  - Builder h5ad files are written with the package's AnnData writer, so
+    anndata opens them.
+
 # CerebroNexus 8.5.22
 
 - **The Spatial page's Sample field follows the section shown.** With one
