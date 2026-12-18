@@ -1287,6 +1287,18 @@ builder_kill_native_picker <- function(picker) {
 
 ## The readers below are package functions; a Builder worker loads the
 ## package runtime only on request, so request it before calling them.
+## An internal function of the package. A worker started from a source tree has
+## the package's code in its global environment, where an installed package's
+## namespace (possibly another version) does not reach; an installed package
+## keeps it in its namespace. Call .builder_io_require_package() first.
+.builder_io_package_function <- function(name) {
+  found <- get0(name, envir = globalenv(), mode = "function", inherits = TRUE)
+  if (is.null(found)) {
+    found <- utils::getFromNamespace(name, "CerebroNexus")
+  }
+  found
+}
+
 .builder_io_require_package <- function() {
   if (exists("builder_worker_require_capability", mode = "function")) {
     builder_worker_require_capability("package")
@@ -1841,6 +1853,84 @@ builder_match_format <- function(path) {
   if (length(value) != 1L || is.na(value) || value < 0) 2^30 else value
 }
 
+## Upgrade legacy Seurat @images entries (for example SlideSeq objects saved
+## under older SeuratObject releases missing the `misc` slot) via the official
+## SeuratObject::UpdateSlots() path. If an image still fails S4 validation,
+## isolate it in memory and record what was repaired or dropped without
+## modifying the source file on disk.
+builder_normalize_legacy_seurat_images <- function(object) {
+  if (!inherits(object, "Seurat")) {
+    return(list(
+      object = object,
+      repaired = character(),
+      dropped = character(),
+      dropped_reasons = list()
+    ))
+  }
+  images <- tryCatch(methods::slot(object, "images"), error = function(e) list())
+  if (!is.list(images) || !length(images)) {
+    return(list(
+      object = object,
+      repaired = character(),
+      dropped = character(),
+      dropped_reasons = list()
+    ))
+  }
+  repaired <- character()
+  dropped <- character()
+  dropped_reasons <- list()
+  img_names <- names(images)
+  if (is.null(img_names)) {
+    img_names <- paste0("image_", seq_along(images))
+  }
+  keep_idx <- rep(TRUE, length(images))
+  for (i in seq_along(images)) {
+    nm <- img_names[[i]]
+    img <- images[[i]]
+    validity <- tryCatch(
+      methods::validObject(img, test = TRUE),
+      error = function(error) conditionMessage(error)
+    )
+    if (isTRUE(validity)) {
+      next
+    }
+    upgraded <- tryCatch(
+      suppressWarnings(SeuratObject::UpdateSlots(img)),
+      error = function(error) error
+    )
+    upgraded_valid <- if (inherits(upgraded, "error")) {
+      conditionMessage(upgraded)
+    } else {
+      tryCatch(
+        methods::validObject(upgraded, test = TRUE),
+        error = function(error) conditionMessage(error)
+      )
+    }
+    if (isTRUE(upgraded_valid)) {
+      images[[i]] <- upgraded
+      repaired <- c(repaired, nm)
+    } else {
+      keep_idx[[i]] <- FALSE
+      dropped <- c(dropped, nm)
+      dropped_reasons[[nm]] <- paste(as.character(upgraded_valid), collapse = "; ")
+    }
+  }
+  if (length(repaired) || length(dropped)) {
+    object@images <- images[keep_idx]
+    attr(object, "builder_image_normalization") <- list(
+      repaired = repaired,
+      dropped = dropped,
+      dropped_reasons = dropped_reasons
+    )
+  }
+  list(
+    object = object,
+    repaired = repaired,
+    dropped = dropped,
+    dropped_reasons = dropped_reasons
+  )
+}
+
 builder_read_object <- function(path, metadata_only = NA) {
   if (!nzchar(path) || !file.exists(path)) {
     return(list(error = "File not found."))
@@ -1889,6 +1979,32 @@ builder_read_object <- function(path, metadata_only = NA) {
         structure(list(error), class = "try-error", condition = error)
       }
     )
+  }
+  if (is.null(obj)) {
+    ## If the user picked an official Trekker ConfPositioned RDS and the
+    ## companion Location CSV sits beside it, ingest the full Trekker bundle
+    ## into a unified Seurat object automatically.
+    bn <- basename(path)
+    if (
+      identical(fmt$id, "rds") &&
+        grepl("_ConfPositioned_seurat_spatial\\.rds$", bn) &&
+        file.exists(file.path(
+          dirname(path),
+          paste0(sub("_ConfPositioned_seurat_spatial\\.rds$", "", bn), "_Location_ConfPositionedNuclei.csv")
+        ))
+    ) {
+      importer <- tryCatch(
+        .builder_io_package_function("importTrekkerOutputToSeurat"),
+        error = function(e) NULL
+      )
+      if (is.function(importer)) {
+        prefix <- sub("_ConfPositioned_seurat_spatial\\.rds$", "", bn)
+        obj <- try(
+          importer(dirname(path), sample_prefix = prefix, normalize_rna = FALSE),
+          silent = TRUE
+        )
+      }
+    }
   }
   if (is.null(obj)) {
     obj <- try(fmt$read(path), silent = TRUE)
@@ -1953,6 +2069,25 @@ builder_read_object <- function(path, metadata_only = NA) {
         " object, not a Seurat object."
       )
     ))
+  }
+  ## Normalize legacy Seurat @images entries via official SeuratObject upgrade
+  ## before downstream inspection, Visium conversion, or region subsetting.
+  if (length(obj@images)) {
+    normalized <- builder_normalize_legacy_seurat_images(obj)
+    obj <- normalized$object
+  }
+  ## A Visium slice read by Seurat enters as the sections of the other sources.
+  if (length(obj@images)) {
+    .builder_io_require_package()
+    visium <- any(vapply(
+      obj@images,
+      .builder_io_package_function(".isSeuratVisiumImage"),
+      logical(1)
+    ))
+    if (visium) {
+      obj <- .builder_io_package_function(".seuratVisiumToSections")(obj)
+      converted <- TRUE
+    }
   }
   list(object = obj, format = fmt$label, converted = converted)
 }
