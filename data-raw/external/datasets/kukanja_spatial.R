@@ -1,5 +1,6 @@
 ## Kukanja et al. 2024 (Cell 187:1990) spatial spinal cord demos:
-##   eae  mouse EAE spinal cord (in situ sequencing, 52 sections, 239 genes)
+##   eae  mouse EAE spinal cord (in situ sequencing, 44 spinal cord sections, 239 genes;
+##        8 brain region B sections are dropped during Viewer export, builder/ keeps original)
 ##   ms   human MS spinal cord (Xenium, 6 sections, 266 genes)
 ##
 ## Pipeline:
@@ -18,19 +19,21 @@
       md5 = "2df533e6be0347839ffc074039242311",
       experiment = "Kukanja et al. 2024, mouse EAE spinal cord (ISS)",
       organism = "Mus musculus",
+      drop = c(region = "B"),
       groups = c(
-        "sample_id",
-        "condition",
-        "time",
-        "region",
-        "SEX",
-        "compartment",
-        "Annotation 1 (broad)",
-        "Annotation 3 (medium with DA)",
-        "Annotation 4 (high)",
-        "DA"
+        section = "sample_id",
+        condition = "condition",
+        time = "time",
+        region = "region",
+        sex = "SEX",
+        compartment = "compartment",
+        cell_type_broad = "Annotation 1 (broad)",
+        cell_type = "Annotation 3 (medium with DA)",
+        cell_type_fine = "Annotation 4 (high)",
+        disease_associated = "DA"
       ),
-      main_group = "Annotation 3 (medium with DA)",
+      main_group = "cell_type",
+      projections = "X_umap",
       image_by = "sample_id",
       pixels = "spatial_hires",
       um_per_pixel = NULL
@@ -42,16 +45,18 @@
       md5 = "da79033e5a4113184d471debe143e09f",
       experiment = "Kukanja et al. 2024, human MS spinal cord (Xenium)",
       organism = "Homo sapiens",
+      drop = character(),
       groups = c(
-        "sample_id",
-        "type_spec",
-        "sex",
-        "compartment_2",
-        "Level1",
-        "Level2",
-        "Level3"
+        section = "sample_id",
+        lesion_type = "type_spec",
+        sex = "sex",
+        compartment = "compartment_2",
+        cell_type_broad = "Level1",
+        cell_type = "Level2",
+        cell_type_fine = "Level3"
       ),
-      main_group = "Level2",
+      main_group = "cell_type",
+      projections = "X_umap",
       image_by = "library_id",
       pixels = "spatial",
       um_per_pixel = 0.2125
@@ -286,6 +291,17 @@ prepare_builder_kukanja <- function(
   manifest
 }
 
+.kukanja_keep_mask <- function(h5ad, spec) {
+  sections <- .kukanja_read_obs(h5ad, "sample_id")
+  keep <- rep(TRUE, length(sections))
+  for (group in names(spec$drop %||% character())) {
+    col_name <- spec$groups[[group]] %||% group
+    values <- as.character(.kukanja_read_obs(h5ad, col_name))
+    keep <- keep & !(values %in% spec$drop[[group]])
+  }
+  keep
+}
+
 prepare_viewer_kukanja <- function(
   set = c("eae", "ms"),
   data_dir = NULL,
@@ -308,18 +324,36 @@ prepare_viewer_kukanja <- function(
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
 
   message("Converting Kukanja ", set, " builder h5ad -> viewer/h5 ...")
+  raw_main_group <- if (!is.null(spec$groups[[spec$main_group]])) {
+    unname(spec$groups[[spec$main_group]])
+  } else {
+    spec$main_group
+  }
   out_crb <- CerebroNexus::convertH5adToCerebro(
     h5ad_file = h5ad,
     result_dir = stage,
     viewer_binary = "never",
-    groups = spec$groups,
-    main_group = spec$main_group,
+    groups = unname(spec$groups),
+    projections = spec$projections,
+    main_group = raw_main_group,
     experiment_name = spec$experiment,
     organism = spec$organism,
     expression_matrix_mode = "h5",
     spatial_split_by = "sample_id",
     verbose = TRUE
   )
+  if (length(spec$drop %||% character())) {
+    cerebro <- CerebroNexus::readCerebro(out_crb)
+    sp_names <- cerebro$availableSpatial()
+    drop_vals <- unname(spec$drop)
+    drop_pat <- paste0("_(", paste(drop_vals, collapse = "|"), ")_")
+    for (nm in sp_names) {
+      if (grepl(drop_pat, nm)) {
+        cerebro$spatial[[nm]] <- NULL
+      }
+    }
+    CerebroNexus::saveCerebro(cerebro, out_crb, viewer_binary = "never")
+  }
   n_pictures <- .kukanja_embed_pictures(h5ad, spec, out_crb)
   message("Embedded ", n_pictures, " section picture(s) in the CRB.")
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)

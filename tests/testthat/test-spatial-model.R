@@ -1,14 +1,13 @@
 ## Golden, negative, parity, and E2E contract tests for the Unified Spatial
 ## Data Model (R/spatial_model.R & R/spatial_model_adapters.R).
 
-test_that("R/spatial_model.R and inst/viewer/core/spatial_model.R stay byte-identical", {
-  pkg_file <- testthat::test_path("..", "..", "R", "spatial_model.R")
-  viewer_file <- testthat::test_path("..", "..", "inst", "viewer", "core", "spatial_model.R")
-  skip_if_not(file.exists(pkg_file) && file.exists(viewer_file))
-  expect_identical(
-    unname(as.character(tools::md5sum(pkg_file))),
-    unname(as.character(tools::md5sum(viewer_file)))
-  )
+test_that("R/spatial_model.R is the single source of truth and exposes core API", {
+  expect_true(is.function(validateSpatialModel))
+  expect_true(is.function(spatialModelFingerprint))
+  expect_true(is.function(spatialModelObservationId))
+  expect_false(file.exists(
+    testthat::test_path("..", "..", "inst", "viewer", "core", "spatial_model.R")
+  ))
 })
 
 test_that("Golden 1: standard spatial Seurat -> IR -> view mask -> hard cut -> columnar round-trip", {
@@ -266,7 +265,9 @@ test_that("Negative cases: coordinate conflict, duplicate barcode, dangling atta
 })
 
 test_that("Local smoke test: real official Trekker output directory ingests into with both coord systems", {
-  real_dir <- "C:/Users/wangx/Projects/data/large-examples/trekker/source/Mouse_Brain_TrekkerU_C_Sept2025/output"
+  data_dir <- Sys.getenv("CEREBRO_DATA_DIR", "")
+  skip_if(!nzchar(data_dir), "CEREBRO_DATA_DIR not configured")
+  real_dir <- file.path(data_dir, "trekker", "source", "Mouse_Brain_TrekkerU_C_Sept2025", "output")
   skip_if_not(dir.exists(real_dir))
   m <- spatialModelFromTrekkerDir(real_dir, "Mouse_Brain_TrekkerU_C", read_rds = TRUE)
   v <- validateSpatialModel(m)
@@ -471,7 +472,9 @@ test_that("Expression hash changes invalidate expression-dependent derived artif
 })
 
 test_that("Local smoke test: real Visium Prostate Seurat ingests into unified spatial model and hard-subsets cleanly", {
-  visium_rds <- "C:/Users/wangx/Projects/data/large-examples/visium-prostate/builder/prostate_seurat.rds"
+  data_dir <- Sys.getenv("CEREBRO_DATA_DIR", "")
+  skip_if(!nzchar(data_dir), "CEREBRO_DATA_DIR not configured")
+  visium_rds <- file.path(data_dir, "visium-prostate", "builder", "prostate_seurat.rds")
   skip_if_not(file.exists(visium_rds))
   skip_if_not_installed("SeuratObject")
   so <- readRDS(visium_rds)
@@ -491,9 +494,11 @@ test_that("Local smoke test: real Visium Prostate Seurat ingests into unified sp
 })
 
 test_that("Multi-platform spatialModelFromFile() & crb$getSpatialModel(): SpatialExperiment, Xenium Prime, and unified CRB", {
+  data_dir <- Sys.getenv("CEREBRO_DATA_DIR", "")
+
   ## 1. Real Visium Breast SpatialExperiment (multi-section)
-  spe_path <- "C:/Users/wangx/Projects/data/large-examples/visium-breast/builder/breast_spe.rds"
-  if (file.exists(spe_path) && requireNamespace("SpatialExperiment", quietly = TRUE)) {
+  spe_path <- if (nzchar(data_dir)) file.path(data_dir, "visium-breast", "builder", "breast_spe.rds") else ""
+  if (nzchar(spe_path) && file.exists(spe_path) && requireNamespace("SpatialExperiment", quietly = TRUE)) {
     m_spe <- spatialModelFromFile(spe_path, dataset_id = "visium_breast_spe")
     v_spe <- validateSpatialModel(m_spe)
     expect_true(v_spe$valid, info = paste(v_spe$errors, collapse = "; "))
@@ -502,8 +507,8 @@ test_that("Multi-platform spatialModelFromFile() & crb$getSpatialModel(): Spatia
   }
 
   ## 2. Real Xenium Prime Seurat (single-cell in-situ)
-  xen_path <- "C:/Users/wangx/Projects/data/large-examples/xenium-prime/builder/xenium_prime_seurat.rds"
-  if (file.exists(xen_path) && requireNamespace("SeuratObject", quietly = TRUE)) {
+  xen_path <- if (nzchar(data_dir)) file.path(data_dir, "xenium-prime", "builder", "xenium_prime_seurat.rds") else ""
+  if (nzchar(xen_path) && file.exists(xen_path) && requireNamespace("SeuratObject", quietly = TRUE)) {
     m_xen <- spatialModelFromFile(xen_path, dataset_id = "xenium_prime")
     v_xen <- validateSpatialModel(m_xen)
     expect_true(v_xen$valid, info = paste(v_xen$errors, collapse = "; "))
@@ -511,8 +516,8 @@ test_that("Multi-platform spatialModelFromFile() & crb$getSpatialModel(): Spatia
   }
 
   ## 3. Unified Trekker CRB via crb$getSpatialModel()
-  uni_crb <- "C:/Users/wangx/Projects/data/large-examples/trekker/viewer/h5/cerebro_trekker_mouse_brain.crb"
-  if (file.exists(uni_crb)) {
+  uni_crb <- if (nzchar(data_dir)) file.path(data_dir, "trekker", "viewer", "h5", "cerebro_trekker_mouse_brain.crb") else ""
+  if (nzchar(uni_crb) && file.exists(uni_crb)) {
     crb <- readCerebro(uni_crb)
     m_crb <- crb$getSpatialModel()
     v_crb <- validateSpatialModel(m_crb)

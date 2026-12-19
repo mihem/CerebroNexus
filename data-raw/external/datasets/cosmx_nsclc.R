@@ -211,11 +211,27 @@ prepare_viewer_cosmx <- function(
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
 
   message("Converting CosMx builder Seurat -> viewer/h5 ...")
-  out_crb <- CerebroNexus::convertSeuratToCerebro(
-    seurat_file = rds,
-    result_dir = stage,
+  obj <- readRDS(rds)
+  if (!is.null(obj@images) && length(obj@images)) {
+    for (nm in names(obj@images)) {
+      img <- obj@images[[nm]]
+      if (inherits(img, "FOV") && "centroids" %in% names(img@boundaries)) {
+        coords <- img@boundaries$centroids@coords
+        if (is.matrix(coords) && ncol(coords) >= 2L) {
+          coords[, 2L] <- -coords[, 2L]
+          img@boundaries$centroids@coords <- coords
+          obj@images[[nm]] <- img
+        }
+      }
+    }
+  }
+  viewer_groups <- intersect(c("sample", "tissue", "fov"), colnames(obj@meta.data))
+  out_crb <- file.path(stage, "cerebro_cosmx_nsclc_seurat.crb")
+  CerebroNexus::exportFromSeurat(
+    object = obj,
+    file = out_crb,
     viewer_binary = "never",
-    groups = c("sample", "tissue"),
+    groups = viewer_groups,
     experiment_name = "CosMx SMI NSCLC (8 sections)",
     organism = "Homo sapiens",
     expression_matrix_mode = "h5",

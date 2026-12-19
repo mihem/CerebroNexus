@@ -47,7 +47,7 @@ A cache from the older `data-raw/large-demo` scripts keeps its downloads in the 
 
 There is no default location. The data takes up to about 160 GB, so `run-demo.R` stops with an error unless you pass `--data-dir` or set `CEREBRO_DATA_DIR`; nothing is written to your user profile or R cache.
 
-Every dataset uses three sibling folders under `<data_dir>/<dataset>/`:
+Every dataset uses three sibling folders under `<data_dir>/<folder>/` (for example `visium-breast/`, `visium-prostate/`, `visium-dlpfc/`, `visium-mouse-brain/`, `xenium-prime/`, `cosmx/`, `eae/`, `ms/`):
 
 | Folder | Contents | Notes |
 |---|---|---|
@@ -55,6 +55,11 @@ Every dataset uses three sibling folders under `<data_dir>/<dataset>/`:
 | `builder/` | Standard ecosystem object | Directly importable in Builder UI or CLI |
 | `viewer/h5/` | `.crb` + `.h5` + companion assets + Viewer Pack | Used by all large datasets (optional for Visium) |
 | `viewer/embedded/` | `.crb` + companion assets + Viewer Pack | Default for Visium demos |
+
+### Optional R & Python dependencies
+
+- **R (`Suggests`)**: `VisiumIO`, `scran`, `scater`, `scuttle`, `BiocIO`, and `hdf5r` are used by the SpatialExperiment / Visium / HDF5 demo builders.
+- **Python (`CEREBRO_PYTHON` / WSL)**: `visium-dlpfc` and `visium-mouse-brain` SpatialData/AnnData builders require Python with `scanpy`, `anndata`, `spatialdata-io`, and `geopandas`.
 
 Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild.
 
