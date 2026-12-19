@@ -175,7 +175,11 @@ demo_file_checksum <- function(path, spec) {
       stop("Could not checksum ", basename(path), ".", call. = FALSE)
     }
     return(list(
-      observed = tolower(strsplit(output[[1L]], "[[:space:]]+")[[1L]][[1L]]),
+      observed = tolower(sub(
+        "^\\\\",
+        "",
+        strsplit(output[[1L]], "[[:space:]]+")[[1L]][[1L]]
+      )),
       expected = tolower(spec$sha256)
     ))
   }
