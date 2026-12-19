@@ -790,7 +790,10 @@
 #'   Supported file extensions are png, jpg, jpeg, and svg. Missing bounds are
 #'   derived from the exported x/y coordinate range. An object whose
 #'   \code{@images} hold a Seurat v4 \code{VisiumV1} image is rejected;
-#'   rebuild it as \code{VisiumV2} with \code{Seurat::Load10X_Spatial()}.
+#'   rebuild it as \code{VisiumV2} with \code{Seurat::Load10X_Spatial()}. A
+#'   \code{VisiumV2} slice is exported with its spots as (column, minus row) of
+#'   the full-resolution picture, and with the picture it holds placed by the
+#'   scale factor that fits its spots, unless pictures are given here.
 #' @param verbose Set this to \code{TRUE} if you want additional log messages;
 #' defaults to \code{FALSE}.
 #' @param .expression_resolution Internal handoff used by
@@ -1221,6 +1224,21 @@ exportFromSeurat <- function(
             extracted
           }
 
+          ## A Visium slice has its spots in pixels counting rows downwards:
+          ## negating the rows draws the section the way up it was imaged,
+          ## and puts its picture where it needs no flip. A coordinate
+          ## transform is declared against the slice's own coordinates, so it
+          ## keeps them.
+          visium_slice <- !image_name %in% reduction_names &&
+            .isSeuratVisiumImage(object[[image_name]])
+          if (visium_slice) {
+            spatial_data$coordinates$y <- -spatial_data$coordinates$y
+            if ("y" %in% names(spatial_data$boundaries)) {
+              spatial_data$boundaries$y <- -spatial_data$boundaries$y
+            }
+            spatial_data$coordinate_frame <- .spatialPixelFrame()
+          }
+
           # Also add coordinates as a projection for compatibility with existing visualization functions
           coords_df <- spatial_data$coordinates
 
@@ -1310,12 +1328,79 @@ exportFromSeurat <- function(
       if (is.null(spatial_data)) {
         next
       }
+      declared_images <- misc_spatial_images[intersect(
+        image_name,
+        names(misc_spatial_images)
+      )]
+      ## A Visium slice brings its own tissue picture, unless the caller
+      ## declared pictures for it.
+      if (
+        identical(spatial_data$coordinate_frame, .spatialPixelFrame()) &&
+          !image_name %in% reduction_names &&
+          .isSeuratVisiumImage(object[[image_name]]) &&
+          !length(declared_images[[image_name]]) &&
+          !length(path_spatial_images[[image_name]])
+      ) {
+        picture <- .seuratVisiumPicture(
+          object[[image_name]],
+          spatial_data$coordinates$x,
+          -spatial_data$coordinates$y
+        )
+        if (!is.null(picture)) {
+          declared_images[[image_name]] <- picture
+        }
+      }
+      argument_images <- path_spatial_images[image_name]
+      if (isTRUE(visium_slice) && length(argument_images[[image_name]])) {
+        argument_images[[image_name]] <- lapply(
+          argument_images[[image_name]],
+          function(descriptor) {
+            bounds <- descriptor$bounds
+            if (
+              is.list(descriptor) &&
+                !is.null(bounds) &&
+                all(c("ymin", "ymax") %in% names(bounds))
+            ) {
+              descriptor$bounds[["ymin"]] <- -bounds[["ymax"]]
+              descriptor$bounds[["ymax"]] <- -bounds[["ymin"]]
+            }
+            descriptor
+          }
+        )
+      }
       merged_images <- .mergeSpatialImageDeclarations(
-        misc_spatial_images[image_name],
-        path_spatial_images[image_name],
+        declared_images,
+        argument_images,
         setNames(list(spatial_data$coordinates), image_name)
       )
       spatial_data$histology_images <- merged_images[[image_name]]
+      ## Sections converted from a Visium SingleCellExperiment keep their spots
+      ## in the negated pixel frame (convertSCEToSeurat() names them); record
+      ## it so the export to h5ad can write pixel rows again. A coordinate
+      ## transform moves the spots out of that frame.
+      frames <- object@misc$spatial_coordinate_frame
+      if (
+        is.character(frames) &&
+          image_name %in% names(frames) &&
+          .isSpatialPixelFrame(frames[[image_name]]) &&
+          !image_name %in% reduction_names &&
+          is.null(spatial_coordinate_transform_specs[[image_name]])
+      ) {
+        spatial_data$coordinate_frame <- .spatialPixelFrame()
+      }
+
+      ## Attach unified spatial model metadata (coord_system, measurements,
+      ## derived_artifacts, externalized cell_attachments) when present on the
+      ## source Seurat object's @misc$spatial_model.
+      sm_all <- object@misc$spatial_model
+      if (is.list(sm_all) && image_name %in% names(sm_all) && is.list(sm_all[[image_name]])) {
+        sm_sec <- sm_all[[image_name]]
+        for (field in c("coord_system", "alternate_coords", "measurements", "derived_artifacts", "cell_attachments")) {
+          if (!is.null(sm_sec[[field]])) {
+            spatial_data[[field]] <- sm_sec[[field]]
+          }
+        }
+      }
 
       export$addSpatialData(image_name, spatial_data)
 

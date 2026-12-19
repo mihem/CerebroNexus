@@ -1622,6 +1622,86 @@ cv_build_trekker <- function(crb, cells, md) {
   list(space = space, bundle = bundle, fields = flds)
 }
 
+## Capability-driven bridge for unified `spatial[[sec]]` metadata (measurements,
+## uncertainty view-mask filters, derived artifacts). Works for any spatial
+## platform (Trekker, Xenium, MERFISH, Visium, CosMx) without a parallel
+## `crb$trekker` slot.
+cv_build_spatial_capabilities <- function(crb, cells, md) {
+  caps <- tryCatch(crb$getSpatialCapabilities(), error = function(e) NULL)
+  if (!is.list(caps) || (!length(caps$measurements) && !length(caps$derived_artifacts))) {
+    return(NULL)
+  }
+  flds <- list()
+  for (mnm in names(caps$measurements)) {
+    desc <- caps$measurements[[mnm]]
+    if (!is.list(desc) || !(desc$dtype %in% c("double", "integer"))) {
+      next
+    }
+    col <- desc$column
+    if (is.null(col) || !(col %in% colnames(md))) {
+      next
+    }
+    if (!("color" %in% as.character(desc$capabilities))) {
+      next
+    }
+    vals <- suppressWarnings(as.numeric(md[[col]]))
+    fin <- vals[is.finite(vals)]
+    if (!length(fin)) {
+      next
+    }
+    mn <- if (is.numeric(desc$range) && length(desc$range) == 2L) desc$range[1L] else min(fin)
+    mx <- if (is.numeric(desc$range) && length(desc$range) == 2L) desc$range[2L] else max(fin)
+    rng <- if (mx > mn) mx - mn else 1
+    q <- as.integer(round(pmin(pmax((vals - mn) / rng, 0), 1) * 255))
+    q[!is.finite(vals)] <- NA_integer_
+    flds[[mnm]] <- cv_field(
+      if (!is.null(desc$label) && nzchar(desc$label)) desc$label else mnm,
+      q,
+      mn,
+      mx,
+      scale = 255L,
+      source = "spatial",
+      desc = if (!is.null(desc$description) && nzchar(desc$description)) desc$description else NULL
+    )
+  }
+  conf_v <- NULL
+  if (length(caps$uncertainty_filters)) {
+    u_id <- caps$uncertainty_filters[[1L]]
+    u_col <- caps$measurements[[u_id]]$column
+    if (!is.null(u_col) && u_col %in% colnames(md)) {
+      conf_v <- I(round(as.numeric(md[[u_col]]), 3))
+    }
+  }
+  first_artifact_by_kind <- function(artifacts, kind) {
+    for (art in artifacts) {
+      if (is.list(art) && identical(art$kind, kind) && !identical(art$status, "invalidated")) {
+        return(art$payload)
+      }
+    }
+    NULL
+  }
+  moran <- first_artifact_by_kind(caps$derived_artifacts, "spatial_features")
+  qc <- first_artifact_by_kind(caps$derived_artifacts, "section_qc")
+  bundle <- if (!is.null(conf_v) || !is.null(moran) || !is.null(qc)) {
+    list(
+      conf = conf_v,
+      qc = qc,
+      moran = moran,
+      source = "unified_spatial"
+    )
+  } else {
+    NULL
+  }
+  if (!length(flds) && is.null(bundle)) {
+    return(NULL)
+  }
+  list(
+    fields = flds,
+    bundle = bundle,
+    capabilities = caps
+  )
+}
+
 ## Immune axis: clone identity, sizes, ranks, a clone "space", expansion level.
 ## Returns list(space, group, bundle) or NULL when there is no receptor data.
 cv_build_clone_rows <- function(
@@ -2156,6 +2236,12 @@ cv_build_bundle <- function(
       spaces[[length(spaces) + 1]] <- tk$space
       trekker_bundle <- tk$bundle
       fields <- c(fields, tk$fields)
+    } else {
+      sp_caps <- cv_build_spatial_capabilities(crb, cells, md)
+      if (!is.null(sp_caps)) {
+        fields <- c(fields, sp_caps$fields)
+        trekker_bundle <- sp_caps$bundle
+      }
     }
 
     ## Immune data is the largest optional payload in the Ren atlas. Build it
@@ -2460,6 +2546,12 @@ cv_build_progressive_supplement <- function(
   if (!is.null(trekker)) {
     spaces[[length(spaces) + 1L]] <- trekker$space
     metadata$fields <- c(metadata$fields, trekker$fields)
+  } else {
+    sp_caps <- cv_build_spatial_capabilities(crb, cells, md)
+    if (!is.null(sp_caps)) {
+      metadata$fields <- c(metadata$fields, sp_caps$fields)
+      trekker <- list(bundle = sp_caps$bundle)
+    }
   }
   clone <- if (isTRUE(include_clone)) {
     cv_build_clone(crb, cells, nrow(md), sparse = TRUE)
