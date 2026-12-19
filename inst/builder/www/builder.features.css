@@ -2695,3 +2695,31 @@ details > summary:focus-visible { outline: 2px solid var(--builder-action); outl
   .builder-stage-review,
   .builder-stage-build { overflow-x: clip; }
 }
+
+
+/* ---- Spatial alignment 2-column workspace & inspector controls ------------ */
+.builder-stage-spatial .spatial-alignment-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.builder-stage-spatial .spatial-coordinate-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.builder-stage-spatial .spatial-inspector-tab.is-active {
+  background: var(--cnx-amber-soft);
+  border-color: var(--cnx-amber-line);
+  color: var(--cnx-amber-deep);
+}
+
+@media (max-width: 960px) {
+  .builder-stage-spatial .spatial-alignment-layout {
+    grid-template-columns: 1fr;
+  }
+}

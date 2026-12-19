@@ -496,9 +496,7 @@ builder_stylesheet_files <- c(
   "builder.layout.css",
   "builder.components.css",
   "builder.features.css",
-  "builder.editorial.css",
-  "builder.spatial.css",
-  "builder.amber.css"
+  "builder.editorial.css"
 )
 
 builder_stylesheet_tags <- function(
