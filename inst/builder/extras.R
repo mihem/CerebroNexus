@@ -2276,10 +2276,28 @@ builder_pair_sections <- function(picture, per_section) {
         stop("A Builder Spatial image asset is missing.", call. = FALSE)
       }
       source <- record[["source", exact = TRUE]]
-      inspected <- builder_read_image(
-        path,
-        filename = if (is.list(source)) source$name %||% path else path
-      )
+      fast_mime <- record$mime %||%
+        (if (is.list(source)) source$mime %||% NULL else NULL)
+      fast_md5 <- if (!is.null(record$source_content_md5) && nzchar(fast_mime %||% "")) {
+        tolower(unname(as.character(tools::md5sum(path))))
+      } else {
+        NULL
+      }
+      if (
+        !is.null(fast_md5) &&
+          identical(tolower(record$source_content_md5), fast_md5)
+      ) {
+        inspected <- list(
+          mime = fast_mime,
+          source_content_md5 = fast_md5,
+          error = NULL
+        )
+      } else {
+        inspected <- builder_read_image(
+          path,
+          filename = if (is.list(source)) source$name %||% path else path
+        )
+      }
       if (!is.null(inspected$error)) {
         stop(inspected$error, call. = FALSE)
       }

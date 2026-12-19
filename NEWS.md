@@ -1,4 +1,4 @@
-# CerebroNexus 8.7.0
+# CerebroNexus 8.6.0
 
 - **Keep one tissue of a spatial slide in the Builder.** In the Spatial
   alignment card, "Keep a region" draws one or more shapes on the cells of

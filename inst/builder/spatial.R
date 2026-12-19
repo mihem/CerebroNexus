@@ -1149,3 +1149,226 @@ builder_region_subset_apply <- function(
   }
   object
 }
+
+#' Crop aligned spatial background images to the drawn region polygons during
+#' Build. Returns an updated image collection (falling back to the original
+#' record if an image cannot be decoded or is rotated/flipped).
+builder_region_crop_images <- function(
+  images,
+  region_subset,
+  crop_dir,
+  coordinate_transforms = list(),
+  transform_pivots = list()
+) {
+  if (
+    !length(images %||% list()) ||
+      !length(region_subset$sections %||% list()) ||
+      !requireNamespace("png", quietly = TRUE)
+  ) {
+    return(images)
+  }
+  collection <- builder_image_collection_normalize(images)
+  target_sections <- intersect(
+    names(collection),
+    names(region_subset$sections)
+  )
+  if (!length(target_sections)) {
+    return(images)
+  }
+  dir.create(crop_dir, recursive = TRUE, mode = "0700", showWarnings = FALSE)
+  transform_polygons <- function(polygons, section) {
+    spec <- coordinate_transforms[[section]]
+    pivot <- transform_pivots[[section]]
+    if (!is.list(spec) || !is.numeric(pivot) || length(pivot) != 2L) {
+      return(polygons)
+    }
+    angle <- as.numeric(spec$rotation_degrees %||% 0) * pi / 180
+    sc <- as.numeric(spec$scale %||% 1)
+    if (!is.finite(angle)) angle <- 0
+    if (!is.finite(sc) || sc <= 0) sc <- 1
+    if (angle == 0 && sc == 1) {
+      return(polygons)
+    }
+    co <- cos(angle)
+    si <- sin(angle)
+    px <- pivot[[1L]]
+    py <- pivot[[2L]]
+    lapply(polygons, function(poly) {
+      dx <- poly$x - px
+      dy <- poly$y - py
+      list(
+        x = px + sc * (dx * co - dy * si),
+        y = py + sc * (dx * si + dy * co)
+      )
+    })
+  }
+  read_rgba <- function(path) {
+    ext <- tolower(tools::file_ext(path))
+    arr <- if (ext == "png") {
+      suppressWarnings(png::readPNG(path))
+    } else if (ext %in% c("jpg", "jpeg") && requireNamespace("jpeg", quietly = TRUE)) {
+      suppressWarnings(jpeg::readJPEG(path))
+    } else {
+      NULL
+    }
+    if (is.null(arr) || !is.numeric(arr)) {
+      return(NULL)
+    }
+    d <- dim(arr)
+    if (length(d) == 2L) {
+      out <- array(1, dim = c(d[[1L]], d[[2L]], 4L))
+      out[, , 1L] <- arr
+      out[, , 2L] <- arr
+      out[, , 3L] <- arr
+      out
+    } else if (length(d) == 3L && d[[3L]] == 3L) {
+      out <- array(1, dim = c(d[[1L]], d[[2L]], 4L))
+      out[, , 1L:3L] <- arr
+      out
+    } else if (length(d) == 3L && d[[3L]] == 4L) {
+      arr
+    } else {
+      NULL
+    }
+  }
+  idx <- 0L
+  for (section in target_sections) {
+    raw_polygons <- region_subset$sections[[section]]$polygons
+    if (!length(raw_polygons %||% list())) {
+      next
+    }
+    world_polygons <- transform_polygons(raw_polygons, section)
+    px_all <- unlist(lapply(world_polygons, `[[`, "x"), use.names = FALSE)
+    py_all <- unlist(lapply(world_polygons, `[[`, "y"), use.names = FALSE)
+    if (!length(px_all) || !length(py_all)) {
+      next
+    }
+    poly_xmin <- min(px_all)
+    poly_xmax <- max(px_all)
+    poly_ymin <- min(py_all)
+    poly_ymax <- max(py_all)
+    sec_images <- collection[[section]]
+    for (label in names(sec_images)) {
+      record <- sec_images[[label]]
+      if (
+        !is.list(record) ||
+          !is.list(record$base_bounds) ||
+          is.null(record$source_path) ||
+          !isTRUE(file_test("-f", record$source_path))
+      ) {
+        next
+      }
+      rot <- as.numeric(record$rotation %||% 0)
+      if (!is.finite(rot)) rot <- 0
+      if (abs(rot) > 1e-6 || isTRUE(record$flip_x) || isTRUE(record$flip_y)) {
+        next
+      }
+      b <- record$base_bounds
+      bw <- as.numeric(b$xmax) - as.numeric(b$xmin)
+      bh <- as.numeric(b$ymax) - as.numeric(b$ymin)
+      if (!is.finite(bw) || !is.finite(bh) || bw <= 0 || bh <= 0) {
+        next
+      }
+      sc <- as.numeric(record$scale %||% 1)
+      if (!is.finite(sc) || sc <= 0) sc <- 1
+      dx <- as.numeric(record$dx %||% 0)
+      dy <- as.numeric(record$dy %||% 0)
+      if (!is.finite(dx)) dx <- 0
+      if (!is.finite(dy)) dy <- 0
+      cx <- (as.numeric(b$xmin) + as.numeric(b$xmax)) / 2 + dx
+      cy <- (as.numeric(b$ymin) + as.numeric(b$ymax)) / 2 + dy
+      ixmin <- cx - bw * sc / 2
+      ixmax <- cx + bw * sc / 2
+      iymin <- cy - bh * sc / 2
+      iymax <- cy + bh * sc / 2
+      rgba <- tryCatch(read_rgba(record$source_path), error = function(e) NULL)
+      if (is.null(rgba)) {
+        next
+      }
+      H <- dim(rgba)[[1L]]
+      W <- dim(rgba)[[2L]]
+      u1 <- (poly_xmin - ixmin) / (ixmax - ixmin)
+      u2 <- (poly_xmax - ixmin) / (ixmax - ixmin)
+      v1 <- (iymax - poly_ymax) / (iymax - iymin)
+      v2 <- (iymax - poly_ymin) / (iymax - iymin)
+      c1 <- max(1L, as.integer(floor(u1 * W)) + 1L)
+      c2 <- min(W, as.integer(ceiling(u2 * W)))
+      r1 <- max(1L, as.integer(floor(v1 * H)) + 1L)
+      r2 <- min(H, as.integer(ceiling(v2 * H)))
+      if (c2 < c1 || r2 < r1) {
+        next
+      }
+      cropped <- rgba[r1:r2, c1:c2, , drop = FALSE]
+      ch <- dim(cropped)[[1L]]
+      cw <- dim(cropped)[[2L]]
+      if (as.numeric(ch) * as.numeric(cw) <= 4000000) {
+        col_x <- ixmin + ((c1:c2) - 0.5) / W * (ixmax - ixmin)
+        row_y <- iymax - ((r1:r2) - 0.5) / H * (iymax - iymin)
+        gx <- rep(col_x, each = ch)
+        gy <- rep(row_y, times = cw)
+        inside <- builder_region_points_inside(gx, gy, world_polygons)
+        alpha <- cropped[, , 4L]
+        alpha[!inside] <- 0
+        cropped[, , 4L] <- alpha
+      }
+      idx <- idx + 1L
+      out_path <- file.path(crop_dir, sprintf("region-crop-%03d.png", idx))
+      ok <- tryCatch(
+        {
+          png::writePNG(cropped, out_path)
+          TRUE
+        },
+        error = function(e) FALSE
+      )
+      if (!isTRUE(ok) || !isTRUE(file_test("-f", out_path))) {
+        next
+      }
+      out_path <- normalizePath(out_path, winslash = "/", mustWork = TRUE)
+      new_xmin <- ixmin + (c1 - 1) / W * (ixmax - ixmin)
+      new_xmax <- ixmin + c2 / W * (ixmax - ixmin)
+      new_ymax <- iymax - (r1 - 1) / H * (iymax - iymin)
+      new_ymin <- iymax - r2 / H * (iymax - iymin)
+      record$source_path <- out_path
+      record$source_content_md5 <- tolower(unname(as.character(
+        tools::md5sum(out_path)
+      )))
+      record$bytes <- unname(file.size(out_path))
+      record$mime <- "image/png"
+      record$width <- cw
+      record$height <- ch
+      record$source_width <- cw
+      record$source_height <- ch
+      record$extent_width <- cw
+      record$extent_height <- ch
+      record$display_width <- cw
+      record$display_height <- ch
+      if (is.list(record$source)) {
+        record$source$name <- sub(
+          "\\.[^.]+$",
+          ".png",
+          record$source$name %||% "cropped.png"
+        )
+        record$source$type <- "image/png"
+        record$source$mime <- "image/png"
+      }
+      record$base_bounds <- list(
+        xmin = new_xmin,
+        xmax = new_xmax,
+        ymin = new_ymin,
+        ymax = new_ymax
+      )
+      record$viewport_bounds <- list(
+        xmin = new_xmin,
+        xmax = new_xmax,
+        ymin = new_ymin,
+        ymax = new_ymax
+      )
+      record$dx <- 0
+      record$dy <- 0
+      record$scale <- 1
+      sec_images[[label]] <- record
+    }
+    collection[[section]] <- sec_images
+  }
+  collection
+}

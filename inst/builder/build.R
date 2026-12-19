@@ -2838,6 +2838,26 @@ builder_execute_plan <- function(
       parts_run <<- parts_run + 1L
       report_step(paste0("Writing CRB: ", part))
     }
+    if (
+      length(item$images %||% list()) &&
+        length(item$spatial_region_subset$sections %||% list()) &&
+        exists("builder_region_crop_images", mode = "function")
+    ) {
+      crop_dir <- tempfile("cerebro-builder-region-crops-")
+      on.exit(unlink(crop_dir, recursive = TRUE, force = TRUE), add = TRUE)
+      pivots <- if (methods::is(object, "Seurat")) {
+        object@misc$.builder_region_transform_pivots %||% list()
+      } else {
+        list()
+      }
+      item$images <- builder_region_crop_images(
+        images = item$images,
+        region_subset = item$spatial_region_subset,
+        crop_dir = crop_dir,
+        coordinate_transforms = item$spatial_coordinate_transforms %||% list(),
+        transform_pivots = pivots
+      )
+    }
     export_diagnostics <- NULL
     exported <- tryCatch(
       withCallingHandlers(

@@ -46,6 +46,8 @@
     // space points are stored in, so rotating or scaling the points afterwards
     // never moves a shape off its cells.
     regionView: null,
+    subsetPreview: false,
+    subsetSection: null,
     region: {
       drawing: false,
       current: [],
@@ -158,7 +160,11 @@
     // A scene arriving after clear() is a new activation even though clear()
     // deliberately retired the previous viewKey. Treat null -> view as a view
     // change so the ROI's authoritative point controls are always adopted.
-    var viewChanged = state.scene === null || message.viewKey !== state.viewKey;
+    var previousScene = state.scene;
+    var viewChanged = previousScene === null || message.viewKey !== state.viewKey;
+    var sameSection = !!previousScene &&
+      previousScene.dataset === message.dataset &&
+      previousScene.section === message.section;
     if (viewChanged) flushControlCommit();
     state.scene = message;
     state.colorGroups = groupPointColors(message.points || {x: [], color: []});
@@ -185,10 +191,16 @@
     // Shapes not yet applied belong to the view they were drawn on; once the
     // stored regions change (applied or cleared) they have become those.
     var savedSignature = JSON.stringify(message.regions || []);
+    var regionsAdded = sameSection && savedSignature !== state.region.savedSignature && Array.isArray(message.regions) && message.regions.length > 0;
     if (viewChanged || savedSignature !== state.region.savedSignature) {
       resetRegionDraft();
     }
     state.region.savedSignature = savedSignature;
+    if (!sameSection) {
+      state.subsetPreview = false;
+      state.subsetSection = null;
+    }
+    syncSubsetSectionOption(message, regionsAdded);
     if (viewChanged) {
       // A drag on the previous view must not publish its viewports later.
       state.pendingViewportPayload = null;
@@ -231,7 +243,6 @@
     state.viewportSignature = null;
     state.viewportGeometry = null;
     state.pendingViewportPayload = null;
-    evictDecodedImages({});
     if (state.hoverFrame) window.cancelAnimationFrame(state.hoverFrame);
     state.hoverFrame = 0;
     state.viewKey = null;
@@ -248,7 +259,6 @@
     state.region.savedSignature = "";
     resetRegionDraft();
     updateRegionPanel();
-    if (node) node.getContext("2d").clearRect(0, 0, node.width, node.height);
   }
   function imageKey(image) {
     return image && (image.sourceKey || image.uri);
@@ -439,30 +449,21 @@
     return {xmin: cx - width / 2, xmax: cx + width / 2,
       ymin: cy - height / 2, ymax: cy + height / 2};
   }
-  // The world rectangle the preview camera shows. The Viewer's own first view
-  // (the "View area", persistedView) follows the rotation of the points, but
-  // the camera must not: the image is fixed in the plane, so a camera that
-  // refits to each rotation zooms and shifts it while only the points were
-  // asked to turn. The camera therefore shows the frame at any rotation, a
-  // square as wide as its diagonal, which is the same for every angle.
-  function cameraView(bounds, width, height, scale) {
+  // World rectangle for the preview camera. Fit the bounds as the points are
+  // currently turned, so a wide workspace is actually used by the tissue
+  // instead of reserving a square as large as the diagonal at every angle.
+  // Rotation therefore refits the camera (and the image moves with it).
+  function cameraView(bounds, width, height, scale, degrees) {
     scale = finite(scale, 1);
     if (scale <= 0) scale = 1;
-    var cx = (bounds.xmin + bounds.xmax) / 2;
-    var cy = (bounds.ymin + bounds.ymax) / 2;
-    var half = Math.max(
-      Math.hypot(bounds.xmax - bounds.xmin, bounds.ymax - bounds.ymin) *
-        scale / 2,
-      0.5
-    );
     return viewportLayout(
-      {xmin: cx - half, xmax: cx + half, ymin: cy - half, ymax: cy + half},
-      0,
+      bounds,
+      finite(degrees, 0),
       width,
       height,
       VIEWER_POINT_PADDING,
       0,
-      1
+      scale
     ).imageFitView;
   }
   function viewportLayout(bounds, degrees, width, height, pad, imagePad, scale) {
@@ -624,9 +625,19 @@
       updateRegionPanel();
       return;
     }
-    var pad = VIEWER_FRAME_PADDING;
+    var saved = savedRegions(scene);
+    var inSubset = state.subsetPreview && saved.length > 0;
+    if (inSubset && scene && scene.section && typeof document.querySelector === "function") {
+      var subSel = document.querySelector('select[id$="active_section"]');
+      var wantVal = "__subset__:" + String(scene.section);
+      if (subSel && subSel.querySelector('option[value="' + wantVal.replace(/"/g, '\\"') + '"]') && subSel.value !== wantVal) {
+        subSel.value = wantVal;
+      }
+    }
+    var pad = inSubset ? 18 : VIEWER_FRAME_PADDING;
     var angle = finite(state.controls && state.controls.coordinateRotation, 0);
     var pointScale = coordinateScale(state.controls);
+    var activeBounds = inSubset ? regionBounds(saved, scene.bounds) : scene.bounds;
     var persistedLayout = viewportLayout(
       scene.bounds,
       angle,
@@ -637,8 +648,8 @@
       pointScale
     );
     var persistedView = persistedLayout.imageFitView;
-    // What is saved and published (the Viewer's first view, and the view an
-    // image is fitted to) still follows the rotation; what is drawn does not.
+    // The View area follows the rotation; both it and the camera fit the
+    // current canvas aspect so a wide preview is used by the section itself.
     var publishedLayout = viewportLayout(
       persistedView,
       0,
@@ -649,12 +660,12 @@
       1
     );
     var layout = viewportLayout(
-      cameraView(scene.bounds, viewportWidth, viewportHeight, pointScale),
+      cameraView(activeBounds, viewportWidth, viewportHeight, pointScale, angle),
       0,
       cssWidth,
       cssHeight,
-      pad,
-      IMAGE_EDGE_PADDING,
+      inSubset ? 8 : 6,
+      0,
       1
     );
     var scale = layout.scale, screen = layout.screen;
@@ -679,17 +690,27 @@
     imageFitViewports[viewportKey] = publishedLayout.imageFitView;
     publishViewports(scene, viewports, imageFitViewports);
     drawGrid(ctx, cssWidth, cssHeight, pad);
-    var imageGeometry = drawImage(ctx, scene, screen);
+    var imageGeometry = null;
+    if (inSubset) {
+      ctx.save();
+      clipRegions(ctx, saved);
+      imageGeometry = drawImage(ctx, scene, screen);
+      ctx.restore();
+    } else {
+      imageGeometry = drawImage(ctx, scene, screen);
+    }
     drawPoints(ctx, scene, screen);
     drawRegions(ctx, scene);
-    if (imageGeometry) {
+    if (!inSubset && imageGeometry) {
       drawImageFrame(ctx, imageGeometry, state.activeTransform === "image");
     }
-    drawFrame(ctx, scene.bounds, screen, 0, "#9a958d", [4, 4], 1, 1);
-    drawFrame(ctx, scene.bounds, screen, angle, "#5f5a54", [], 1.5, pointScale);
-    drawViewerFrame(ctx, persistedView, screen);
-    if (state.activeTransform === "points") {
-      drawReference(ctx, scene.bounds, screen, angle, "Points", pointScale);
+    if (!inSubset) {
+      drawFrame(ctx, scene.bounds, screen, 0, "#9a958d", [4, 4], 1, 1);
+      drawFrame(ctx, scene.bounds, screen, angle, "#5f5a54", [], 1.5, pointScale);
+      drawViewerFrame(ctx, persistedView, screen);
+      if (state.activeTransform === "points") {
+        drawReference(ctx, scene.bounds, screen, angle, "Points", pointScale);
+      }
     }
     updateSummary(node, scene, ".");
     updateRegionPanel();
@@ -870,6 +891,10 @@
         button.classList.toggle("is-active", region.drawing);
       }
     });
+    var isDrawingOrDraft = Boolean(region.drawing || region.current.length || region.polygons.length);
+    if (typeof panel.setAttribute === "function") {
+      panel.setAttribute("data-region-mode", isDrawingOrDraft ? "drawing" : "idle");
+    }
     var node = canvas();
     if (node) {
       node.style.cursor = region.drawing && drawable ? "crosshair" : "";
@@ -1106,7 +1131,7 @@
         1
       );
       var local = viewportLayout(
-        cameraView(bounds, legacyPanelWidth, legacyPlotHeight, pointScale),
+        cameraView(bounds, legacyPanelWidth, legacyPlotHeight, pointScale, angle),
         0,
         panelWidth,
         panelHeight,
@@ -1271,6 +1296,149 @@
       degrees: finite(c.rotation, 0),
     };
   }
+  function regionBounds(regions, fallback) {
+    var xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    (regions || []).forEach(function (poly) {
+      (poly || []).forEach(function (pt) {
+        var x = Number(pt.x), y = Number(pt.y);
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          if (x < xmin) xmin = x;
+          if (x > xmax) xmax = x;
+          if (y < ymin) ymin = y;
+          if (y > ymax) ymax = y;
+        }
+      });
+    });
+    if (!Number.isFinite(xmin) || xmax <= xmin || ymax <= ymin) return fallback;
+    var dx = (xmax - xmin) * 0.08, dy = (ymax - ymin) * 0.08;
+    return {xmin: xmin - dx, xmax: xmax + dx, ymin: ymin - dy, ymax: ymax + dy};
+  }
+  function pointInPolygon(x, y, poly) {
+    if (!Array.isArray(poly) || poly.length < 3) return false;
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = Number(poly[i].x), yi = Number(poly[i].y);
+      var xj = Number(poly[j].x), yj = Number(poly[j].y);
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+  function pointInPolygons(x, y, regions) {
+    if (!Array.isArray(regions) || !regions.length) return true;
+    for (var i = 0; i < regions.length; i++) {
+      if (pointInPolygon(x, y, regions[i])) return true;
+    }
+    return false;
+  }
+  function clipRegions(ctx, regions) {
+    ctx.beginPath();
+    (regions || []).forEach(function (polygon) {
+      if (!Array.isArray(polygon) || polygon.length < 3) return;
+      polygon.forEach(function (vertex, index) {
+        var at = regionToScreen(vertex);
+        if (!at) return;
+        if (index) ctx.lineTo(at.x, at.y);
+        else ctx.moveTo(at.x, at.y);
+      });
+      ctx.closePath();
+    });
+    ctx.clip();
+  }
+  if (!window.__cnxSubsetSelectInterceptBound) {
+    window.__cnxSubsetSelectInterceptBound = true;
+    document.addEventListener("change", function (event) {
+      var sel = event.target;
+      if (!sel || sel.tagName !== "SELECT" || !/active_section$/.test(sel.id || "")) return;
+      var val = String(sel.value || "");
+      if (val.indexOf("__subset__:") === 0) {
+        event.stopImmediatePropagation();
+        state.subsetPreview = true;
+        state.subsetSection = val.slice("__subset__:".length);
+        schedule();
+        if (state.scene) syncSubsetSectionOption(state.scene, false);
+      } else {
+        state.subsetPreview = false;
+        state.subsetSection = null;
+        schedule();
+        if (state.scene) syncSubsetSectionOption(state.scene, false);
+      }
+    }, true);
+  }
+  function syncSubsetSectionOption(scene, autoSelect) {
+    if (typeof document.querySelector !== "function") return;
+    var sel = document.querySelector('select[id$="active_section"]');
+    if (!sel || !scene || !scene.section) return;
+    var sec = String(scene.section);
+    var subVal = "__subset__:" + sec;
+    var existing = sel.querySelector('option[data-builder-subset="true"]');
+    var hasRegions = Array.isArray(scene.regions) && scene.regions.length > 0;
+    if (!hasRegions) {
+      if (existing) existing.remove();
+      if (state.subsetPreview && state.subsetSection === sec) {
+        state.subsetPreview = false;
+        state.subsetSection = null;
+        if (sel.value !== sec) sel.value = sec;
+      }
+      var listEmpty = document.getElementById("builder-region-subset-list");
+      if (listEmpty) listEmpty.innerHTML = '<span class="hint">No subsets yet.</span>';
+      return;
+    }
+    var ensureOption = function (selectIt) {
+      var curOpt = sel.querySelector('option[data-builder-subset="true"]');
+      if (!curOpt || curOpt.value !== subVal) {
+        if (curOpt) curOpt.remove();
+        curOpt = document.createElement("option");
+        curOpt.value = subVal;
+        curOpt.textContent = sec + "_subset_1";
+        curOpt.setAttribute("data-builder-subset", "true");
+        sel.appendChild(curOpt);
+      }
+      if (selectIt) {
+        sel.value = subVal;
+        state.subsetPreview = true;
+        state.subsetSection = sec;
+        schedule();
+      }
+    };
+    var shouldSelect = autoSelect || (state.subsetPreview && state.subsetSection === sec);
+    ensureOption(shouldSelect);
+    if (shouldSelect) {
+      window.setTimeout(function () {
+        if (state.subsetPreview && state.subsetSection === sec) {
+          ensureOption(true);
+        }
+      }, 60);
+    }
+    var listEl = document.getElementById("builder-region-subset-list");
+    if (listEl) {
+      listEl.innerHTML = "";
+      var row = document.createElement("div");
+      row.className = "spatial-subset-item" + (state.subsetPreview ? " is-active" : "");
+      var lbl = document.createElement("span");
+      lbl.textContent = sec + "_subset_1";
+      lbl.addEventListener("click", function () {
+        ensureOption(true);
+        syncSubsetSectionOption(scene, false);
+      });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "spatial-subset-delete";
+      del.title = "Delete subset";
+      del.textContent = "\u00d7";
+      del.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        state.subsetPreview = false;
+        state.subsetSection = null;
+        sel.value = sec;
+        handleRegionAction("clear");
+      });
+      row.appendChild(lbl);
+      row.appendChild(del);
+      listEl.appendChild(row);
+    }
+  }
   function drawPoints(ctx, scene, screen) {
     var p = scene.points, c = state.controls || {};
     ctx.globalAlpha = finite(c.point_opacity, .85);
@@ -1281,11 +1449,13 @@
     var angle = finite(c.coordinateRotation, 0) * Math.PI / 180;
     var pointScale = coordinateScale(c);
     var cosine = Math.cos(angle), sine = Math.sin(angle);
+    var subsetFilter = state.subsetPreview && scene.regions && scene.regions.length ? savedRegions(scene) : null;
     state.screenPoints = new Array(p.x.length);
     Object.keys(state.colorGroups).forEach(function (color) {
       ctx.beginPath(); ctx.fillStyle = color;
       state.colorGroups[color].forEach(function (index) {
         if (!pointIncluded(index, c)) return;
+        if (subsetFilter && !pointInPolygons(p.x[index], p.y[index], subsetFilter)) return;
         var x = p.x[index] - cx, y = p.y[index] - cy;
         var at = screen({x: cx + pointScale * (x * cosine - y * sine),
           y: cy + pointScale * (x * sine + y * cosine)});

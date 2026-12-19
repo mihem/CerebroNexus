@@ -739,7 +739,7 @@ observe({
     builder_configure_check_message(
       length(ids) - length(unchecked),
       length(ids),
-      length(imports()$entries %||% list())
+      sum(workbench_import_counts())
     )
   } else {
     readiness$message

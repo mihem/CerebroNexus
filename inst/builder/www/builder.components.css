@@ -10,8 +10,9 @@
 /* ---- resumable Builder projects --------------------------------------- */
 
 .builder-worker-status {
-  /* Inline in the header beside the project status, not a floating card. */
-  display: inline-flex;
+  /* Hidden during normal startup so the header never flashes or shifts;
+     only shown when the background worker actually fails to start. */
+  display: none;
   min-width: 0;
   max-width: 24rem;
   align-items: center;
@@ -57,6 +58,7 @@
   display: none;
 }
 .builder-worker-status.is-error {
+  display: inline-flex;
   color: var(--c-error);
   border-color: color-mix(in srgb, var(--c-error) 30%, var(--c-border));
 }

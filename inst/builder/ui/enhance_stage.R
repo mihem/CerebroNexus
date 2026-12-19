@@ -515,10 +515,24 @@ builder_coordinate_control_ui <- function(
 ) {
   div(
     class = "spatial-coordinate-control",
-    tags$label(
-      class = "spatial-coordinate-control-label",
-      `for` = ns(id),
-      label
+    div(
+      class = "spatial-coordinate-control-head",
+      tags$label(
+        class = "spatial-coordinate-control-label",
+        `for` = ns(id),
+        label
+      ),
+      div(
+        class = "spatial-coordinate-control-number",
+        numericInput(
+          ns(paste0(id, "_number")),
+          tags$span(class = "visually-hidden", paste(label, "value")),
+          value,
+          min = min,
+          max = max,
+          step = step %||% NA_real_
+        )
+      )
     ),
     div(
       class = "spatial-coordinate-control-slider",
@@ -530,17 +544,6 @@ builder_coordinate_control_ui <- function(
         value,
         step = step,
         ticks = FALSE
-      )
-    ),
-    div(
-      class = "spatial-coordinate-control-number",
-      numericInput(
-        ns(paste0(id, "_number")),
-        tags$span(class = "visually-hidden", paste(label, "value")),
-        value,
-        min = min,
-        max = max,
-        step = step %||% NA_real_
       )
     )
   )
@@ -674,41 +677,55 @@ builder_spatial_image_storage_ui <- function(ns, selected = "external") {
 ## built CRB then contains only the cells inside. The buttons are plain HTML
 ## handled by www/builder-spatial-canvas.js, which also writes the status line.
 builder_region_panel_ui <- function() {
-  action <- function(name, label, title) {
+  action <- function(name, label, title, cls = "btn btn-sm") {
     tags$button(
       type = "button",
-      class = "btn",
+      class = cls,
       `data-region-action` = name,
       title = title,
       label
     )
   }
-  tags$details(
+  div(
     id = "builder-region-panel",
-    class = "spatial-coordinate-settings spatial-region-settings",
-    open = "open",
-    tags$summary("Keep a region"),
+    class = "spatial-region-3a",
     div(
-      class = "spatial-coordinate-settings-body",
-      p(
-        class = "hint",
-        paste(
-          "Draw a shape around the cells to keep, for example one tissue",
-          "on a slide. Cells outside it are left out of the built CRB."
-        )
+      class = "spatial-3a-card",
+      tags$span(class = "spatial-3a-label", "Draw new region"),
+      div(
+        class = "spatial-3a-idle",
+        action("draw", "+ Draw subset", "Click points on the canvas to outline a region", "btn btn-primary btn-full")
       ),
       div(
-        class = "builder-action-row",
-        action("draw", "Draw region", "Click points on the canvas"),
-        action("undo", "Undo", "Remove the last point or shape"),
-        action("apply", "Keep cells inside", "Keep only the cells inside"),
-        action("clear", "Clear section", "Remove the region of this section"),
-        action("clear_all", "Clear all", "Remove every region")
+        class = "spatial-3a-drawing",
+        div(class = "spatial-3a-hint", "Click vertices on canvas, double-click to close"),
+        div(
+          class = "builder-action-row spatial-3a-draw-row",
+          action("undo", "Undo", "Remove the last point or shape", "btn btn-sm"),
+          action("apply", "✓ Create subset", "Create <section>_subset_1 and preview kept cells", "btn btn-ok btn-sm")
+        )
       ),
       p(
         id = "builder-region-status",
-        class = "hint",
+        class = "hint spatial-3a-status",
         `aria-live` = "polite"
+      )
+    ),
+    div(
+      class = "spatial-3a-card",
+      div(
+        class = "spatial-3a-card-head",
+        tags$span(class = "spatial-3a-label", "Created subsets"),
+        div(
+          class = "spatial-3a-clear-group",
+          action("clear", "Clear", "Remove the subset of this section", "btn btn-xs"),
+          action("clear_all", "Clear all", "Remove all subsets", "btn btn-xs")
+        )
+      ),
+      div(
+        id = "builder-region-subset-list",
+        class = "spatial-subset-list",
+        tags$span(class = "hint", "No subsets yet.")
       )
     )
   )
@@ -773,7 +790,7 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
         div(
           class = "spatial-alignment-sidebar builder-controls-grid",
           div(
-            class = "spatial-alignment-sidebar-fixed",
+            class = "spatial-sidebar-header",
             selectInput(
               ns("active_sample"),
               "Sample",
@@ -806,7 +823,21 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
                 selectize = FALSE
               ),
               ns = ns
-            ),
+            )
+          ),
+          div(
+            class = "spatial-inspector-tabs",
+            role = "tablist",
+            tags$button(type = "button", class = "spatial-inspector-tab is-active", `data-spatial-tab` = "display", "Display"),
+            tags$button(type = "button", class = "spatial-inspector-tab", `data-spatial-tab` = "region", "Region"),
+            tags$button(type = "button", class = "spatial-inspector-tab", `data-spatial-tab` = "images", "Images")
+          ),
+          tags$script(HTML(
+            "(function(){function dsKey(sb){var s=sb&&sb.closest('.builder-stage-configure,.builder-enhancement-stack,main');var inp=s&&s.querySelector('.builder-rendered-for-input');return(inp&&inp.value)||'__default__';}function applyTab(sb,t){if(!sb||!t)return;sb.setAttribute('data-active-tab',t);sb.querySelectorAll('[data-spatial-tab]').forEach(function(b){b.classList.toggle('is-active',b.getAttribute('data-spatial-tab')===t);});}if(!window.__cnxSpatialTabsByDs)window.__cnxSpatialTabsByDs={};if(!window.__cnxSpatialTabsBound){window.__cnxSpatialTabsBound=true;document.addEventListener('click',function(e){var btn=e.target.closest&&e.target.closest('[data-spatial-tab]');if(!btn)return;var sb=btn.closest('.spatial-alignment-sidebar');if(!sb)return;var t=btn.getAttribute('data-spatial-tab');window.__cnxSpatialTabsByDs[dsKey(sb)]=t;applyTab(sb,t);});}document.querySelectorAll('.spatial-alignment-sidebar').forEach(function(sb){var saved=window.__cnxSpatialTabsByDs[dsKey(sb)];if(saved)applyTab(sb,saved);});})();"
+          )),
+          div(
+            class = "spatial-alignment-sidebar-fixed spatial-tab-pane",
+            `data-spatial-pane` = "display",
             builder_spatial_scene_inventory_ui(model$scenes)
           ),
           div(
@@ -815,10 +846,13 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
               class = "spatial-alignment-sidebar-primary",
               conditionalPanel(
                 condition = "output['has_coordinate_frame']",
-                tags$details(
-                  class = "spatial-coordinate-settings",
-                  open = "open",
-                  tags$summary("Coordinate settings"),
+                div(
+                  class = "spatial-tab-pane",
+                  `data-spatial-pane` = "display",
+                  tags$details(
+                    class = "spatial-coordinate-settings",
+                    open = "open",
+                    tags$summary("Coordinate settings"),
                   div(
                     class = "spatial-coordinate-settings-body",
                     builder_coordinate_control_ui(
@@ -866,62 +900,72 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
                       )
                     )
                   )
+                )
                 ),
                 ns = ns
               ),
               conditionalPanel(
                 condition = "output['has_region_frame']",
-                builder_region_panel_ui(),
-                ns = ns
-              ),
-              ## An examples-only Builder takes no uploaded image (see
-              ## access.R); the examples bring their own.
-              if (!isTRUE(examples_only)) {
                 div(
-                  class = "enhance-tissue-file-control builder-file-picker builder-file-picker--compact",
-                  tags$input(
-                    id = ns("tissue_image_file"),
-                    name = ns("tissue_image_file"),
-                    class = "shiny-input-file enhance-tissue-file-input builder-file-input",
-                    type = "file",
-                    accept = builder_file_accept(builder_image_extensions()),
-                    `tabindex` = "-1"
-                  ),
-                  tags$label(
-                    `for` = ns("tissue_image_file"),
-                    class = "btn btn-action enhance-tissue-file-button",
-                    `tabindex` = "0",
-                    role = "button",
-                    tags$span(
-                      `aria-hidden` = "true",
-                      shiny::icon("image")
-                    ),
-                    uiOutput(ns("add_image_label"), inline = TRUE)
-                  )
-                )
-              },
-              conditionalPanel(
-                condition = "output['has_multiple_images']",
-                selectInput(
-                  ns("active_image"),
-                  "Image",
-                  choices = initial_image_choices,
-                  selected = selected_image
+                  class = "spatial-tab-pane",
+                  `data-spatial-pane` = "region",
+                  builder_region_panel_ui()
                 ),
                 ns = ns
               ),
               div(
-                class = "spatial-alignment-status",
-                `aria-live` = "polite",
-                uiOutput(ns("alignment_status"))
-              ),
-              builder_spatial_image_storage_ui(
-                ns,
-                model$spatial_image_storage %||% "external"
-              ),
+                class = "spatial-tab-pane",
+                `data-spatial-pane` = "images",
+                ## An examples-only Builder takes no uploaded image (see
+                ## access.R); the examples bring their own.
+                if (!isTRUE(examples_only)) {
+                  div(
+                    class = "enhance-tissue-file-control builder-file-picker builder-file-picker--compact",
+                    tags$input(
+                      id = ns("tissue_image_file"),
+                      name = ns("tissue_image_file"),
+                      class = "shiny-input-file enhance-tissue-file-input builder-file-input",
+                      type = "file",
+                      accept = builder_file_accept(builder_image_extensions()),
+                      `tabindex` = "-1"
+                    ),
+                    tags$label(
+                      `for` = ns("tissue_image_file"),
+                      class = "btn btn-action enhance-tissue-file-button",
+                      `tabindex` = "0",
+                      role = "button",
+                      tags$span(
+                        `aria-hidden` = "true",
+                        shiny::icon("image")
+                      ),
+                      uiOutput(ns("add_image_label"), inline = TRUE)
+                    )
+                  )
+                },
+                conditionalPanel(
+                  condition = "output['has_multiple_images']",
+                  selectInput(
+                    ns("active_image"),
+                    "Image",
+                    choices = initial_image_choices,
+                    selected = selected_image
+                  ),
+                  ns = ns
+                ),
+                div(
+                  class = "spatial-alignment-status",
+                  `aria-live` = "polite",
+                  uiOutput(ns("alignment_status"))
+                ),
+                builder_spatial_image_storage_ui(
+                  ns,
+                  model$spatial_image_storage %||% "external"
+                )
+              )
             ),
             div(
-              class = "spatial-alignment-sidebar-scroll",
+              class = "spatial-alignment-sidebar-scroll spatial-tab-pane",
+              `data-spatial-pane` = "images",
               conditionalPanel(
                 condition = "output['has_image']",
                 div(

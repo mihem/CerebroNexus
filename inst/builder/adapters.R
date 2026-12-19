@@ -1623,17 +1623,46 @@ builder_adapter_inspect <- function(adapter) {
   if (is.null(reusable_source)) {
     .builder_snapshot_save_stub(object, stub_path)
   } else {
-    verified_source <- tryCatch(
-      builder_copy_file_verified(
-        reusable_source$location,
-        stub_path,
-        expected_md5 = reusable_source$expected_md5,
-        on_progress = progress
-      ),
-      error = function(error) {
-        .builder_adapter_abort(conditionMessage(error))
-      }
+    linked_md5 <- NULL
+    src_norm <- tryCatch(
+      normalizePath(reusable_source$location, winslash = "/", mustWork = FALSE),
+      error = function(e) ""
     )
+    root_norm <- tryCatch(
+      normalizePath(root, winslash = "/", mustWork = FALSE),
+      error = function(e) ""
+    )
+    same_managed_root <- nzchar(src_norm) &&
+      nzchar(root_norm) &&
+      startsWith(tolower(src_norm), paste0(tolower(root_norm), "/"))
+    if (same_managed_root && isTRUE(suppressWarnings(file.link(reusable_source$location, stub_path)))) {
+      linked_bytes <- suppressWarnings(as.double(file.info(stub_path)$size[[1L]]))
+      linked_md5 <- tolower(unname(as.character(tools::md5sum(stub_path))))
+      if (
+        !is.na(linked_md5) &&
+          grepl("^[[:xdigit:]]{32}$", linked_md5) &&
+          identical(linked_bytes, as.double(reusable_source$source_state$bytes)) &&
+          (is.null(reusable_source$expected_md5) ||
+            identical(linked_md5, tolower(reusable_source$expected_md5)))
+      ) {
+        verified_source <- list(bytes = linked_bytes, md5 = linked_md5)
+      } else {
+        unlink(stub_path, force = TRUE)
+      }
+    }
+    if (is.null(verified_source)) {
+      verified_source <- tryCatch(
+        builder_copy_file_verified(
+          reusable_source$location,
+          stub_path,
+          expected_md5 = reusable_source$expected_md5,
+          on_progress = progress
+        ),
+        error = function(error) {
+          .builder_adapter_abort(conditionMessage(error))
+        }
+      )
+    }
     if (
       !identical(
         verified_source$bytes,

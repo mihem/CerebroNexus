@@ -3009,6 +3009,7 @@ builder_spatial_alignment_server <- function(
     }
     builder_tissue_image_file_ui("enhance", record)
   })
+  shiny::outputOptions(output, "enhance-image_file", suspendWhenHidden = FALSE)
 
   commit_alignment_controls <- function() {
     current_draft <- shiny::isolate(draft())

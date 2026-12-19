@@ -1075,3 +1075,56 @@ test_that("un-upgradable @images entries are isolated in memory with provenance"
   expect_true("slice1" %in% names(res$object@images))
   expect_true(nzchar(res$dropped_reasons$corrupt))
 })
+
+test_that("builder_region_crop_images crops and masks background images to the drawn polygon", {
+  skip_if_not_installed("png")
+  tmp <- tempfile("region-crop-")
+  dir.create(tmp, recursive = TRUE)
+  on.exit(unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
+  img_path <- file.path(tmp, "tissue.png")
+  arr <- array(0.5, dim = c(100L, 100L, 3L))
+  png::writePNG(arr, img_path)
+  rec <- list(
+    source_path = img_path,
+    source_content_md5 = tolower(unname(as.character(tools::md5sum(img_path)))),
+    bytes = unname(file.size(img_path)),
+    mime = "image/png",
+    width = 100L,
+    height = 100L,
+    base_bounds = list(xmin = 0, xmax = 100, ymin = 0, ymax = 100),
+    dx = 0,
+    dy = 0,
+    scale = 1,
+    rotation = 0,
+    flip_x = FALSE,
+    flip_y = FALSE,
+    image_label = "tissue.png",
+    source = list(name = "tissue.png", type = "image/png")
+  )
+  images <- list(slice1 = list("tissue.png" = rec))
+  region_subset <- list(
+    sections = list(
+      slice1 = list(
+        polygons = list(list(x = c(20, 60, 40), y = c(30, 30, 80)))
+      )
+    )
+  )
+  cropped <- builder_region_crop_images(
+    images,
+    region_subset,
+    file.path(tmp, "out")
+  )
+  res <- cropped[["slice1"]][["tissue.png"]]
+  expect_identical(res$width, 40L)
+  expect_identical(res$height, 50L)
+  expect_equal(res$base_bounds$xmin, 20)
+  expect_equal(res$base_bounds$xmax, 60)
+  expect_equal(res$base_bounds$ymin, 30)
+  expect_equal(res$base_bounds$ymax, 80)
+  out_arr <- png::readPNG(res$source_path)
+  expect_identical(dim(out_arr), c(50L, 40L, 4L))
+  ## Top-left corner of the triangle's bounding box is outside the triangle (transparent).
+  expect_equal(out_arr[1L, 1L, 4L], 0)
+  ## Center of the triangle is inside (opaque).
+  expect_equal(out_arr[35L, 20L, 4L], 1)
+})
