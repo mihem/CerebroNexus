@@ -571,3 +571,66 @@
   .ds:not(.is-active)::before { display: none; }
   .rail.is-manager-open { transform: none; }
 }
+
+
+/* ---- Inline workflow stepper inside single-row topbar --------------------- */
+.topbar.builder-project-header {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--cnx-surface);
+  border-bottom: 1px solid var(--cnx-line);
+}
+
+.topbar.builder-project-header #workflow_progress {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.topbar.builder-project-header .builder-workflow-progress ol {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  background: var(--cnx-track);
+  border: 1px solid var(--cnx-line);
+  border-radius: 9px;
+}
+
+.topbar.builder-project-header .builder-workflow-progress li > span,
+.topbar.builder-project-header .builder-workflow-progress li > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.topbar.builder-project-header .builder-workflow-step-copy small {
+  display: none;
+}
+
+@media (max-width: 58rem) {
+  .topbar.builder-project-header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .topbar.builder-project-header .builder-workflow-progress ol {
+    flex-wrap: wrap;
+  }
+}
