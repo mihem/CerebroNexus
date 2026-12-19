@@ -6,7 +6,7 @@ library(shiny)
 ## (viewer/staged_start.R).
 source("viewer/staged_start.R", local = TRUE)
 
-source("viewer/million_cell_demo.R", local = TRUE)
+source("viewer/external_demos.R", local = TRUE)
 
 ##----------------------------------------------------------------------------##
 ## set options
