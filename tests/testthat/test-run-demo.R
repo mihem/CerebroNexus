@@ -214,7 +214,10 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
   expect_identical(calls$data_dir, "D:/explicit")
   expect_identical(names(exported$cerebro_data), c("dlpfc", "breast"))
   expect_identical(names(exported$dataset_labels), c("dlpfc", "breast"))
-  expect_identical(exported$result_dir, app_dir)
+  expect_identical(
+    normalizePath(exported$result_dir, winslash = "/", mustWork = FALSE),
+    normalizePath(app_dir, winslash = "/", mustWork = FALSE)
+  )
   expect_false(exported$launch_browser)
   expect_null(launched_viewer)
 
