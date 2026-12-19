@@ -116,6 +116,35 @@ test_that("Spatial alignment demo restores the Visium H&E and transform", {
   }
 })
 
+test_that("gallery spatial presets configure from the imported profile without reloading the example", {
+  skip_if_builder_examples_missing()
+  skip_if_not_installed("jpeg")
+  builder_omnibus_env$builder_source_utf8(
+    builder_profile_inst_path("builder", "extras.R"),
+    envir = builder_omnibus_env
+  )
+  record <- builder_omnibus_env$builder_example_catalog()$spatial_alignment
+  record$make <- function() {
+    stop("the example must not be reloaded for its image preset")
+  }
+  entry <- list(
+    id = "example-import",
+    profile = list(images = "visium_breast"),
+    settings = list()
+  )
+  configured <- builder_omnibus_env$builder_apply_example_import_preset(
+    entry,
+    "spatial_alignment",
+    catalog = list(spatial_alignment = record)
+  )
+  expect_identical(
+    configured$settings$spatial_point_appearance$visium_breast$point_size,
+    7
+  )
+  expect_true(isTRUE(configured$settings$images$visium_breast[["H&E"]]$flip_y))
+  expect_identical(configured$settings$images$visium_breast[["H&E"]]$rotation, 0)
+})
+
 test_that("Xenium demo opens with its DAPI image registered to the cells", {
   skip_if_builder_examples_missing()
   skip_if_not_installed("png")

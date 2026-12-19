@@ -626,7 +626,9 @@ html, body {
   }
 }
 
-/* Configure stage: compact 340px left column + docked full-height right spatial canvas */
+/* Configure stage: compact 340px left column + docked full-height right spatial canvas.
+   The stage stays the grid container: only the live preview is moved into
+   .cnx-configure-right, so every left-hand control keeps its Shiny binding. */
 .builder-stage-configure {
   padding: 14px 20px 28px !important;
 }
@@ -634,27 +636,21 @@ html, body {
 .builder-stage-configure.has-docked-spatial {
   display: grid !important;
   grid-template-columns: 340px minmax(0, 1fr) !important;
-  gap: 0 !important;
+  column-gap: 0 !important;
+  row-gap: 8px !important;
   padding: 0 !important;
   min-height: calc(100vh - 52px) !important;
-  align-items: stretch !important;
+  align-items: start !important;
+  overflow-x: clip !important;
 }
 
-.builder-stage-configure.has-docked-spatial > .cnx-configure-left {
-  grid-column: 1;
-  padding: 12px 12px 24px !important;
-  background: var(--cnx-canvas) !important;
-  border-right: 1px solid var(--cnx-line) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
+.builder-stage-configure.has-docked-spatial > * {
   min-width: 0 !important;
-  overflow-y: auto !important;
-  max-height: calc(100vh - 52px) !important;
 }
 
 .builder-stage-configure.has-docked-spatial > .cnx-configure-right {
-  grid-column: 2;
+  grid-column: 2 !important;
+  grid-row: 1 / -1 !important;
   position: sticky !important;
   top: 52px !important;
   height: calc(100vh - 52px) !important;
@@ -711,7 +707,12 @@ html, body {
   background: rgba(28, 25, 23, 0.02) !important;
 }
 
-/* When spatial preview is docked on the right, sidebar fills its 340px card cleanly */
+.builder-stage-configure.has-docked-spatial .builder-viewer-card-title {
+  white-space: nowrap !important;
+}
+
+/* When spatial preview is docked on the right, the inspector stays in the
+   340px left column and the preview alone fills the right column. */
 .builder-stage-configure.has-docked-spatial .spatial-alignment-layout {
   display: block !important;
 }
@@ -737,11 +738,44 @@ html, body {
   padding: 0 !important;
 }
 
-.cnx-configure-right .spatial-alignment-canvas-wrap,
-.cnx-configure-right .spatial-alignment-plot-shell {
+.cnx-configure-right .spatial-alignment-preview .spatial-alignment-plots {
   flex: 1 1 auto !important;
   height: 100% !important;
   min-height: 0 !important;
+}
+
+/* The compact Essentials form: two readable columns instead of four 60px ones. */
+.builder-stage-configure.has-docked-spatial .builder-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px 12px !important;
+}
+
+.builder-stage-configure.has-docked-spatial .builder-field--name {
+  grid-column: 1 / -1 !important;
+}
+
+/* Keep the left column inset without wrapping it (which would break Shiny). */
+.builder-stage-configure.has-docked-spatial > :not(.cnx-configure-right) {
+  grid-column: 1 !important;
+  min-width: 0 !important;
+  margin-left: 12px !important;
+  margin-right: 12px !important;
+  overflow-x: clip !important;
+}
+
+.builder-stage-configure.has-docked-spatial > :first-child {
+  margin-top: 12px !important;
+}
+
+/* The footer's margin no longer collapses inside the grid item; zero it so the
+   sticky Finish Checking bar is not pushed below the viewport by its 36px top
+   margin (the normal block layout absorbs that margin). */
+.builder-stage-configure.has-docked-spatial #configure_actions > .builder-stage-footer {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 8px !important;
+  gap: 10px !important;
+  box-shadow: 0 -6px 16px -8px rgb(17 17 26 / .18) !important;
 }
 
 /* Primary buttons & active tabs: restrained warm amber */
@@ -809,14 +843,165 @@ html, body {
 
 @media (max-width: 1024px) {
   .builder-stage-configure.has-docked-spatial {
-    grid-template-columns: 1fr !important;
-  }
-  .builder-stage-configure.has-docked-spatial > .cnx-configure-left {
-    max-height: none !important;
-    border-right: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
   .builder-stage-configure.has-docked-spatial > .cnx-configure-right {
+    grid-column: 1 !important;
+    grid-row: auto !important;
     position: static !important;
     height: 540px !important;
   }
+  .builder-stage-configure.has-docked-spatial > :not(.cnx-configure-right) {
+    margin-left: 16px !important;
+    margin-right: 16px !important;
+  }
+}
+
+
+/* ---- Step 3 — Review & Build: four-metric strip + bundle checklist ------ */
+.builder-stage-review .builder-stage-header h2,
+.builder-stage-build .builder-stage-header h2 {
+  font-size: 26px !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.01em;
+}
+
+.builder-stage-review .builder-stage-header .stage-intro,
+.builder-stage-build .builder-stage-header .stage-intro {
+  margin-top: 4px !important;
+  font-size: 12.5px !important;
+}
+
+.review-summary-strip {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--cnx-line) !important;
+  border-radius: 10px !important;
+  background: var(--cnx-surface) !important;
+  overflow: hidden !important;
+}
+
+.review-metric {
+  min-width: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px !important;
+  border-right: 1px solid var(--cnx-line);
+}
+
+.review-metric:last-child { border-right: 0; }
+
+.review-metric-label {
+  color: var(--cnx-ink-3) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.review-metric-value {
+  color: var(--cnx-ink) !important;
+  font-size: 20px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+}
+
+.review-metric-detail {
+  color: var(--cnx-ink-3) !important;
+  font-size: 11px !important;
+  line-height: 1.3;
+}
+
+.review-bundle-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.review-bundle-head h3 {
+  margin: 0 !important;
+  font-size: 16px !important;
+  line-height: 1.3 !important;
+}
+
+.review-bundle-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cnx-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.review-bundle-state::before {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--cnx-amber-line);
+  border-radius: 999px;
+  background: var(--cnx-amber-soft);
+  color: var(--cnx-amber);
+  font-size: 10px;
+  content: "✓";
+}
+
+.review-bundle-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-bundle-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--cnx-line);
+  border-radius: 8px;
+  background: var(--cnx-surface);
+  color: var(--cnx-ink-2);
+  font-size: 12px;
+}
+
+.review-bundle-check {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--cnx-amber-pill);
+  color: var(--cnx-amber-deep);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .review-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .review-metric:nth-child(2n) { border-right: 0; }
+  .review-metric:nth-child(-n + 2) { border-bottom: 1px solid var(--cnx-line); }
+}
+
+@media (max-width: 520px) {
+  .review-summary-strip {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .review-metric {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--cnx-line);
+  }
+  .review-metric:last-child { border-bottom: 0 !important; }
 }

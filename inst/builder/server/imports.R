@@ -3591,6 +3591,12 @@ observe({
         once = TRUE
       )
     }
+    if (
+      exists("alignment_server", inherits = TRUE) &&
+        is.function(alignment_server$sync_entry_attachment)
+    ) {
+      shiny::isolate(alignment_server$sync_entry_attachment())
+    }
     release_pending_source(p)
     result(NULL)
   } else if (identical(p$kind, "preview")) {

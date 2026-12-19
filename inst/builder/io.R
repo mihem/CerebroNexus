@@ -2654,13 +2654,18 @@ builder_example_picture_entry <- function(
   image_id,
   stain,
   appearance,
-  bounds = NULL
+  bounds = NULL,
+  images = NULL
 ) {
+  available_sections <- if (is.null(images)) {
+    if (methods::is(object, "Seurat")) SeuratObject::Images(object) else character()
+  } else {
+    as.character(images)
+  }
   if (
     !is.list(entry) ||
       !is.list(entry$settings) ||
-      !methods::is(object, "Seurat") ||
-      !section %in% SeuratObject::Images(object)
+      !section %in% available_sections
   ) {
     stop(
       "The ",
@@ -2738,7 +2743,7 @@ builder_example_picture_entry <- function(
 }
 
 #' Apply non-image attachment presets for a gallery example.
-builder_example_configure_entry <- function(entry, record, object) {
+builder_example_configure_entry <- function(entry, record, object = NULL, images = NULL) {
   example_id <- record$id %||% NULL
   if (identical(example_id, "spatial_alignment")) {
     ## The spot centres are the H&E crop's pixel positions (x = column,
@@ -2749,6 +2754,7 @@ builder_example_configure_entry <- function(entry, record, object) {
       entry,
       record,
       object,
+      images = images,
       section = "visium_breast",
       image_id = "visium_breast_cancer_he",
       stain = "H&E",
@@ -2765,6 +2771,7 @@ builder_example_configure_entry <- function(entry, record, object) {
       entry,
       record,
       object,
+      images = images,
       section = "fov",
       image_id = "xenium_mouse_brain_dapi",
       stain = "DAPI",
@@ -2877,6 +2884,16 @@ builder_apply_example_import_preset <- function(
   record <- catalog[[example_id]] %||% NULL
   if (!is.list(record) || !is.function(record$make)) {
     stop("The selected example is unavailable.", call. = FALSE)
+  }
+  if (!identical(example_id, "complete_viewer_data")) {
+    ## The gallery examples only need to know which Spatial sections the
+    ## imported profile already found. Reloading the Seurat object here was a
+    ## second full decode of the same file (1.3 s for the Visium demo).
+    return(builder_example_configure_entry(
+      entry,
+      record,
+      images = entry$profile$images %||% character()
+    ))
   }
   loaded <- record$make()
   if (!is.list(loaded) || !methods::is(loaded$object, "Seurat")) {

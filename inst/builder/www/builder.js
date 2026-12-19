@@ -6462,34 +6462,47 @@
     }, {priority: "event"});
   });
 
-  // Stitch B+C layout: when Configure has a Spatial preview, dock the live
-  // canvas into the right column while keeping all collapsible cards in the
-  // 340px left column.
+  // Stitch B+C layout: when Configure has a Spatial preview and its disclosure
+  // is open, move only the live canvas into the right column. The left-hand
+  // controls stay exactly where the server rendered them: reparenting the
+  // whole Configure tree stripped selectize from the Organism and Assay
+  // fields and reset their displayed values.
   function syncDockedSpatialPreview() {
     var stage = document.querySelector(".builder-stage-configure");
     if (!stage) return;
-    var preview = stage.querySelector(".spatial-alignment-preview");
-    if (!preview) {
+    var right = stage.querySelector(":scope > .cnx-configure-right");
+    var preview = stage.querySelector(".spatial-alignment-main");
+    // Once docked the preview is outside the <details>; find it by its class.
+    var disclosure = (preview && preview.closest("details")) ||
+      stage.querySelector("details.builder-viewer-spatial-alignment");
+    var docked = !!(preview && (!disclosure || disclosure.open));
+    if (!docked) {
       stage.classList.remove("has-docked-spatial");
+      stage.style.gridTemplateRows = "";
+      if (right) {
+        if (preview && preview.parentElement === right) {
+          var layout = stage.querySelector(".spatial-alignment-layout");
+          if (layout) layout.appendChild(preview);
+        }
+        right.remove();
+      }
       return;
     }
-    var left = stage.querySelector(":scope > .cnx-configure-left");
-    var right = stage.querySelector(":scope > .cnx-configure-right");
-    if (!left) {
-      left = document.createElement("div");
-      left.className = "cnx-configure-left";
+    if (!right) {
       right = document.createElement("div");
       right.className = "cnx-configure-right";
-      while (stage.firstChild) {
-        left.appendChild(stage.firstChild);
-      }
-      stage.appendChild(left);
       stage.appendChild(right);
     }
     if (preview.parentElement !== right) {
       right.appendChild(preview);
       window.dispatchEvent(new Event("resize"));
     }
+    preview.classList.add("spatial-alignment-preview");
+    var leftCount = 0;
+    for (var index = 0; index < stage.children.length; index += 1) {
+      if (stage.children[index] !== right) leftCount += 1;
+    }
+    stage.style.gridTemplateRows = "repeat(" + leftCount + ", auto)";
     stage.classList.add("has-docked-spatial");
   }
   if (typeof MutationObserver === "function") {
@@ -6503,7 +6516,12 @@
           syncDockedSpatialPreview();
         }, 30);
       });
-      dockObserver.observe(document.body, {childList: true, subtree: true});
+      dockObserver.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["open"]
+      });
       window.setTimeout(syncDockedSpatialPreview, 60);
     };
     if (document.body) startDockObserver();

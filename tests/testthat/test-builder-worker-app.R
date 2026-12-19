@@ -271,6 +271,23 @@ test_that("Builder runApp restores default process settings on stop", {
   expect_identical(search(), original_search)
 })
 
+test_that("worker startup preloads the Seurat namespaces", {
+  skip_if_not_installed("callr")
+  skip_if_not_installed("Seurat")
+  skip_if_not_installed("SeuratObject")
+  root <- withr::local_tempdir()
+  worker <- builder_worker_start(
+    builder_profile_inst_path("builder"),
+    snapshot_root = root,
+    snapshot_registry = list()
+  )
+  withr::defer(try(builder_worker_stop(worker), silent = TRUE))
+  loaded <- worker$process$run(function() {
+    c("Seurat", "SeuratObject") %in% loadedNamespaces()
+  })
+  expect_true(all(loaded))
+})
+
 test_that("a missing align-all fails once and later FIFO work proceeds", {
   skip_if_not_installed("callr")
   root <- withr::local_tempdir()

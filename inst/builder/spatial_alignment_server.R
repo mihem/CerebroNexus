@@ -1583,7 +1583,7 @@ builder_spatial_alignment_server <- function(
   ## Replacing the CRB placeholder therefore does not invalidate `current()`.
   ## Track the attached snapshot as well so the Spatial workspace is rebuilt
   ## when that same id becomes an editable source (or is re-imported).
-  shiny::observe({
+  sync_entry_attachment <- function() {
     id <- current()
     entry <- if (is.null(id)) NULL else entry_of(id)
     attachment <- list(
@@ -1676,6 +1676,10 @@ builder_spatial_alignment_server <- function(
     } else {
       switch_to(entry, sections[[1L]])
     }
+  }
+
+  shiny::observe({
+    sync_entry_attachment()
   })
 
   shiny::observe({
@@ -3842,6 +3846,7 @@ builder_spatial_alignment_server <- function(
   list(
     active_sample = active_sample,
     active_section = active_section,
+    sync_entry_attachment = sync_entry_attachment,
     roi_view = roi_view,
     active_roi = active_roi,
     active_image = active_image,

@@ -619,18 +619,93 @@ builder_review_stage_ui <- function(id, model, footer = NULL) {
     )
   }
 
+  datasets <- model$datasets %||% list()
+  output <- model$output %||% list()
+  total_cells <- sum(
+    vapply(
+      datasets,
+      function(dataset) as.numeric(dataset$cells %||% 0),
+      numeric(1)
+    ),
+    na.rm = TRUE
+  )
+  storage_modes <- unique(vapply(
+    datasets,
+    function(dataset) dataset$expression_storage %||% "",
+    character(1)
+  ))
+  storage_modes <- storage_modes[nzchar(storage_modes)]
+  storage_label <- if (!length(storage_modes)) {
+    "Not set"
+  } else if (length(storage_modes) > 1L) {
+    "Mixed"
+  } else {
+    storage_modes[[1L]]
+  }
+  page_labels <- unique(unlist(lapply(
+    model$pages %||% list(),
+    function(page) page$label %||% character(1)
+  ), use.names = FALSE))
+  page_labels <- page_labels[nzchar(page_labels)]
+  estimate_detail <- paste(
+    Filter(
+      nzchar,
+      c(
+        if (builder_stage_has_text(output$estimated_size %||% "")) {
+          paste("~", output$estimated_size)
+        } else {
+          ""
+        },
+        if (builder_stage_has_text(output$estimated_time %||% "")) {
+          output$estimated_time
+        } else {
+          ""
+        }
+      )
+    ),
+    collapse = " · "
+  )
+  review_metric <- function(label, value, detail = NULL) {
+    div(
+      class = "review-metric",
+      span(class = "review-metric-label", label),
+      strong(class = "review-metric-value", value),
+      if (builder_stage_has_text(detail %||% "")) {
+        span(class = "review-metric-detail", detail)
+      }
+    )
+  }
+
   div(
     id = ns("stage"),
     class = "builder-stage builder-stage-shell builder-stage-review",
     builder_stage_header_ui(
       "Review",
-      "Review before building",
-      "Resolve blocking issues, then confirm the output summary."
+      "Review & Build",
+      "Confirm the summary, then build your bundle."
     ),
     builder_stage_summary_ui(
       class = "review-summary-strip",
-      span(plural(model$dataset_count, "dataset")),
-      span(paste("Creates", model$output_label))
+      review_metric(
+        "Datasets",
+        plural(model$dataset_count, "dataset"),
+        "checked"
+      ),
+      review_metric(
+        "Total cells",
+        format(total_cells, big.mark = ",", trim = TRUE),
+        "in the bundle"
+      ),
+      review_metric(
+        "Storage mode",
+        storage_label,
+        "expression data"
+      ),
+      review_metric(
+        "Output format",
+        paste("Creates", model$output_label),
+        estimate_detail
+      )
     ),
     if (!length(model$warnings %||% character())) {
       div(
@@ -647,6 +722,44 @@ builder_review_stage_ui <- function(id, model, footer = NULL) {
         ),
         h3("Needs attention"),
         tags$ul(lapply(model$warnings, tags$li))
+      )
+    },
+    if (length(page_labels)) {
+      tags$section(
+        class = "builder-stage-section review-section review-bundle",
+        div(
+          class = "review-bundle-head",
+          h3("What travels into the bundle"),
+          span(
+            class = paste(
+              "review-bundle-state",
+              if (!length(model$warnings %||% character())) {
+                "is-ready"
+              } else {
+                "is-attention"
+              }
+            ),
+            if (!length(model$warnings %||% character())) {
+              "All checks passed"
+            } else {
+              "Needs attention"
+            }
+          )
+        ),
+        tags$ul(
+          class = "review-bundle-list",
+          lapply(page_labels, function(label) {
+            tags$li(
+              class = "review-bundle-item",
+              span(
+                class = "review-bundle-check",
+                `aria-hidden` = "true",
+                "✓"
+              ),
+              span(label)
+            )
+          })
+        )
       )
     },
     tags$section(

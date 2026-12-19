@@ -1248,6 +1248,9 @@ builder_spatial_stage_ui <- function(id, model, examples_only = FALSE) {
           "sections"
         }
       ),
+      ## Stitch Step 2 opens on the Spatial workspace: the live canvas is the
+      ## point of the screen. Other Configure cards stay collapsed.
+      open = TRUE,
       body_class = "builder-viewer-card-body builder-spatial-alignment-body"
     )
   )

@@ -1235,6 +1235,7 @@ builder_project_verification_cache_key <- function(
   ) {
     return(NULL)
   }
+  ## An in-process verification-cache key: not a persisted content digest.
   unclass(as.character(digest::digest(
     serialize(
       list(
@@ -1247,7 +1248,7 @@ builder_project_verification_cache_key <- function(
       NULL,
       version = 3L
     ),
-    algo = "md5",
+    algo = "xxhash64",
     serialize = FALSE
   )))
 }
@@ -4788,8 +4789,10 @@ builder_project_configuration_digest <- function(
   # serializeJSON() dominates a Save (tens of ms per dataset, several times
   # per dataset and transaction). The digest is a pure function of `value`,
   # so key it by the much cheaper in-process R serialization of that value.
+  ## The memo key is in-process only; xxhash64 is faster than MD5 here and
+  ## nothing persisted or compared with a recorded digest depends on it.
   key <- if (is.environment(memo)) {
-    digest::digest(value, algo = "md5")
+    digest::digest(value, algo = "xxhash64")
   } else {
     NULL
   }
