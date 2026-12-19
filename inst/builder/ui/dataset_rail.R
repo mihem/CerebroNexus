@@ -491,12 +491,12 @@ builder_empty_workbench_ui <- function(
           class = "builder-dataset-dropzone-copy cnx-dropzone-copy",
           shiny::tags$strong(
             class = "cnx-dropzone-heading",
-            "Drop dataset folder or archive here"
+            "Drop files here or click to browse"
           ),
           shiny::p(
             id = "builder-empty-description",
             class = "cnx-dropzone-sub",
-            "Supports Seurat RDS, AnnData h5ad, 10x Visium, Xenium, and Trekker outputs"
+            paste0("Supported files: ", paste(format_labels, collapse = ", "))
           ),
           shiny::tags$div(
             id = "builder-empty-formats",
@@ -537,7 +537,7 @@ builder_empty_workbench_ui <- function(
           ),
           shiny::tags$span(
             class = "cnx-data-card-meta",
-            "3 real datasets"
+            "Demonstration datasets"
           )
         ),
         builder_example_buttons_ui(examples),

@@ -678,7 +678,7 @@ ui <- shiny::bootstrapPage(
                 `aria-hidden` = "true",
                 shiny::icon("folder-open")
               ),
-              tags$strong(class = "builder-add-label", "Add files")
+              tags$strong(class = "builder-add-label", "Add dataset")
             ),
             {
               ## The rail may cut the list short; the tooltip keeps it whole.

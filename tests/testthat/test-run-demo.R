@@ -58,8 +58,8 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
     .package = "CerebroNexus"
   )
   testthat::local_mocked_bindings(
-    launchCerebroBuilder = function(port, launch.browser) {
-      launched_builder <<- list(port = port, launch.browser = launch.browser)
+    launchCerebroBuilder = function(port, launch_browser) {
+      launched_builder <<- list(port = port, launch_browser = launch_browser)
     },
     .package = "CerebroNexus"
   )
@@ -160,6 +160,7 @@ test_that("run-demo prepares selected demos and launches Viewer or Builder", {
   expect_null(launched_viewer)
   expect_false(is.null(launched_builder))
   expect_identical(launched_builder$port, 18765L)
+  expect_true(launched_builder$launch_browser)
 
   ## 4. --stage=source only downloads
   calls$log <- character()

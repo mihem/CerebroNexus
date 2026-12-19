@@ -28,6 +28,12 @@
   reused. `--data-dir` (or `CEREBRO_DATA_DIR`) is required: the full set takes
   about 160 GB, so there is no default place. `--pictures` keeps tissue pictures
   inside the CRB or in files beside it.
+- **Visium coordinates use the negated pixel frame.** Visium spots read from
+  h5ad, Seurat, SingleCellExperiment/SpatialExperiment and SpatialData now
+  use `(column, -row)` so they line up with the tissue picture without a
+  `flip_y` setting. Existing settings that flip a picture may need revisiting.
+  The Builder also restores its full-width dataset rail and refines the
+  Configure and Review layouts.
 - **Builder: what the 12 data sets needed.**
   - The plan keeps the full section names (the preview cap of 32 is only for
     the screen), so data sets with dozens of sections build.

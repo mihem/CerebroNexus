@@ -1229,11 +1229,9 @@ exportFromSeurat <- function(
           ## and puts its picture where it needs no flip. A coordinate
           ## transform is declared against the slice's own coordinates, so it
           ## keeps them.
-          if (
-            !image_name %in% reduction_names &&
-              .isSeuratVisiumImage(object[[image_name]]) &&
-              is.null(spatial_coordinate_transform_specs[[image_name]])
-          ) {
+          visium_slice <- !image_name %in% reduction_names &&
+            .isSeuratVisiumImage(object[[image_name]])
+          if (visium_slice) {
             spatial_data$coordinates$y <- -spatial_data$coordinates$y
             if ("y" %in% names(spatial_data$boundaries)) {
               spatial_data$boundaries$y <- -spatial_data$boundaries$y
@@ -1352,9 +1350,27 @@ exportFromSeurat <- function(
           declared_images[[image_name]] <- picture
         }
       }
+      argument_images <- path_spatial_images[image_name]
+      if (isTRUE(visium_slice) && length(argument_images[[image_name]])) {
+        argument_images[[image_name]] <- lapply(
+          argument_images[[image_name]],
+          function(descriptor) {
+            bounds <- descriptor$bounds
+            if (
+              is.list(descriptor) &&
+                !is.null(bounds) &&
+                all(c("ymin", "ymax") %in% names(bounds))
+            ) {
+              descriptor$bounds[["ymin"]] <- -bounds[["ymax"]]
+              descriptor$bounds[["ymax"]] <- -bounds[["ymin"]]
+            }
+            descriptor
+          }
+        )
+      }
       merged_images <- .mergeSpatialImageDeclarations(
         declared_images,
-        path_spatial_images[image_name],
+        argument_images,
         setNames(list(spatial_data$coordinates), image_name)
       )
       spatial_data$histology_images <- merged_images[[image_name]]

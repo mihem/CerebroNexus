@@ -348,7 +348,7 @@ if (is.null(opts$stage) && is.null(export_dir)) {
       "Opening CerebroNexus Builder at http://127.0.0.1:%d",
       port
     ))
-    CerebroNexus::launchCerebroBuilder(port = port, launch.browser = TRUE)
+    CerebroNexus::launchCerebroBuilder(port = port, launch_browser = TRUE)
   } else {
     message(sprintf("Opening CerebroNexus Viewer at http://127.0.0.1:%d", port))
     shiny::runApp(
