@@ -673,6 +673,7 @@
     invalid_section_preview = list(),
     invalid_section_preview_truncated = FALSE,
     sections = list(),
+    section_names = character(),
     sections_truncated = FALSE,
     section_names_truncated = FALSE
   )
@@ -882,6 +883,14 @@
       invalid_section_preview_truncated = length(invalid_section_indices) >
         .builder_content_spatial_section_limit,
       sections = section_preview,
+      ## Every section's name in build order. `sections` above is only a
+      ## preview, capped for the interface; the BuildPlan has to expect all
+      ## the sections the build writes.
+      section_names = unname(vapply(
+        sections,
+        function(section) section$name,
+        character(1)
+      )),
       sections_truncated = section_count >
         .builder_content_spatial_section_limit,
       section_names_truncated = section_names_truncated

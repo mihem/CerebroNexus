@@ -92,7 +92,6 @@ builder_worker_ensure_capability <- function(registry, name) {
   registry$states[[name]] <- "ready"
   TRUE
 }
-
 .builder_worker_epoch <- function() {
   paste0(
     "worker-",
@@ -1390,6 +1389,24 @@ builder_worker_start <- function(
     assign(".builder_snapshot_cache", snapshot_cache, envir = globalenv())
     assign(".builder_snapshot_root", root, envir = globalenv())
     assign(".builder_object_budget", object_budget, envir = globalenv())
+    ## Warm Seurat's namespaces in the worker before the first request. Without
+    ## this, the first readRDS() of a Seurat example pays 1.0 s for
+    ## SeuratObject and 1.5 s for Seurat on the user's click; the RDS itself
+    ## then decodes in ~0.01 s. A prewarmed worker overlaps this with the
+    ## browser loading the page instead.
+    try(
+      suppressPackageStartupMessages(loadNamespace("SeuratObject")),
+      silent = TRUE
+    )
+    try(
+      suppressPackageStartupMessages(loadNamespace("Seurat")),
+      silent = TRUE
+    )
+    ## The first Configure view immediately asks for the Spatial preview.
+    ## Sourcing preview.R / extras.R / analysis.R and the spatial contract on
+    ## that click costs about a second; do it during prewarm instead.
+    try(builder_worker_ensure_capability(capabilities, "analysis"), silent = TRUE)
+    try(builder_worker_ensure_capability(capabilities, "spatial"), silent = TRUE)
     names(registry)
   }
   setup_args <- list(

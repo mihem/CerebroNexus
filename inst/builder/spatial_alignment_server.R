@@ -603,6 +603,10 @@ builder_spatial_alignment_server <- function(
     section <- active_section()
     !is.null(section) && builder_spatial_section_is_spatial(kind_for(section))
   })
+  output[["enhance-has_region_frame"]] <- shiny::reactive({
+    section <- active_section()
+    !is.null(section) && builder_region_section_supported(kind_for(section))
+  })
   output[["enhance-has_rois"]] <- shiny::reactive({
     length(active_roi_values()) > 0L
   })
@@ -610,6 +614,7 @@ builder_spatial_alignment_server <- function(
     c(
       "enhance-has_image",
       "enhance-has_rois",
+      "enhance-has_region_frame",
       "enhance-has_multiple_images",
       "enhance-has_coordinate_frame"
     ),
@@ -1098,6 +1103,80 @@ builder_spatial_alignment_server <- function(
     },
     ignoreInit = TRUE
   )
+  ## Regions drawn on the canvas: "apply" keeps the cells inside the drawn
+  ## polygons of the section on screen, "clear" removes them again. Either way
+  ## the worker cuts the cells and the result is stored with the dataset.
+  shiny::observeEvent(
+    input[["builder_region_event"]],
+    {
+      event <- input[["builder_region_event"]]
+      contract <- shiny::isolate(canvas_contract())
+      entry <- if (is.list(contract)) {
+        shiny::isolate(entry_of(contract$dataset))
+      } else {
+        NULL
+      }
+      if (
+        !is.list(event) ||
+          !is.list(contract) ||
+          is.null(entry) ||
+          !identical(shiny::isolate(current()), contract$dataset) ||
+          !identical(
+            .builder_worker_identity(entry$snapshot),
+            contract$snapshotIdentity
+          ) ||
+          !identical(shiny::isolate(active_section()), contract$section) ||
+          !identical(event$viewKey, contract$viewKey) ||
+          !event$action %in% c("apply", "clear", "clear_all") ||
+          (identical(event$action, "apply") &&
+            !identical(shiny::isolate(roi_view()), ""))
+      ) {
+        return()
+      }
+      section <- contract$section
+      sections <- entry$settings$spatial_region_subset$sections %||% list()
+      if (identical(event$action, "apply")) {
+        if (!builder_region_section_supported(kind_for(section))) {
+          return()
+        }
+        polygons <- tryCatch(
+          builder_region_polygons_normalize(
+            event$polygons,
+            paste0("section ", section)
+          ),
+          error = function(error) error
+        )
+        if (inherits(polygons, "condition")) {
+          notify_alignment("error", conditionMessage(polygons))
+          return()
+        }
+        sections[[section]] <- list(polygons = polygons)
+      } else if (identical(event$action, "clear")) {
+        sections[[section]] <- NULL
+      } else {
+        sections <- list()
+      }
+      if (
+        !length(sections) &&
+          !length(entry$settings$spatial_region_subset$sections %||% list())
+      ) {
+        return()
+      }
+      enqueue(list(
+        kind = "region_resolve",
+        id = entry$id,
+        sections = sections,
+        levels = entry$levels %||% list(),
+        source_md5 = tolower(as.character(entry$snapshot$object_md5 %||% "")),
+        note = if (length(sections)) {
+          "Cutting the region…"
+        } else {
+          "Clearing the region…"
+        }
+      ))
+    },
+    ignoreInit = TRUE
+  )
   switch_token_for <- function(dataset) {
     if (identical(shiny::isolate(active_switch_dataset()), dataset)) {
       shiny::isolate(active_switch_token())
@@ -1504,7 +1583,7 @@ builder_spatial_alignment_server <- function(
   ## Replacing the CRB placeholder therefore does not invalidate `current()`.
   ## Track the attached snapshot as well so the Spatial workspace is rebuilt
   ## when that same id becomes an editable source (or is re-imported).
-  shiny::observe({
+  sync_entry_attachment <- function() {
     id <- current()
     entry <- if (is.null(id)) NULL else entry_of(id)
     attachment <- list(
@@ -1597,6 +1676,10 @@ builder_spatial_alignment_server <- function(
     } else {
       switch_to(entry, sections[[1L]])
     }
+  }
+
+  shiny::observe({
+    sync_entry_attachment()
   })
 
   shiny::observe({
@@ -2714,7 +2797,8 @@ builder_spatial_alignment_server <- function(
           character(),
         dataset_colors = entry$dataset_colors[[group]],
         spatial_point_appearance = entry$settings$spatial_point_appearance %||%
-          list()
+          list(),
+        region_subset = entry$settings$spatial_region_subset %||% list()
       )
     }
     if (!identical(next_contract, shiny::isolate(scene_entry_contract()))) {
@@ -2851,7 +2935,8 @@ builder_spatial_alignment_server <- function(
         100,
       dataset = contract$id,
       snapshot_identity = contract$snapshot_identity,
-      section = section
+      section = section,
+      region_subset = contract$region_subset
     )
     scene$activeImage <- as.character(active_image() %||% "")[[1L]]
     cached_scene <- builder_spatial_canvas_cache_sources(
@@ -2928,6 +3013,7 @@ builder_spatial_alignment_server <- function(
     }
     builder_tissue_image_file_ui("enhance", record)
   })
+  shiny::outputOptions(output, "enhance-image_file", suspendWhenHidden = FALSE)
 
   commit_alignment_controls <- function() {
     current_draft <- shiny::isolate(draft())
@@ -3760,6 +3846,7 @@ builder_spatial_alignment_server <- function(
   list(
     active_sample = active_sample,
     active_section = active_section,
+    sync_entry_attachment = sync_entry_attachment,
     roi_view = roi_view,
     active_roi = active_roi,
     active_image = active_image,

@@ -1466,28 +1466,22 @@
         window.clearTimeout(builderWorkerStatusTimer);
         builderWorkerStatusTimer = null;
       }
-      status.classList.remove("is-dismissed");
-      status.setAttribute("aria-hidden", "false");
+      var showBanner = state === "error";
+      status.classList.toggle("is-dismissed", !showBanner);
+      status.setAttribute("aria-hidden", showBanner ? "false" : "true");
       status.classList.toggle("is-starting", state === "starting");
       status.classList.toggle("is-ready", state === "ready");
-      status.classList.toggle("is-error", state === "error");
+      status.classList.toggle("is-error", showBanner);
       status.setAttribute("data-worker-state", state);
-      if (state === "ready") {
-        builderWorkerStatusTimer = window.setTimeout(function () {
-          status.classList.add("is-dismissed");
-          status.setAttribute("aria-hidden", "true");
-          builderWorkerStatusTimer = null;
-        }, 1500);
-      }
     }
     if (title && message.title) title.textContent = message.title;
     if (detail) {
       detail.textContent = message.detail || "";
-      detail.hidden = state === "ready" || !message.detail;
+      detail.hidden = state !== "error" || !message.detail;
     }
     applyDatasetMutationLock();
     applyBuilderActivityState();
-    if (message.title) scheduleStatusAnnouncement(message.title);
+    if (state === "error" && message.title) scheduleStatusAnnouncement(message.title);
   }
 
   function setActivityDisabled(control, disabled) {
@@ -6210,6 +6204,7 @@
   function applyDesiredSpatialSection(select) {
     if (!select || !desiredSpatialSection) return;
     if (select.value === desiredSpatialSection) return;
+    if (select.value === "__subset__:" + desiredSpatialSection) return;
     var offered = select.selectize
       ? Object.prototype.hasOwnProperty.call(
           select.selectize.options,

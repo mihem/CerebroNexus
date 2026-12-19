@@ -318,9 +318,9 @@ test_that("free-space queries support POSIX and Windows volumes", {
     "C:\\Builder Snapshots",
     os_type = "windows"
   )
-  expect_true(windows$command %in% c("powershell", "pwsh"))
+  expect_identical(windows$command, "cmd")
   expect_identical(windows$multiplier, 1)
-  expect_match(paste(windows$args, collapse = " "), "Get-PSDrive", fixed = TRUE)
+  expect_match(paste(windows$args, collapse = " "), "dir /-c", fixed = TRUE)
 
   fake_runner <- function(command, args, stdout, stderr) "4294967296"
   expect_identical(
@@ -331,6 +331,52 @@ test_that("free-space queries support POSIX and Windows volumes", {
     ),
     4294967296
   )
+  expect_identical(
+    .builder_snapshot_available_bytes(
+      "C:\\Builder Snapshots",
+      os_type = "windows",
+      runner = function(command, args, stdout, stderr) {
+        c("               4 File(s)          18531 bytes",
+          "              20 Dir(s)   1476860059648 bytes free")
+      }
+    ),
+    1476860059648
+  )
+})
+
+test_that("repeated snapshot free-space checks reuse a recent answer", {
+  path <- tempfile("snapshot-space-cache-")
+  calls <- 0L
+  query <- function(path) {
+    calls <<- calls + 1L
+    2^40
+  }
+  expect_identical(
+    .builder_snapshot_available_bytes_cached(
+      path,
+      now = 100,
+      query = query
+    ),
+    2^40
+  )
+  expect_identical(
+    .builder_snapshot_available_bytes_cached(
+      path,
+      now = 104,
+      query = query
+    ),
+    2^40
+  )
+  expect_identical(calls, 1L)
+  expect_identical(
+    .builder_snapshot_available_bytes_cached(
+      path,
+      now = 106,
+      query = query
+    ),
+    2^40
+  )
+  expect_identical(calls, 2L)
 })
 
 test_that("layer cache validation rejects incomplete and ambiguous closures", {
@@ -643,4 +689,18 @@ test_that("conservative object estimate is checked before SaveSeuratRds", {
   )
   expect_false(called)
   expect_false(dir.exists(target))
+})
+
+test_that("large snapshots use the qs2 serializer and reopen through it", {
+  skip_if_not_installed("qs2")
+  withr::local_options(list(builder.snapshot.qs2.min.bytes = 0))
+  root <- withr::local_tempdir()
+  snapshot <- builder_snapshot_seurat(
+    .builder_snapshot_object(.builder_snapshot_dense()),
+    file.path(root, "qs2.snapshot"),
+    available_bytes = 2^40
+  )
+  expect_identical(snapshot$serialization, "qs2")
+  expect_s4_class(builder_open_snapshot(snapshot), "Seurat")
+  expect_identical(snapshot$object_md5, unname(tools::md5sum(snapshot$object_file)))
 })

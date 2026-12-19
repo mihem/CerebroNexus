@@ -919,7 +919,9 @@ observeEvent(
 output[["enhance-has_any_image"]] <- reactive({
   id <- current()
   entry <- if (builder_has_text(id)) entry_of(id) else NULL
-  length(entry$settings$images %||% list()) > 0L
+  imgs <- entry$settings$images %||% list()
+  embeddable <- imgs[setdiff(names(imgs), "trekker")]
+  length(embeddable) > 0L
 })
 outputOptions(output, "enhance-has_any_image", suspendWhenHidden = FALSE)
 
@@ -948,18 +950,22 @@ observeEvent(
 )
 
 ## The control is drawn once; keep it on the stored choice of whichever
-## dataset is open.
+## dataset is open without firing on unrelated slider/setting edits.
+current_image_storage_choice <- reactive({
+  id <- current()
+  entry <- if (builder_has_text(id)) entry_of(id) else NULL
+  if (is.null(entry)) return(NULL)
+  if (identical(entry$settings$spatial_image_storage, "embedded")) {
+    "embedded"
+  } else {
+    "external"
+  }
+})
 observeEvent(
-  list(current(), sets()),
+  current_image_storage_choice(),
   {
-    id <- current()
-    entry <- if (builder_has_text(id)) entry_of(id) else NULL
-    req(entry)
-    stored <- if (identical(entry$settings$spatial_image_storage, "embedded")) {
-      "embedded"
-    } else {
-      "external"
-    }
+    stored <- current_image_storage_choice()
+    req(stored)
     if (!identical(isolate(input[["enhance-image_storage"]]), stored)) {
       updateRadioButtons(session, "enhance-image_storage", selected = stored)
     }

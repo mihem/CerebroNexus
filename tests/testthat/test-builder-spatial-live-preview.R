@@ -237,7 +237,7 @@ test_that("Canvas runtime persists point-safe View areas and deduplicates Ion ev
   expect_identical(as.integer(unlist(result$ionFocusBlocked)), c(1L, 0L))
 })
 
-test_that("Rotating the points moves the Viewer's first view, not the preview camera", {
+test_that("Rotating the points refits the preview camera to the visible section", {
   result <- builder_spatial_canvas_node()
   camera <- result$cameraAtRotations
   scales <- vapply(camera, function(entry) as.numeric(entry$scale), numeric(1))
@@ -245,11 +245,11 @@ test_that("Rotating the points moves the Viewer's first view, not the preview ca
     vapply(camera, function(entry) as.numeric(entry$rotation), numeric(1)),
     c(0, 32.4, 90, -60, 0)
   )
-  expect_equal(scales, rep(scales[[1L]], length(scales)), tolerance = 1e-12)
   width <- function(entry) {
     as.numeric(entry$view$xmax) - as.numeric(entry$view$xmin)
   }
-  ## The View area still follows the rotation, and the camera holds all of it.
+  ## The View area follows the rotation, and the camera fits all of it in the
+  ## current canvas rather than holding a diagonal-sized square at every angle.
   expect_gt(width(camera[[2L]]), width(camera[[1L]]))
   expect_equal(width(camera[[5L]]), width(camera[[1L]]), tolerance = 1e-12)
   canvas_width <- 500
@@ -259,6 +259,9 @@ test_that("Rotating the points moves the Viewer's first view, not the preview ca
     numeric(1)
   )
   expect_true(all(view_px <= canvas_width + 1e-6))
+  expect_lt(min(view_px), max(view_px))
+  ## A rotation back to zero restores the original scale after refits.
+  expect_equal(scales[[5L]], scales[[1L]], tolerance = 1e-12)
 })
 
 test_that("Canvas hover coalesces pointer work and reuses rendered screen points", {

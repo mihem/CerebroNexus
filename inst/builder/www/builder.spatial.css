@@ -1,0 +1,379 @@
+/* CerebroNexus Builder — rebuilt Spatial workspace.
+   Scoped to the Spatial stage only. This is not a theme overlay: the control
+   DOM now has a label/value row and a full-width range row, and the stage
+   uses a responsive 2-column workspace instead of the cramped legacy grid. */
+
+.builder-stage-spatial {
+  --sp-ink: #1c1c1e;
+  --sp-ink-2: #6b6b70;
+  --sp-ink-3: #7a7a80;
+  --sp-line: #e4e4e7;
+  --sp-soft: #f7f7f8;
+  --sp-amber: #f97316;
+  --sp-amber-deep: #a74308;
+  --sp-amber-soft: #fff4ec;
+  --sp-amber-line: #fbcfa8;
+  width: 100%;
+  min-width: 0;
+}
+
+.builder-stage-spatial .spatial-studio-intro {
+  margin: 4px 0 16px;
+  padding: 0 2px;
+}
+.builder-stage-spatial .spatial-studio-kicker {
+  display: block;
+  color: var(--sp-amber-deep);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.builder-stage-spatial .spatial-studio-title {
+  margin: 7px 0 6px;
+  color: var(--sp-ink);
+  font-family: "Palatino Linotype", "Book Antiqua", "Iowan Old Style", Georgia, serif;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.07;
+  letter-spacing: -.03em;
+}
+.builder-stage-spatial .spatial-studio-title em {
+  color: var(--sp-amber);
+  font-weight: 500;
+}
+.builder-stage-spatial .spatial-studio-lede {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--sp-ink-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* Keep the standard collapsible disclosure bar (matching Projections, etc.),
+   and let the expanded body use the full-width 2-column workspace. */
+.builder-stage-spatial .builder-viewer-spatial-alignment[open] > .builder-spatial-alignment-body {
+  display: block !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 12px 0 0 !important;
+  overflow: visible !important;
+}
+
+/* Workspace grid: compact controls on the left, a canvas that takes the rest. */
+.builder-stage-spatial .spatial-alignment-layout {
+  display: grid !important;
+  grid-template-columns: 288px minmax(0, 1fr) !important;
+  grid-template-areas: "controls preview" !important;
+  gap: 16px !important;
+  align-items: stretch !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+.builder-stage-spatial .spatial-alignment-sidebar {
+  grid-area: controls;
+  display: flex !important;
+  flex-direction: column !important;
+  align-content: stretch !important;
+  gap: 11px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 14px !important;
+  overflow: visible !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(17,17,26,.03), 0 6px 20px rgba(17,17,26,.045) !important;
+}
+.builder-stage-spatial .spatial-alignment-sidebar-fixed,
+.builder-stage-spatial .spatial-alignment-persistent-scrollbar {
+  display: none !important;
+}
+.builder-stage-spatial .spatial-alignment-sidebar-body,
+.builder-stage-spatial .spatial-alignment-sidebar-primary {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+.builder-stage-spatial .spatial-sidebar-header {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100%;
+  padding: 12px !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 10px !important;
+  background: var(--sp-soft) !important;
+}
+.builder-stage-spatial .spatial-sidebar-header .form-group,
+.builder-stage-spatial .spatial-sidebar-header .shiny-input-container {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.builder-stage-spatial .spatial-sidebar-header .control-label {
+  margin: 0 0 4px !important;
+  color: var(--sp-ink-2);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.builder-stage-spatial .spatial-sidebar-header .form-control {
+  height: 34px !important;
+  border-color: #dedee2 !important;
+  border-radius: 7px !important;
+  background-color: #ffffff !important;
+  color: var(--sp-ink);
+  font-size: 12px;
+}
+
+.builder-stage-spatial .spatial-inspector-tabs {
+  display: flex !important;
+  gap: 2px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 3px !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 9px !important;
+  background: var(--sp-soft) !important;
+}
+.builder-stage-spatial .spatial-inspector-tab {
+  flex: 1;
+  min-height: 30px;
+  padding: 5px 6px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--sp-ink-2) !important;
+  font-size: 11.5px !important;
+  font-weight: 650 !important;
+  cursor: pointer;
+}
+.builder-stage-spatial .spatial-inspector-tab.is-active {
+  background: #ffffff !important;
+  color: var(--sp-ink) !important;
+  box-shadow: 0 1px 4px rgba(31,30,25,.10) !important;
+}
+
+/* Coordinate controls rebuilt as: label + value on row 1, full-width range row 2. */
+.builder-stage-spatial .spatial-coordinate-settings {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.builder-stage-spatial .spatial-coordinate-settings > summary {
+  display: flex !important;
+  align-items: center;
+  min-height: 22px !important;
+  padding: 1px 1px 8px !important;
+  color: var(--sp-ink-3) !important;
+  font-size: 9.5px !important;
+  font-weight: 750 !important;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  pointer-events: none;
+  list-style: none;
+}
+.builder-stage-spatial .spatial-coordinate-settings > summary::after {
+  display: none !important;
+}
+.builder-stage-spatial .spatial-coordinate-settings-body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 11px !important;
+  padding: 0 !important;
+  animation: none !important;
+}
+.builder-stage-spatial .spatial-coordinate-control {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas: "label number" "slider slider" !important;
+  gap: 3px 10px !important;
+  align-items: center !important;
+  width: 100%;
+  min-width: 0;
+}
+.builder-stage-spatial .spatial-coordinate-control-head { display: contents !important; }
+.builder-stage-spatial .spatial-coordinate-control-label {
+  grid-area: label;
+  color: var(--sp-ink) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-number { grid-area: number; }
+.builder-stage-spatial .spatial-coordinate-control-number .form-group,
+.builder-stage-spatial .spatial-coordinate-control-number .shiny-input-container {
+  width: 64px !important;
+  min-width: 64px !important;
+  margin: 0 !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-number .form-control {
+  width: 64px !important;
+  height: 29px !important;
+  min-height: 29px !important;
+  padding: 2px 7px !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 7px !important;
+  background: var(--sp-soft) !important;
+  color: var(--sp-ink) !important;
+  font-size: 11.5px !important;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider {
+  grid-area: slider;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 30px;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .form-group,
+.builder-stage-spatial .spatial-coordinate-control-slider .shiny-input-container {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .irs {
+  top: 0 !important;
+  width: 100% !important;
+  height: 30px !important;
+  margin: 0 !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-control-type__control {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-line {
+  top: 12px !important;
+  height: 6px !important;
+  border: 0 !important;
+  border-radius: 99px !important;
+  background: #e9e9ed !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-bar {
+  top: 12px !important;
+  height: 6px !important;
+  border: 0 !important;
+  background: var(--sp-amber) !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-handle {
+  top: 5px !important;
+  width: 20px !important;
+  height: 20px !important;
+  border: 3px solid var(--sp-amber) !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(17,17,26,.18) !important;
+  cursor: grab;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-handle > i:first-child {
+  display: none !important;
+}
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-min,
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-max,
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-single,
+.builder-stage-spatial .spatial-coordinate-control-slider .irs-grid-text {
+  display: none !important;
+}
+.builder-stage-spatial .spatial-coordinate-settings-body > .builder-action-row {
+  margin-top: 2px !important;
+}
+.builder-stage-spatial .spatial-coordinate-settings-body > .builder-action-row .btn,
+.builder-stage-spatial .spatial-coordinate-settings-body .btn {
+  min-height: 30px;
+  padding: 5px 10px;
+  border-color: var(--sp-line);
+  border-radius: 7px;
+  background: var(--sp-soft);
+  color: var(--sp-ink-2);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+/* Canvas: a real white card filling all remaining width. */
+.builder-stage-spatial .spatial-alignment-main {
+  grid-area: preview;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  align-self: stretch !important;
+}
+.builder-stage-spatial .spatial-alignment-plots {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.builder-stage-spatial .spatial-alignment-figure {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--sp-line) !important;
+  border-radius: 14px !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(17,17,26,.03), 0 6px 20px rgba(17,17,26,.045) !important;
+}
+.builder-stage-spatial .spatial-alignment-plot-frame {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 1.62 / 1 !important;
+  align-self: stretch !important;
+  justify-self: stretch !important;
+  overflow: hidden;
+  background: #fbfbfa;
+}
+.builder-stage-spatial .builder-spatial-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.builder-stage-spatial .spatial-alignment-legend-wrap {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  height: auto !important;
+  max-height: none !important;
+  padding: 10px 16px 11px !important;
+  overflow: visible !important;
+  border-top: 1px solid var(--sp-line);
+  background: #ffffff;
+}
+.builder-stage-spatial .spatial-alignment-legend-wrap h5 {
+  margin: 0 !important;
+  color: var(--sp-ink-3);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.builder-stage-spatial .spatial-alignment-legend-wrap > div { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; }
+
+/* The new layout does not need the old in-panel scrollbar or fixed-height
+   columns. Stack only on genuinely narrow screens. */
+@media (max-width: 930px) {
+  .builder-stage-spatial .spatial-alignment-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "controls" "preview" !important;
+  }
+}

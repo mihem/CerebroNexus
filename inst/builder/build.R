@@ -1459,7 +1459,12 @@ builder_verify_crb <- function(
     character()
   if (!setequal(visible, expected_visible)) {
     stop(
-      "The staged CRB Viewer page contract differs from BuildPlan.",
+      "The staged CRB Viewer page contract differs from BuildPlan",
+      " (CRB shows: ",
+      paste(sort(visible), collapse = ", "),
+      "; plan expects: ",
+      paste(sort(expected_visible), collapse = ", "),
+      ").",
       call. = FALSE
     )
   }
@@ -1729,6 +1734,29 @@ builder_verify_crb <- function(
   selected
 }
 
+## A table-backed content the plan filters out ("filtered" or "stored_only")
+## must not reach the CRB: the Viewer shows a page for whatever the object
+## still holds, and the staged CRB is checked against the planned pages.
+.builder_build_prepare_hidden_tables <- function(object, item) {
+  for (id in c(
+    "marker_genes",
+    "most_expressed_genes",
+    "mean_expression",
+    "enriched_pathways",
+    "gene_lists",
+    "extra_material"
+  )) {
+    record <- item$manifest[[id]]
+    if (
+      is.list(record) &&
+        (record$disposition %||% "") %in% c("filtered", "stored_only")
+    ) {
+      object@misc[[id]] <- NULL
+    }
+  }
+  object
+}
+
 .builder_build_prepare_qc <- function(object, item) {
   fields <- unique(c(item$nUMI, item$nGene))
   fields <- fields[vapply(fields, .builder_build_text, logical(1))]
@@ -1833,6 +1861,7 @@ builder_verify_crb <- function(
       !isTRUE(getOption("cerebro.builder.h5ad_streaming", TRUE)) ||
       !identical(item$expression_backend, "h5") ||
       length(item$analyses %||% list()) ||
+      length(item$spatial_region_subset$sections %||% list()) ||
       length(.builder_deferred_stream_blockers(object)) ||
       isTRUE(item$has_trekker) ||
       !.builder_build_deferred_h5ad_unchanged(deferred)
@@ -1909,6 +1938,48 @@ builder_verify_crb <- function(
   full
 }
 
+## Cut the object down to the cells inside the frozen regions, before any
+## analysis or export sees the rest. Per-cell content the cut does not
+## follow (trajectories, immune repertoire tables) is refused instead of
+## being exported out of step with the cells. When a section also carries a
+## coordinate transform (rotation or scale), keep its pre-cut bounds center so
+## the exported points and any aligned histology image stay where the canvas
+## showed them.
+.builder_build_prepare_region_subset <- function(object, item) {
+  region_subset <- item$spatial_region_subset
+  if (!length(region_subset$sections %||% list())) {
+    return(object)
+  }
+  if (
+    length(unlist(item$included_trajectories, use.names = FALSE)) ||
+      builder_region_has_immune(item$manifest)
+  ) {
+    stop(
+      "A region subset cannot be combined with trajectories or immune ",
+      "repertoire tables yet.",
+      call. = FALSE
+    )
+  }
+  transform_pivots <- list()
+  for (section in names(item$spatial_coordinate_transforms %||% list())) {
+    frame <- builder_region_section_coordinates(object, section)
+    if (!is.null(frame) && nrow(frame)) {
+      transform_pivots[[section]] <- .spx_coordinate_transform_identity(
+        frame
+      )$pivot
+    }
+  }
+  object <- builder_region_subset_apply(
+    object,
+    region_subset,
+    expected = item$artifact_identity$cells
+  )
+  if (length(transform_pivots)) {
+    object@misc$.builder_region_transform_pivots <- transform_pivots
+  }
+  object
+}
+
 .builder_build_prepare <- function(object, item) {
   if (
     !is.null(.builder_build_deferred_h5ad(object)) &&
@@ -1917,6 +1988,7 @@ builder_verify_crb <- function(
     object <- .builder_build_hydrate_deferred(object)
   }
   if (methods::is(object, "Seurat")) {
+    object <- .builder_build_prepare_region_subset(object, item)
     object@reductions <- object@reductions[item$included_projections]
     object@misc$trajectories <- .builder_build_select_trajectories(
       object@misc$trajectories %||% list(),
@@ -1926,6 +1998,7 @@ builder_verify_crb <- function(
     object <- builder_prepare_export_layer(object, item$assay, item$layer)
     object <- .builder_build_prepare_qc(object, item)
     object <- .builder_build_prepare_immune(object, item)
+    object <- .builder_build_prepare_hidden_tables(object, item)
     for (group in names(item$artifact_identity$group_levels)) {
       values <- object@meta.data[[group]]
       object@meta.data[[group]] <- factor(
@@ -2007,6 +2080,13 @@ builder_verify_crb <- function(
       add = TRUE
     )
   }
+  transform_pivots <- if (methods::is(object, "Seurat")) {
+    pivots <- object@misc$.builder_region_transform_pivots
+    object@misc$.builder_region_transform_pivots <- NULL
+    pivots
+  } else {
+    NULL
+  }
   coordinate_transforms <- item$spatial_coordinate_transforms %||% NULL
   if (
     is.list(coordinate_transforms) &&
@@ -2014,6 +2094,14 @@ builder_verify_crb <- function(
       !length(coordinate_transforms)
   ) {
     coordinate_transforms <- NULL
+  }
+  if (is.list(coordinate_transforms) && is.list(transform_pivots)) {
+    for (section in intersect(
+      names(coordinate_transforms),
+      names(transform_pivots)
+    )) {
+      coordinate_transforms[[section]]$pivot <- transform_pivots[[section]]
+    }
   }
   object <- .builder_build_apply_metadata_policy(object, item)
   exportFromSeurat(
@@ -2749,6 +2837,26 @@ builder_execute_plan <- function(
       steps_done <<- export_from + parts_run
       parts_run <<- parts_run + 1L
       report_step(paste0("Writing CRB: ", part))
+    }
+    if (
+      length(item$images %||% list()) &&
+        length(item$spatial_region_subset$sections %||% list()) &&
+        exists("builder_region_crop_images", mode = "function")
+    ) {
+      crop_dir <- tempfile("cerebro-builder-region-crops-")
+      on.exit(unlink(crop_dir, recursive = TRUE, force = TRUE), add = TRUE)
+      pivots <- if (methods::is(object, "Seurat")) {
+        object@misc$.builder_region_transform_pivots %||% list()
+      } else {
+        list()
+      }
+      item$images <- builder_region_crop_images(
+        images = item$images,
+        region_subset = item$spatial_region_subset,
+        crop_dir = crop_dir,
+        coordinate_transforms = item$spatial_coordinate_transforms %||% list(),
+        transform_pivots = pivots
+      )
     }
     export_diagnostics <- NULL
     exported <- tryCatch(
