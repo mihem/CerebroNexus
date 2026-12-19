@@ -122,29 +122,31 @@ observe({
 
 output$workbench <- renderUI({
   stage <- selected_workflow_stage()
-  import_counts <- workbench_import_counts()
   switch(
     stage,
-    upload = if (
-      import_counts[["failed"]] > 0L && import_counts[["active"]] == 0L
-    ) {
-      builder_failed_import_workbench_ui(
-        import_counts[["failed"]],
-        dataset_count = length(store()$datasets %||% list())
-      )
-    } else {
-      tagAppendAttributes(
-        builder_empty_workbench_ui(
-          project_active = !is.null(builder_project()),
-          dataset_count = length(store()$datasets %||% list()),
-          formats = builder_format_capabilities(),
-          examples = builder_example_directory(),
-          loading_count = import_counts[["active"]],
-          examples_only = builder_examples_only()
-        ),
-        class = "builder-stage-upload",
-        `data-workflow-stage` = "upload"
-      )
+    upload = {
+      import_counts <- workbench_import_counts()
+      if (
+        import_counts[["failed"]] > 0L && import_counts[["active"]] == 0L
+      ) {
+        builder_failed_import_workbench_ui(
+          import_counts[["failed"]],
+          dataset_count = length(store()$datasets %||% list())
+        )
+      } else {
+        tagAppendAttributes(
+          builder_empty_workbench_ui(
+            project_active = !is.null(builder_project()),
+            dataset_count = length(store()$datasets %||% list()),
+            formats = builder_format_capabilities(),
+            examples = builder_example_directory(),
+            loading_count = import_counts[["active"]],
+            examples_only = builder_examples_only()
+          ),
+          class = "builder-stage-upload",
+          `data-workflow-stage` = "upload"
+        )
+      }
     },
     configure = render_configure_workbench(),
     review = render_review_workbench(),

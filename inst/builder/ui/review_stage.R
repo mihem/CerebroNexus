@@ -443,8 +443,15 @@ builder_review_model <- function(plan, verification = NULL) {
     spatial_alignment <- item$spatial_alignment %||% NULL
     if (!is.null(spatial_alignment)) {
       image_count <- as.integer(spatial_alignment$image_count %||% 0L)
+      img_mode <- spatial_alignment$storage %||%
+        item$spatial_image_storage %||%
+        "external"
       spatial_alignment$storage <- if (image_count > 0L) {
-        "External spatial-assets"
+        if (identical(img_mode, "embedded")) {
+          "Embedded in CRB"
+        } else {
+          "External spatial-assets"
+        }
       } else {
         NULL
       }

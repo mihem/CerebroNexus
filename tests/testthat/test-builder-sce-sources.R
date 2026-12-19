@@ -55,7 +55,8 @@ test_that("objects that are neither Seurat nor SingleCellExperiment are still re
 test_that("counts, data layers and spatial coordinates are placed by what they hold", {
   sce <- quiet(readH5adAsSCE(fixture("small_spatial.h5ad")))
   seurat <- convertSCEToSeurat(sce)
-  expect_identical(SeuratObject::Layers(seurat), "counts")
+  ## the fixture keeps its log-normalised values in X and its counts in a layer
+  expect_setequal(SeuratObject::Layers(seurat), c("counts", "data"))
   ## coordinates become a spatial image with the cells' centroids
   expect_identical(SeuratObject::Images(seurat), "spatial")
   expect_false("spatial" %in% names(seurat@reductions))
@@ -231,6 +232,11 @@ test_that("the same data as AnnData, SCE and Seurat gives the same .crb through 
   )
   meta <- as.data.frame(SummarizedExperiment::colData(sce))
   hand <- quiet(SeuratObject::CreateSeuratObject(counts, meta.data = meta))
+  ## the log-normalised values the AnnData keeps in X are its data layer
+  SeuratObject::LayerData(hand, "data") <- methods::as(
+    SummarizedExperiment::assay(sce, "X"),
+    "CsparseMatrix"
+  )
   for (name in SingleCellExperiment::reducedDimNames(sce)) {
     embedding <- SingleCellExperiment::reducedDim(sce, name)
     key <- paste0(tolower(name), "_")
@@ -367,7 +373,9 @@ test_that("tissue pictures that come with the file become Builder images and shi
   images <- builder_source_image_settings(payload, file.path(dir, "images"))
   record <- images$section1$hires
   expect_true(file.exists(record$source_path))
-  expect_true(record$flip_y)
+  ## the spots are already upright (y = -pxl_row): the picture needs no flip
+  expect_false(record$flip_y)
+  expect_false(record$source_registration$flip_y)
   expect_identical(record$section_id, "section1")
   expect_identical(record$image_label, "hires")
   expect_equal(record$base_bounds, payload$section1$hires$bounds)
@@ -655,10 +663,11 @@ test_that("a streamed expression file builds the same CRB as a full import", {
     where = asNamespace("CerebroNexus")
   ))
   shell <- build_with(0, "h5ad_streamed")
-  ## The shell's expression file was written from the h5ad's counts layer.
-  expect_identical(seen$paths, "layers/counts")
+  ## The shell's expression file was written from the h5ad's X, the
+  ## log-normalised values that are the data layer beside the counts layer.
+  expect_identical(seen$paths, "X")
   full <- build_with(Inf, "h5ad_full_h5")
-  expect_identical(seen$paths, "layers/counts")
+  expect_identical(seen$paths, "X")
 
   expect_identical(shell$backend, "h5")
   expect_identical(full$backend, "h5")

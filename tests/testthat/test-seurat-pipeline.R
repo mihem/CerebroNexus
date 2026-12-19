@@ -67,3 +67,26 @@ test_that("convertSeuratToCerebro skips non-data.frame most_expressed_genes", {
   crb <- readRDS(file.path(result_dir, "cerebro_meg.crb"))
   expect_identical(crb$most_expressed_genes, list(sample = table))
 })
+
+test_that("convertSeuratToCerebro passes the Viewer Pack choice on", {
+  seurat_file <- system.file(
+    "extdata/examples/pbmc_seurat.rds",
+    package = "CerebroNexus"
+  )
+  packs <- vapply(
+    c("always", "never"),
+    function(choice) {
+      dir <- withr::local_tempdir()
+      suppressMessages(convertSeuratToCerebro(
+        seurat_file = seurat_file,
+        result_dir = dir,
+        groups = c("sample", "seurat_clusters"),
+        viewer_binary = choice,
+        verbose = FALSE
+      ))
+      length(list.files(dir, pattern = "[.]viewer$", include.dirs = TRUE))
+    },
+    integer(1)
+  )
+  expect_identical(packs, c(always = 1L, never = 0L))
+})

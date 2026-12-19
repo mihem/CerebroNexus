@@ -64,7 +64,7 @@ viewer_demo_options <- function() {
     CEREBRO_EAE_DEMO_CRB = NA,
     CEREBRO_MS_DEMO_CRB = NA
   ))
-  sys.source(viewer_test_path("million_cell_demo.R"), scope)
+  sys.source(viewer_test_path("external_demos.R"), scope)
   eval(viewer_r_assignment(path, "custom_welcome_message"), scope)
   ## app.R checks its demo files relative to the app directory, as runApp() does.
   withr::local_dir(dirname(path))

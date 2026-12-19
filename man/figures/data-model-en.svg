@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 880" width="1160" height="880">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font: 700 20px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .sub { font: 400 12.5px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #64748b; }
+      .sec-h { font: 700 14.5px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .grp-h { font: 700 12.5px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #1e293b; }
+      .chip-h { font: 600 12px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #0f172a; }
+      .chip-p { font: 400 10.5px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #475569; }
+      .outer-model { fill: #f8fafc; stroke: #1d4ed8; stroke-width: 2.2; rx: 14; }
+      .crb-inner { fill: #ffffff; stroke: #3b82f6; stroke-width: 1.5; rx: 10; }
+      .ext-inner { fill: #fffaf5; stroke: #ea580c; stroke-width: 1.5; stroke-dasharray: 6 4; rx: 10; }
+      .side-col { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.5; rx: 10; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; rx: 6; }
+      .band-prov { fill: #faf5ff; stroke: #c4b5fd; stroke-width: 1.1; rx: 8; }
+      .band-der { fill: #fefce8; stroke: #fde047; stroke-width: 1.1; rx: 8; }
+      .band-sp { fill: #f0fdf4; stroke: #86efac; stroke-width: 1.3; rx: 8; }
+      .band-mod { fill: #fdf2f8; stroke: #f9a8d4; stroke-width: 1.1; rx: 8; }
+      .band-obs { fill: #eff6ff; stroke: #93c5fd; stroke-width: 1.1; rx: 8; }
+      .band-exp { fill: #eef2ff; stroke: #818cf8; stroke-width: 1.3; rx: 8; }
+      .chip { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.1; rx: 6; }
+      .chip-sp { fill: #ffffff; stroke: #22c55e; stroke-width: 1.2; rx: 6; }
+      .chip-ext { fill: #fff7ed; stroke: #fb923c; stroke-width: 1.2; rx: 6; }
+      .b-in { fill: #dbeafe; stroke: #2563eb; stroke-width: 1; rx: 4; }
+      .b-out { fill: #ffedd5; stroke: #ea580c; stroke-width: 1; rx: 4; }
+      .b-req { fill: #e0e7ff; stroke: #4f46e5; stroke-width: 1; rx: 4; }
+      .b-opt { fill: #f1f5f9; stroke: #64748b; stroke-width: 1; rx: 4; }
+      .bt-in { font: 700 10px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #1d4ed8; }
+      .bt-out { font: 700 10px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #c2410c; }
+      .bt-req { font: 700 10px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #3730a3; }
+      .bt-opt { font: 700 10px "Segoe UI", system-ui, -apple-system, sans-serif; fill: #475569; }
+      .arrow { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#ah); }
+    </style>
+    <marker id="ah" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1160" height="880"/>
+  <text x="32" y="38" class="title">CerebroNexus Unified Data Model</text>
+  <text x="32" y="58" class="sub">Multi-platform inputs → Unified Data Model (core .crb + optional modalities + external sidecars) → Capability-driven Viewer</text>
+
+  <!-- LEFT: Inputs -->
+  <rect x="28" y="80" width="205" height="764" class="side-col"/>
+  <text x="130" y="106" text-anchor="middle" class="sec-h">Multi-Platform Inputs</text>
+  <text x="130" y="124" text-anchor="middle" class="chip-p">Unified ingestion adapters</text>
+
+  <rect x="44" y="146" width="173" height="68" class="card"/>
+  <text x="130" y="172" text-anchor="middle" class="chip-h">Seurat (.rds / .qs2)</text>
+  <text x="130" y="192" text-anchor="middle" class="chip-p">scRNA · Visium · Xenium · CosMx</text>
+
+  <rect x="44" y="230" width="173" height="68" class="card"/>
+  <text x="130" y="256" text-anchor="middle" class="chip-h">SpatialExperiment / SCE</text>
+  <text x="130" y="276" text-anchor="middle" class="chip-p">Bioconductor multi-section</text>
+
+  <rect x="44" y="314" width="173" height="68" class="card"/>
+  <text x="130" y="340" text-anchor="middle" class="chip-h">AnnData / SpatialData</text>
+  <text x="130" y="360" text-anchor="middle" class="chip-p">.h5ad · .h5mu · .zip</text>
+
+  <rect x="44" y="398" width="173" height="76" class="card"/>
+  <text x="130" y="424" text-anchor="middle" class="chip-h">Trekker Directory</text>
+  <text x="130" y="444" text-anchor="middle" class="chip-p">RDS · CSV · coords</text>
+  <text x="130" y="460" text-anchor="middle" class="chip-p">Moran · Clusters · Plots</text>
+
+  <rect x="44" y="490" width="173" height="68" class="card"/>
+  <text x="130" y="516" text-anchor="middle" class="chip-h">Legacy .crb</text>
+  <text x="130" y="536" text-anchor="middle" class="chip-p">Read-only crb$trekker compat</text>
+
+  <rect x="44" y="694" width="173" height="128" class="band-prov"/>
+  <text x="130" y="720" text-anchor="middle" class="grp-h">Ingestion &amp; Validation</text>
+  <rect x="56" y="734" width="149" height="32" class="chip"/>
+  <text x="130" y="754" text-anchor="middle" class="chip-p">Legacy @images auto-repair</text>
+  <rect x="56" y="776" width="149" height="32" class="chip"/>
+  <text x="130" y="796" text-anchor="middle" class="chip-p">ID / coords / range checks</text>
+
+  <line x1="233" y1="462" x2="268" y2="462" class="arrow"/>
+  <text x="250" y="448" text-anchor="middle" class="grp-h">m</text>
+  <text x="250" y="480" text-anchor="middle" class="chip-p">Ingest</text>
+
+  <!-- CENTER: Data Model -->
+  <rect x="274" y="80" width="610" height="764" class="outer-model"/>
+  <text x="579" y="106" text-anchor="middle" class="sec-h">Unified Data Model</text>
+  <text x="579" y="124" text-anchor="middle" class="chip-p">Single logical boundary: structured .crb object + on-demand external sidecars</text>
+
+  <!-- Inner Zone 1: .crb -->
+  <rect x="292" y="138" width="574" height="534" class="crb-inner"/>
+  <text x="308" y="160" class="grp-h">Cerebro .crb Internal Structure</text>
+  <rect x="780" y="145" width="70" height="20" class="b-in"/>
+  <text x="815" y="159" text-anchor="middle" class="bt-in">Inside .crb</text>
+
+  <!-- Band 1: Provenance (Core) -->
+  <rect x="306" y="172" width="546" height="62" class="band-prov"/>
+  <text x="318" y="190" class="grp-h">Provenance &amp; Manifest</text>
+  <rect x="794" y="176" width="46" height="17" class="b-req"/><text x="817" y="188" text-anchor="middle" class="bt-req">Core</text>
+  <rect x="318" y="198" width="124" height="28" class="chip"/><text x="380" y="216" text-anchor="middle" class="chip-h">cell_fingerprint</text>
+  <rect x="451" y="198" width="124" height="28" class="chip"/><text x="513" y="216" text-anchor="middle" class="chip-h">source_manifest</text>
+  <rect x="584" y="198" width="124" height="28" class="chip"/><text x="646" y="216" text-anchor="middle" class="chip-h">revision / history</text>
+  <rect x="717" y="198" width="123" height="28" class="chip"/><text x="778" y="216" text-anchor="middle" class="chip-h">extensions</text>
+
+  <!-- Band 2: Derived (Optional) -->
+  <rect x="306" y="242" width="546" height="62" class="band-der"/>
+  <text x="318" y="260" class="grp-h">Derived Artifacts (auto-invalidated on dependency change)</text>
+  <rect x="784" y="246" width="56" height="17" class="b-opt"/><text x="812" y="258" text-anchor="middle" class="bt-opt">Optional</text>
+  <rect x="318" y="268" width="124" height="28" class="chip"/><text x="380" y="286" text-anchor="middle" class="chip-h">Moran's I / SVG</text>
+  <rect x="451" y="268" width="124" height="28" class="chip"/><text x="513" y="286" text-anchor="middle" class="chip-h">Cluster Markers</text>
+  <rect x="584" y="268" width="124" height="28" class="chip"/><text x="646" y="286" text-anchor="middle" class="chip-h">Section QC</text>
+  <rect x="717" y="268" width="123" height="28" class="chip"/><text x="778" y="286" text-anchor="middle" class="chip-h">Pathways / Traj.</text>
+
+  <!-- Band 3: Spatial (Optional) -->
+  <rect x="306" y="312" width="546" height="118" class="band-sp"/>
+  <text x="318" y="330" class="grp-h">Spatial Modality (spatial[[section]] · unified per section)</text>
+  <rect x="784" y="316" width="56" height="17" class="b-opt"/><text x="812" y="328" text-anchor="middle" class="bt-opt">Optional</text>
+  <rect x="318" y="338" width="168" height="38" class="chip-sp"/><text x="402" y="355" text-anchor="middle" class="chip-h">Coordinate Registry</text><text x="402" y="369" text-anchor="middle" class="chip-p">coord_systems</text>
+  <rect x="495" y="338" width="168" height="38" class="chip-sp"/><text x="579" y="355" text-anchor="middle" class="chip-h">Primary Coordinates</text><text x="579" y="369" text-anchor="middle" class="chip-p">coordinates (x, y)</text>
+  <rect x="672" y="338" width="168" height="38" class="chip-sp"/><text x="756" y="355" text-anchor="middle" class="chip-h">Alternate Frames</text><text x="756" y="369" text-anchor="middle" class="chip-p">alternate_coords</text>
+  <rect x="318" y="384" width="168" height="38" class="chip-sp"/><text x="402" y="401" text-anchor="middle" class="chip-h">Histology / Fluorescence</text><text x="402" y="415" text-anchor="middle" class="chip-p">histology_images</text>
+  <rect x="495" y="384" width="168" height="38" class="chip-sp"/><text x="579" y="401" text-anchor="middle" class="chip-h">Subcellular Molecules</text><text x="579" y="415" text-anchor="middle" class="chip-p">molecules</text>
+  <rect x="672" y="384" width="168" height="38" class="chip-sp"/><text x="756" y="401" text-anchor="middle" class="chip-h">Per-Cell Attachments</text><text x="756" y="415" text-anchor="middle" class="chip-p">cell_attachments</text>
+
+  <!-- Band 4: Multi-omics & Immune (Optional) -->
+  <rect x="306" y="438" width="546" height="68" class="band-mod"/>
+  <text x="318" y="456" class="grp-h">Multi-omics &amp; Immune Modalities</text>
+  <rect x="784" y="442" width="56" height="17" class="b-opt"/><text x="812" y="454" text-anchor="middle" class="bt-opt">Optional</text>
+  <rect x="318" y="464" width="168" height="34" class="chip"/><text x="402" y="485" text-anchor="middle" class="chip-h">Protein / Metabolite / ATAC</text>
+  <rect x="495" y="464" width="168" height="34" class="chip"/><text x="579" y="485" text-anchor="middle" class="chip-h">Immune Repertoire (TCR/BCR)</text>
+  <rect x="672" y="464" width="168" height="34" class="chip"/><text x="756" y="485" text-anchor="middle" class="chip-h">HLA Typing (hla_typing)</text>
+
+  <!-- Band 5: Observations & Projections (Core) -->
+  <rect x="306" y="514" width="546" height="72" class="band-obs"/>
+  <text x="318" y="532" class="grp-h">Observations, Projections &amp; Measurement Contracts</text>
+  <rect x="794" y="518" width="46" height="17" class="b-req"/><text x="817" y="530" text-anchor="middle" class="bt-req">Core</text>
+  <rect x="318" y="540" width="124" height="38" class="chip"/><text x="380" y="557" text-anchor="middle" class="chip-h">Observations</text><text x="380" y="571" text-anchor="middle" class="chip-p">ID · type · meta_data</text>
+  <rect x="451" y="540" width="124" height="38" class="chip"/><text x="513" y="557" text-anchor="middle" class="chip-h">Projections</text><text x="513" y="571" text-anchor="middle" class="chip-p">UMAP · PCA · tSNE</text>
+  <rect x="584" y="540" width="124" height="38" class="chip"/><text x="646" y="557" text-anchor="middle" class="chip-h">Measurements</text><text x="646" y="571" text-anchor="middle" class="chip-p">range · direction · spec</text>
+  <rect x="717" y="540" width="123" height="38" class="chip"/><text x="778" y="557" text-anchor="middle" class="chip-h">Groups / Relations</text><text x="778" y="571" text-anchor="middle" class="chip-p">clusters · relations</text>
+
+  <!-- Band 6: Expression Matrix (Core Base) -->
+  <rect x="306" y="594" width="546" height="66" class="band-exp"/>
+  <text x="318" y="612" class="grp-h">RNA Expression Matrix Foundation</text>
+  <rect x="596" y="598" width="46" height="17" class="b-req"/><text x="619" y="610" text-anchor="middle" class="bt-req">Core</text>
+  <rect x="648" y="598" width="88" height="17" class="b-in"/><text x="692" y="610" text-anchor="middle" class="bt-in">Small: Embedded</text>
+  <rect x="742" y="598" width="98" height="17" class="b-out"/><text x="791" y="610" text-anchor="middle" class="bt-out">Large: H5 Pointer</text>
+  <rect x="318" y="620" width="256" height="32" class="chip"/><text x="446" y="640" text-anchor="middle" class="chip-h">Expression Matrix (embedded / .h5)</text>
+  <rect x="584" y="620" width="256" height="32" class="chip"/><text x="712" y="640" text-anchor="middle" class="chip-h">RNA Assay Spec &amp; expression_hash</text>
+
+  <!-- Inner Zone 2: Externalized Sidecars -->
+  <rect x="292" y="684" width="574" height="146" class="ext-inner"/>
+  <text x="308" y="704" class="grp-h">Externalized Large Assets (indexed by .crb, loaded on demand)</text>
+  <rect x="768" y="690" width="82" height="19" class="b-out"/><text x="809" y="703" text-anchor="middle" class="bt-out">Sidecar Files</text>
+
+  <rect x="306" y="716" width="174" height="48" class="chip-ext"/><text x="393" y="736" text-anchor="middle" class="chip-h">HDF5 Matrix (.h5)</text><text x="393" y="752" text-anchor="middle" class="chip-p">On-demand million-cell slices</text>
+  <rect x="492" y="716" width="174" height="48" class="chip-ext"/><text x="579" y="736" text-anchor="middle" class="chip-h">Viewer Pack (.viewer/)</text><text x="579" y="752" text-anchor="middle" class="chip-p">Pre-split binary column cache</text>
+  <rect x="678" y="716" width="174" height="48" class="chip-ext"/><text x="765" y="736" text-anchor="middle" class="chip-h">Tissue Images (.pictures/)</text><text x="765" y="752" text-anchor="middle" class="chip-p">High-res H&amp;E · DAPI · IF</text>
+  <rect x="306" y="772" width="267" height="46" class="chip-ext"/><text x="439" y="792" text-anchor="middle" class="chip-h">Subcellular Molecules</text><text x="439" y="808" text-anchor="middle" class="chip-p">Xenium / MERFISH / CosMx transcripts</text>
+  <rect x="585" y="772" width="267" height="46" class="chip-ext"/><text x="718" y="792" text-anchor="middle" class="chip-h">Cell Attachments</text><text x="718" y="808" text-anchor="middle" class="chip-p">Trekker localization evidence (lazy-loaded)</text>
+
+  <line x1="884" y1="462" x2="919" y2="462" class="arrow"/>
+  <text x="901" y="448" text-anchor="middle" class="grp-h">crb</text>
+  <text x="901" y="480" text-anchor="middle" class="chip-p">Read</text>
+
+  <!-- RIGHT: Viewer -->
+  <rect x="925" y="80" width="207" height="764" class="side-col"/>
+  <text x="1028" y="106" text-anchor="middle" class="sec-h">Viewer Capabilities</text>
+  <text x="1028" y="124" text-anchor="middle" class="chip-p">Capability-gated UI controls</text>
+
+  <rect x="941" y="150" width="175" height="86" class="card"/><text x="1028" y="178" text-anchor="middle" class="chip-h">Linked Multi-View</text><text x="1028" y="198" text-anchor="middle" class="chip-p">UMAP ↔ Spatial</text><text x="1028" y="216" text-anchor="middle" class="chip-p">Sections &amp; histology overlay</text>
+  <rect x="941" y="256" width="175" height="86" class="card"/><text x="1028" y="284" text-anchor="middle" class="chip-h">View Mask Filtering</text><text x="1028" y="304" text-anchor="middle" class="chip-p">Confidence sliders</text><text x="1028" y="322" text-anchor="middle" class="chip-p">Hides points without mutating</text>
+  <rect x="941" y="362" width="175" height="86" class="card"/><text x="1028" y="390" text-anchor="middle" class="chip-h">Spatial Insights</text><text x="1028" y="410" text-anchor="middle" class="chip-p">Moran's I / SVG · QC</text><text x="1028" y="428" text-anchor="middle" class="chip-p">Skips invalidated artifacts</text>
+  <rect x="941" y="468" width="175" height="86" class="card"/><text x="1028" y="496" text-anchor="middle" class="chip-h">Per-Cell Evidence</text><text x="1028" y="516" text-anchor="middle" class="chip-p">Keyed by observation_id</text><text x="1028" y="534" text-anchor="middle" class="chip-p">Lazy-loaded on cell click</text>
+
+  <rect x="941" y="672" width="175" height="150" class="band-sp"/>
+  <text x="1028" y="700" text-anchor="middle" class="grp-h">Builder Region Subset</text>
+  <rect x="953" y="714" width="151" height="28" class="chip"/><text x="1028" y="732" text-anchor="middle" class="chip-p">revision +1 · new fingerprint</text>
+  <rect x="953" y="750" width="151" height="28" class="chip"/><text x="1028" y="768" text-anchor="middle" class="chip-p">Crops images &amp; attachments</text>
+  <rect x="953" y="786" width="151" height="28" class="chip"/><text x="1028" y="804" text-anchor="middle" class="chip-p">Invalidates stale artifacts</text>
+</svg>

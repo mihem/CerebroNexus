@@ -2224,3 +2224,30 @@ test_that("build preparation follows the frozen immune source", {
   expect_null(filtered@misc$tcr_data)
   expect_null(filtered@misc$bcr_data)
 })
+
+test_that("table-backed content the plan filters out stays out of the CRB", {
+  object <- SeuratObject::CreateSeuratObject(
+    counts = matrix(1, 2, 2, dimnames = list(c("A", "B"), c("c1", "c2")))
+  )
+  object@misc$marker_genes <- list(method = data.frame(gene = "A"))
+  object@misc$most_expressed_genes <- list(method = data.frame(gene = "B"))
+  item <- list(
+    manifest = list(
+      marker_genes = list(disposition = "filtered"),
+      most_expressed_genes = list(disposition = "preserved")
+    )
+  )
+  prepared <- .builder_build_prepare_hidden_tables(object, item)
+  expect_null(prepared@misc$marker_genes)
+  expect_false(is.null(prepared@misc$most_expressed_genes))
+  item$manifest$marker_genes$disposition <- "stored_only"
+  expect_null(
+    .builder_build_prepare_hidden_tables(object, item)@misc$marker_genes
+  )
+  item$manifest$marker_genes$disposition <- "preserved"
+  expect_false(
+    is.null(
+      .builder_build_prepare_hidden_tables(object, item)@misc$marker_genes
+    )
+  )
+})

@@ -496,7 +496,9 @@ builder_stylesheet_files <- c(
   "builder.layout.css",
   "builder.components.css",
   "builder.features.css",
-  "builder.editorial.css"
+  "builder.editorial.css",
+  "builder.spatial.css",
+  "builder.amber.css"
 )
 
 builder_stylesheet_tags <- function(
@@ -583,11 +585,23 @@ ui <- shiny::bootstrapPage(
       tags$h1(class = "visually-hidden", "CerebroNexus Builder")
     ),
     uiOutput("busy", inline = TRUE),
-    ## Worker start-up status sits in the header, not a floating card.
+    htmltools::tagAppendChildren(
+      uiOutput("workflow_progress"),
+      builder_workflow_progress_ui(
+        "upload",
+        available = c(
+          upload = TRUE,
+          configure = FALSE,
+          review = FALSE,
+          build = FALSE
+        )
+      )
+    ),
+    ## Worker status stays hidden during normal startup; shown only on error.
     div(
       id = "builder-worker-status",
-      class = "builder-worker-status is-starting",
-      `aria-hidden` = "false",
+      class = "builder-worker-status is-starting is-dismissed",
+      `aria-hidden` = "true",
       span(class = "builder-worker-status-dot", `aria-hidden` = "true"),
       span(
         class = "builder-worker-status-copy",
@@ -603,7 +617,6 @@ ui <- shiny::bootstrapPage(
     ),
     builder_project_toolbar_ui(examples_only = builder_examples_only())
   ),
-  uiOutput("workflow_progress"),
   ## Global notices (builder_notify with no target) slide in here.
   div(
     id = "builder-notice-bar",

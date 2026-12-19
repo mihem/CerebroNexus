@@ -289,7 +289,8 @@ test_that("complete fixture regenerates with stable semantic content", {
     "..",
     "..",
     "data-raw",
-    "build_builder_fixtures.R"
+    "fixtures",
+    "builder_core.R"
   )
   skip_if_not(file.exists(script), "Regeneration scripts are repository-only")
   skip_if_not_installed("readxl")
@@ -303,7 +304,7 @@ test_that("complete fixture regenerates with stable semantic content", {
   command_output <- withr::with_dir(repo, {
     system2(
       "Rscript",
-      c("--encoding=UTF-8", "data-raw/build_builder_fixtures.R", output),
+      c("--encoding=UTF-8", "data-raw/fixtures/builder_core.R", output),
       stdout = TRUE,
       stderr = TRUE
     )

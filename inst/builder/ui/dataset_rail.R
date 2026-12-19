@@ -463,53 +463,90 @@ builder_empty_workbench_ui <- function(
       )
     )
   } else {
-    shiny::tags$button(
-      type = "button",
-      class = "builder-dataset-dropzone builder-add-datasets",
-      `aria-labelledby` = "builder-dropzone-title",
-      `aria-describedby` = "builder-empty-description builder-empty-formats",
+    shiny::tags$div(
+      class = "cnx-data-card cnx-data-import-card",
       shiny::tags$div(
-        class = "builder-dataset-dropzone-icon",
-        `aria-hidden` = "true",
-        shiny::icon("cloud-upload")
+        class = "cnx-data-card-head",
+        shiny::h2(
+          id = "builder-dropzone-title",
+          class = "cnx-data-card-title",
+          "Import single-cell or spatial dataset"
+        ),
+        shiny::tags$span(
+          class = "cnx-data-card-meta",
+          paste(length(format_labels), "formats")
+        )
       ),
-      shiny::tags$div(
-        class = "builder-dataset-dropzone-copy",
-        shiny::h2(id = "builder-dropzone-title", "Add your data"),
-        shiny::p(
-          id = "builder-empty-description",
-          "Drop files here or click to browse."
+      shiny::tags$button(
+        type = "button",
+        class = "builder-dataset-dropzone builder-add-datasets cnx-dropzone",
+        `aria-labelledby` = "builder-dropzone-title",
+        `aria-describedby` = "builder-empty-description builder-empty-formats",
+        shiny::tags$div(
+          class = "builder-dataset-dropzone-icon cnx-dropzone-icon",
+          `aria-hidden` = "true",
+          shiny::icon("cloud-upload")
         ),
-        shiny::p(
-          id = "builder-empty-formats",
-          class = "builder-dataset-dropzone-formats",
-          paste(format_labels, collapse = ", ")
-        ),
-        builder_deprecated_format_note_ui(available_formats)
+        shiny::tags$div(
+          class = "builder-dataset-dropzone-copy cnx-dropzone-copy",
+          shiny::tags$strong(
+            class = "cnx-dropzone-heading",
+            "Drop dataset folder or archive here"
+          ),
+          shiny::p(
+            id = "builder-empty-description",
+            class = "cnx-dropzone-sub",
+            "Supports Seurat RDS, AnnData h5ad, 10x Visium, Xenium, and Trekker outputs"
+          ),
+          shiny::tags$div(
+            id = "builder-empty-formats",
+            class = "builder-dataset-dropzone-formats cnx-format-pills",
+            shiny::tags$span(
+              class = "visually-hidden",
+              paste(format_labels, collapse = ", ")
+            ),
+            lapply(format_labels, function(lbl) {
+              shiny::tags$span(class = "cnx-format-pill", `aria-hidden` = "true", lbl)
+            })
+          ),
+          shiny::tags$span(
+            class = "cnx-browse-btn",
+            "Browse local files"
+          ),
+          builder_deprecated_format_note_ui(available_formats)
+        )
       )
     )
   }
   shiny::tags$section(
     class = paste(
-      "builder-stage builder-empty-state",
+      "builder-stage builder-empty-state cnx-data-stage",
       if (isTRUE(examples_only)) "builder-examples-only"
     ),
     `aria-labelledby` = "builder-dropzone-title",
-    dropzone,
+    shiny::tags$div(
+      class = "cnx-data-grid",
+      dropzone,
+      shiny::tags$div(
+        class = "builder-data-sources cnx-data-card cnx-data-demos-card",
+        shiny::tags$div(
+          class = "cnx-data-card-head",
+          shiny::tags$h2(
+            class = "cnx-data-card-title",
+            "Built-in demo datasets"
+          ),
+          shiny::tags$span(
+            class = "cnx-data-card-meta",
+            "3 real datasets"
+          )
+        ),
+        builder_example_buttons_ui(examples),
+        shiny::uiOutput("add_error")
+      )
+    ),
     if (isTRUE(loading_count > 0L)) {
       builder_import_loading_note_ui()
     },
-    shiny::tags$div(
-      class = "builder-data-sources",
-      if (!isTRUE(examples_only)) {
-        shiny::tags$p(
-          class = "builder-data-sources-label",
-          "Or start with an example"
-        )
-      },
-      builder_example_buttons_ui(examples),
-      shiny::uiOutput("add_error")
-    ),
     if (isTRUE(project_active) && !isTRUE(examples_only)) {
       shiny::tags$div(
         class = "builder-empty-project-action",
@@ -1057,9 +1094,24 @@ builder_dataset_rail_row_ui <- function(model) {
     shiny::tags$button(
       class = "ds-pick builder-pick",
       id = paste0("pick_", model$id),
+      title = paste0(model$label, " · ", meta_label),
       `data-ds` = model$id,
       `aria-label` = paste0("Open ", model$label),
       `aria-current` = if (model$selected) "true" else NULL,
+      shiny::span(
+        class = "ds-badge",
+        `aria-hidden` = "true",
+        toupper(substr(trimws(model$label %||% "D"), 1L, 1L))
+      ),
+      shiny::span(
+        class = "ds-count-mini",
+        `aria-hidden` = "true",
+        if (is.numeric(model$cells) && model$cells >= 1000) {
+          sprintf("%.1fk", model$cells / 1000)
+        } else {
+          as.character(model$cells %||% "")
+        }
+      ),
       shiny::span(class = "ds-idx", model$index),
       shiny::span(
         class = "ds-body",

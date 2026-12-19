@@ -1466,28 +1466,22 @@
         window.clearTimeout(builderWorkerStatusTimer);
         builderWorkerStatusTimer = null;
       }
-      status.classList.remove("is-dismissed");
-      status.setAttribute("aria-hidden", "false");
+      var showBanner = state === "error";
+      status.classList.toggle("is-dismissed", !showBanner);
+      status.setAttribute("aria-hidden", showBanner ? "false" : "true");
       status.classList.toggle("is-starting", state === "starting");
       status.classList.toggle("is-ready", state === "ready");
-      status.classList.toggle("is-error", state === "error");
+      status.classList.toggle("is-error", showBanner);
       status.setAttribute("data-worker-state", state);
-      if (state === "ready") {
-        builderWorkerStatusTimer = window.setTimeout(function () {
-          status.classList.add("is-dismissed");
-          status.setAttribute("aria-hidden", "true");
-          builderWorkerStatusTimer = null;
-        }, 1500);
-      }
     }
     if (title && message.title) title.textContent = message.title;
     if (detail) {
       detail.textContent = message.detail || "";
-      detail.hidden = state === "ready" || !message.detail;
+      detail.hidden = state !== "error" || !message.detail;
     }
     applyDatasetMutationLock();
     applyBuilderActivityState();
-    if (message.title) scheduleStatusAnnouncement(message.title);
+    if (state === "error" && message.title) scheduleStatusAnnouncement(message.title);
   }
 
   function setActivityDisabled(control, disabled) {
@@ -6210,6 +6204,7 @@
   function applyDesiredSpatialSection(select) {
     if (!select || !desiredSpatialSection) return;
     if (select.value === desiredSpatialSection) return;
+    if (select.value === "__subset__:" + desiredSpatialSection) return;
     var offered = select.selectize
       ? Object.prototype.hasOwnProperty.call(
           select.selectize.options,
@@ -6466,4 +6461,52 @@
       type: entry.getAttribute("data-server-browse-type") || "directory"
     }, {priority: "event"});
   });
+
+  // Stitch B+C layout: when Configure has a Spatial preview, dock the live
+  // canvas into the right column while keeping all collapsible cards in the
+  // 340px left column.
+  function syncDockedSpatialPreview() {
+    var stage = document.querySelector(".builder-stage-configure");
+    if (!stage) return;
+    var preview = stage.querySelector(".spatial-alignment-preview");
+    if (!preview) {
+      stage.classList.remove("has-docked-spatial");
+      return;
+    }
+    var left = stage.querySelector(":scope > .cnx-configure-left");
+    var right = stage.querySelector(":scope > .cnx-configure-right");
+    if (!left) {
+      left = document.createElement("div");
+      left.className = "cnx-configure-left";
+      right = document.createElement("div");
+      right.className = "cnx-configure-right";
+      while (stage.firstChild) {
+        left.appendChild(stage.firstChild);
+      }
+      stage.appendChild(left);
+      stage.appendChild(right);
+    }
+    if (preview.parentElement !== right) {
+      right.appendChild(preview);
+      window.dispatchEvent(new Event("resize"));
+    }
+    stage.classList.add("has-docked-spatial");
+  }
+  if (typeof MutationObserver === "function") {
+    var startDockObserver = function () {
+      if (!document.body) return;
+      var dockTimer = 0;
+      var dockObserver = new MutationObserver(function () {
+        if (dockTimer) return;
+        dockTimer = window.setTimeout(function () {
+          dockTimer = 0;
+          syncDockedSpatialPreview();
+        }, 30);
+      });
+      dockObserver.observe(document.body, {childList: true, subtree: true});
+      window.setTimeout(syncDockedSpatialPreview, 60);
+    };
+    if (document.body) startDockObserver();
+    else document.addEventListener("DOMContentLoaded", startDockObserver);
+  }
 })();

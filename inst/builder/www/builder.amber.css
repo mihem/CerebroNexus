@@ -1,0 +1,822 @@
+/* CerebroNexus Builder — 1:1 Stitch B+C Implementation
+   64px Slim Dataset Rail + 340px Collapsible Configure Column + Docked Live Spatial Preview
+   Restrained Viewer warm-amber palette (#9a4d0e / #f9ecd8), crisp 1px hairlines, smooth 150ms motion. */
+
+:root {
+  --cnx-amber: #9a4d0e;
+  --cnx-amber-hover: #7c3d0b;
+  --cnx-amber-bright: #d97706;
+  --cnx-amber-deep: #78350f;
+  --cnx-amber-soft: #fffbeb;
+  --cnx-amber-pill: #f9ecd8;
+  --cnx-amber-line: #ebd5b3;
+  --cnx-track: #f4f1ec;
+  --cnx-surface: #ffffff;
+  --cnx-canvas: #faf9f7;
+  --cnx-line: #e7e5e0;
+  --cnx-ink: #1c1917;
+  --cnx-ink-2: #57534e;
+  --cnx-ink-3: #78716c;
+  --cnx-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --builder-action: var(--cnx-amber);
+  --builder-action-hover: var(--cnx-amber-hover);
+  --c-primary: var(--cnx-amber);
+  --c-primary-600: var(--cnx-amber);
+  --c-primary-700: var(--cnx-amber-hover);
+  --c-accent: var(--cnx-amber);
+  --c-bg: var(--cnx-canvas);
+  --c-surface: var(--cnx-surface);
+  --c-border: var(--cnx-line);
+  --c-text: var(--cnx-ink);
+  --c-text-muted: var(--cnx-ink-2);
+}
+
+html, body {
+  background: var(--cnx-canvas) !important;
+  color: var(--cnx-ink);
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* ---- 1. Single-row 52px topbar (full-bleed, zero overlap) ---------------- */
+.topbar.builder-project-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 52px !important;
+  height: 52px !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  background: var(--cnx-surface) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--cnx-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+.topbar.builder-project-header .builder-project-brand {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+.topbar.builder-project-header .builder-project-toolbar {
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+}
+
+.topbar.builder-project-header .builder-project-status {
+  display: none !important;
+}
+
+.topbar.builder-project-header .builder-project-action,
+.topbar.builder-project-header .builder-project-toolbar button {
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  padding: 0 11px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--cnx-line) !important;
+  background: var(--cnx-surface) !important;
+  color: var(--cnx-ink) !important;
+  white-space: nowrap !important;
+  transition: background-color 150ms var(--cnx-ease), border-color 150ms var(--cnx-ease) !important;
+}
+
+.topbar.builder-project-header .builder-project-action:hover:not(:disabled),
+.topbar.builder-project-header .builder-project-toolbar button:hover:not(:disabled) {
+  background: var(--cnx-amber-soft) !important;
+  border-color: var(--cnx-amber-line) !important;
+  color: var(--cnx-amber-deep) !important;
+}
+
+.topbar.builder-project-header #workflow_progress {
+  position: static !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress {
+  position: static !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress ol {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 3px !important;
+  list-style: none !important;
+  background: var(--cnx-track) !important;
+  border: 1px solid var(--cnx-line) !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress li {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress li::after,
+.topbar.builder-project-header .builder-workflow-progress li::before {
+  display: none !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress li > span,
+.topbar.builder-project-header .builder-workflow-progress li > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 0 !important;
+  height: 28px !important;
+  padding: 0 11px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--cnx-ink-2) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  transition: background-color 150ms var(--cnx-ease),
+              color 150ms var(--cnx-ease),
+              box-shadow 150ms var(--cnx-ease) !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress li > button:hover:not(:disabled) {
+  background: rgba(154, 77, 14, 0.06) !important;
+  color: var(--cnx-ink) !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress li.is-current > span,
+.topbar.builder-project-header .builder-workflow-progress li.is-current > button,
+.topbar.builder-project-header .builder-workflow-progress li[aria-current="step"] > span {
+  background: var(--cnx-surface) !important;
+  border-color: var(--cnx-line) !important;
+  color: var(--cnx-amber-deep) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06) !important;
+}
+
+.topbar.builder-project-header .builder-workflow-step-number {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 17px !important;
+  height: 17px !important;
+  border-radius: 999px !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  background: rgba(28, 25, 23, 0.07) !important;
+  color: var(--cnx-ink-2) !important;
+}
+
+.topbar.builder-project-header .builder-workflow-progress li.is-current .builder-workflow-step-number,
+.topbar.builder-project-header .builder-workflow-progress li[aria-current="step"] .builder-workflow-step-number {
+  background: var(--cnx-amber) !important;
+  color: #ffffff !important;
+}
+
+.topbar.builder-project-header .builder-workflow-step-copy small {
+  display: none !important;
+}
+
+.topbar.builder-project-header .builder-workflow-step-copy strong {
+  font-weight: inherit !important;
+}
+
+/* ---- 2. 64px Ultra-slim left dataset rail (Stitch C) --------------------- */
+.shell.builder-shell {
+  display: grid !important;
+  grid-template-columns: 64px minmax(0, 1fr) !important;
+  gap: 0 !important;
+  max-width: none !important;
+  width: 100% !important;
+  min-height: calc(100vh - 52px) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--cnx-canvas) !important;
+}
+
+.shell.builder-shell > .rail {
+  display: flex !important;
+  visibility: visible !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+  padding: 10px 6px !important;
+  background: var(--cnx-surface) !important;
+  border-right: 1px solid var(--cnx-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.shell.builder-shell > .rail .rail-head {
+  width: 100%;
+  padding: 2px 0 6px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--cnx-line) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  color: var(--cnx-ink-3) !important;
+}
+
+.shell.builder-shell > .rail .rail-head > span:first-child {
+  display: inline !important;
+  font-size: 9.5px !important;
+}
+
+.shell.builder-shell > .rail .rail-head > span:last-child {
+  display: none !important;
+}
+
+.shell.builder-shell > .rail #ds_list,
+.shell.builder-shell > .rail #ds_ready_list,
+.shell.builder-shell > .rail #ds_import_list,
+.shell.builder-shell > .rail #ds_client_import_queue {
+  width: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+/* Compact 48x48 loading tile in 64px rail (no overflowing "Cancel" text) */
+.shell.builder-shell > .rail #ds_import_list .ds,
+.shell.builder-shell > .rail #ds_client_import_queue .ds,
+.shell.builder-shell > .rail .ds--importing {
+  width: 48px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--cnx-amber-line) !important;
+  background: var(--cnx-amber-soft) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+.shell.builder-shell > .rail #ds_import_list .ds-body,
+.shell.builder-shell > .rail #ds_import_list .ds-actions,
+.shell.builder-shell > .rail #ds_import_list button,
+.shell.builder-shell > .rail #ds_client_import_queue .ds-body,
+.shell.builder-shell > .rail #ds_client_import_queue button {
+  display: none !important;
+}
+
+.shell.builder-shell > .rail .ds {
+  position: relative;
+  width: 48px !important;
+  height: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.shell.builder-shell > .rail .ds .ds-pick {
+  width: 48px !important;
+  min-height: 52px !important;
+  padding: 6px 4px 5px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--cnx-ink-2) !important;
+  cursor: pointer !important;
+  transition: background-color 150ms var(--cnx-ease),
+              border-color 150ms var(--cnx-ease),
+              color 150ms var(--cnx-ease) !important;
+}
+
+.shell.builder-shell > .rail .ds .ds-pick:hover {
+  background: var(--cnx-amber-soft) !important;
+  border-color: var(--cnx-amber-line) !important;
+}
+
+.shell.builder-shell > .rail .ds.is-active .ds-pick {
+  background: var(--cnx-amber-pill) !important;
+  border-color: var(--cnx-amber-line) !important;
+}
+
+.shell.builder-shell > .rail .ds .ds-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 7px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  background: var(--cnx-track) !important;
+  color: var(--cnx-ink) !important;
+  transition: background-color 150ms var(--cnx-ease), color 150ms var(--cnx-ease) !important;
+}
+
+.shell.builder-shell > .rail .ds.is-active .ds-badge {
+  background: var(--cnx-amber) !important;
+  color: #ffffff !important;
+}
+
+.shell.builder-shell > .rail .ds .ds-count-mini {
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  color: var(--cnx-ink-3) !important;
+}
+
+.shell.builder-shell > .rail .ds.is-active .ds-count-mini {
+  color: var(--cnx-amber-deep) !important;
+  font-weight: 600 !important;
+}
+
+.shell.builder-shell > .rail:not(.is-manager-open) .ds .ds-idx,
+.shell.builder-shell > .rail:not(.is-manager-open) .ds .ds-body,
+.shell.builder-shell > .rail:not(.is-manager-open) .ds .ds-actions {
+  display: none !important;
+}
+
+.shell.builder-shell > .rail .rail-add-actions {
+  width: 100% !important;
+  margin-top: 4px !important;
+  padding: 8px 0 0 !important;
+  border-top: 1px solid var(--cnx-line) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+
+.shell.builder-shell > .rail .rail-add-actions > :not(.builder-add-datasets) {
+  display: none !important;
+}
+
+.shell.builder-shell > .rail .builder-add-datasets {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--cnx-line) !important;
+  background: var(--cnx-surface) !important;
+  color: var(--cnx-ink-2) !important;
+  transition: background-color 150ms var(--cnx-ease),
+              border-color 150ms var(--cnx-ease),
+              color 150ms var(--cnx-ease) !important;
+}
+
+.shell.builder-shell > .rail .builder-add-datasets:hover {
+  background: var(--cnx-amber-soft) !important;
+  border-color: var(--cnx-amber-line) !important;
+  color: var(--cnx-amber-deep) !important;
+}
+
+.shell.builder-shell > .rail .builder-add-datasets .builder-add-label,
+.shell.builder-shell > .rail .builder-add-datasets .rail-add-detail {
+  display: none !important;
+}
+
+.shell.builder-shell > .rail .builder-add-datasets .rail-add-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+
+/* ---- 3. Main workspace + 1:1 Stitch 2-column Configure split ------------- */
+.shell.builder-shell > main,
+.shell.builder-shell > .work,
+#builder-workspace {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: var(--cnx-canvas) !important;
+}
+
+/* Non-configure stages (Data / Review / Build): full-width uniform canvas */
+.builder-stage:not(.builder-stage-configure) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 16px 20px 28px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+/* Step 1 — Data: 1:1 Stitch 7fr / 5fr two-column cards */
+.cnx-data-stage {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+}
+
+.cnx-data-grid {
+  display: grid !important;
+  grid-template-columns: 7fr 5fr !important;
+  gap: 16px !important;
+  align-items: stretch !important;
+  width: 100% !important;
+}
+
+.cnx-data-card {
+  background: var(--cnx-surface) !important;
+  border: 1px solid var(--cnx-line) !important;
+  border-radius: 8px !important;
+  padding: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  box-shadow: none !important;
+}
+
+.cnx-data-card-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+.cnx-data-card-title {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--cnx-ink) !important;
+  line-height: 1.3 !important;
+}
+
+.cnx-data-card-meta {
+  font-size: 11.5px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  color: var(--cnx-ink-3) !important;
+}
+
+.cnx-dropzone.builder-dataset-dropzone {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 210px !important;
+  padding: 24px 20px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 10px !important;
+  background: var(--cnx-canvas) !important;
+  border: 1px dashed var(--cnx-line) !important;
+  border-radius: 6px !important;
+  cursor: pointer !important;
+  transition: background-color 150ms var(--cnx-ease), border-color 150ms var(--cnx-ease) !important;
+}
+
+.cnx-dropzone.builder-dataset-dropzone:hover {
+  background: var(--cnx-amber-soft) !important;
+  border-color: var(--cnx-amber) !important;
+}
+
+.cnx-dropzone-icon {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 6px !important;
+  background: var(--cnx-surface) !important;
+  border: 1px solid var(--cnx-line) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--cnx-amber) !important;
+  font-size: 18px !important;
+}
+
+.cnx-dropzone-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.cnx-dropzone-heading {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: var(--cnx-ink) !important;
+}
+
+.cnx-dropzone-sub {
+  margin: 0 !important;
+  font-size: 12px !important;
+  color: var(--cnx-ink-2) !important;
+}
+
+.cnx-format-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  margin-top: 4px !important;
+}
+
+.cnx-format-pill {
+  padding: 2px 8px !important;
+  border-radius: 4px !important;
+  background: var(--cnx-surface) !important;
+  border: 1px solid var(--cnx-line) !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-size: 11px !important;
+  color: var(--cnx-ink-2) !important;
+}
+
+.cnx-browse-btn {
+  margin-top: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 32px !important;
+  padding: 0 14px !important;
+  border-radius: 6px !important;
+  background: var(--cnx-surface) !important;
+  border: 1px solid var(--cnx-line) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--cnx-ink) !important;
+}
+
+.cnx-data-demos-card .builder-example-btn,
+.cnx-data-demos-card button {
+  width: 100% !important;
+  text-align: left !important;
+  padding: 12px 14px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--cnx-line) !important;
+  background: var(--cnx-canvas) !important;
+  transition: background-color 150ms var(--cnx-ease), border-color 150ms var(--cnx-ease) !important;
+}
+
+.cnx-data-demos-card .builder-example-btn:hover,
+.cnx-data-demos-card button:hover {
+  background: var(--cnx-amber-soft) !important;
+  border-color: var(--cnx-amber-line) !important;
+}
+
+@media (max-width: 900px) {
+  .cnx-data-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Configure stage: compact 340px left column + docked full-height right spatial canvas */
+.builder-stage-configure {
+  padding: 14px 20px 28px !important;
+}
+
+.builder-stage-configure.has-docked-spatial {
+  display: grid !important;
+  grid-template-columns: 340px minmax(0, 1fr) !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  min-height: calc(100vh - 52px) !important;
+  align-items: stretch !important;
+}
+
+.builder-stage-configure.has-docked-spatial > .cnx-configure-left {
+  grid-column: 1;
+  padding: 12px 12px 24px !important;
+  background: var(--cnx-canvas) !important;
+  border-right: 1px solid var(--cnx-line) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  overflow-y: auto !important;
+  max-height: calc(100vh - 52px) !important;
+}
+
+.builder-stage-configure.has-docked-spatial > .cnx-configure-right {
+  grid-column: 2;
+  position: sticky !important;
+  top: 52px !important;
+  height: calc(100vh - 52px) !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #f8f7f4 !important;
+  background-image: radial-gradient(rgba(28, 25, 23, 0.08) 1px, transparent 1px) !important;
+  background-size: 18px 18px !important;
+  overflow: hidden !important;
+}
+
+/* Compact header inside 340px left column */
+.builder-stage-configure.has-docked-spatial .builder-stage-header {
+  margin: 0 0 2px !important;
+  padding: 4px 2px 8px !important;
+  border-bottom: 1px solid var(--cnx-line) !important;
+}
+
+.builder-stage-configure.has-docked-spatial .builder-stage-header h2 {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  margin: 0 !important;
+}
+
+.builder-stage-configure.has-docked-spatial .builder-stage-header p,
+.builder-stage-configure.has-docked-spatial .builder-stage-kicker {
+  display: none !important;
+}
+
+/* Compact collapsible cards */
+.builder-viewer-card {
+  background: var(--cnx-surface) !important;
+  border: 1px solid var(--cnx-line) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  transition: border-color 150ms var(--cnx-ease) !important;
+}
+
+.builder-viewer-card[open] {
+  border-color: var(--cnx-amber-line) !important;
+}
+
+.builder-viewer-card > summary {
+  padding: 10px 12px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  transition: background-color 150ms var(--cnx-ease) !important;
+}
+
+.builder-viewer-card > summary:hover {
+  background: rgba(28, 25, 23, 0.02) !important;
+}
+
+/* When spatial preview is docked on the right, sidebar fills its 340px card cleanly */
+.builder-stage-configure.has-docked-spatial .spatial-alignment-layout {
+  display: block !important;
+}
+
+.builder-stage-configure.has-docked-spatial .spatial-alignment-sidebar {
+  width: 100% !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 8px 10px !important;
+  background: transparent !important;
+}
+
+.cnx-configure-right .spatial-alignment-preview {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.cnx-configure-right .spatial-alignment-canvas-wrap,
+.cnx-configure-right .spatial-alignment-plot-shell {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* Primary buttons & active tabs: restrained warm amber */
+.btn-primary,
+.btn-ok {
+  background-color: var(--cnx-amber) !important;
+  border-color: var(--cnx-amber) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  transition: background-color 150ms var(--cnx-ease),
+              border-color 150ms var(--cnx-ease) !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-ok:hover:not(:disabled) {
+  background-color: var(--cnx-amber-hover) !important;
+  border-color: var(--cnx-amber-hover) !important;
+}
+
+.builder-stage-spatial .spatial-inspector-tab.is-active {
+  background: var(--cnx-amber-soft) !important;
+  border-color: var(--cnx-amber-line) !important;
+  color: var(--cnx-amber-deep) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+@media (max-width: 58rem) {
+  .topbar.builder-project-header {
+    height: auto !important;
+    min-height: 48px !important;
+    flex-wrap: wrap !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+  .topbar.builder-project-header .builder-workflow-progress ol {
+    flex-wrap: wrap !important;
+    max-width: 100% !important;
+  }
+  .shell.builder-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .shell.builder-shell > .rail:not(.is-manager-open) {
+    display: none !important;
+  }
+  .shell.builder-shell > .rail.is-manager-open {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    align-items: stretch !important;
+  }
+  .shell.builder-shell > .rail.is-manager-open .ds,
+  .shell.builder-shell > .rail.is-manager-open .ds .ds-pick {
+    width: 100% !important;
+    height: auto !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .builder-stage-configure.has-docked-spatial {
+    grid-template-columns: 1fr !important;
+  }
+  .builder-stage-configure.has-docked-spatial > .cnx-configure-left {
+    max-height: none !important;
+    border-right: 0 !important;
+  }
+  .builder-stage-configure.has-docked-spatial > .cnx-configure-right {
+    position: static !important;
+    height: 540px !important;
+  }
+}

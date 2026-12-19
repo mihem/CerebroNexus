@@ -212,13 +212,15 @@ builder_identity_profile <- function(ids, expected = ids) {
 builder_feature_profile <- function(ids, expected) {
   profile <- builder_identity_profile(ids, expected)
   usable_ids <- profile$ids[!is.na(profile$ids) & nzchar(profile$ids)]
+  ## Names that differ only in letter case (`Pisd` and `PISD`) are different
+  ## features, as in Seurat: they are reported, not refused. The Viewer takes
+  ## the spelling that is typed before it ignores case (viewerMatchGenes()).
   folded <- toupper(usable_ids)
   collision_keys <- unique(folded[duplicated(folded)])
   casefold_duplicates <- usable_ids[folded %in% collision_keys]
   structurally_usable <- profile$count > 0L &&
     !length(profile$blanks) &&
     !length(profile$duplicates) &&
-    !length(casefold_duplicates) &&
     !length(profile$extra)
   relation <- if (!structurally_usable) {
     "invalid"
@@ -1803,6 +1805,7 @@ builder_dataset_profile <- function(object, source) {
   spatial_summary <- list(
     section_count = spatial_fact$section_count,
     sections = spatial_sections,
+    section_names = spatial_fact[["section_names"]] %||% spatial_sections,
     sections_truncated = spatial_fact$sections_truncated,
     section_names_truncated = spatial_fact$section_names_truncated,
     deferred = TRUE

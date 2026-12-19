@@ -41,6 +41,13 @@
 </table>
 
 
+## Contents
+
+- [1. Installation](#1-installation)
+- [2. Build an app for your own data](#2-build-an-app-for-your-own-data)
+- [3. Run local demo datasets (`run-demo.R`)](#3-run-local-demo-datasets-run-demor)
+- [License](#license)
+
 ## 1. Installation
 
 From CRAN:
@@ -87,7 +94,9 @@ CerebroNexus::launchCerebroBuilder()
 ```
 
 Add your data files, choose the groups and content, and build a `.crb` file or a
-standalone App. See [Build a data set without writing code](https://www.mheming.com/CerebroNexus/articles/build_a_data_set_by_pointing.html).
+standalone App. On a spatial slide with several tissues, draw a shape around the
+tissue to keep ("Keep a region" in the Spatial alignment card) and the CRB holds
+only its cells. See [Build a data set without writing code](https://www.mheming.com/CerebroNexus/articles/build_a_data_set_by_pointing.html).
 
 **From a script:**
 
@@ -118,6 +127,20 @@ No Python is needed to read AnnData or SpatialData; see the vignette
 
 CerebroNexus began as a fork of [cerebroApp](https://github.com/romanhaa/cerebroApp) by Roman Hillje and has since evolved with substantial new features and active development by [mihem](https://github.com/mihem) and [Xuesong Wang](https://github.com/duocang).
 Automated tests run in a reproducible Nix environment.
+
+## 3. Run local demo datasets (`run-demo.R`)
+
+From a repository checkout, `run-demo.R` downloads real large and multi-section datasets, prepares official Builder inputs, generates Viewer `.crb` files (`source/` → `builder/` → `viewer/`), and launches the Viewer or Builder:
+
+```bash
+Rscript run-demo.R --list                         # list all 12 demos & active data directory
+Rscript run-demo.R --help                         # show all options
+Rscript run-demo.R --data=1m --data-dir=D:/data/large-examples  # prepare 1.3M mouse brain and open Viewer
+Rscript run-demo.R --data=dlpfc --stage=builder --data-dir=D:/data/large-examples  # prepare Builder input only
+Rscript run-demo.R --data=dlpfc --app=builder --data-dir=D:/data/large-examples  # prepare Builder input and open Builder UI
+```
+
+The data takes up to about 160 GB and has no default location: pass `--data-dir`, or set `CEREBRO_DATA_DIR` (or `CEREBRO_LARGE_CACHE`) in `~/.Renviron` to share downloaded datasets across checkouts. See `data-raw/external/README.md` in the repository for the full dataset table and directory layout.
 
 ## License
 
