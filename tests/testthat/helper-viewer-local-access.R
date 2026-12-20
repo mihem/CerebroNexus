@@ -150,7 +150,10 @@ viewer_local_access_process <- function(
     stderr = "|",
     supervise = TRUE
   )
-  withr::defer(process$kill(), envir = parent.frame())
+  withr::defer(
+    try(process$kill_tree(), silent = TRUE),
+    envir = parent.frame()
+  )
   address <- sprintf("http://127.0.0.1:%d/", port)
   deadline <- Sys.time() + 45
   response <- NULL

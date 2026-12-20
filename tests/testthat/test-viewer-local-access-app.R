@@ -1,5 +1,20 @@
 skip_on_cran()
 
+local_access_browser <- function(envir = parent.frame()) {
+  browser <- chromote::ChromoteSession$new()
+  browser$default_timeout <- 30
+  withr::defer(
+    {
+      try(browser$close(), silent = TRUE)
+      if (isTRUE(chromote::has_default_chromote_object())) {
+        try(chromote::default_chromote_object()$close(wait = FALSE), silent = TRUE)
+      }
+    },
+    envir = envir
+  )
+  browser
+}
+
 test_that("a public Viewer shell cannot start unauthorized WebSocket sessions", {
   app <- viewer_local_access_process()
   expect_identical(app$initial$status_code, 200L)
@@ -56,8 +71,7 @@ test_that("closed and explicitly public Viewers retain tokenless access", {
 test_that("a headless browser can use the authorized Viewer interactively", {
   skip_if_no_chrome()
   app <- viewer_local_access_process()
-  browser <- chromote::ChromoteSession$new()
-  withr::defer(browser$close())
+  browser <- local_access_browser()
   browser$Page$navigate(paste0(app$address, "?token=", app$token))
   ready <- browser$Runtime$evaluate(
     expression = paste0(
@@ -92,8 +106,7 @@ test_that("cerebroStart protects the real open-mode Viewer and its upload UI", {
   expect_identical(app$initial$status_code, 200L)
   expect_match(app$token, "^[0-9a-f]{64}$")
   expect_match(app$log, "EARLY_CACHE_RUNNING:TRUE", fixed = TRUE)
-  browser <- chromote::ChromoteSession$new()
-  withr::defer(browser$close())
+  browser <- local_access_browser()
   browser$Page$navigate(paste0(app$address, "?token=", app$token))
   ready_expression <- paste0(
     "new Promise(resolve => { const deadline = Date.now() + 30000; ",
@@ -117,13 +130,14 @@ test_that("cerebroStart protects the real open-mode Viewer and its upload UI", {
     returnByValue = TRUE
   )
   expect_identical(retained$result$value, app$token)
-  loaded <- browser$Page$loadEventFired(wait_ = FALSE)
+  loaded <- browser$Page$loadEventFired(wait_ = FALSE, timeout_ = 30)
   browser$Page$reload()
   browser$wait_for(loaded)
   ready <- browser$Runtime$evaluate(
     expression = ready_expression,
     awaitPromise = TRUE,
-    returnByValue = TRUE
+    returnByValue = TRUE,
+    timeout_ = 35
   )
   expect_true(ready$result$value)
   # Cached HTML stays public, but missing and invalid tokens grant no session.
@@ -134,7 +148,7 @@ test_that("cerebroStart protects the real open-mode Viewer and its upload UI", {
     expect_null(probe$values)
   }
   # Reuse the same app/browser to check the tokenless visitor gets guidance.
-  loaded <- browser$Page$loadEventFired(wait_ = FALSE)
+  loaded <- browser$Page$loadEventFired(wait_ = FALSE, timeout_ = 30)
   browser$Page$navigate(app$address)
   browser$wait_for(loaded)
   message <- browser$Runtime$evaluate(

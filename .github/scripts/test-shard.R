@@ -27,3 +27,12 @@ testthat::test_local(
   reporter = testthat::default_reporter(),
   stop_on_failure = TRUE
 )
+
+## Guard against lingering headless Chrome / supervisor processes keeping the
+## shard runner alive after all test files have finished (see R-tests.yaml).
+if (isNamespaceLoaded("chromote")) {
+  if (isTRUE(tryCatch(chromote::has_default_chromote_object(), error = function(e) FALSE))) {
+    try(chromote::default_chromote_object()$close(wait = FALSE), silent = TRUE)
+  }
+}
+quit(save = "no", status = 0L)
