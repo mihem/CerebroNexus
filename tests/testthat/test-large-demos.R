@@ -294,14 +294,13 @@ test_that("demo_write_h5ad produces a valid AnnData readable by convertH5adToCer
   expect_true(file.exists(sub("[.]crb$", ".h5", crb)))
   obj <- CerebroNexus::readCerebro(crb)
   expect_identical(nrow(obj$meta_data), 4L)
-  most <- obj$getMostExpressedGenes("sample")
-  means <- obj$getMeanExpression("cluster")
-  env$demo_store_summaries(obj, crb)
-  saveCerebro(obj, crb, viewer_binary = "never")
+  dest <- file.path(root, "published")
+  crb <- env$demo_publish_h5(crb, "1m", obj, h5ad_path, dest)
+  # Save without accessing either table first.
+  saveCerebro(readCerebro(crb), crb, viewer_binary = "never")
   reopened <- readCerebro(crb)
-  expect_identical(reopened$getMostExpressedGenes("sample"), most)
-  expect_identical(reopened$mean_expression$cluster, means)
-  expect_identical(reopened$getMeanExpression("cluster"), means)
+  expect_identical(reopened$most_expressed_genes, obj$most_expressed_genes)
+  expect_identical(reopened$mean_expression, obj$mean_expression)
 })
 
 test_that("the Allen viewer keeps every taxonomy level as a group", {
@@ -348,10 +347,14 @@ test_that("the Allen viewer keeps every taxonomy level as a group", {
   crb <- env$prepare_viewer_allen(data_dir = root)
   obj <- CerebroNexus::readCerebro(crb)
   expect_true(all(c("subclass", "supertype") %in% obj$getGroups()))
+  expect_null(obj$meta_data$nUMI)
   expect_equal(tolower(obj$availableProjections()), "umap")
   expect_equal(obj$availableSpatial(), c("s1", "s2"))
   section <- obj$getSpatialData("s1")
-  expect_equal(as.matrix(section$expression), as.matrix(counts[, obs$section == "s1"]))
+  expect_equal(
+    as.matrix(section$expression),
+    as.matrix(counts[, obs$section == "s1"])
+  )
   expect_true(
     "license" %in% obj$getExtraMaterial()$tables$data_provenance$field
   )
@@ -594,7 +597,7 @@ test_that("Kukanja Viewer drops brain cells from expression and embeddings toget
   spec <- env$.kukanja_specs()$eae
   x <- matrix(1:6, 3)
   sce <- SingleCellExperiment::SingleCellExperiment(
-    list(X = t(x)),
+    list(X = Matrix::Matrix(t(x), sparse = TRUE)),
     colData = S4Vectors::DataFrame(
       region = c("L", "B", "T"),
       sample_id = letters[1:3]
@@ -603,10 +606,20 @@ test_that("Kukanja Viewer drops brain cells from expression and embeddings toget
   )
   spec$numbers <- NULL
   spec$groups <- spec$groups[c("section", "region")]
+  S4Vectors::metadata(sce)$group_colors <- list(sample_id = c(a = "#123456"))
   out <- env$.kukanja_viewer_sce(sce, spec)
   expect_equal(out$section, c("a", "c"))
   expect_equal(SingleCellExperiment::reducedDim(out, "spatial")[, 2], -c(8, 12))
-  expect_equal(SummarizedExperiment::assay(out), t(x[c(1, 3), ]))
+  expect_equal(out$nUMI, c(5, 9))
+  expect_equal(out$nGene, c(2, 2))
+  expect_equal(
+    as.matrix(SummarizedExperiment::assay(out)),
+    t(log1p(x[c(1, 3), ] / c(5, 9) * 1e4))
+  )
+  expect_identical(
+    S4Vectors::metadata(out)$group_colors$section,
+    c(a = "#123456")
+  )
   expect_equal(SingleCellExperiment::reducedDimNames(out), c("umap", "spatial"))
 })
 

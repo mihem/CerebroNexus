@@ -385,38 +385,17 @@ demo_log_normalize <- function(counts, scale = 1e4) {
   counts
 }
 
-# Retain the full group rankings without loading millions of repeated gene
-# and cluster names on every open. Only use on a newly staged H5 export.
-demo_store_summaries <- function(object, path) {
-  backend <- object$getExpressionBackend()
-  file <- file.path(dirname(path), backend$location)
+demo_publish_h5 <- function(path, id, object, input, viewer_dir) {
+  # Keep ordinary CRB tables. Factors avoid decoding millions of repeated
+  # gene and group labels each time a large demo opens.
   genes <- object$getGeneNames()
   for (field in c("most_expressed_genes", "mean_expression")) {
-    tables <- object[[field]]
-    for (group in names(tables)) {
-      tab <- tables[[group]]
-      labels <- unique(tab$cluster)
-      index <- match(tab$gene, genes)
-      stopifnot(
-        !anyNA(index),
-        identical(tab$cluster, rep(labels, each = length(genes)))
-      )
-      key <- paste(field, group, sep = "_")
-      rhdf5::h5write(index, file, paste0(key, "_gene"), level = 1L)
-      rhdf5::h5write(tab[[3L]], file, key, level = 1L)
-      object[[field]][[group]] <- structure(
-        list(key = key, labels = labels, metric = names(tab)[3L]),
-        class = "cerebro_h5_summary"
-      )
-    }
+    object[[field]] <- lapply(object[[field]], function(tab) {
+      tab$cluster <- factor(tab$cluster, levels = unique(tab$cluster))
+      tab$gene <- factor(tab$gene, levels = genes)
+      tab
+    })
   }
-  digest <- unname(tools::md5sum(file))
-  object$setExpressionBackend("h5", backend$location, digest)
-  CerebroNexus:::.rememberExpressionSidecar(file, digest)
-}
-
-demo_publish_h5 <- function(path, id, object, input, viewer_dir) {
-  demo_store_summaries(object, path)
   demo_finish_viewer(path, id, object, input)
   backend <- object$getExpressionBackend()
   demo_publish_dir(dirname(path), viewer_dir, paste(id, "viewer"))
@@ -435,6 +414,10 @@ demo_finish_viewer <- function(
   object = CerebroNexus::readCerebro(path),
   input
 ) {
+  if (id %in% c("allen", "tcell")) {
+    # These inputs have no raw counts. Summing normalized values is not UMI QC.
+    object$meta_data$nUMI <- NULL
+  }
   credit <- switch(
     id,
     "1m" = c(
@@ -515,10 +498,11 @@ demo_finish_viewer <- function(
         basename(input),
         switch(
           id,
+          "1m" = "Raw counts",
           allen = "Allen log2 expression",
           ren = "Authors' normalized X",
           eae = ,
-          ms = "Authors' h5ad X",
+          ms = "log1p(counts per 10,000)",
           "Normalized expression"
         ),
         paste(object$availableProjections(), collapse = ", "),

@@ -845,7 +845,7 @@ Cerebro <- R6::R6Class(
           call. = FALSE
         )
       }
-      private$groupSummary(self$most_expressed_genes[[group_name]])
+      return(self$most_expressed_genes[[group_name]])
     },
 
     #' @description
@@ -890,7 +890,7 @@ Cerebro <- R6::R6Class(
           call. = FALSE
         )
       }
-      private$groupSummary(self$mean_expression[[group_name]])
+      return(self$mean_expression[[group_name]])
     },
 
     #' @description
@@ -1684,26 +1684,6 @@ Cerebro <- R6::R6Class(
 
   ## private fields and methods
   private = list(
-    ## Large H5 demos keep the ranked gene indices and values beside X.
-    ## The CRB carries only the labels. Ordinary tables pass through.
-    groupSummary = function(table) {
-      if (!inherits(table, "cerebro_h5_summary")) return(table)
-      path <- HDF5Array::path(self$expression)
-      genes <- self$getGeneNames()
-      index <- as.vector(rhdf5::h5read(path, paste0(table$key, "_gene")))
-      values <- as.vector(rhdf5::h5read(path, table$key))
-      stopifnot(length(index) == length(genes) * length(table$labels),
-                length(values) == length(index))
-      result <- data.frame(
-        cluster = rep(table$labels, each = length(genes)),
-        gene = genes[index],
-        value = values,
-        stringsAsFactors = FALSE
-      )
-      names(result)[3L] <- table$metric
-      result
-    },
-
     ## The spatial image checks of `.normalizeEmbeddedSpatialImages()`, as a
     ## copy that needs no CerebroNexus namespace (set in `initialize()`).
     normalizeSpatialImages = NULL,

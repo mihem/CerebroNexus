@@ -391,7 +391,8 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
 
   obs <- .tcell_metadata(meta, file.path(work, "data/metaInfo"))
   obs$nGene <- as.integer(diff(expr@p))
-  obs$nUMI <- Matrix::colSums(expr)
+  # Streaming requires both QC fields. The atlas supplies no UMI counts.
+  obs$nUMI <- NA_real_
 
   message("Computing Harmony UMAP for pan-cancer T-cell atlas...")
   task <- .tcell_harmony_umap(expr, obs$dataset)

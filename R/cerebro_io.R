@@ -1585,15 +1585,6 @@ readCerebro <- function(file) {
   if (identical(.cerebroBackend(serialized)$type, "embedded")) {
     .loadMatrixFor(object$expression)
   }
-  # Preserve direct access to the documented lists of data frames. The
-  # standalone Viewer uses the per-group getters on the payload instead.
-  if (any(vapply(object$mean_expression, inherits, logical(1), "cerebro_h5_summary"))) {
-    load_table <- object$.__enclos_env__$private$groupSummary
-    means <- object$mean_expression
-    most <- object$most_expressed_genes
-    delayedAssign("mean_expression", lapply(means, load_table), assign.env = object)
-    delayedAssign("most_expressed_genes", lapply(most, load_table), assign.env = object)
-  }
   object
 }
 

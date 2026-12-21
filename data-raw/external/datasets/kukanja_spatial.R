@@ -294,7 +294,16 @@ prepare_builder_kukanja <- function(
     spec$numbers
   )]
   names(meta) <- c(names(spec$groups), spec$numbers)
+  counts <- SummarizedExperiment::assay(sce, "X")
+  meta$nUMI <- Matrix::colSums(counts)
+  meta$nGene <- diff(counts@p)
+  SummarizedExperiment::assay(sce, "X") <- demo_log_normalize(counts)
   SummarizedExperiment::colData(sce) <- droplevels(meta)
+  colors <- S4Vectors::metadata(sce)$group_colors
+  S4Vectors::metadata(sce)$group_colors <- Map(function(column, values) {
+    palette <- colors[[column]]
+    palette[names(palette) %in% values]
+  }, spec$groups, as.list(meta)[names(spec$groups)])
   dims <- SingleCellExperiment::reducedDims(sce)
   xy <- dims$xy_loc[, 1:2, drop = FALSE]
   xy[, 2L] <- -xy[, 2L]
