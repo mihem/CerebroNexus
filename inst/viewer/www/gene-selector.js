@@ -48,14 +48,35 @@
     picker._cerebroMatchInstalled = true;
     var refresh = picker.refreshOptions;
     picker.refreshOptions = function () {
-      var result = refresh.apply(this, arguments);
       var text = this.$control_input.val().trim();
-      if (!text || !this._cerebroGeneChoicesReady) return result;
-      var match = this._cerebroGeneIndex.get(text.toLowerCase());
-      if (match === undefined) return result;
+      var match = text && this._cerebroGeneChoicesReady
+        ? this._cerebroGeneIndex.get(text.toLowerCase()) : undefined;
+      if (match === undefined) return refresh.apply(this, arguments);
+
+      // Hide Add for collisions without disabling createItem for pasted lists.
+      var show = this.settings.showAddOptionOnCreate;
+      if (match === null) this.settings.showAddOptionOnCreate = false;
+      try {
+        var result = refresh.apply(this, arguments);
+      } finally {
+        this.settings.showAddOptionOnCreate = show;
+      }
       var choice = this.getOption(match === null ? text : match);
       this.setActiveOption(choice.length ? choice : null, false);
       return result;
+    };
+
+    // Selectize only moves from an active row. Start at either end.
+    var keyDown = picker.onKeyDown;
+    picker.onKeyDown = function (event) {
+      if (this.isOpen && !this.$activeOption && !this.isLocked &&
+          (event.keyCode === 38 || event.keyCode === 40)) {
+        var rows = this.$dropdown_content.find('[data-selectable]');
+        this.ignoreHover = true;
+        this.setActiveOption(rows.eq(event.keyCode === 38 ? -1 : 0), true);
+        return event.preventDefault();
+      }
+      return keyDown.apply(this, arguments);
     };
   }
 

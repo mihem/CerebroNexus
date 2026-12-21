@@ -52,7 +52,7 @@ test_that("a typed gene is highlighted and chosen by Enter, also when typed earl
     "const settle = () => new Promise(resolve => setTimeout(resolve, 50));",
     "const type = (s, text) => { s.$control_input.val(text);",
     "  s.$control_input[0].dispatchEvent(new Event('input', {bubbles: true})); };",
-    "const enter = s => { const e = $.Event('keydown'); e.keyCode = e.which = 13;",
+    "const key = (s, code = 13) => { const e = $.Event('keydown'); e.keyCode = e.which = code;",
     "  s.$control_input.trigger(e); };",
     "const active = s => s.$activeOption && s.$activeOption.attr('data-value');",
     "const genes = document.getElementById('expression_genes_input');",
@@ -62,19 +62,26 @@ test_that("a typed gene is highlighted and chosen by Enter, also when typed earl
     "binding.receiveMessage(genes, {cerebro_gene_choices: 'list'});",
     "window.releaseList(); await settle();",
     "const early = {options: Object.keys(s.options).length, active: active(s)};",
-    "enter(s); early.chosen = s.getValue(); s.blur();",
+    "key(s); early.chosen = s.getValue().slice(); s.clear();",
+    "type(s, 'pisd'); key(s);",
+    "const ambiguous = !s.items.length && !s.$dropdown_content.find('.create').length;",
+    "key(s, 40); const down = active(s);",
+    "type(s, 'pis'); type(s, 'pisd'); key(s, 38); key(s);",
+    "const up = s.items[0]; s.clear();",
+    "s.$control_input.val('CD4,UNKNOWN').trigger('paste'); await settle();",
+    "const pasted = s.items.slice(); s.blur();",
     ## Typed into a channel once the list is in.
     "const channel = document.getElementById('expression_rgb_gene_r');",
     "const r = channel.selectize;",
     "binding.receiveMessage(channel, {cerebro_gene_choices: 'list', value: ''});",
     "await settle();",
     "r.focus(); type(r, 'C'); type(r, 'CD'); type(r, 'CD2');",
-    "const ready = {active: active(r)}; enter(r); ready.chosen = r.getValue();",
+    "const ready = {active: active(r)}; key(r); ready.chosen = r.getValue();",
     "r.clear(); r.focus(); type(r, 'pisd');",
-    "const ambiguous = !active(r);",
-    "type(r, 'PISD'); enter(r); const upper = r.getValue();",
-    "r.clear(); r.focus(); type(r, 'Pisd'); enter(r);",
-    "return {early, ready, ambiguous, upper, mixed: r.getValue()};",
+    "const noDefault = !active(r);",
+    "type(r, 'PISD'); key(r); const upper = r.getValue();",
+    "r.clear(); r.focus(); type(r, 'Pisd'); key(r);",
+    "return {early, ready, ambiguous, down, up, pasted, noDefault, upper, mixed: r.getValue()};",
     "})()"
   ))
   expect_equal(result$early$options, 1007)
@@ -83,6 +90,9 @@ test_that("a typed gene is highlighted and chosen by Enter, also when typed earl
   expect_identical(result$ready$active, "CD2")
   expect_identical(result$ready$chosen, "CD2")
   expect_true(result$ambiguous)
+  expect_true(result$noDefault)
+  expect_setequal(c(result$down, result$up), c("Pisd", "PISD"))
+  expect_identical(unlist(result$pasted), c("CD4", "UNKNOWN"))
   expect_identical(result$upper, "PISD")
   expect_identical(result$mixed, "Pisd")
 })
