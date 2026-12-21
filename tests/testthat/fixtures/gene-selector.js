@@ -20,6 +20,7 @@ const selectize = {
     this.items=(Array.isArray(value)?value:value?[value]:[]).filter(v=>this.options[v]);
     if(!silent) changes.push(this.getValue());
   },
+  $control_input: {val: () => ''},
   refreshOptions(open) { if (open) refreshed++; }
 };
 const element={id:'expression_genes_input',selectize};

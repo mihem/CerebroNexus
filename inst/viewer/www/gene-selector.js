@@ -30,6 +30,35 @@
     return !!selectize && selectize._cerebroGeneChoicesReady === true;
   }
 
+  // Reuse the same folded index across pickers. A null entry requires
+  // an explicit choice, so Enter cannot take the first row by file order.
+  var indexes = new WeakMap();
+  function installMatching(picker, genes) {
+    if (!indexes.has(genes)) {
+      var index = new Map();
+      genes.forEach(function (gene) {
+        var key = gene.toLowerCase();
+        if (!index.has(key)) index.set(key, gene);
+        else if (index.get(key) !== gene) index.set(key, null);
+      });
+      indexes.set(genes, index);
+    }
+    picker._cerebroGeneIndex = indexes.get(genes);
+    if (picker._cerebroMatchInstalled) return;
+    picker._cerebroMatchInstalled = true;
+    var refresh = picker.refreshOptions;
+    picker.refreshOptions = function () {
+      var result = refresh.apply(this, arguments);
+      var text = this.$control_input.val().trim();
+      if (!text || !this._cerebroGeneChoicesReady) return result;
+      var match = this._cerebroGeneIndex.get(text.toLowerCase());
+      if (match === undefined) return result;
+      var choice = this.getOption(match === null ? text : match);
+      this.setActiveOption(choice.length ? choice : null, false);
+      return result;
+    };
+  }
+
   function receive(element, message) {
     var selectize = element.selectize;
     var token = selectize._cerebroGeneChoicesToken = {};
@@ -49,6 +78,7 @@
     geneList(message.cerebro_gene_choices).then(function (genes) {
       if (token !== selectize._cerebroGeneChoicesToken) return;
       selectize.addOption(genes.map(function (gene) { return option(selectize, gene); }));
+      installMatching(selectize, genes);
       selectize._cerebroGeneChoicesReady = true;
       // Search what was typed while the list was on its way.
       if (selectize.isFocused) selectize.refreshOptions(true);

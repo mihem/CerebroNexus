@@ -35,7 +35,7 @@ test_that("a typed gene is highlighted and chosen by Enter, also when typed earl
     "const selectBinding = {name: 'shiny.selectInput', receiveMessage: function () {}};",
     "window.Shiny = {inputBindings: {getBindings: () => [{binding: selectBinding}]}};",
     "window.genes = Array.from({length: 999}, (_, i) => 'A' + String(i).padStart(4, '0'))",
-    "  .concat(['ABCD4']).concat(['CD2', 'CD4', 'CD40', 'CD44', 'CD8A']).sort();",
+    "  .concat(['ABCD4', 'Pisd', 'PISD']).concat(['CD2', 'CD4', 'CD40', 'CD44', 'CD8A']).sort();",
     "window.fetch = () => new Promise(resolve => {",
     "  window.releaseList = () => resolve({ok: true, json: () => Promise.resolve(window.genes)});",
     "});",
@@ -70,12 +70,19 @@ test_that("a typed gene is highlighted and chosen by Enter, also when typed earl
     "await settle();",
     "r.focus(); type(r, 'C'); type(r, 'CD'); type(r, 'CD2');",
     "const ready = {active: active(r)}; enter(r); ready.chosen = r.getValue();",
-    "return {early, ready};",
+    "r.clear(); r.focus(); type(r, 'pisd');",
+    "const ambiguous = !active(r);",
+    "type(r, 'PISD'); enter(r); const upper = r.getValue();",
+    "r.clear(); r.focus(); type(r, 'Pisd'); enter(r);",
+    "return {early, ready, ambiguous, upper, mixed: r.getValue()};",
     "})()"
   ))
-  expect_equal(result$early$options, 1005)
+  expect_equal(result$early$options, 1007)
   expect_identical(result$early$active, "CD4")
   expect_identical(unlist(result$early$chosen), "CD4")
   expect_identical(result$ready$active, "CD2")
   expect_identical(result$ready$chosen, "CD2")
+  expect_true(result$ambiguous)
+  expect_identical(result$upper, "PISD")
+  expect_identical(result$mixed, "Pisd")
 })
