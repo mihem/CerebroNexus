@@ -158,6 +158,7 @@ test_that("ambiguous legacy pct values reach the table without unit conversion",
     "most_expressed_genes_group",
     "most_expressed_genes_metric",
     "most_expressed_genes_show_all",
+    "most_expressed_genes_grouped",
     "most_expressed_genes_subgroup",
     "most_expressed_genes_metric_choices",
     "most_expressed_genes_default_metric",
@@ -305,6 +306,12 @@ test_that("most expressed genes draw the first table before its controls bind", 
       invisible(output$most_expressed_genes_table)
       expect_identical(scope$renders, 2L)
       expect_identical(scope$shown$gene, "X")
+      session$setInputs(most_expressed_genes_selected_group = "sample")
+      invisible(output$most_expressed_genes_table)
+      expect_identical(scope$shown$gene, "X")
+      session$setInputs(most_expressed_genes_table_filter_switch = TRUE)
+      invisible(output$most_expressed_genes_table)
+      expect_identical(scope$shown$gene, c("X", "Y"))
     }
   )
 })
