@@ -244,10 +244,10 @@
   verbose = FALSE
 ) {
   images_dir <- file.path(path, "images")
-  if (isFALSE(which) || !dir.exists(images_dir)) {
+  if (!dir.exists(images_dir)) {
     return(list())
   }
-  if (!requireNamespace("png", quietly = TRUE)) {
+  if (!isFALSE(which) && !requireNamespace("png", quietly = TRUE)) {
     message(
       "[INFO] The 'png' package is needed to embed tissue images; they were skipped."
     )
@@ -291,6 +291,17 @@
     ) {
       next
     }
+    to_system <- .sdAffine(level$coordinateTransformations, axes)
+    placed <- systems[[target]]
+    shape_to_system <- shape_meta[[target]]
+    if (is.null(to_system) || is.null(placed) || is.null(shape_to_system)) {
+      next
+    }
+    ## Identify pixel sections without decoding the image arrays.
+    if (isFALSE(which)) {
+      result[[region]] <- TRUE
+      next
+    }
     pixels <- .zarrReadArray(level_path, array_node)
     ## dim (x, y, c) -> (y, x, c), the picture as rows then columns
     order <- match(c("y", "x", "c"), rev(axes))
@@ -305,12 +316,6 @@
     height <- dim(pixels)[[1L]]
     width <- dim(pixels)[[2L]]
 
-    to_system <- .sdAffine(level$coordinateTransformations, axes)
-    placed <- systems[[target]]
-    shape_to_system <- shape_meta[[target]]
-    if (is.null(to_system) || is.null(placed) || is.null(shape_to_system)) {
-      next
-    }
     corners <- rbind(c(0, 0, 1), c(width, height, 1))
     mapped <- t(solve(shape_to_system) %*% placed %*% to_system %*% t(corners))
     bounds <- c(
@@ -622,13 +627,15 @@ readSpatialDataAsSCE <- function(
     spatial_images,
     verbose
   )
+  pixel_sections <- names(images)
+  if (isFALSE(spatial_images)) images <- list()
   ## Pictures and spots share the store's pixel frame, rows counting downwards.
   ## When every section has its picture, put both in the Viewer's upright frame
   ## (y = -row), as the other Visium readers do.
   if (
-    length(images) &&
+    length(pixel_sections) &&
       !is.null(coordinates) &&
-      all(unique(cell_region[!is.na(cell_region)]) %in% names(images))
+      all(unique(cell_region[!is.na(cell_region)]) %in% pixel_sections)
   ) {
     coordinates <- .spatialPixelFlipY(coordinates)
     images <- lapply(images, lapply, function(image) {

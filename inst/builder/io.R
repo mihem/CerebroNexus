@@ -1913,6 +1913,11 @@ builder_normalize_legacy_seurat_images <- function(object) {
       dropped_reasons[[nm]] <- paste(as.character(upgraded_valid), collapse = "; ")
     }
   }
+  if (length(dropped)) {
+    warning("Skipped invalid Seurat images: ", paste(
+      dropped, unlist(dropped_reasons), sep = ": ", collapse = "; "
+    ), call. = FALSE)
+  }
   if (length(repaired) || length(dropped)) {
     object@images <- images[keep_idx]
     attr(object, "builder_image_normalization") <- list(

@@ -449,21 +449,24 @@
     return {xmin: cx - width / 2, xmax: cx + width / 2,
       ymin: cy - height / 2, ymax: cy + height / 2};
   }
-  // World rectangle for the preview camera. Fit the bounds as the points are
-  // currently turned, so a wide workspace is actually used by the tissue
-  // instead of reserving a square as large as the diagonal at every angle.
-  // Rotation therefore refits the camera (and the image moves with it).
-  function cameraView(bounds, width, height, scale, degrees) {
+  function cameraView(bounds, width, height, scale) {
     scale = finite(scale, 1);
     if (scale <= 0) scale = 1;
+    var cx = (bounds.xmin + bounds.xmax) / 2;
+    var cy = (bounds.ymin + bounds.ymax) / 2;
+    var half = Math.max(
+      Math.hypot(bounds.xmax - bounds.xmin, bounds.ymax - bounds.ymin) *
+        scale / 2,
+      0.5
+    );
     return viewportLayout(
-      bounds,
-      finite(degrees, 0),
+      {xmin: cx - half, xmax: cx + half, ymin: cy - half, ymax: cy + half},
+      0,
       width,
       height,
       VIEWER_POINT_PADDING,
       0,
-      scale
+      1
     ).imageFitView;
   }
   function viewportLayout(bounds, degrees, width, height, pad, imagePad, scale) {
@@ -648,8 +651,7 @@
       pointScale
     );
     var persistedView = persistedLayout.imageFitView;
-    // The View area follows the rotation; both it and the camera fit the
-    // current canvas aspect so a wide preview is used by the section itself.
+    // The View area rotates with the points. The camera stays fixed.
     var publishedLayout = viewportLayout(
       persistedView,
       0,
@@ -660,12 +662,12 @@
       1
     );
     var layout = viewportLayout(
-      cameraView(activeBounds, viewportWidth, viewportHeight, pointScale, angle),
+      cameraView(activeBounds, viewportWidth, viewportHeight, pointScale),
       0,
       cssWidth,
       cssHeight,
-      inSubset ? 8 : 6,
-      0,
+      inSubset ? 8 : pad,
+      inSubset ? 0 : IMAGE_EDGE_PADDING,
       1
     );
     var scale = layout.scale, screen = layout.screen;
@@ -847,10 +849,10 @@
     if (region.polygons.length) {
       var prefix = plural(region.polygons.length, "shape") + " drawn. ";
       if (region.drawing) {
-        return prefix + "Click to start another, or choose \"Keep cells inside\"" +
+        return prefix + "Click to start another, or choose \"Create subset\"" +
           (hasStored ? " to replace the stored region." : ".");
       }
-      return prefix + "Choose \"Keep cells inside\" to " +
+      return prefix + "Choose \"Create subset\" to " +
         (hasStored ? "replace the stored region." : "apply.");
     }
     if (region.drawing) {
@@ -1131,7 +1133,7 @@
         1
       );
       var local = viewportLayout(
-        cameraView(bounds, legacyPanelWidth, legacyPlotHeight, pointScale, angle),
+        cameraView(bounds, legacyPanelWidth, legacyPlotHeight, pointScale),
         0,
         panelWidth,
         panelHeight,

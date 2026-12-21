@@ -1069,7 +1069,7 @@ test_that("un-upgradable @images entries are isolated in memory with provenance"
   object <- trekker_object()
   broken <- structure(list(bad = TRUE), class = "BrokenLegacyImage")
   object@images$corrupt <- broken
-  res <- builder_normalize_legacy_seurat_images(object)
+  expect_warning(res <- builder_normalize_legacy_seurat_images(object), "corrupt")
   expect_identical(res$dropped, "corrupt")
   expect_false("corrupt" %in% names(res$object@images))
   expect_true("slice1" %in% names(res$object@images))
@@ -1083,6 +1083,7 @@ test_that("builder_region_crop_images crops and masks background images to the d
   on.exit(unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
   img_path <- file.path(tmp, "tissue.png")
   arr <- array(0.5, dim = c(100L, 100L, 3L))
+  arr[56L, 61L, 1L] <- 1
   png::writePNG(arr, img_path)
   rec <- list(
     source_path = img_path,
@@ -1096,8 +1097,8 @@ test_that("builder_region_crop_images crops and masks background images to the d
     dy = 0,
     scale = 1,
     rotation = 0,
-    flip_x = FALSE,
-    flip_y = FALSE,
+    flip_x = TRUE,
+    flip_y = TRUE,
     image_label = "tissue.png",
     source = list(name = "tissue.png", type = "image/png")
   )
@@ -1127,4 +1128,6 @@ test_that("builder_region_crop_images crops and masks background images to the d
   expect_equal(out_arr[1L, 1L, 4L], 0)
   ## Center of the triangle is inside (opaque).
   expect_equal(out_arr[35L, 20L, 4L], 1)
+  expect_equal(out_arr[25L, 20L, 1L], 1)
+  expect_false(res$flip_x || res$flip_y)
 })

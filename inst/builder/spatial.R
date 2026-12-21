@@ -1115,7 +1115,7 @@ builder_region_subset_apply <- function(
 
 #' Crop aligned spatial background images to the drawn region polygons during
 #' Build. Returns an updated image collection (falling back to the original
-#' record if an image cannot be decoded or is rotated/flipped).
+#' record if an image cannot be decoded or is rotated).
 builder_region_crop_images <- function(
   images,
   region_subset,
@@ -1223,7 +1223,8 @@ builder_region_crop_images <- function(
       }
       rot <- as.numeric(record$rotation %||% 0)
       if (!is.finite(rot)) rot <- 0
-      if (abs(rot) > 1e-6 || isTRUE(record$flip_x) || isTRUE(record$flip_y)) {
+      if (abs(rot) > 1e-6) {
+        warning("Keeping the full rotated image: ", section, "/", label, call. = FALSE)
         next
       }
       b <- record$base_bounds
@@ -1261,7 +1262,9 @@ builder_region_crop_images <- function(
       if (c2 < c1 || r2 < r1) {
         next
       }
-      cropped <- rgba[r1:r2, c1:c2, , drop = FALSE]
+      rows <- if (isTRUE(record$flip_y)) H + 1L - (r1:r2) else r1:r2
+      cols <- if (isTRUE(record$flip_x)) W + 1L - (c1:c2) else c1:c2
+      cropped <- rgba[rows, cols, , drop = FALSE]
       ch <- dim(cropped)[[1L]]
       cw <- dim(cropped)[[2L]]
       if (as.numeric(ch) * as.numeric(cw) <= 4000000) {
@@ -1291,6 +1294,7 @@ builder_region_crop_images <- function(
       new_xmax <- ixmin + c2 / W * (ixmax - ixmin)
       new_ymax <- iymax - (r1 - 1) / H * (iymax - iymin)
       new_ymin <- iymax - r2 / H * (iymax - iymin)
+      record$flip_x <- record$flip_y <- FALSE
       record$source_path <- out_path
       record$source_content_md5 <- tolower(unname(as.character(
         tools::md5sum(out_path)
@@ -1320,12 +1324,7 @@ builder_region_crop_images <- function(
         ymin = new_ymin,
         ymax = new_ymax
       )
-      record$viewport_bounds <- list(
-        xmin = new_xmin,
-        xmax = new_xmax,
-        ymin = new_ymin,
-        ymax = new_ymax
-      )
+      record$bounds <- record$viewport_bounds <- record$base_bounds
       record$dx <- 0
       record$dy <- 0
       record$scale <- 1

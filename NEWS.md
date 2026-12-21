@@ -1,9 +1,9 @@
 # CerebroNexus 8.6.0
 
 - **Keep one tissue of a spatial slide in the Builder.** In the Spatial
-  alignment card, "Keep a region" draws one or more shapes on the cells of
+  alignment card, "Draw subset" draws one or more shapes on the cells of
   the section on screen (Slide-seq/Trekker slides with several tissues,
-  Visium, Xenium, ...). "Keep cells inside" stores the shapes with the
+  Visium, Xenium, ...). "Create subset" stores the shapes with the
   dataset, and the built CRB then contains only those cells: expression,
   metadata, coordinates, projections, selected analyses and the Trekker
   content follow the kept cells, pre-existing whole-slide analysis tables
@@ -11,7 +11,9 @@
   a cell are no longer listed. Shapes are stored in the section's own
   coordinates, so rotating or scaling the points afterwards does not move
   them, and any section rotation, scale and aligned histology image keep
-  their pre-cut frame; "Clear section" and "Clear all" remove them again.
+  their pre-cut frame. "Clear" and "Clear all" remove the shapes.
+  Flipped pictures are cropped. For rotated pictures the Builder warns
+  that it keeps the full image.
   Other sections keep all their cells. The regions are saved with the
   Project. A region cannot yet be combined with trajectories or immune
   repertoire tables, and the Moran's I and per-type summaries of a Trekker
@@ -33,7 +35,7 @@
   use `(column, -row)` so they line up with the tissue picture without a
   `flip_y` setting. Remove any compensating `flip_y = TRUE` on new exports
   to avoid flipping the picture twice.
-  The Builder also restores its full-width dataset rail and refines the
+- The Builder restores its full-width dataset rail and refines the
   Configure and Review layouts.
 - **Builder: what the 12 data sets needed.**
   - The plan keeps the full section names (the preview cap of 32 is only for

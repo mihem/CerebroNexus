@@ -1803,6 +1803,7 @@ builder_dataset_profile <- function(object, source) {
     character(1)
   )
   spatial_summary <- list(
+    coordinate_frame = object@misc$spatial_coordinate_frame,
     section_count = spatial_fact$section_count,
     sections = spatial_sections,
     section_names = spatial_fact[["section_names"]] %||% spatial_sections,

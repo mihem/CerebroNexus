@@ -204,40 +204,7 @@ viewerLinkDemoPictures <- function(options, label, images, root, folder) {
   options
 }
 
-## The multi-section Visium demos run-demo.R built with the Builder: each
-## demo.rds (prepareViewerVisiumDemoData()) names its CRB, the picture of every
-## section and the display settings the Builder chose, Spatial opening as the
-## grid. `files` lists them, separated by the path separator.
-##
-## The Viewer serves pictures only from its own spatial-assets folder, so each
-## demo's pictures are linked there (copied where a link cannot be made), under
-## spatial-assets/demo-visium/<CRB name>.
-viewerAddVisiumDemos <- function(
-  options,
-  files = Sys.getenv("CEREBRO_VISIUM_DEMOS", unset = "")
-) {
-  files <- strsplit(files, .Platform$path.sep, fixed = TRUE)[[1L]]
-  for (file in files[nzchar(files)]) {
-    root <- dirname(normalizePath(file, mustWork = TRUE))
-    demo <- readRDS(file)
-    label <- demo$label
-    options <- viewerAddDemoDataset(
-      options,
-      file.path(root, demo$crb),
-      label,
-      demo$point_size %||% 4,
-      demo$point_opacity %||% 1
-    )
-    options <- viewerLinkDemoPictures(
-      options,
-      label,
-      demo$spatial_images,
-      root,
-      file.path("demo-visium", sub("[.]crb$", "", demo$crb))
-    )
-    options[["spatial_image_settings"]][[label]] <- demo$spatial_image_settings
-    options[["viewer_content"]][[label]] <- demo$viewer_content
-  }
+viewerAddVisiumDemos <- function(options) {
   visium_vars <- c(
     CEREBRO_VISIUM_DLPFC_DEMO_CRB = "Human DLPFC (12 Visium sections)",
     CEREBRO_VISIUM_MOUSE_BRAIN_DEMO_CRB = "Mouse brain sagittal (4 Visium sections)",

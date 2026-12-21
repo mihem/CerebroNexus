@@ -102,6 +102,25 @@ test_that("resume applies its verified configuration directly", {
   expect_identical(resumed$snapshot, loaded$snapshot)
   expect_identical(resumed$revision, saved$revision)
 
+  # A pre-8.6 Project has no frame marker. Mirror only the Visium section.
+  loaded$dataset_profile$spatial$coordinate_frame <- c(slice = "pixels_y_negated")
+  old <- list(base_bounds = list(ymin = 2, ymax = 10), dy = 1, rotation = 30, flip_y = TRUE)
+  legacy <- record
+  legacy$runtime_restore_status$configuration_entry$settings$images <- list(
+    slice = list(photo = old), other = list(photo = old)
+  )
+  migrated <- runtime$builder_project_finalize_loaded_entry(loaded, legacy, root)
+  images <- migrated$settings$images
+  expect_identical(images$other$photo, old)
+  expect_identical(images$slice$photo, list(
+    base_bounds = list(ymin = -10, ymax = -2), dy = -1, rotation = -30, flip_y = FALSE
+  ))
+  legacy$runtime_restore_status$configuration_entry <- runtime$builder_project_configuration_entry(migrated)
+  expect_identical(
+    runtime$builder_project_finalize_loaded_entry(loaded, legacy, root)$settings$images,
+    images
+  )
+
   expect_false(exists(
     "builder_project_hydrate_pending_entries",
     envir = runtime,

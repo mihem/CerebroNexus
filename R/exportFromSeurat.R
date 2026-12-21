@@ -1232,11 +1232,18 @@ exportFromSeurat <- function(
           ## before applying any user-specified transform.
           visium_slice <- !image_name %in% reduction_names &&
             .isSeuratVisiumImage(object[[image_name]])
+          frames <- object@misc$spatial_coordinate_frame
           if (visium_slice) {
             spatial_data$coordinates$y <- -spatial_data$coordinates$y
             if ("y" %in% names(spatial_data$boundaries)) {
               spatial_data$boundaries$y <- -spatial_data$boundaries$y
             }
+          }
+          if (visium_slice || (
+            !image_name %in% reduction_names &&
+            is.character(frames) && image_name %in% names(frames) &&
+            .isSpatialPixelFrame(frames[[image_name]])
+          )) {
             spatial_data$coordinate_frame <- .spatialPixelFrame()
           }
 
@@ -1295,10 +1302,10 @@ exportFromSeurat <- function(
             coordinate_transform$coordinate_fingerprint_version <- 2L
             coordinate_transform$source_coordinate_fingerprint <-
               source_coordinate_fingerprint
-            if (visium_slice && (coordinate_transform$rotation_degrees %% 360 != 0 ||
-                coordinate_transform$scale != 1)) {
+            if (coordinate_transform$rotation_degrees %% 360 != 0 ||
+                coordinate_transform$scale != 1) {
               spatial_data$coordinate_frame <- NULL
-              if (verbose) message("[INFO] Skipping the native Visium picture for transformed slice ", image_name, ".")
+              if (visium_slice && verbose) message("[INFO] Skipping the native Visium picture for transformed slice ", image_name, ".")
             }
             spatial_data$coordinate_transform <- coordinate_transform
           }
@@ -1338,6 +1345,23 @@ exportFromSeurat <- function(
         image_name,
         names(misc_spatial_images)
       )]
+      argument_images <- path_spatial_images[image_name]
+      if (isTRUE(visium_slice)) {
+        flip_bounds <- function(image, key) {
+          bounds <- image[[key]]
+          if (all(c("ymin", "ymax") %in% names(bounds))) {
+            image[[key]][["ymin"]] <- -bounds[["ymax"]]
+            image[[key]][["ymax"]] <- -bounds[["ymin"]]
+          }
+          image
+        }
+        declared_images[[image_name]] <- lapply(
+          declared_images[[image_name]], flip_bounds, "histology_image_bounds"
+        )
+        argument_images[[image_name]] <- lapply(
+          argument_images[[image_name]], flip_bounds, "bounds"
+        )
+      }
       ## A Visium slice brings its own tissue picture, unless the caller
       ## declared pictures for it.
       if (
@@ -1356,44 +1380,12 @@ exportFromSeurat <- function(
           declared_images[[image_name]] <- picture
         }
       }
-      argument_images <- path_spatial_images[image_name]
-      if (isTRUE(visium_slice) && length(argument_images[[image_name]])) {
-        argument_images[[image_name]] <- lapply(
-          argument_images[[image_name]],
-          function(descriptor) {
-            if (!is.list(descriptor)) return(descriptor)
-            bounds <- descriptor$bounds
-            if (
-              all(c("ymin", "ymax") %in% names(bounds))
-            ) {
-              descriptor$bounds[["ymin"]] <- -bounds[["ymax"]]
-              descriptor$bounds[["ymax"]] <- -bounds[["ymin"]]
-            }
-            descriptor
-          }
-        )
-      }
       merged_images <- .mergeSpatialImageDeclarations(
         declared_images,
         argument_images,
         setNames(list(spatial_data$coordinates), image_name)
       )
       spatial_data$histology_images <- merged_images[[image_name]]
-      ## Sections converted from a Visium SingleCellExperiment keep their spots
-      ## in the negated pixel frame (convertSCEToSeurat() names them); record
-      ## it so the export to h5ad can write pixel rows again. A coordinate
-      ## transform moves the spots out of that frame.
-      frames <- object@misc$spatial_coordinate_frame
-      if (
-        is.character(frames) &&
-          image_name %in% names(frames) &&
-          .isSpatialPixelFrame(frames[[image_name]]) &&
-          !image_name %in% reduction_names &&
-          is.null(spatial_coordinate_transform_specs[[image_name]])
-      ) {
-        spatial_data$coordinate_frame <- .spatialPixelFrame()
-      }
-
       export$addSpatialData(image_name, spatial_data)
 
       if (verbose) {

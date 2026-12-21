@@ -673,7 +673,7 @@ builder_spatial_image_storage_ui <- function(ns, selected = "external") {
   )
 }
 
-## "Keep a region": draw shapes on the cells of the section on screen; the
+## "Draw subset": draw shapes on the cells of the section on screen; the
 ## built CRB then contains only the cells inside. The buttons are plain HTML
 ## handled by www/builder-spatial-canvas.js, which also writes the status line.
 builder_region_panel_ui <- function() {

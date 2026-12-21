@@ -112,11 +112,14 @@ test_that("pictures are placed in the shape coordinates of their section", {
     images$sec1$hires$histology_image
   )))
   expect_identical(dim(array)[1:2], c(40L, 36L))
-  expect_null(
-    quiet(readSpatialDataAsSCE(
-      fixture("small_sd_visium.zarr"),
-      spatial_images = FALSE
-    ))@metadata$spatial_images
+  bare <- quiet(readSpatialDataAsSCE(
+    fixture("small_sd_visium.zarr"),
+    spatial_images = FALSE
+  ))
+  expect_null(bare@metadata$spatial_images)
+  expect_identical(
+    SingleCellExperiment::reducedDim(bare, "spatial"),
+    SingleCellExperiment::reducedDim(sce, "spatial")
   )
 })
 

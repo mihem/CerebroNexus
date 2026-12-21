@@ -166,6 +166,7 @@ test_that("the Seurat route carries the frame into the .crb", {
     experiment_name = "visium",
     organism = "hg",
     groups = "library_id",
+    spatial_coordinate_transforms = list(section1 = list(rotation_degrees = 0, scale = 1)),
     nUMI = "nCount_RNA",
     nGene = "nFeature_RNA",
     viewer_binary = "never"
