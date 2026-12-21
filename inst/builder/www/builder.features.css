@@ -188,10 +188,10 @@
 .spatial-image-file-summary .enhance-tissue-file-action-row {
   margin-top: var(--space-2);
 }
+/* Label and number on the first row, the slider across the second. */
 .spatial-coordinate-control {
   display: grid;
-  grid-template-columns: 4rem minmax(0, 1fr) 5rem;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .spatial-coordinate-control-label {
@@ -200,9 +200,6 @@
   font-size: var(--builder-type-caption);
   font-weight: 600;
   line-height: 1.2;
-  /* A longer label ("Cells shown (%)") wraps inside its column instead of
-     running under the slider's minimum. */
-  overflow-wrap: anywhere;
 }
 .spatial-coordinate-control .form-group { margin: 0; }
 .spatial-coordinate-control-slider { min-width: 0; }
@@ -211,6 +208,7 @@
   margin-bottom: 0;
 }
 .spatial-coordinate-control-slider .irs-single { display: none; }
+.spatial-coordinate-control-number { flex: 0 0 4.5rem; }
 .spatial-coordinate-control-number .form-control {
   height: 1.85rem;
   padding: var(--space-1) var(--space-1);
