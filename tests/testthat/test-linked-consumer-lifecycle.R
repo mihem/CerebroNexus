@@ -220,6 +220,7 @@ test_that("Linked RGB co-expression sends the loaded dataset context", {
       coordviews_visible <- reactive(TRUE)
       cv_expression_cells <- function() NULL
       getNumberOfCells <- function() 2L
+      getGeneNames <- function() "G1"
       cv_gene_values <- function(gene, cells, n) c(1, 4)
       feedback <- list()
       cv_expression_feedback <- function(ok, rgb = FALSE) {
@@ -243,7 +244,7 @@ test_that("Linked RGB co-expression sends the loaded dataset context", {
     {
       session$flushReact()
       expect_length(scope$messages, 0)
-      session$setInputs(coordviews_gene_r = "G1")
+      session$setInputs(coordviews_gene_r = "g1")
       expect_length(scope$messages, 1)
       payload <- scope$messages[[1]]$payload
       expect_identical(scope$messages[[1]]$type, "coordviews_rgbval")

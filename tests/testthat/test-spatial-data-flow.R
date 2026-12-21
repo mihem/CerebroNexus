@@ -245,14 +245,14 @@ test_that("Spatial feature and RGB frames read real expression in canonical row 
       spatial_projection_render_request = 1,
       spatial_projection_to_display = "slice",
       spatial_projection_plot_type = "ImageFeaturePlot",
-      spatial_projection_feature_to_display = "G1"
+      spatial_projection_feature_to_display = "g1"
     )
     frame <- spatial_projection_data_to_plot_raw()
     expect_equal(frame$cells_df$G1, c(1, 2, 3, 4))
     session$setInputs(
       spatial_projection_plot_type = "Co-expression (RGB)",
       spatial_projection_coexpr_r = "G1",
-      spatial_projection_coexpr_g = "G2",
+      spatial_projection_coexpr_g = "g2",
       spatial_projection_coexpr_b = "G1"
     )
     before <- scope$expression_reads

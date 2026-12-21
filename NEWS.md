@@ -38,12 +38,19 @@
 - **Builder: what the 12 data sets needed.**
   - The plan keeps the full section names (the preview cap of 32 is only for
     the screen), so data sets with dozens of sections build.
-  - Features whose names differ only in letter case are different features.
   - Table content the plan filters out stays out of the CRB.
   - Visium sections and their pictures are read from SpatialExperiment, Seurat
     and SpatialData objects.
   - Builder h5ad files are written with the package's AnnData writer, so
     anndata opens them.
+
+# CerebroNexus 8.5.23
+
+- **Gene names that differ only in case stay distinct.** Builder now accepts
+  data sets containing both `Pisd` and `PISD`. Viewer uses the exact spelling
+  first and ignores case only when there is a single match. If you enter
+  `pisd` and both genes exist, choose one from the list with the mouse or
+  use the arrow keys and press Enter.
 
 # CerebroNexus 8.5.22
 

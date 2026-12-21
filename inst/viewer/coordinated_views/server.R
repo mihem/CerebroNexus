@@ -1702,7 +1702,10 @@ observeEvent(
   {
     req(coordviews_visible())
     dataset_context <- viewer_loaded_dataset_context()
-    genes <- unique(input[["coordviews_gene"]])
+    genes <- unique(canonicalGeneSelection(
+      input[["coordviews_gene"]],
+      getGeneNames()
+    ))
     genes <- genes[!is.na(genes) & nzchar(genes)]
     if (length(genes) == 0) {
       session$sendCustomMessage(
@@ -1792,7 +1795,7 @@ observeEvent(
     n <- getNumberOfCells()
     zero <- rep(0L, n)
     chan <- function(id) {
-      g <- input[[id]]
+      g <- canonicalGeneSelection(input[[id]], getGeneNames())
       if (is.null(g) || !nzchar(g)) {
         return(list(v = zero, gene = ""))
       }

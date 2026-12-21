@@ -342,7 +342,10 @@ spatial_projection_parameters_plot_current <- reactive({
       split_by <- controls$split_by
     }
   } else if (plot_type == "ImageFeaturePlot") {
-    feature_to_display <- controls$feature_to_display
+    feature_to_display <- canonicalGeneSelection(
+      controls$feature_to_display,
+      getGeneNames()
+    )
     if (!length(feature_to_display) || !any(nzchar(feature_to_display))) {
       ## No gene chosen yet: the cells turn one light grey instead of keeping
       ## the colours of the previous plot type.
@@ -357,20 +360,17 @@ spatial_projection_parameters_plot_current <- reactive({
   } else if (plot_type == "Co-expression (RGB)") {
     ## One gene per channel; any channel may be empty. Require at least one so
     ## the render has something to colour by.
-    coexpr_genes <- list(
-      r = controls$coexpr_r,
-      g = controls$coexpr_g,
-      b = controls$coexpr_b
-    )
+    channels <- c("coexpr_r", "coexpr_g", "coexpr_b")
+    controls[channels] <- lapply(controls[channels], function(gene) {
+      canonicalGeneSelection(gene, getGeneNames())
+    })
     blank <- function(x) is.null(x) || !nzchar(x)
     ## The cell colour comes from the RGB blend, not a metadata column, but the
     ## downstream code still indexes metadata[[color_variable]] — give it a valid
     ## placeholder column so that lookup can't fail on a NULL name. Before any
     ## channel has a gene, the cells are the grey "No gene selected" ones, so a
     ## section or layout change still draws.
-    color_variable <- if (
-      blank(coexpr_genes$r) && blank(coexpr_genes$g) && blank(coexpr_genes$b)
-    ) {
+    color_variable <- if (all(vapply(controls[channels], blank, logical(1)))) {
       spatial_no_gene_variable
     } else {
       "cell_index"

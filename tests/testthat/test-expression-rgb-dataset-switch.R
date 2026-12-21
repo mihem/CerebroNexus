@@ -4,6 +4,8 @@ test_that("RGB channels track canonical spelling across dataset switches", {
     function(input, output, session) {
       list_of_genes <- shiny::reactiveVal(c("Snap25", "Gad1"))
       debounceAfterFirst <- scope$debounceAfterFirst
+      viewerMatchGenes <- scope$viewerMatchGenes
+      viewerGeneIndex <- scope$viewerGeneIndex
       `%||%` <- function(x, y) if (is.null(x)) y else x
       sys.source(
         viewer_test_path("gene_expression", "obj_selected_genes.R"),
@@ -49,6 +51,20 @@ test_that("RGB channels track canonical spelling across dataset switches", {
         expression_selected_genes_input()$rgb_genes,
         list(r = "SNAP25", g = "SNAP25", b = NULL)
       )
+      list_of_genes(c("Pisd", "PISD"))
+      session$setInputs(
+        expression_rgb_gene_r = "PISD",
+        expression_rgb_gene_g = "Pisd",
+        expression_rgb_gene_b = "pisd"
+      )
+      expect_identical(
+        expression_selected_genes_input()$rgb_genes,
+        list(r = "PISD", g = "Pisd", b = NULL)
+      )
+      expect_identical(
+        expression_selected_genes_input()$genes_to_display_ambiguous,
+        c("Pisd", "PISD")
+      )
       list_of_genes("OTHER")
       session$flushReact()
       expect_identical(
@@ -88,10 +104,10 @@ test_that("genes that differ only in letter case stay apart, and ignoring case i
   available <- c("Pisd", "Gfap", "PISD", "CD8A")
   ## the spelling that is typed
   expect_identical(viewerMatchGenes(c("PISD", "Pisd"), available), c(3L, 1L))
-  ## no such spelling: the first that differs only in case
+  ## An ambiguous spelling must never pick a row by file order.
   expect_identical(
     viewerMatchGenes(c("cd8a", "pisd", "gfap"), available),
-    c(4L, 1L, 2L)
+    c(4L, NA_integer_, 2L)
   )
   expect_identical(
     viewerMatchGenes(c("missing", NA), available),
@@ -99,7 +115,7 @@ test_that("genes that differ only in letter case stay apart, and ignoring case i
   )
   expect_identical(
     canonicalGeneSelection(c("PISD", "pisd", "Pisd"), available),
-    c("PISD", "Pisd", "Pisd")
+    c("PISD", "pisd", "Pisd")
   )
 })
 

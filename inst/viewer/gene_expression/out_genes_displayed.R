@@ -2,6 +2,7 @@
 output[["expression_genes_displayed"]] <- renderUI({
   req(expression_selected_genes())
   missing <- expression_selected_genes()[["genes_to_display_missing"]]
+  ambiguous <- expression_selected_genes()[["genes_to_display_ambiguous"]]
   count <- length(expression_selected_genes()[["genes_to_display_present"]])
   ## The plot's dimensions are only read when a separate layout could fall back.
   n_dimensions <- function() {
@@ -18,6 +19,13 @@ output[["expression_genes_displayed"]] <- renderUI({
       div(
         class = "cerebro-gene-validation",
         "Showing mean expression: Separate panels supports 2–9 genes in a 2D projection."
+      )
+    },
+    if (length(ambiguous)) {
+      div(
+        class = "cerebro-gene-validation",
+        "Choose the exact spelling",
+        tags$strong(paste(ambiguous, collapse = ", "))
       )
     },
     if (length(missing)) {

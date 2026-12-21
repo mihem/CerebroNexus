@@ -5479,19 +5479,31 @@ viewerSpatialCoordinates <- function(name) {
   spatial_data <- getSpatialData(name)
   if (is.null(spatial_data)) NULL else spatial_data[["coordinates"]]
 }
-## Where each of `genes` is in `available`: at the spelling that is typed, when
-## there is one, and otherwise at the first that differs only in letter case
-## (typing `cd8a` finds `CD8A`, and `PISD` stays apart from `Pisd`).
-viewerMatchGenes <- function(
-  genes,
-  available,
-  available_lower = tolower(available)
-) {
+## Exact spelling wins. Only an unambiguous alternative may ignore case.
+viewerGeneIndex <- local({
+  memo <- viewerMemoOne()
+  function(available) {
+    memo(available, function() {
+      keys <- tolower(available)
+      collisions <- unique(keys[duplicated(keys)])
+      list(keys = keys, collisions = collisions)
+    })
+  }
+})
+
+viewerMatchGenes <- function(genes, available) {
   index <- match(genes, available)
-  other <- is.na(index)
-  index[other] <- match(tolower(genes[other]), available_lower)
+  other <- is.na(index) & !is.na(genes)
+  if (any(other)) {
+    lookup <- viewerGeneIndex(available)
+    keys <- tolower(genes[other])
+    fallback <- match(keys, lookup$keys)
+    fallback[keys %in% lookup$collisions] <- NA_integer_
+    index[other] <- fallback
+  }
   index
 }
+
 canonicalGeneSelection <- function(selected, genes) {
   if (!length(selected)) {
     return(selected)
@@ -5663,7 +5675,7 @@ serverSideGeneSelector <- function(
   active = function() TRUE,
   choices = function() getGeneNames(),
   retry = TRUE,
-  canonical_selection = FALSE,
+  canonical_selection = TRUE,
   refresh_on_activation = TRUE
 ) {
   update_generation <- 0L
