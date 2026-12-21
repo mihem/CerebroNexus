@@ -30,6 +30,56 @@
     return !!selectize && selectize._cerebroGeneChoicesReady === true;
   }
 
+  // Reuse the same folded index across pickers. A null entry requires
+  // an explicit choice, so Enter cannot take the first row by file order.
+  var indexes = new WeakMap();
+  function installMatching(picker, genes) {
+    if (!indexes.has(genes)) {
+      var index = new Map();
+      genes.forEach(function (gene) {
+        var key = gene.toLowerCase();
+        if (!index.has(key)) index.set(key, gene);
+        else if (index.get(key) !== gene) index.set(key, null);
+      });
+      indexes.set(genes, index);
+    }
+    picker._cerebroGeneIndex = indexes.get(genes);
+    if (picker._cerebroMatchInstalled) return;
+    picker._cerebroMatchInstalled = true;
+    var refresh = picker.refreshOptions;
+    picker.refreshOptions = function () {
+      var text = this.$control_input.val().trim();
+      var match = text && this._cerebroGeneChoicesReady
+        ? this._cerebroGeneIndex.get(text.toLowerCase()) : undefined;
+      if (match === undefined) return refresh.apply(this, arguments);
+
+      // Hide Add for collisions without disabling createItem for pasted lists.
+      var show = this.settings.showAddOptionOnCreate;
+      if (match === null) this.settings.showAddOptionOnCreate = false;
+      try {
+        var result = refresh.apply(this, arguments);
+      } finally {
+        this.settings.showAddOptionOnCreate = show;
+      }
+      var choice = this.getOption(match === null ? text : match);
+      this.setActiveOption(choice.length ? choice : null, false);
+      return result;
+    };
+
+    // Selectize only moves from an active row. Start at either end.
+    var keyDown = picker.onKeyDown;
+    picker.onKeyDown = function (event) {
+      if (this.isOpen && !this.$activeOption && !this.isLocked &&
+          (event.keyCode === 38 || event.keyCode === 40)) {
+        var rows = this.$dropdown_content.find('[data-selectable]');
+        this.ignoreHover = true;
+        this.setActiveOption(rows.eq(event.keyCode === 38 ? -1 : 0), true);
+        return event.preventDefault();
+      }
+      return keyDown.apply(this, arguments);
+    };
+  }
+
   function receive(element, message) {
     var selectize = element.selectize;
     var token = selectize._cerebroGeneChoicesToken = {};
@@ -49,6 +99,7 @@
     geneList(message.cerebro_gene_choices).then(function (genes) {
       if (token !== selectize._cerebroGeneChoicesToken) return;
       selectize.addOption(genes.map(function (gene) { return option(selectize, gene); }));
+      installMatching(selectize, genes);
       selectize._cerebroGeneChoicesReady = true;
       // Search what was typed while the list was on its way.
       if (selectize.isFocused) selectize.refreshOptions(true);
