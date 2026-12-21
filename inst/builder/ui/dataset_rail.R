@@ -1098,20 +1098,6 @@ builder_dataset_rail_row_ui <- function(model) {
       `data-ds` = model$id,
       `aria-label` = paste0("Open ", model$label),
       `aria-current` = if (model$selected) "true" else NULL,
-      shiny::span(
-        class = "ds-badge",
-        `aria-hidden` = "true",
-        toupper(substr(trimws(model$label %||% "D"), 1L, 1L))
-      ),
-      shiny::span(
-        class = "ds-count-mini",
-        `aria-hidden` = "true",
-        if (is.numeric(model$cells) && model$cells >= 1000) {
-          sprintf("%.1fk", model$cells / 1000)
-        } else {
-          as.character(model$cells %||% "")
-        }
-      ),
       shiny::span(class = "ds-idx", model$index),
       shiny::span(
         class = "ds-body",

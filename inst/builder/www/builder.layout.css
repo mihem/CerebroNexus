@@ -407,7 +407,7 @@
 .ds-body { min-width: 0; flex: 1; }
 .ds .nm {
   display: block; line-height: 1.5;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow-wrap: anywhere; white-space: normal;
 }
 .ds .meta {
   display: block; font-family: var(--font-mono);
@@ -440,9 +440,6 @@
   justify-content: flex-end;
   gap: var(--space-1);
 }
-.ds:hover .ds-actions,
-.ds:focus-within .ds-actions,
-.ds.is-active .ds-actions { opacity: 1; }
 .ds-move {
   display: inline-flex;
   width: auto;
