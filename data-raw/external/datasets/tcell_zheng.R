@@ -82,118 +82,237 @@ download_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   invisible(exdir)
 }
 
-.tcell_extract_matrix <- function(rds_file) {
-  obj <- readRDS(rds_file)
-  if (inherits(obj, "SingleCellExperiment")) {
-    anames <- SummarizedExperiment::assayNames(obj)
-    pick <- intersect(c("norm_exprs", "exprs", "logcounts", "counts"), anames)
-    mat <- if (length(pick)) {
-      SummarizedExperiment::assay(obj, pick[[1L]])
-    } else {
-      SummarizedExperiment::assay(obj, 1L)
+.tcell_extract_matrix <- function(path) {
+  loadNamespace("SingleCellExperiment")
+  object <- readRDS(path)
+  if (!inherits(object, "SingleCellExperiment")) {
+    stop(basename(path), " is not a SingleCellExperiment.", call. = FALSE)
+  }
+  assays <- SummarizedExperiment::assayNames(object)
+  if (!"norm_exprs" %in% assays) {
+    stop(basename(path), " lacks the norm_exprs assay.", call. = FALSE)
+  }
+  as_sparse <- function(x) {
+    if (!inherits(x, "dgCMatrix")) {
+      x <- methods::as(methods::as(x, "dMatrix"), "generalMatrix")
+      x <- methods::as(x, "CsparseMatrix")
     }
-    cd <- SummarizedExperiment::colData(obj)
-    if ("cellID.uniq" %in% names(cd)) {
-      colnames(mat) <- as.character(cd$cellID.uniq)
-    }
-    rd <- SummarizedExperiment::rowData(obj)
-    if ("geneSymbol" %in% names(rd)) {
-      rownames(mat) <- as.character(rd$geneSymbol)
-    }
-  } else if (inherits(obj, "Seurat")) {
-    mat <- SeuratObject::LayerData(obj, layer = "data")
+    x
+  }
+  norm <- as_sparse(SummarizedExperiment::assay(object, "norm_exprs"))
+  cells <- as.character(SummarizedExperiment::colData(object)$cellID.uniq)
+  ## The data sets of the authors' laboratory are keyed by Ensembl identifier
+  ## and carry the symbol in `display.name`.
+  details <- SummarizedExperiment::rowData(object)
+  genes <- if ("display.name" %in% names(details)) {
+    as.character(details$display.name)
   } else {
-    mat <- obj
+    rownames(norm)
   }
-  methods::as(mat, "dgCMatrix")
-}
-
-.tcell_merge_expression <- function(expr_files, target_cells, min_cells = 20L) {
-  mats <- list()
-  gene_counts <- integer(0)
-  for (f in expr_files) {
-    m <- .tcell_extract_matrix(f)
-    keep <- intersect(colnames(m), target_cells)
-    if (!length(keep)) {
-      next
-    }
-    m <- m[, keep, drop = FALSE]
-    nz <- Matrix::rowSums(m > 0)
-    genes <- rownames(m)
-    old <- intersect(genes, names(gene_counts))
-    if (length(old)) {
-      gene_counts[old] <- gene_counts[old] + nz[old]
-    }
-    new_g <- setdiff(genes, names(gene_counts))
-    if (length(new_g)) {
-      gene_counts <- c(gene_counts, nz[new_g])
-    }
-    mats[[length(mats) + 1L]] <- m
-  }
-  keep_genes <- sort(names(gene_counts)[gene_counts >= min_cells])
-  aligned <- lapply(mats, function(m) {
-    idx <- match(keep_genes, rownames(m))
-    present <- which(!is.na(idx))
-    sub_m <- m[idx[present], , drop = FALSE]
-    sm <- Matrix::summary(sub_m)
-    Matrix::sparseMatrix(
-      i = present[sm$i],
-      j = sm$j,
-      x = sm$x,
-      dims = c(length(keep_genes), ncol(m)),
-      dimnames = list(keep_genes, colnames(m))
+  if (anyNA(cells) || anyDuplicated(cells) || is.null(genes) || anyNA(genes)) {
+    stop(
+      basename(path),
+      " needs unique cell names and gene names.",
+      call. = FALSE
     )
-  })
-  merged <- do.call(cbind, aligned)
-  merged[, intersect(target_cells, colnames(merged)), drop = FALSE]
+  }
+  ## Several identifiers can share a symbol: keep the one detected in most cells.
+  detected <- tabulate(norm@i + 1L, nbins = nrow(norm))
+  by_detection <- order(detected, decreasing = TRUE)
+  keep <- by_detection[!duplicated(genes[by_detection])]
+  norm <- norm[keep, , drop = FALSE]
+  rownames(norm) <- genes[keep]
+  colnames(norm) <- cells
+  if (mean(.tcell_is_symbol(rownames(norm))) < 0.5) {
+    stop(
+      basename(path),
+      " names most genes by something other than a symbol.",
+      call. = FALSE
+    )
+  }
+  norm
 }
 
+## The 70 files name genes in several ways: symbols, but also Ensembl
+## identifiers (bare or as a suffix of a clone or rRNA name) and bare numbers
+## where a symbol was unknown. Only symbols are kept.
+.tcell_is_symbol <- function(genes) {
+  !grepl("^ENSG[0-9]+$|-ENSG[0-9]+$|^[0-9]+$", genes)
+}
+
+## Puts the per-dataset matrices (genes x cells) on the union of their genes and
+## joins them; a gene a data set does not carry is zero there. Genes that are not
+## symbols, or that fewer than `min_cells` cells express, are dropped.
+.tcell_combine <- function(datasets, cells, min_cells = 20L) {
+  genes <- sort(unique(unlist(lapply(datasets, rownames))))
+  # Assemble CSC columns once. Repeated cbind copies the growing atlas
+  # for every batch. Sort each batch by its position in the gene union.
+  columns <- unlist(lapply(datasets, colnames), use.names = FALSE)
+  index <- match(cells, columns)
+  if (anyNA(index)) {
+    stop(
+      "The expression files lack ",
+      format(sum(is.na(index)), big.mark = ","),
+      " cells of the cell table.",
+      call. = FALSE
+    )
+  }
+  blocks <- lapply(datasets, function(x) {
+    map <- match(rownames(x), genes)
+    x <- x[order(map), , drop = FALSE]
+    list(i = sort(map)[x@i + 1L] - 1L, x = x@x, size = diff(x@p))
+  })
+  collect <- function(field) {
+    unlist(lapply(blocks, `[[`, field), use.names = FALSE)
+  }
+  combined <- methods::new(
+    "dgCMatrix",
+    Dim = c(length(genes), length(columns)),
+    Dimnames = list(genes, columns),
+    i = collect("i"),
+    x = collect("x"),
+    p = c(0L, cumsum(collect("size")))
+  )
+  rm(blocks, datasets)
+  invisible(gc())
+  combined <- combined[, index, drop = FALSE]
+  used <- tabulate(combined@i + 1L, nbins = nrow(combined)) >= min_cells &
+    .tcell_is_symbol(rownames(combined))
+  combined[used, , drop = FALSE]
+}
+
+## Highly variable genes of one data set the way Seurat's "mean.var.plot" picks
+## them: genes in bins of mean expression are ranked by their z-scored
+## dispersion.
+.tcell_variable_genes_one <- function(expression, n, bins) {
+  cells <- ncol(expression)
+  mean <- Matrix::rowSums(expression) / cells
+  square <- expression
+  square@x <- square@x^2
+  variance <- Matrix::rowSums(square) / cells - mean^2
+  dispersion <- log(variance / pmax(mean, 1e-12) + 1e-12)
+  usable <- is.finite(dispersion) & mean > 0.0125 & mean < 6
+  score <- rep(-Inf, length(mean))
+  if (sum(usable) > bins) {
+    breaks <- unique(stats::quantile(
+      mean[usable],
+      seq(0, 1, length.out = bins + 1L)
+    ))
+    bin <- cut(mean, breaks = breaks, include.lowest = TRUE)
+    for (level in levels(bin)) {
+      member <- usable & !is.na(bin) & bin == level
+      if (sum(member) > 1L) {
+        spread <- stats::sd(dispersion[member])
+        score[member] <- (dispersion[member] - mean(dispersion[member])) /
+          if (spread > 0) spread else 1
+      }
+    }
+  }
+  rownames(expression)[order(score, decreasing = TRUE)[seq_len(min(
+    n,
+    sum(is.finite(score))
+  ))]]
+}
+
+## The data sets differ in technology and normalisation, so the genes are chosen
+## in each data set of at least `min_cells` cells and ranked by how many data
+## sets (and how high) pick them.
+.tcell_variable_genes <- function(
+  expression,
+  batch,
+  n = 2000L,
+  bins = 20L,
+  min_cells = 50L
+) {
+  batches <- split(seq_len(ncol(expression)), as.character(batch))
+  batches <- batches[lengths(batches) >= min_cells]
+  if (!length(batches)) {
+    stop(
+      "No data set has enough cells to choose variable genes.",
+      call. = FALSE
+    )
+  }
+  score <- stats::setNames(numeric(nrow(expression)), rownames(expression))
+  for (index in batches) {
+    picked <- .tcell_variable_genes_one(
+      expression[, index, drop = FALSE],
+      n,
+      bins
+    )
+    score[picked] <- score[picked] + rev(seq_along(picked))
+  }
+  names(sort(score, decreasing = TRUE))[seq_len(min(n, sum(score > 0)))]
+}
+
+## Cells x genes, each gene centred and scaled within its data set and clipped
+## at `clip`, so a data set's own mean and spread do not drive the components.
+.tcell_scaled <- function(expression, genes, batch, clip = 10) {
+  scaled <- matrix(
+    0,
+    nrow = ncol(expression),
+    ncol = length(genes),
+    dimnames = list(colnames(expression), genes)
+  )
+  for (index in split(seq_len(ncol(expression)), as.character(batch))) {
+    block <- as.matrix(expression[genes, index, drop = FALSE])
+    centre <- rowMeans(block)
+    spread <- sqrt(pmax(rowMeans(block^2) - centre^2, 0))
+    spread[spread < 1e-8] <- Inf
+    block <- (block - centre) / spread
+    block[block > clip] <- clip
+    block[block < -clip] <- -clip
+    scaled[index, ] <- t(block)
+  }
+  scaled
+}
+
+## Joint embedding: PCA on the variable genes, Harmony across the contributing
+## data sets, UMAP. The atlas publishes embeddings only for mini-clusters, so
+## this one is computed here and labelled as such.
 .tcell_harmony_umap <- function(
-  expr,
-  dataset_batch,
+  expression,
+  batch,
+  n_genes = 2000L,
   n_pcs = 30L,
   threads = max(
     1L,
-    min(16L, parallel::detectCores(logical = FALSE)),
+    min(8L, parallel::detectCores(logical = FALSE)),
     na.rm = TRUE
   ),
   seed = 20211217L
 ) {
   demo_require_packages(c("irlba", "harmony", "uwot"), "T-cell")
-  gene_var <- Matrix::rowMeans(expr^2) - Matrix::rowMeans(expr)^2
-  top_genes <- order(gene_var, decreasing = TRUE)[seq_len(min(
-    2000L,
-    nrow(expr)
-  ))]
-  x <- Matrix::t(expr[top_genes, , drop = FALSE])
-  mu <- Matrix::colMeans(x)
-  sd <- sqrt(pmax(Matrix::colMeans(x^2) - mu^2, 1e-12))
+  genes <- .tcell_variable_genes(expression, batch, n_genes)
+  x <- .tcell_scaled(expression, genes, batch)
   set.seed(seed)
-  pca <- irlba::irlba(
-    x,
-    nv = min(n_pcs, min(dim(x)) - 1L),
-    center = mu,
-    scale = sd
-  )
+  pca <- irlba::irlba(x, nv = n_pcs)
+  rm(x)
   scores <- pca$u %*% diag(pca$d, nrow = length(pca$d))
-  harm <- harmony::RunHarmony(
+  rownames(scores) <- colnames(expression)
+  corrected <- harmony::RunHarmony(
     scores,
-    meta_data = data.frame(batch = dataset_batch),
-    vars_use = "batch",
+    data.frame(dataset = as.character(batch)),
+    "dataset",
     verbose = FALSE
   )
-  umap <- uwot::umap(
-    harm,
-    n_neighbors = 15L,
-    min_dist = 0.3,
-    n_threads = threads,
-    n_sgd_threads = threads,
-    fast_sgd = TRUE,
+  # UMAP needs only the corrected scores. Write X concurrently, resolving
+  # the result when demo_write_h5ad reaches obsm.
+  mirai::mirai(
+    {
+      .libPaths(paths)
+      uwot::umap(
+        corrected,
+        n_neighbors = 30L,
+        min_dist = 0.3,
+        n_threads = threads,
+        seed = seed
+      )
+    },
+    paths = .libPaths(),
+    corrected = corrected,
+    threads = threads,
     seed = seed
   )
-  rownames(umap) <- colnames(expr)
-  colnames(umap) <- c("umap_1", "umap_2")
-  umap
 }
 
 prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
@@ -235,7 +354,7 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   )
   .tcell_untar(
     files[["expression"]],
-    "data/expression/*/byDataset/*.rds",
+    "data/expression/*/byDataset/*.sce.rds",
     work,
     wildcards = TRUE
   )
@@ -245,25 +364,38 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
     "data/metaInfo/panC.freq.all.meta.tb.rds"
   )))
   cell_id <- as.character(meta$cellID.uniq)
-  keep_meta <- !is.na(cell_id) & !duplicated(cell_id)
-  meta <- meta[keep_meta, , drop = FALSE]
-  rownames(meta) <- meta$cellID.uniq
+  stopifnot(!anyNA(cell_id), !anyDuplicated(cell_id))
+  rownames(meta) <- cell_id
 
   expr_files <- sort(list.files(
     file.path(work, "data/expression"),
-    pattern = "[.]rds$",
+    pattern = "[.]sce[.]rds$",
     recursive = TRUE,
     full.names = TRUE
   ))
   message("Merging ", length(expr_files), " T-cell expression objects...")
-  expr <- .tcell_merge_expression(expr_files, rownames(meta))
-  meta <- meta[colnames(expr), , drop = FALSE]
+  stopifnot(length(expr_files) == 70L)
+  read <- .tcell_extract_matrix
+  environment(read) <- list2env(
+    list(.tcell_is_symbol = .tcell_is_symbol),
+    parent = globalenv()
+  )
+  batches <- CerebroNexus:::.h5adStreamRun(
+    expr_files,
+    read,
+    CerebroNexus:::.h5adStreamWorkers(length(expr_files))
+  )
+  expr <- .tcell_combine(batches, cell_id)
+  rm(batches)
+  invisible(gc())
 
   obs <- .tcell_metadata(meta, file.path(work, "data/metaInfo"))
   obs$nGene <- as.integer(diff(expr@p))
+  obs$nUMI <- Matrix::colSums(expr)
 
   message("Computing Harmony UMAP for pan-cancer T-cell atlas...")
-  umap <- .tcell_harmony_umap(expr, obs$dataset)
+  task <- .tcell_harmony_umap(expr, obs$dataset)
+  on.exit(if (mirai::unresolved(task)) mirai::stop_mirai(task), add = TRUE)
 
   stage <- tempfile("tcell-builder-", dirname(builder_dir))
   dir.create(stage, recursive = TRUE, showWarnings = FALSE)
@@ -272,10 +404,17 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   demo_write_h5ad(
     path = file.path(stage, basename(out_h5ad)),
     x = expr,
+    value_type = "H5T_IEEE_F64LE",
     obs_index = colnames(expr),
     obs = obs,
     var_index = rownames(expr),
-    obsm = list(X_umap = umap)
+    obsm = {
+      umap <- mirai::call_mirai(task)$data
+      if (mirai::is_error_value(umap)) {
+        stop(as.character(umap))
+      }
+      list(X_umap = umap)
+    }
   )
   file.copy(
     file.path(work, "data/tcr/byCell/tcr.zhangLab.comb.flt.rds"),
@@ -470,6 +609,9 @@ prepare_viewer_tcell <- function(
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
 
   message("Converting T-cell builder h5ad -> viewer/h5 ...")
+  # Stream the CSR blocks into summaries and the Viewer sidecar together.
+  previous <- options(cerebro.h5ad_stream_nnz = 0)
+  on.exit(options(previous), add = TRUE)
   out_crb <- CerebroNexus::convertH5adToCerebro(
     h5ad_file = h5ad,
     result_dir = stage,
@@ -536,9 +678,7 @@ prepare_viewer_tcell <- function(
       obj$getProjection(obj$availableProjections()[[1L]])
     )
   )
-  demo_finish_viewer(out_crb, "tcell", obj, input = h5ad)
-  demo_publish_dir(stage, viewer_dir, "T-cell viewer")
-  file.path(viewer_dir, basename(out_crb))
+  demo_publish_h5(out_crb, "tcell", obj, h5ad, viewer_dir)
 }
 
 .tcell_metadata <- function(meta, folder) {

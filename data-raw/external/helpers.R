@@ -385,7 +385,49 @@ demo_log_normalize <- function(counts, scale = 1e4) {
   counts
 }
 
-## Builds or validates the Viewer Pack next to a prepared .crb file.
+# Retain the full group rankings without loading millions of repeated gene
+# and cluster names on every open. Only use on a newly staged H5 export.
+demo_store_summaries <- function(object, path) {
+  backend <- object$getExpressionBackend()
+  file <- file.path(dirname(path), backend$location)
+  genes <- object$getGeneNames()
+  for (field in c("most_expressed_genes", "mean_expression")) {
+    tables <- object[[field]]
+    for (group in names(tables)) {
+      tab <- tables[[group]]
+      labels <- unique(tab$cluster)
+      index <- match(tab$gene, genes)
+      stopifnot(
+        !anyNA(index),
+        identical(tab$cluster, rep(labels, each = length(genes)))
+      )
+      key <- paste(field, group, sep = "_")
+      rhdf5::h5write(index, file, paste0(key, "_gene"), level = 1L)
+      rhdf5::h5write(tab[[3L]], file, key, level = 1L)
+      object[[field]][[group]] <- structure(
+        list(key = key, labels = labels, metric = names(tab)[3L]),
+        class = "cerebro_h5_summary"
+      )
+    }
+  }
+  digest <- unname(tools::md5sum(file))
+  object$setExpressionBackend("h5", backend$location, digest)
+  CerebroNexus:::.rememberExpressionSidecar(file, digest)
+}
+
+demo_publish_h5 <- function(path, id, object, input, viewer_dir) {
+  demo_store_summaries(object, path)
+  demo_finish_viewer(path, id, object, input)
+  backend <- object$getExpressionBackend()
+  demo_publish_dir(dirname(path), viewer_dir, paste(id, "viewer"))
+  # The atomic directory rename keeps the verified sidecar unchanged.
+  file <- file.path(viewer_dir, backend$location)
+  CerebroNexus:::.keepExpressionSidecar(
+    CerebroNexus:::.expressionSidecarRecord(file, backend$md5)
+  )
+  file.path(viewer_dir, basename(path))
+}
+
 ## Store attribution inside the CRB so exported apps retain it offline.
 demo_finish_viewer <- function(
   path,
@@ -493,6 +535,7 @@ demo_finish_viewer <- function(
 
 demo_section_names <- function(x) sub("^spatial \\[(.*)\\]$", "\\1", x)
 
+## Builds or validates the Viewer Pack next to a prepared .crb file.
 demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) {
   if (!isTRUE(overwrite)) {
     checked <- CerebroNexus::validateViewerPack(crb_path, full = TRUE)
@@ -706,7 +749,8 @@ demo_write_h5ad <- function(
   var_index,
   obsm = list(),
   colors = list(),
-  block = 2e5
+  block = 2e5,
+  value_type = "H5T_IEEE_F32LE"
 ) {
   demo_require_packages("rhdf5", "h5ad writer")
   demo_check_builder_names(obs_index, var_index, basename(path))
@@ -725,7 +769,7 @@ demo_write_h5ad <- function(
 
   if (inherits(x, "dgCMatrix")) {
     n <- length(x@x)
-    .demo_h5ad_create_array(stage, "X/data", n, "H5T_IEEE_F32LE")
+    .demo_h5ad_create_array(stage, "X/data", n, value_type)
     .demo_h5ad_create_array(stage, "X/indices", n, "H5T_STD_I32LE")
     .demo_h5ad_create_array(stage, "X/indptr", length(x@p), "H5T_STD_I64LE")
     slice <- 2^24
@@ -752,6 +796,27 @@ demo_write_h5ad <- function(
     }
     rhdf5::h5write(as.numeric(x@p), stage, "X/indptr")
     shape <- c(ncol(x), nrow(x))
+  } else if (is.null(x$keep)) {
+    # All cells in source order: copy the compressed arrays directly.
+    src <- rhdf5::H5Fopen(x$from, flags = "H5F_ACC_RDONLY")
+    dest <- rhdf5::H5Fopen(stage)
+    tryCatch(
+      {
+        for (key in c("data", "indices", "indptr")) {
+          rhdf5::H5Ocopy(
+            src,
+            paste0(x$group, "/", key),
+            dest,
+            paste0("X/", key)
+          )
+        }
+      },
+      finally = {
+        rhdf5::H5Fclose(dest)
+        rhdf5::H5Fclose(src)
+      }
+    )
+    shape <- c(length(obs_index), length(var_index))
   } else {
     listing <- rhdf5::h5ls(x$from, recursive = TRUE, all = TRUE)
     dtype_of <- function(nm) {

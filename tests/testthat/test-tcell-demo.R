@@ -10,6 +10,30 @@ tcell_env <- function() {
   env
 }
 
+test_that("T-cell batches use the most detected row per symbol before filtering", {
+  skip_if_not_installed("SingleCellExperiment")
+  env <- tcell_env()
+  x <- Matrix::Matrix(rbind(c(0, 3), c(2, 1), c(4, 5), c(1, 0)), sparse = TRUE)
+  sce <- SingleCellExperiment::SingleCellExperiment(
+    assays = list(norm_exprs = x),
+    rowData = data.frame(display.name = c("B", "B", "ENSG12", "A")),
+    colData = data.frame(cellID.uniq = c("a", "b"))
+  )
+  file <- withr::local_tempfile()
+  saveRDS(sce, file)
+  batch <- env$.tcell_extract_matrix(file)
+  other <- Matrix::Matrix(
+    c(6, 8),
+    2,
+    1,
+    sparse = TRUE,
+    dimnames = list(c("B", "A"), "c")
+  )
+  merged <- env$.tcell_combine(list(batch, other), c("c", "a", "b"), 2L)
+  expect_identical(rownames(merged), c("A", "B"))
+  expect_equal(unname(as.matrix(merged)), rbind(c(8, 1, 0), c(6, 2, 1)))
+})
+
 test_that("TCR rows name the atlas's unique cells and become clone calls", {
   env <- tcell_env()
   tcr <- data.frame(

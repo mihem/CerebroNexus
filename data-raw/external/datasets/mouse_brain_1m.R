@@ -2,7 +2,7 @@
 ##
 ## Pipeline:
 ##   source/  -> Official 10x 1M_neurons_filtered_gene_bc_matrices_h5.h5
-##   builder/ -> mouse_brain_1m.h5ad (Seurat v5 SketchData clustering/UMAP + CSR counts)
+##   builder/ -> mouse_brain_1m.h5ad (Seurat v5 sketch clustering/UMAP + CSR counts)
 ##   viewer/  -> h5/ via CerebroNexus::convertH5adToCerebro()
 
 .m1_spec <- function() {
@@ -31,12 +31,17 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
 ## the loadings in the same feature order.
 .m1_sketch_model <- function(obj) {
   loadings <- SeuratObject::Loadings(obj, reduction = "pca")
-  features <- rownames(loadings)
+  features <- SeuratObject::VariableFeatures(obj)
   data <- SeuratObject::LayerData(obj, layer = "data")[features, , drop = FALSE]
   mean <- Matrix::rowMeans(data)
   n <- ncol(data)
   sd <- sqrt(pmax(Matrix::rowMeans(data^2) - mean^2, 0) * n / (n - 1L))
-  list(features = features, mean = mean, sd = sd, loadings = loadings)
+  list(
+    features = features,
+    mean = mean,
+    sd = sd,
+    loadings = loadings[features, , drop = FALSE]
+  )
 }
 
 ## PCA scores of log-normalised cells (the model's features x cells): scaled
@@ -47,7 +52,34 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
   crossprod(pmin(scaled, 10), model$loadings)
 }
 
-.m1_sketch_analysis <- function(h5_path, n_sketch = 50000L, seed = 42L) {
+.m1_place <- function(counts, model) {
+  totals <- Matrix::colSums(counts)
+  totals[totals == 0] <- 1
+  normalised <- counts[model$features, , drop = FALSE] %*%
+    Matrix::Diagonal(x = 1e4 / totals)
+  normalised@x <- log1p(normalised@x)
+  pca <- .m1_project(normalised, model)
+  rownames(pca) <- colnames(counts)
+  projected <- Seurat::ProjectUMAP(
+    query = pca,
+    reference = model$pca,
+    reduction.model = model$reduction,
+    k.param = 15L
+  )
+  umap <- SeuratObject::Embeddings(projected$proj.umap)
+  nearest <- projected$query.neighbor@nn.idx
+  # The first label seen in the sketch wins ties, as on master.
+  labels <- unique(model$clusters)
+  code <- match(model$clusters, labels)
+  n <- nrow(nearest)
+  tally <- matrix(
+    tabulate(seq_len(n) + n * (code[nearest] - 1L), nbins = n * length(labels)),
+    nrow = n
+  )
+  list(umap = umap, clusters = labels[max.col(tally, ties.method = "first")])
+}
+
+.m1_sketch_analysis <- function(h5_path, n_sketch = 50000L) {
   demo_require_packages(
     c(
       "HDF5Array",
@@ -67,77 +99,93 @@ download_1m <- function(data_dir = NULL, overwrite = FALSE) {
 
   n_cells <- ncol(tenx)
   n_take <- min(as.integer(n_sketch), n_cells)
-  set.seed(seed)
+  set.seed(123L)
   idx <- sort(sample.int(n_cells, n_take))
 
-  message(sprintf(
-    "Running Seurat sketch analysis on %s of %s cells...",
-    format(n_take, big.mark = ","),
-    format(n_cells, big.mark = ",")
-  ))
-  sketch_counts <- methods::as(tenx[, idx, drop = FALSE], "dgCMatrix")
-  obj <- Seurat::CreateSeuratObject(counts = sketch_counts, assay = "RNA")
-  obj <- Seurat::NormalizeData(obj, verbose = FALSE)
-  obj <- Seurat::FindVariableFeatures(
-    obj,
-    nfeatures = min(2000L, nrow(obj)),
+  object <- SeuratObject::CreateSeuratObject(
+    counts = methods::as(tenx[, idx], "dgCMatrix"),
+    assay = "RNA",
+    project = "mouse_brain_1m"
+  )
+  object <- Seurat::NormalizeData(object, verbose = FALSE)
+  object <- Seurat::FindVariableFeatures(object, verbose = FALSE)
+  object <- Seurat::ScaleData(object, verbose = FALSE)
+  object <- Seurat::RunPCA(object, npcs = 30L, seed.use = 123L, verbose = FALSE)
+  object <- Seurat::FindNeighbors(object, dims = seq_len(30L), verbose = FALSE)
+  object <- Seurat::FindClusters(
+    object,
+    resolution = 1,
+    random.seed = 123L,
     verbose = FALSE
   )
-  vargenes <- Seurat::VariableFeatures(obj)
-  obj <- Seurat::ScaleData(obj, features = vargenes, verbose = FALSE)
-  n_pcs <- min(30L, ncol(obj) - 1L, length(vargenes) - 1L)
-  obj <- Seurat::RunPCA(obj, features = vargenes, npcs = n_pcs, verbose = FALSE)
-  obj <- Seurat::FindNeighbors(obj, dims = seq_len(n_pcs), verbose = FALSE)
-  obj <- Seurat::FindClusters(obj, resolution = 0.5, verbose = FALSE)
-
-  ## Project all 1.3M cells into the sketch PCA/UMAP space in blocks
-  model <- .m1_sketch_model(obj)
-  sketch_pca <- SeuratObject::Embeddings(obj, "pca")
-  sketch_clusters <- as.character(Seurat::Idents(obj))
-  threads <- max(
-    1L,
-    min(16L, parallel::detectCores(logical = FALSE)),
-    na.rm = TRUE
+  object <- Seurat::RunUMAP(
+    object,
+    dims = seq_len(30L),
+    return.model = TRUE,
+    seed.use = 123L,
+    verbose = FALSE
   )
-  set.seed(seed)
-  umap_model <- uwot::umap(
-    sketch_pca,
-    n_neighbors = 15L,
-    min_dist = 0.3,
-    ret_model = TRUE,
-    n_threads = threads,
-    n_sgd_threads = threads,
-    fast_sgd = TRUE
+  model <- .m1_sketch_model(object)
+  model$pca <- SeuratObject::Embeddings(object, "pca")
+  model$reduction <- object[["umap"]]
+  model$clusters <- as.character(object$seurat_clusters)
+  # Keep the sketch's own labels and coordinates. Each worker reads only
+  # its 50K-cell block from disk, with the same model and voting order.
+  model$umap <- SeuratObject::Embeddings(object, "umap")
+  rm(object)
+  place <- .m1_place
+  environment(place) <- list2env(
+    list(.m1_project = .m1_project),
+    parent = globalenv()
   )
-
-  all_umap <- matrix(NA_real_, nrow = n_cells, ncol = 2L)
-  all_cluster <- character(n_cells)
-  all_umi <- numeric(n_cells)
-  all_gene <- integer(n_cells)
-
-  vidx <- match(model$features, genes)
-  block <- 50000L
-  for (start in seq(1L, n_cells, by = block)) {
-    end <- min(start + block - 1L, n_cells)
-    cols <- start:end
-    sub_counts <- methods::as(tenx[, cols, drop = FALSE], "dgCMatrix")
-    all_umi[cols] <- Matrix::colSums(sub_counts)
-    all_gene[cols] <- diff(sub_counts@p)
-    pcs <- .m1_project(
-      demo_log_normalize(sub_counts)[vidx, , drop = FALSE],
-      model
+  project <- function(start) {
+    loadNamespace("HDF5Array")
+    loadNamespace("Seurat")
+    # ProjectUMAP sets a seed, but mirai defaults to a different RNG.
+    do.call(RNGkind, as.list(rng))
+    cols <- start:min(start + 49999L, ncol(tenx))
+    counts <- methods::as(tenx[, cols, drop = FALSE], "dgCMatrix")
+    selected <- match(cols, idx)
+    umap <- model$umap[selected, , drop = FALSE]
+    clusters <- model$clusters[selected]
+    outside <- is.na(selected)
+    if (any(outside)) {
+      placed <- place(counts[, outside, drop = FALSE], model)
+      umap[outside, ] <- placed$umap
+      clusters[outside] <- placed$clusters
+    }
+    list(
+      umap = umap,
+      clusters = clusters,
+      nUMI = Matrix::colSums(counts),
+      nGene = Matrix::colSums(counts > 0)
     )
-    all_umap[cols, ] <- uwot::umap_transform(pcs, model = umap_model)
-    nn <- FNN::get.knnx(sketch_pca, pcs, k = 1L)$nn.index[, 1L]
-    all_cluster[cols] <- sketch_clusters[nn]
   }
+  environment(project) <- list2env(
+    list(tenx = tenx, model = model, idx = idx, place = place, rng = RNGkind()),
+    parent = globalenv()
+  )
+  blocks <- CerebroNexus:::.h5adStreamRun(
+    seq(1L, n_cells, by = 50000L),
+    project,
+    CerebroNexus:::.h5adStreamWorkers(2L)
+  )
+  collect <- function(field) {
+    unlist(lapply(blocks, `[[`, field), use.names = FALSE)
+  }
+  all_umap <- do.call(rbind, lapply(blocks, `[[`, "umap"))
+  all_cluster <- collect("clusters")
   colnames(all_umap) <- c("umap_1", "umap_2")
   rownames(all_umap) <- barcodes
   obs <- data.frame(
-    sample = factor("E18_mouse_brain"),
-    seurat_clusters = factor(all_cluster),
-    nUMI = all_umi,
-    nGene = all_gene,
+    orig.ident = factor("mouse_brain_1m"),
+    sample = factor("10x E18 mouse brain (1.3M)"),
+    seurat_clusters = factor(
+      all_cluster,
+      levels = as.character(sort(unique(as.integer(all_cluster))))
+    ),
+    nUMI = collect("nUMI"),
+    nGene = collect("nGene"),
     row.names = barcodes,
     stringsAsFactors = FALSE
   )
@@ -150,7 +198,6 @@ prepare_builder_1m <- function(data_dir = NULL, overwrite = FALSE) {
   if (demo_stage_ready(out_h5ad, overwrite = overwrite)) {
     return(out_h5ad)
   }
-  demo_require_packages(c("FNN", "rhdf5"), "1M mouse brain")
   src_h5 <- download_1m(data_dir = data_dir)
   res <- .m1_sketch_analysis(src_h5)
 
@@ -161,7 +208,7 @@ prepare_builder_1m <- function(data_dir = NULL, overwrite = FALSE) {
   message("Writing 1M Builder h5ad (streaming CSR copy)...")
   demo_write_h5ad(
     path = file.path(stage, basename(out_h5ad)),
-    x = list(from = src_h5, group = "mm10", keep = seq_along(res$barcodes)),
+    x = list(from = src_h5, group = "mm10"),
     obs_index = res$barcodes,
     obs = res$obs,
     var_index = res$genes,
@@ -210,9 +257,7 @@ prepare_viewer_1m <- function(
       obj$getProjection(obj$availableProjections()[[1L]])
     )
   )
-  demo_finish_viewer(out_crb, "1m", obj, input = h5ad)
-  demo_publish_dir(stage, viewer_dir, "1M mouse brain viewer")
-  file.path(viewer_dir, basename(out_crb))
+  demo_publish_h5(out_crb, "1m", obj, h5ad, viewer_dir)
 }
 
 .viewer1mScale01 <- function(values) {

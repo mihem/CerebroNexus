@@ -266,6 +266,17 @@ test_that("demo_write_h5ad produces a valid AnnData readable by convertH5adToCer
     var_index = rownames(counts),
     obsm = list(X_umap = umap)
   )
+  # Full 10x copy, as used by the 1M Builder.
+  source <- h5ad_path
+  h5ad_path <- file.path(root, "full.h5ad")
+  env$demo_write_h5ad(
+    h5ad_path,
+    list(from = source, group = "X"),
+    colnames(counts),
+    obs,
+    rownames(counts),
+    obsm = list(X_umap = umap)
+  )
   expect_true(file.exists(h5ad_path))
 
   out_dir <- file.path(root, "viewer")
@@ -283,6 +294,14 @@ test_that("demo_write_h5ad produces a valid AnnData readable by convertH5adToCer
   expect_true(file.exists(sub("[.]crb$", ".h5", crb)))
   obj <- CerebroNexus::readCerebro(crb)
   expect_identical(nrow(obj$meta_data), 4L)
+  most <- obj$getMostExpressedGenes("sample")
+  means <- obj$getMeanExpression("cluster")
+  env$demo_store_summaries(obj, crb)
+  saveCerebro(obj, crb, viewer_binary = "never")
+  reopened <- readCerebro(crb)
+  expect_identical(reopened$getMostExpressedGenes("sample"), most)
+  expect_identical(reopened$mean_expression$cluster, means)
+  expect_identical(reopened$getMeanExpression("cluster"), means)
 })
 
 test_that("the Allen viewer keeps every taxonomy level as a group", {

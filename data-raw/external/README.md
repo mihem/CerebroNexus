@@ -62,7 +62,7 @@ Every dataset uses three sibling folders under `<data_dir>/<folder>/` (for examp
 - The T-cell Builder stage requires the R package `harmony` for batch correction.
 - **Python (`CEREBRO_PYTHON` / WSL)**: `visium-dlpfc` and `visium-mouse_brain` SpatialData/AnnData builders require Python with `scanpy`, `anndata`, `spatialdata-io`, and `geopandas`.
 
-Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild. For CosMx and Xenium Prime, rebuild older Builder inputs with `--data=cosmx,xenium-prime --stage=builder --force` before rebuilding the Viewer files to include morphology and unassigned cells.
+Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild. Rebuild older Builder inputs with `--data=1m,tcell,cosmx,xenium-prime --stage=builder --force` before regenerating the Viewer files with `--stage=viewer --force` to pick up the revised analyses, morphology and unassigned cells.
 
 ## Pictures
 
@@ -126,9 +126,9 @@ source/  ──(official upstream reader & workflow)──▶  builder/  ──(
 
 | ID | Script (`datasets/`) | `source/` format | Official `builder/` workflow & output | `viewer/` exporter & backends |
 |---|---|---|---|---|
-| `1m` | `mouse_brain_1m.R` | 10x `.h5` matrix | 50K Seurat sketch PCA/clustering/UMAP + full 1.3M projection + CSR copy → `mouse_brain_1m.h5ad` | `convertH5adToCerebro()` (`h5`) |
+| `1m` | `mouse_brain_1m.R` | 10x `.h5` matrix | 50K Seurat sketch (seed 123, resolution 1) + ProjectUMAP and 15-neighbour voting + CSR copy → `mouse_brain_1m.h5ad` | `convertH5adToCerebro()` (`h5`) |
 | `ren` | `covid_ren.R` | `.h5ad.tar.gz` + CSV/XLSX/TSV | Unpacked/linked `COVID19_ALL.h5ad` + clinical & TCR/BCR tables | `readH5adAsSCE(.stream_x)` + `convertSCEToCerebro()` + `addImmuneRepertoire()` (`h5`) |
-| `tcell` | `tcell_zheng.R` | 70 `.sce.rds` + meta/TCR tarballs | Merge 70 SCEs + Harmony UMAP → `tcell_zheng.h5ad` + `tcr.rds` | `convertH5adToCerebro()` + `addImmuneRepertoire()` (`h5`) |
+| `tcell` | `tcell_zheng.R` | 70 `.sce.rds` + meta/TCR tarballs | Merge 70 SCEs by gene symbol (at least 20 cells), batch-specific variable genes and scaling + Harmony UMAP → `tcell_zheng.h5ad` + `tcr.rds` | `convertH5adToCerebro()` + `addImmuneRepertoire()` (`h5`) |
 | `cosmx` | `cosmx_nsclc.R` | 8 section `.tar.gz` flat files | `Seurat::ReadNanostring()` + `merge()` + `NormalizeData()` + UMAP → `cosmx_nsclc_seurat.rds` | `exportFromSeurat()` (`h5`) |
 | `allen` | `allen_merfish.R` | Log2 `.h5ad` + cell/gene CSVs | Join taxonomy/colors/spatial coords + PCA/UMAP → `allen_merfish.h5ad` | `convertH5adToCerebro()` (`h5`) |
 | `eae`, `ms` | `kukanja_spatial.R` | Official `.h5ad.zip` | Unpacked official `.h5ad` | `readH5adAsSCE()` + spinal section selection + `convertSCEToCerebro()` + resampled DAPI `.pictures/` (`h5`) |
