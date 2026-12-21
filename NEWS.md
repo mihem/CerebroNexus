@@ -1,3 +1,11 @@
+# CerebroNexus 8.5.23
+
+- **Gene names that differ only in case stay distinct.** Builder now accepts
+  data sets containing both `Pisd` and `PISD`. Viewer uses the exact spelling
+  first and ignores case only when there is a single match. If you enter
+  `pisd` and both genes exist, choose one from the list with the mouse or
+  use the arrow keys and press Enter.
+
 # CerebroNexus 8.5.22
 
 - **The Spatial page's Sample field follows the section shown.** With one
