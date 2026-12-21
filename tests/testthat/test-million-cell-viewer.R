@@ -303,12 +303,7 @@ test_that("telemetry snapshots normalize shared transport phases", {
 test_that("Mouse 1M marker-guided trajectory keeps its neural-lineage contract", {
   artifact <- Sys.getenv("CEREBRO_MOUSE_1M_CRB")
   skip_if(!nzchar(artifact) || !file.exists(artifact))
-  magic <- readBin(artifact, "raw", n = 4L)
-  object <- if (identical(magic, as.raw(c(0x0b, 0x0e, 0x0a, 0xc1)))) {
-    qs2::qs_read(artifact)
-  } else {
-    readRDS(artifact)
-  }
+  object <- readCerebro(artifact)
   trajectory <- object$getTrajectory("marker_guided", "E18_neurogenesis")
 
   expect_identical(nrow(object$getMetaData()), 1306127L)
@@ -504,4 +499,75 @@ test_that("Gene no-gene primary frame defers metadata until auxiliary data", {
     as.character(captured$deferred_aux()$selection_key),
     c("c3", "c1", "c2")
   )
+})
+
+test_that("1M neural markers order cells along the branching trajectory", {
+  script <- test_path("../../data-raw/external/datasets/mouse_brain_1m.R")
+  skip_if_not(file.exists(script), "repository-only demo scripts")
+  env <- new.env(parent = globalenv())
+  sys.source(script, env)
+  metadata <- data.frame(
+    cell_barcode = c("c1", "c2", "c3"),
+    seurat_clusters = c("0", "1", "2"),
+    stringsAsFactors = FALSE
+  )
+  projection <- rbind(
+    c3 = c(1, 3),
+    c1 = c(0, 1),
+    c2 = c(2, 2)
+  )
+  object <- list(
+    getGeneNames = function() c("Sox2", "Dcx", "Rbfox3"),
+    getMeanExpressionForCells = function(cells, genes) {
+      scores <- list(
+        Sox2 = c(c1 = 10, c2 = 2, c3 = 0.5),
+        Dcx = c(c1 = 1, c2 = 10, c3 = 2),
+        Rbfox3 = c(c1 = 0.5, c2 = 2, c3 = 10)
+      )
+      values <- vapply(
+        genes,
+        function(gene) scores[[gene]][cells],
+        numeric(length(cells))
+      )
+      if (is.null(dim(values))) values else rowMeans(values)
+    }
+  )
+  trajectory <- env$.viewer1mMarkerGuidedTrajectory(
+    object,
+    metadata,
+    projection
+  )
+
+  expect_identical(rownames(trajectory$meta), metadata$cell_barcode)
+  expect_true(all(diff(trajectory$meta$pseudotime) > 0))
+  expect_identical(
+    levels(trajectory$meta$state),
+    c("Neural progenitor", "Neuroblast", "Maturing neuron")
+  )
+  expect_equal(nrow(trajectory$edges), 2L)
+  expect_equal(
+    unname(unlist(trajectory$edges[1, ])),
+    c(0, 1, 2, 2)
+  )
+  expect_identical(trajectory$provenance$type, "marker_guided")
+  expect_identical(trajectory$provenance$version, 2L)
+  expect_identical(trajectory$provenance$markers$early, "Sox2")
+  expect_identical(trajectory$provenance$markers$late, "Rbfox3")
+
+  branching <- env$.viewer1mMarkerGuidedEdges(data.frame(
+    state = c(
+      "Neural progenitor",
+      "Neuroblast",
+      "Excitatory neuron",
+      "Inhibitory neuron"
+    ),
+    DR_1 = c(0, 1, 2, 2),
+    DR_2 = c(0, 0, 1, -1),
+    pseudotime = c(0, 0.5, 1, 1)
+  ))
+  terminal_edges <- branching[branching$target_dim_1 == 2, , drop = FALSE]
+  expect_equal(nrow(terminal_edges), 2L)
+  expect_equal(terminal_edges$source_dim_1, c(1, 1))
+  expect_equal(terminal_edges$source_dim_2, c(0, 0))
+  expect_equal(sort(terminal_edges$target_dim_2), c(-1, 1))
 })

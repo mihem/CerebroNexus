@@ -620,7 +620,8 @@
   expression_data,
   assay,
   requested_layer,
-  layer
+  layer,
+  reference_expression = FALSE
 ) {
   cells <- intersect(rownames(embedding), colnames(expression_data))
   coordinates <- data.frame(
@@ -642,7 +643,13 @@
   }
   list(
     coordinates = coordinates,
-    expression = expression_data[, cells, drop = FALSE],
+    ## The H5 sidecar already contains this exact matrix. The section uses
+    ## all genes and its coordinate row names select the cells in order.
+    expression = if (reference_expression) {
+      .spatialExpressionRef()
+    } else {
+      expression_data[, cells, drop = FALSE]
+    },
     assay = assay,
     requested_layer = requested_layer,
     layer = layer,
@@ -690,7 +697,8 @@
           expression_data,
           assay,
           requested_layer = layer,
-          layer = layer
+          layer = layer,
+          reference_expression = identical(export$expression_backend$type, "h5")
         )
         projection <- .spx_export_projection_coordinates(
           spatial_data$coordinates

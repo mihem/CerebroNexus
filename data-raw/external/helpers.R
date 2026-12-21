@@ -386,6 +386,113 @@ demo_log_normalize <- function(counts, scale = 1e4) {
 }
 
 ## Builds or validates the Viewer Pack next to a prepared .crb file.
+## Store attribution inside the CRB so exported apps retain it offline.
+demo_finish_viewer <- function(
+  path,
+  id,
+  object = CerebroNexus::readCerebro(path),
+  input
+) {
+  credit <- switch(
+    id,
+    "1m" = c(
+      "10x Genomics",
+      "1M neurons, Cell Ranger 1.3.0",
+      "E18 brain scRNA-seq"
+    ),
+    allen = c(
+      "Yao et al., Nature 624:317 (2023)",
+      "Allen Brain Cell Atlas, C57BL6J-638850, 20231215",
+      "MERFISH"
+    ),
+    cosmx = c(
+      "He et al., Nature Biotechnology 40:1794 (2022)",
+      "NanoString NSCLC FFPE flat files",
+      "CosMx SMI"
+    ),
+    eae = ,
+    ms = c(
+      "Kukanja et al., Cell 187:1990 (2024)",
+      "Zenodo 8037425",
+      if (id == "eae") "Mouse spinal cord ISS" else "Human spinal cord Xenium"
+    ),
+    ren = c(
+      "Ren et al., Cell (2021)",
+      "GSE158055 and HCA 5f607e50-ba22-4598-b1e9-f3d9d7a35dcc",
+      "scRNA-seq and TCR/BCR"
+    ),
+    tcell = c(
+      "Zheng et al., Science (2021)",
+      "Zenodo 5461803",
+      "Pan-cancer T-cell scRNA-seq and TCR"
+    ),
+    "xenium-prime" = c(
+      "10x Genomics",
+      "Xenium_Prime_Mouse_Brain_Coronal_FF, XOA 3.0.0",
+      "Xenium Prime 5K"
+    ),
+    dlpfc = c(
+      "Maynard et al., Nature Neuroscience (2021), spatialLIBD",
+      "spatial-dlpfc S3 and LieberInstitute/HumanPilot 044446d6",
+      "Visium"
+    ),
+    c(
+      "10x Genomics",
+      switch(
+        id,
+        breast = "V1 Breast Cancer Block A, sections 1 and 2",
+        mouse_brain = "V1 Mouse Brain Sagittal, anterior and posterior, sections 1 and 2",
+        prostate = "FFPE Human Prostate Cancer and Normal Prostate"
+      ),
+      "Visium"
+    )
+  )
+  license <- switch(
+    id,
+    allen = "CC BY-NC 4.0 (Allen Institute terms of use)",
+    cosmx = "None stated on the dataset page",
+    dlpfc = "No separate data licence stated. HumanPilot repository: Artistic-2.0",
+    "1m" = ,
+    "xenium-prime" = "See 10x Genomics dataset terms",
+    "CC BY 4.0"
+  )
+  object$addExtraTable(
+    "data_provenance",
+    data.frame(
+      field = c(
+        "publication",
+        "source",
+        "technology",
+        "input",
+        "expression",
+        "embedding",
+        "license"
+      ),
+      value = c(
+        credit,
+        basename(input),
+        switch(
+          id,
+          allen = "Allen log2 expression",
+          ren = "Authors' normalized X",
+          eae = ,
+          ms = "Authors' h5ad X",
+          "Normalized expression"
+        ),
+        paste(object$availableProjections(), collapse = ", "),
+        license
+      )
+    )
+  )
+  if (length(object$spatial)) {
+    names(object$spatial) <- demo_section_names(names(object$spatial))
+  }
+  CerebroNexus::saveCerebro(object, path, viewer_binary = "never")
+  demo_ensure_viewer_pack(path, overwrite = TRUE)
+}
+
+demo_section_names <- function(x) sub("^spatial \\[(.*)\\]$", "\\1", x)
+
 demo_ensure_viewer_pack <- function(crb_path, overwrite = FALSE) {
   if (!isTRUE(overwrite)) {
     checked <- CerebroNexus::validateViewerPack(crb_path, full = TRUE)

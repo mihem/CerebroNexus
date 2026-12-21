@@ -19,6 +19,7 @@
       md5 = "2df533e6be0347839ffc074039242311",
       experiment = "Kukanja et al. 2024, mouse EAE spinal cord (ISS)",
       organism = "Mus musculus",
+      numbers = c("area", "distance_to_boundary_um"),
       drop = c(region = "B"),
       groups = c(
         section = "sample_id",
@@ -44,6 +45,7 @@
       md5 = "da79033e5a4113184d471debe143e09f",
       experiment = "Kukanja et al. 2024, human MS spinal cord (Xenium)",
       organism = "Homo sapiens",
+      numbers = c("cell_area", "nucleus_area"),
       drop = character(),
       groups = c(
         section = "sample_id",
@@ -125,14 +127,14 @@ prepare_builder_kukanja <- function(
   type <- as.character(rhdf5::H5Iget_type(obj))
   rhdf5::H5Oclose(obj)
   if (identical(type, "H5I_GROUP")) {
-    codes <- as.vector(rhdf5::h5read(h5ad, paste0(path, "/codes")))
+    codes <- as.vector(rhdf5::h5read(fid, paste0(path, "/codes")))
     cats <- as.character(as.vector(rhdf5::h5read(
-      h5ad,
+      fid,
       paste0(path, "/categories")
     )))
     return(cats[ifelse(codes < 0L, NA_integer_, codes + 1L)])
   }
-  as.character(as.vector(rhdf5::h5read(h5ad, path)))
+  as.character(as.vector(rhdf5::h5read(fid, path)))
 }
 
 .kukanja_read_obsm <- function(h5ad, name) {
@@ -196,13 +198,12 @@ prepare_builder_kukanja <- function(
 ## holds for that section, so it lines up with the cells whatever sign or
 ## orientation the converter gave them. Returns the number of pictures
 ## embedded.
-.kukanja_embed_pictures <- function(h5ad, spec, crb) {
+.kukanja_embed_pictures <- function(h5ad, spec, crb, set) {
   cerebro <- CerebroNexus::readCerebro(crb)
-  names(cerebro$spatial) <- sub(
-    "^spatial \\[(.*)\\]$",
-    "\\1",
-    names(cerebro$spatial)
-  )
+  names(cerebro$spatial) <- demo_section_names(names(cerebro$spatial))
+  sections <- rhdf5::h5read(h5ad, "obs/sample_id/categories")
+  # Match the authors' categorical order without discarding unexpected sections.
+  cerebro$spatial <- cerebro$spatial[order(match(names(cerebro$spatial), sections))]
   data <- list()
   for (name in cerebro$availableSpatial()) {
     data[[name]] <- cerebro$getSpatialData(name, hydrate_expression = FALSE)
@@ -228,7 +229,7 @@ prepare_builder_kukanja <- function(
     }
     cerebro$addSpatialData(name, data[[name]])
   }
-  CerebroNexus::saveCerebro(cerebro, crb, viewer_binary = "never")
+  demo_finish_viewer(crb, set, cerebro, input = h5ad)
   length(manifest)
 }
 
@@ -285,13 +286,21 @@ prepare_builder_kukanja <- function(
     values <- sce[[spec$groups[[group]]]]
     sce <- sce[, !values %in% spec$drop[[group]]]
   }
-  meta <- SummarizedExperiment::colData(sce)[, unname(spec$groups)]
-  names(meta) <- names(spec$groups)
+  if ("cell_id" %in% names(SummarizedExperiment::colData(sce))) {
+    colnames(sce) <- as.character(sce$cell_id)
+  }
+  meta <- SummarizedExperiment::colData(sce)[, c(
+    unname(spec$groups),
+    spec$numbers
+  )]
+  names(meta) <- c(names(spec$groups), spec$numbers)
   SummarizedExperiment::colData(sce) <- droplevels(meta)
   dims <- SingleCellExperiment::reducedDims(sce)
+  xy <- dims$xy_loc[, 1:2, drop = FALSE]
+  xy[, 2L] <- -xy[, 2L]
   SingleCellExperiment::reducedDims(sce) <- list(
     umap = dims$UMAP,
-    spatial = dims$spatial
+    spatial = xy
   )
   sce
 }
@@ -336,9 +345,8 @@ prepare_viewer_kukanja <- function(
     verbose = TRUE
   )
   rm(sce)
-  n_pictures <- .kukanja_embed_pictures(h5ad, spec, out_crb)
+  n_pictures <- .kukanja_embed_pictures(h5ad, spec, out_crb, set)
   message("Embedded ", n_pictures, " section picture(s) in the CRB.")
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
   demo_publish_dir(stage, viewer_dir, paste("Kukanja", set, "viewer"))
   file.path(viewer_dir, basename(out_crb))
 }

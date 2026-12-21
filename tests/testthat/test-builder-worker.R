@@ -34,16 +34,28 @@ test_that("an isolated worker reopens a QS2-backed snapshot", {
     source = inspected$snapshot_source
   )
 
+  # Exercise the in-memory object -> qs2 snapshot path, including a source-only worker.
+  withr::local_options(list(builder.snapshot.qs2.min.bytes = 0))
+  generated <- .builder_snapshot_seurat_impl(
+    inspected$object,
+    file.path(root, "dataset-b"),
+    available_bytes = 2^40
+  )$snapshot
+  expect_identical(generated$serialization, "qs2")
   worker <- builder_worker_start(
     builder_profile_inst_path("builder"),
     snapshot_root = root,
-    snapshot_registry = list(`dataset-a` = frozen$snapshot)
+    snapshot_registry = list(
+      `dataset-a` = frozen$snapshot,
+      `dataset-b` = generated
+    )
   )
   withr::defer(try(builder_worker_stop(worker), silent = TRUE))
 
   expect_s3_class(worker, "builder_worker")
   expect_equal(builder_worker_cell_count(worker, "dataset-a"), 80L)
 
+  expect_equal(builder_worker_cell_count(worker, "dataset-b"), 80L)
   worker <- builder_worker_restart(worker)
   expect_s3_class(worker, "builder_worker")
   expect_equal(builder_worker_cell_count(worker, "dataset-a"), 80L)

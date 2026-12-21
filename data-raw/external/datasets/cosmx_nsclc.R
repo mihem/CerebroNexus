@@ -97,6 +97,28 @@ download_cosmx <- function(data_dir = NULL, overwrite = FALSE) {
     assay = "RNA",
     project = sample
   )
+  fields <- c(
+    area = "Area",
+    aspect_ratio = "AspectRatio",
+    width = "Width",
+    height = "Height",
+    mean_membrane = "Mean.MembraneStain",
+    mean_panck = "Mean.PanCK",
+    mean_cd45 = "Mean.CD45",
+    mean_cd3 = "Mean.CD3",
+    mean_dapi = "Mean.DAPI"
+  )
+  meta <- data.table::fread(
+    file.path(work, members[[2L]]),
+    select = c("cell_ID", "fov", unname(fields)),
+    data.table = FALSE
+  )
+  idx <- match(colnames(obj), paste(meta$cell_ID, meta$fov, sep = "_"))
+  stopifnot(!anyNA(idx))
+  for (field in names(fields)) {
+    obj[[field]] <- meta[[fields[[field]]]][idx]
+  }
+  obj$neg_probe_counts <- Matrix::colSums(counts[!keep, , drop = FALSE])
   obj$sample <- factor(sample)
   obj$tissue <- factor(sub("_Rep[0-9]+$", "", sample))
   if (!is.null(raw$centroids)) {
@@ -221,12 +243,12 @@ prepare_viewer_cosmx <- function(
     file = out_crb,
     viewer_binary = "never",
     groups = c("sample", "tissue", "fov"),
-    experiment_name = "CosMx SMI NSCLC (8 sections)",
+    experiment_name = "CosMx SMI NSCLC FFPE (He et al. 2022)",
     organism = "Homo sapiens",
     expression_matrix_mode = "h5",
     verbose = TRUE
   )
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  demo_finish_viewer(out_crb, "cosmx", input = rds)
   demo_publish_dir(stage, viewer_dir, "CosMx viewer")
   file.path(viewer_dir, basename(out_crb))
 }

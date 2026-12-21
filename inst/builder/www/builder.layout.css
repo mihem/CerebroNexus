@@ -60,8 +60,8 @@
   margin: 0 auto;
 }
 #workflow_progress .builder-workflow-progress {
-  padding: 0 var(--space-5);
-  border: 1px solid var(--c-border);
+  padding: 0;
+  border: 0;
 }
 #workflow_progress.is-workflow-compact .builder-workflow-progress li > button,
 #workflow_progress.is-workflow-compact .builder-workflow-progress li > span {
@@ -584,7 +584,8 @@
 }
 
 .topbar.builder-project-header #workflow_progress {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  width: auto;
   display: flex;
   align-items: center;
   justify-content: center;

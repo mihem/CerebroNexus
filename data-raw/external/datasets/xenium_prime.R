@@ -111,8 +111,8 @@ download_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
     bounds = list(
       xmin = 0,
       xmax = full[[1L]] * pixel[["x"]],
-      ymin = 0,
-      ymax = full[[2L]] * pixel[["y"]]
+      ymin = -full[[2L]] * pixel[["y"]],
+      ymax = 0
     ),
     channels = lapply(seq_len(nrow(stains)), function(i) {
       list(
@@ -188,12 +188,11 @@ prepare_builder_xenium_prime <- function(data_dir = NULL, overwrite = FALSE) {
     work,
     colnames(obj)
   )
-  keep <- stats::complete.cases(analysis$umap)
-  if (!all(keep)) {
-    obj <- obj[, keep]
-    analysis$cluster <- droplevels(analysis$cluster[keep])
-    analysis$umap <- analysis$umap[keep, , drop = FALSE]
-  }
+  # XOA omits 11 cells from clustering and UMAP. Keep their spatial positions.
+  cells <- utils::read.csv(file.path(work, "cells.csv.gz"))
+  idx <- match(colnames(obj), cells$cell_id)
+  obj$cell_area <- cells$cell_area[idx]
+  obj$nucleus_area <- cells$nucleus_area[idx]
   obj$sample <- factor("coronal")
   obj$cluster <- analysis$cluster
   obj[["umap"]] <- Seurat::CreateDimReducObject(
@@ -247,41 +246,31 @@ prepare_viewer_xenium_prime <- function(
     nUMI = "nCount_Xenium",
     nGene = "nFeature_Xenium",
     groups = c("cluster", "sample"),
-    experiment_name = "Mouse brain (Xenium Prime 5K)",
+    experiment_name = "10x Xenium Prime 5K mouse brain (coronal, FF)",
     organism = "Mus musculus",
     expression_matrix_mode = "h5",
     verbose = TRUE
   )
   png_src <- file.path(builder_dir, "morphology.png")
   json_src <- file.path(builder_dir, "morphology.json")
-  if (
-    file.exists(png_src) &&
-      file.exists(json_src) &&
-      requireNamespace("base64enc", quietly = TRUE)
-  ) {
-    info <- jsonlite::fromJSON(json_src)
-    crb_obj <- CerebroNexus::readCerebro(out_crb)
-    fov_name <- names(crb_obj$spatial)[[1L]]
-    if (!is.null(fov_name)) {
-      b64 <- base64enc::base64encode(png_src)
-      bnds <- unlist(info$bounds)
-      if (
-        bnds[["ymin"]] < 0 &&
-          min(crb_obj$spatial[[fov_name]]$coordinates$y, na.rm = TRUE) >= 0
-      ) {
-        bnds[["ymax"]] <- abs(bnds[["ymin"]])
-        bnds[["ymin"]] <- 0
-      }
-      crb_obj$spatial[[fov_name]]$histology_images <- list(
-        "Four-stain fluorescence" = list(
-          histology_image = paste0("data:image/png;base64,", b64),
-          histology_image_bounds = bnds
-        )
-      )
-      CerebroNexus::saveCerebro(crb_obj, out_crb, viewer_binary = "never")
-    }
-  }
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  info <- jsonlite::fromJSON(json_src)
+  obj <- CerebroNexus::readCerebro(out_crb)
+  section <- obj$spatial[[1L]]
+  section$coordinates$y <- -section$coordinates$y
+  bounds <- unlist(info$bounds)
+  # Also accept cached morphology manifests using positive pixel rows.
+  bounds[c("ymin", "ymax")] <- c(-diff(bounds[c("ymin", "ymax")]), 0)
+  section$histology_images <- list(
+    "Four-stain fluorescence" = list(
+      histology_image = paste0(
+        "data:image/png;base64,",
+        base64enc::base64encode(png_src)
+      ),
+      histology_image_bounds = bounds
+    )
+  )
+  obj$spatial <- list(coronal = section)
+  demo_finish_viewer(out_crb, "xenium-prime", obj, input = rds)
   demo_publish_dir(stage, viewer_dir, "Xenium Prime viewer")
   file.path(viewer_dir, basename(out_crb))
 }

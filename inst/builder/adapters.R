@@ -1002,7 +1002,7 @@ builder_adapter_inspect <- function(adapter) {
 
 .builder_snapshot_available_cache <- new.env(parent = emptyenv())
 
-## The Windows free-space query starts PowerShell and costs ~0.4-0.8 s per
+## The Windows free-space query starts cmd /c dir for each
 ## snapshot, while three example imports hit it seconds apart. Reuse a recent
 ## answer per root for a short time; the snapshot still checks its own budget
 ## against the (at most five-second-old) free-space figure.
@@ -1682,27 +1682,8 @@ builder_adapter_inspect <- function(adapter) {
         snapshot_bytes >= snapshot_min &&
         requireNamespace("qs2", quietly = TRUE)
     ) {
-      threads <- tryCatch(
-        get(".cerebroReadThreads", envir = asNamespace("CerebroNexus"))(),
-        error = function(error) {
-          ## The worker is a source runtime without the package namespace;
-          ## mirror .cerebroReadThreads() there instead of falling back to 1.
-          threads <- suppressWarnings(as.integer(qs2::qopt("nthreads")))
-          if (length(threads) != 1L || is.na(threads) || threads < 1L) {
-            threads <- 1L
-          }
-          if (threads == 1L) threads <- 8L
-          cores <- suppressWarnings(as.integer(parallel::detectCores()))
-          if (length(cores) == 1L && !is.na(cores) && cores >= 1L) {
-            threads <- min(threads, cores)
-          }
-          limit <- Sys.getenv("_R_CHECK_LIMIT_CORES_", "")
-          if (nzchar(limit) && !identical(toupper(limit), "FALSE")) {
-            threads <- min(threads, 2L)
-          }
-          threads
-        }
-      )
+      .builder_io_require_package()
+      threads <- .builder_io_package_function(".cerebroReadThreads")()
       saved <- try(
         qs2::qs_save(object, stub_path, nthreads = threads),
         silent = TRUE

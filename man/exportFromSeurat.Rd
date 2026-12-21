@@ -155,7 +155,10 @@ derived from the exported x/y coordinate range. An object whose
 rebuild it as \code{VisiumV2} with \code{Seurat::Load10X_Spatial()}. A
 \code{VisiumV2} slice is exported with its spots as (column, minus row) of
 the full-resolution picture, and with the picture it holds placed by the
-scale factor that fits its spots, unless pictures are given here.}
+scale factor that fits its spots, unless pictures are given here.
+Supply declared bounds in slide pixels (rows increasing downwards).
+Export negates and swaps the y bounds to match the spots. Rotation or
+rescaling skips the automatic picture and its native pixel frame.}
 
 \item{verbose}{Set this to \code{TRUE} if you want additional log messages;
 defaults to \code{FALSE}.}

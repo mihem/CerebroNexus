@@ -321,11 +321,21 @@ test_that("the Allen viewer keeps every taxonomy level as a group", {
     cells,
     obs,
     rownames(counts),
-    obsm = list(spatial = cbind(seq_len(n), rev(seq_len(n))))
+    obsm = list(
+      X_umap = cbind(seq_len(n), seq_len(n)),
+      spatial = cbind(seq_len(n), rev(seq_len(n)))
+    )
   )
   crb <- env$prepare_viewer_allen(data_dir = root)
-  groups <- CerebroNexus::readCerebro(crb)$getGroups()
-  expect_true(all(c("subclass", "supertype") %in% groups))
+  obj <- CerebroNexus::readCerebro(crb)
+  expect_true(all(c("subclass", "supertype") %in% obj$getGroups()))
+  expect_equal(tolower(obj$availableProjections()), "umap")
+  expect_equal(obj$availableSpatial(), c("s1", "s2"))
+  section <- obj$getSpatialData("s1")
+  expect_equal(as.matrix(section$expression), as.matrix(counts[, obs$section == "s1"]))
+  expect_true(
+    "license" %in% obj$getExtraMaterial()$tables$data_provenance$field
+  )
 })
 
 test_that("demo_write_h5ad writes the encodings anndata needs, in memory and streamed", {
@@ -570,11 +580,13 @@ test_that("Kukanja Viewer drops brain cells from expression and embeddings toget
       region = c("L", "B", "T"),
       sample_id = letters[1:3]
     ),
-    reducedDims = list(UMAP = x, spatial = x, rep = x)
+    reducedDims = list(UMAP = x, spatial = x, xy_loc = 2 * x)
   )
+  spec$numbers <- NULL
   spec$groups <- spec$groups[c("section", "region")]
   out <- env$.kukanja_viewer_sce(sce, spec)
   expect_equal(out$section, c("a", "c"))
+  expect_equal(SingleCellExperiment::reducedDim(out, "spatial")[, 2], -c(8, 12))
   expect_equal(SummarizedExperiment::assay(out), t(x[c(1, 3), ]))
   expect_equal(SingleCellExperiment::reducedDimNames(out), c("umap", "spatial"))
 })

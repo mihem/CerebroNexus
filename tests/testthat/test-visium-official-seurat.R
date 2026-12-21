@@ -138,10 +138,14 @@ test_that("declared Visium image bounds follow the y-negated pixel frame", {
     groups = "group",
     nUMI = "nCount_Spatial",
     nGene = "nFeature_Spatial",
-    spatial_images = list(slice1 = list(photo = list(
-      path = file.path(dir, "tissue_lowres_image.png"),
-      bounds = c(xmin = 0, xmax = 600, ymin = 0, ymax = 400)
-    ))),
+    spatial_images = list(
+      slice1 = list(
+        photo = list(
+          path = file.path(dir, "tissue_lowres_image.png"),
+          bounds = c(xmin = 0, xmax = 600, ymin = 0, ymax = 400)
+        )
+      )
+    ),
     verbose = FALSE
   ))
   entry <- readCerebro(file)$getSpatialData("slice1")
@@ -151,29 +155,36 @@ test_that("declared Visium image bounds follow the y-negated pixel frame", {
   )
 })
 
-test_that("a no-op Visium coordinate transform keeps the flipped frame and picture", {
+test_that("only identity transforms retain the native Visium frame and picture", {
   dir <- visium_spatial_dir()
   object <- visium_seurat(dir, "tissue_lowres_image.png")
   file <- file.path(withr::local_tempdir(), "visium-transform.crb")
-  suppressMessages(exportFromSeurat(
-    object,
-    assay = "Spatial",
-    slot = "counts",
-    file = file,
-    experiment_name = "visium",
-    organism = "hg",
-    groups = "group",
-    nUMI = "nCount_Spatial",
-    nGene = "nFeature_Spatial",
-    spatial_coordinate_transforms = list(
-      slice1 = list(rotation_degrees = 0, scale = 1)
-    ),
-    verbose = FALSE
-  ))
-  entry <- readCerebro(file)$getSpatialData("slice1")
+  export <- function(angle, scale = 1) {
+    suppressMessages(exportFromSeurat(
+      object,
+      assay = "Spatial",
+      slot = "counts",
+      file = file,
+      experiment_name = "visium",
+      organism = "hg",
+      groups = "group",
+      nUMI = "nCount_Spatial",
+      nGene = "nFeature_Spatial",
+      spatial_coordinate_transforms = list(
+        slice1 = list(rotation_degrees = angle, scale = scale)
+      ),
+      verbose = FALSE
+    ))
+    readCerebro(file)$getSpatialData("slice1")
+  }
+  entry <- export(0)
   expect_equal(entry$coordinates$y, -c(50, 150, 350))
   expect_identical(entry$coordinate_frame, "pixels_y_negated")
   expect_length(entry$histology_images, 1L)
+  for (moved in list(export(90), export(180), export(0, 2))) {
+    expect_null(moved$coordinate_frame)
+    expect_length(moved$histology_images, 0L)
+  }
 })
 
 test_that("a Visium slice enters the Builder as a section with its picture", {

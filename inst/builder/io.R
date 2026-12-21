@@ -1330,10 +1330,8 @@ builder_formats <- list(
     package = "qs2",
     ## The package's CRB reader: up to eight threads, one on a qs2 without TBB.
     read = function(path) {
-      get(".cerebroQs2Read", envir = asNamespace("CerebroNexus"))(
-        path,
-        qs2::qs_read
-      )
+      .builder_io_require_package()
+      .builder_io_package_function(".cerebroQs2Read")(path, qs2::qs_read)
     }
   ),
   ## Still read, but no longer advertised: the qs package is archived, so the

@@ -118,6 +118,8 @@ prepare_builder_ren <- function(data_dir = NULL, overwrite = FALSE) {
     sample = as.character(tbl$sample_name),
     geo_accession = as.character(tbl$geo_accession),
     patient = as.character(tbl$patients),
+    bcr_sequenced = as.character(tbl$bcr_single_cell_sequencing),
+    tcr_sequenced = as.character(tbl$tcr_single_cell_sequencing),
     dataset = as.character(tbl$datasets),
     age = as.character(tbl$age),
     sex = as.character(tbl$sex),
@@ -316,6 +318,14 @@ prepare_viewer_ren <- function(
   sce@metadata$.h5ad_x_stream <- NULL
   ## X holds normalised values; the counts per cell come from raw/X
   qc <- .ren_cell_totals(h5ad, "raw/X")
+  groups <- c(
+    sample = "sampleID",
+    major_type = "majorType",
+    cell_type = "celltype"
+  )
+  meta <- SummarizedExperiment::colData(sce)[, unname(groups)]
+  names(meta) <- names(groups)
+  SummarizedExperiment::colData(sce) <- meta
   SummarizedExperiment::colData(sce)$nGene <- qc$genes
   SummarizedExperiment::colData(sce)$nUMI <- qc$totals
   out_crb <- CerebroNexus::convertSCEToCerebro(
@@ -323,12 +333,13 @@ prepare_viewer_ren <- function(
     result_dir = stage,
     viewer_binary = "never",
     assay = "X",
-    groups = c("sampleID", "majorType", "celltype"),
-    main_group = "majorType",
+    groups = names(groups),
+    projections = "TSNE",
+    main_group = "major_type",
     max_group_levels = 300L,
     nUMI = "nUMI",
     nGene = "nGene",
-    experiment_name = "Ren et al. COVID-19 atlas (1.46M + TCR/BCR)",
+    experiment_name = "Ren et al. COVID-19 immune atlas (1.46M)",
     organism = "Homo sapiens",
     expression_matrix_mode = "h5",
     add_most_expressed_genes = FALSE,
@@ -342,20 +353,19 @@ prepare_viewer_ren <- function(
   clin_file <- file.path(bdir, "GSE158055_sample_metadata.xlsx")
   tcr_file <- file.path(bdir, "GSE158055_covid19_tcr_vdjnt_pclone.tsv")
   bcr_file <- file.path(bdir, "GSE158055_covid19_bcr_vdjnt_pclone.tsv")
+  obj <- CerebroNexus::readCerebro(out_crb)
   if (all(file.exists(c(ann_file, clin_file, tcr_file, bcr_file)))) {
-    obj <- CerebroNexus::readCerebro(out_crb)
     clin <- .ren_read_clinical(clin_file)
-    idx <- match(as.character(obj$meta_data$sampleID), clin$sample)
+    idx <- match(as.character(obj$meta_data$sample), clin$sample)
     for (col in setdiff(names(clin), "sample")) {
       obj$meta_data[[col]] <- factor(clin[[col]][idx])
       obj$addGroup(col, levels(obj$meta_data[[col]]))
     }
     rep_list <- .ren_build_repertoire(tcr_file, bcr_file)
     obj$addImmuneRepertoire(rep_list)
-    CerebroNexus::saveCerebro(obj, out_crb, viewer_binary = "never")
   }
 
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  demo_finish_viewer(out_crb, "ren", obj, input = h5ad)
   demo_publish_dir(stage, viewer_dir, "Ren viewer")
   file.path(viewer_dir, basename(out_crb))
 }

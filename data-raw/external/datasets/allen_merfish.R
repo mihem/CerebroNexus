@@ -281,13 +281,14 @@ prepare_viewer_allen <- function(
     ## supertype has 1,201 levels, subclass 338
     max_group_levels = 2000L,
     main_group = "class",
-    experiment_name = "Allen whole mouse brain MERFISH (59 sections, 3.9M)",
+    experiment_name = "Allen whole mouse brain MERFISH (Yao et al. 2023)",
     organism = "Mus musculus",
     expression_matrix_mode = "h5",
+    projections = "UMAP",
     spatial_split_by = "section",
     verbose = TRUE
   )
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  demo_finish_viewer(out_crb, "allen", input = h5ad)
   demo_publish_dir(stage, viewer_dir, "Allen MERFISH viewer")
   file.path(viewer_dir, basename(out_crb))
 }

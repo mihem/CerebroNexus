@@ -794,6 +794,9 @@
 #'   \code{VisiumV2} slice is exported with its spots as (column, minus row) of
 #'   the full-resolution picture, and with the picture it holds placed by the
 #'   scale factor that fits its spots, unless pictures are given here.
+#'   Supply declared bounds in slide pixels (rows increasing downwards).
+#'   Export negates and swaps the y bounds to match the spots. Rotation or
+#'   rescaling skips the automatic picture and its native pixel frame.
 #' @param verbose Set this to \code{TRUE} if you want additional log messages;
 #' defaults to \code{FALSE}.
 #' @param .expression_resolution Internal handoff used by
@@ -1292,6 +1295,11 @@ exportFromSeurat <- function(
             coordinate_transform$coordinate_fingerprint_version <- 2L
             coordinate_transform$source_coordinate_fingerprint <-
               source_coordinate_fingerprint
+            if (visium_slice && (coordinate_transform$rotation_degrees %% 360 != 0 ||
+                coordinate_transform$scale != 1)) {
+              spatial_data$coordinate_frame <- NULL
+              if (verbose) message("[INFO] Skipping the native Visium picture for transformed slice ", image_name, ".")
+            }
             spatial_data$coordinate_transform <- coordinate_transform
           }
           spatial_data$coordinates <- coords_df

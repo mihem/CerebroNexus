@@ -259,17 +259,8 @@ prepare_builder_tcell <- function(data_dir = NULL, overwrite = FALSE) {
   expr <- .tcell_merge_expression(expr_files, rownames(meta))
   meta <- meta[colnames(expr), , drop = FALSE]
 
-  obs <- data.frame(
-    dataset = factor(as.character(meta$dataset)),
-    cancer_type = factor(as.character(meta$cancerType)),
-    patient = factor(as.character(meta$patient)),
-    tissue = factor(as.character(meta$loc)),
-    lineage = factor(as.character(meta$stype)),
-    meta_cluster = factor(as.character(meta$meta.cluster)),
-    nGene = as.integer(diff(expr@p)),
-    row.names = colnames(expr),
-    stringsAsFactors = FALSE
-  )
+  obs <- .tcell_metadata(meta, file.path(work, "data/metaInfo"))
+  obs$nGene <- as.integer(diff(expr@p))
 
   message("Computing Harmony UMAP for pan-cancer T-cell atlas...")
   umap <- .tcell_harmony_umap(expr, obs$dataset)
@@ -485,7 +476,7 @@ prepare_viewer_tcell <- function(
     viewer_binary = "never",
     groups = c("meta_cluster", "lineage", "cancer_type", "tissue", "dataset"),
     main_group = "meta_cluster",
-    experiment_name = "Zheng et al. pan-cancer T cells (398K + TCR)",
+    experiment_name = "Pan-cancer T-cell atlas (Zheng et al. 2021, 398K)",
     organism = "Homo sapiens",
     expression_matrix_mode = "h5",
     verbose = TRUE
@@ -498,9 +489,138 @@ prepare_viewer_tcell <- function(
     .tcell_repertoire(tcr, .tcell_tcr_cells(tcr)),
     obj$meta_data
   ))
-  CerebroNexus::saveCerebro(obj, out_crb, viewer_binary = "never")
 
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  # Earlier Builder inputs lack the mini-cluster and clinical columns.
+  if (is.null(obj$meta_data$cd8_dpt)) {
+    work <- tempfile("tcell-meta-", stage)
+    .tcell_untar(
+      file.path(demo_source_dir("tcell", data_dir), "data.metaInfo.tar.gz"),
+      paste0(
+        "data/metaInfo/",
+        c(
+          "panC.freq.all.meta.tb.rds",
+          "CD8_Tex.dpt_pseudotime.txt.gz",
+          "TableS1.clinicalInfo.P316.txt"
+        )
+      ),
+      work
+    )
+    folder <- file.path(work, "data/metaInfo")
+    meta <- readRDS(file.path(folder, "panC.freq.all.meta.tb.rds"))
+    meta <- as.data.frame(meta)[
+      match(obj$meta_data$cell_barcode, meta$cellID.uniq),
+    ]
+    extra <- .tcell_metadata(meta, folder)
+    for (field in names(extra)) {
+      obj$meta_data[[field]] <- extra[[field]]
+    }
+    unlink(work, recursive = TRUE)
+  }
+  for (field in c(
+    "meta_cluster_coarse",
+    "patient",
+    "technology",
+    "data_source",
+    "tcr_status",
+    "cell_cycle_phase",
+    "gender",
+    "clinical_stage"
+  )) {
+    obj$addGroup(field, sort(unique(as.character(obj$meta_data[[field]]))))
+  }
+  obj$addTrajectory(
+    "published_pseudotime",
+    "CD8_T_exhaustion_continuum",
+    .tcell_trajectory(
+      obj$meta_data,
+      obj$getProjection(obj$availableProjections()[[1L]])
+    )
+  )
+  demo_finish_viewer(out_crb, "tcell", obj, input = h5ad)
   demo_publish_dir(stage, viewer_dir, "T-cell viewer")
   file.path(viewer_dir, basename(out_crb))
 }
+
+.tcell_metadata <- function(meta, folder) {
+  clinical <- data.table::fread(file.path(
+    folder,
+    "TableS1.clinicalInfo.P316.txt"
+  ))
+  clinical <- clinical[match(meta$patient.uid, clinical[["Patient ID"]]), ]
+  dpt <- data.table::fread(file.path(folder, "CD8_Tex.dpt_pseudotime.txt.gz"))
+  idx <- match(paste(meta$stype, meta$miniCluster), paste("CD8", dpt[[1L]]))
+  idx[!meta$meta.cluster %in% dpt$meta.cluster] <- NA_integer_
+  data.frame(
+    dataset = factor(meta$dataset),
+    cancer_type = factor(meta$cancerType),
+    patient = factor(meta$patient.uid),
+    tissue = factor(meta$loc),
+    lineage = factor(meta$stype),
+    meta_cluster = factor(meta$meta.cluster),
+    meta_cluster_coarse = factor(meta$meta.cluster.coarse),
+    technology = factor(meta$tech),
+    data_source = factor(meta$dataSource),
+    tcr_status = factor(meta$TCR),
+    cell_cycle_phase = factor(meta$Phase),
+    s_score = meta$S.Score,
+    g2m_score = meta$G2M.Score,
+    percent_mito = meta$percent.mito,
+    cancer_name = factor(clinical$CancerType),
+    gender = factor(clinical$Gender),
+    clinical_stage = factor(clinical[["Clinical Stage"]]),
+    age = factor(clinical$Age),
+    cd8_dpt = dpt$dpt_pseudotime[idx],
+    row.names = meta$cellID.uniq
+  )
+}
+
+.tcell_trajectory <- function(meta, projection) {
+  published <- meta$cd8_dpt
+  on_path <- !is.na(published)
+  cells <- as.character(meta$cell_barcode[on_path])
+  state <- as.character(meta$meta_cluster[on_path])
+  value <- rank(published[on_path], ties.method = "average") / sum(on_path)
+  order_of_states <- names(sort(tapply(value, state, stats::median)))
+  frame <- data.frame(
+    DR_1 = projection[cells, 1L],
+    DR_2 = projection[cells, 2L],
+    pseudotime = unname(value),
+    state = factor(state, levels = order_of_states),
+    row.names = cells,
+    stringsAsFactors = FALSE
+  )
+  ## The line joins the state centres in pseudotime order; it summarises the
+  ## order of the published pseudotime, it is not a fitted tree.
+  centre_1 <- tapply(frame$DR_1, frame$state, stats::median)[order_of_states]
+  centre_2 <- tapply(frame$DR_2, frame$state, stats::median)[order_of_states]
+  n <- length(order_of_states)
+  edges <- data.frame(
+    source = order_of_states[-n],
+    target = order_of_states[-1L],
+    weight = 1,
+    source_dim_1 = unname(centre_1[-n]),
+    source_dim_2 = unname(centre_2[-n]),
+    target_dim_1 = unname(centre_1[-1L]),
+    target_dim_2 = unname(centre_2[-1L]),
+    stringsAsFactors = FALSE
+  )
+  list(
+    meta = frame,
+    edges = edges,
+    provenance = list(
+      type = "published_pseudotime",
+      version = 1L,
+      description = paste0(
+        "CD8 T-cell continuum (naive, memory, effector memory, tissue-resident ",
+        "memory, exhausted) with the diffusion pseudotime published by Zheng ",
+        "et al. 2021. The value belongs to the mini-cluster and every CD8 cell ",
+        "of it inherits it; it is shown as its rank scaled to (0, 1] (the ",
+        "published value is the cell table column cd8_dpt). The coordinates ",
+        "are the UMAP computed for this data set and the line joins the state ",
+        "medians; it is not a fitted tree."
+      )
+    )
+  )
+}
+
+## ---- object -------------------------------------------------------------------

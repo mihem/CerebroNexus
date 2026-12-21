@@ -706,7 +706,25 @@ prepare_viewer_visium <- function(
       call. = FALSE
     )
   }
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  obj <- CerebroNexus::readCerebro(out_crb)
+  meta <- obj$meta_data
+  if (id == "dlpfc") {
+    layers <- utils::read.delim(
+      file.path(demo_source_dir(.visium_folder_id(id), data_dir), "barcode_level_layer_map.tsv"),
+      header = FALSE, col.names = c("barcode", "section", "layer")
+    )
+    key <- sub("^[^_]+_", "", meta$cell_barcode)
+    label <- layers$layer[match(key, paste(layers$section, layers$barcode, sep = "_"))]
+    label[is.na(label) | !nzchar(label)] <- "unlabelled"
+    meta$layer <- factor(label)
+  }
+  meta$sample <- switch(id, dlpfc = meta$donor, mouse_brain = meta$brain_region,
+    breast = meta$sample_id, meta$section)
+  obj$meta_data <- meta
+  if (id == "dlpfc") obj$addGroup("layer", levels(meta$layer))
+  obj$addGroup("sample", sort(unique(as.character(meta$sample))))
+  if (length(obj$projections) > 1L) obj$projections$spatial <- NULL
+  demo_finish_viewer(out_crb, id, obj, input = builder_file)
   demo_publish_dir(stage, viewer_dir, paste("Visium", id, "viewer"))
   file.path(viewer_dir, basename(out_crb))
 }

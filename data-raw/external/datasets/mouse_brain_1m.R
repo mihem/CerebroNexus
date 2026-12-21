@@ -200,7 +200,347 @@ prepare_viewer_1m <- function(
     expression_matrix_mode = "h5",
     verbose = TRUE
   )
-  demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
+  obj <- CerebroNexus::readCerebro(out_crb)
+  obj$addTrajectory(
+    "marker_guided",
+    "E18_neurogenesis",
+    .viewer1mMarkerGuidedTrajectory(
+      obj,
+      obj$getMetaData(),
+      obj$getProjection(obj$availableProjections()[[1L]])
+    )
+  )
+  demo_finish_viewer(out_crb, "1m", obj, input = h5ad)
   demo_publish_dir(stage, viewer_dir, "1M mouse brain viewer")
   file.path(viewer_dir, basename(out_crb))
+}
+
+.viewer1mScale01 <- function(values) {
+  values <- as.numeric(values)
+  finite <- is.finite(values)
+  if (!any(finite)) {
+    stop("The marker-guided trajectory has no finite scores.", call. = FALSE)
+  }
+  limits <- stats::quantile(
+    values[finite],
+    probs = c(0.01, 0.99),
+    na.rm = TRUE,
+    names = FALSE
+  )
+  if (!all(is.finite(limits)) || diff(limits) <= sqrt(.Machine$double.eps)) {
+    stop(
+      "The marker-guided trajectory needs a variable developmental score.",
+      call. = FALSE
+    )
+  }
+  scaled <- (pmin(pmax(values, limits[[1L]]), limits[[2L]]) -
+    limits[[1L]]) /
+    diff(limits)
+  scaled[!finite] <- NA_real_
+  scaled
+}
+
+.viewer1mMatchMarkers <- function(available, requested) {
+  available <- as.character(available)
+  index <- match(tolower(requested), tolower(available))
+  unique(available[index[!is.na(index)]])
+}
+
+.viewer1mScaleProgram <- function(values) {
+  values <- as.numeric(values)
+  finite <- is.finite(values)
+  if (!any(finite)) {
+    return(rep(0, length(values)))
+  }
+  limits <- stats::quantile(
+    values[finite],
+    probs = c(0.01, 0.99),
+    na.rm = TRUE,
+    names = FALSE
+  )
+  if (!all(is.finite(limits)) || diff(limits) <= sqrt(.Machine$double.eps)) {
+    return(rep(0, length(values)))
+  }
+  scaled <- (pmin(pmax(values, limits[[1L]]), limits[[2L]]) -
+    limits[[1L]]) /
+    diff(limits)
+  scaled[!finite] <- 0
+  scaled
+}
+
+.viewer1mMarkerGuidedEdges <- function(centers) {
+  centers <- centers[
+    order(centers$pseudotime, centers$DR_1, centers$DR_2, centers$state),
+    ,
+    drop = FALSE
+  ]
+  if (nrow(centers) < 2L) {
+    return(data.frame(
+      source_dim_1 = numeric(),
+      source_dim_2 = numeric(),
+      target_dim_1 = numeric(),
+      target_dim_2 = numeric()
+    ))
+  }
+
+  state <- as.character(centers$state)
+  parent_by_state <- c(
+    "Neuroblast" = "Neural progenitor",
+    "Maturing neuron" = "Neuroblast",
+    "Excitatory neuron" = if ("Maturing neuron" %in% state) {
+      "Maturing neuron"
+    } else {
+      "Neuroblast"
+    },
+    "Inhibitory neuron" = if ("Maturing neuron" %in% state) {
+      "Maturing neuron"
+    } else {
+      "Neuroblast"
+    }
+  )
+
+  edges <- lapply(seq.int(2L, nrow(centers)), function(index) {
+    current <- centers[index, , drop = FALSE]
+    parent_state <- unname(parent_by_state[state[[index]]])
+    parent <- match(parent_state, state)
+    if (is.na(parent) || parent >= index) {
+      parent <- index - 1L
+    }
+    data.frame(
+      source_dim_1 = centers$DR_1[parent],
+      source_dim_2 = centers$DR_2[parent],
+      target_dim_1 = current$DR_1,
+      target_dim_2 = current$DR_2
+    )
+  })
+  do.call(rbind, edges)
+}
+
+.viewer1mMarkerGuidedTrajectory <- function(object, metadata, projection) {
+  required_metadata <- c("cell_barcode", "seurat_clusters")
+  if (
+    !is.data.frame(metadata) ||
+      !all(required_metadata %in% colnames(metadata)) ||
+      is.null(dim(projection)) ||
+      ncol(projection) < 2L
+  ) {
+    stop(
+      "The 1M marker-guided trajectory requires cell barcodes, clusters, and a 2-D projection.",
+      call. = FALSE
+    )
+  }
+
+  cells <- as.character(metadata$cell_barcode)
+  projection <- as.matrix(projection[, seq_len(2L), drop = FALSE])
+  projection_cells <- rownames(projection)
+  if (!is.null(projection_cells)) {
+    projection <- projection[match(cells, projection_cells), , drop = FALSE]
+  } else if (nrow(projection) != length(cells)) {
+    stop("The 1M demo projection does not match its metadata.", call. = FALSE)
+  }
+
+  clusters <- as.character(metadata$seurat_clusters)
+  coordinates <- data.frame(
+    DR_1 = as.numeric(projection[, 1L]),
+    DR_2 = as.numeric(projection[, 2L])
+  )
+  keep <- !is.na(cells) &
+    nzchar(cells) &
+    !is.na(clusters) &
+    nzchar(clusters) &
+    stats::complete.cases(coordinates)
+  if (sum(keep) < 2L) {
+    stop(
+      "The 1M demo trajectory needs at least two valid cells.",
+      call. = FALSE
+    )
+  }
+
+  coordinates <- coordinates[keep, , drop = FALSE]
+  cells <- cells[keep]
+  clusters <- clusters[keep]
+  if (length(unique(clusters)) < 2L) {
+    stop(
+      "The 1M marker-guided trajectory needs at least two clusters.",
+      call. = FALSE
+    )
+  }
+
+  available_genes <- object$getGeneNames()
+  requested_markers <- list(
+    early = c("Sox2", "Hes1", "Vim", "Fabp7", "Nes"),
+    transition = c("Dcx", "Tubb3", "Sox11", "Neurod1"),
+    late = c("Rbfox3", "Snap25", "Syp", "Map2", "Grin1"),
+    excitatory = c("Slc17a7", "Slc17a6", "Neurod6", "Tbr1", "Satb2"),
+    inhibitory = c("Gad1", "Gad2", "Dlx1", "Dlx2", "Dlx5"),
+    endothelial = c("Kdr", "Cldn5", "Pecam1", "Flt1", "Esam"),
+    microglia = c("C1qa", "C1qb", "C1qc", "Aif1", "Tyrobp"),
+    oligodendrocyte = c("Olig1", "Olig2", "Sox10", "Mbp", "Mog")
+  )
+  markers <- lapply(
+    requested_markers,
+    function(genes) .viewer1mMatchMarkers(available_genes, genes)
+  )
+  if (!length(markers$early) || !length(markers$late)) {
+    stop(
+      paste0(
+        "The 1M marker-guided trajectory requires at least one early and ",
+        "one late neurogenesis marker in the expression matrix."
+      ),
+      call. = FALSE
+    )
+  }
+
+  marker_expression <- lapply(markers, function(genes) {
+    if (!length(genes)) {
+      return(rep(0, length(cells)))
+    }
+    as.numeric(object$getMeanExpressionForCells(cells = cells, genes = genes))
+  })
+  marker_expression <- lapply(
+    marker_expression,
+    function(values) log1p(pmax(values, 0))
+  )
+  developmental_signal <-
+    marker_expression$early +
+    marker_expression$transition +
+    marker_expression$late
+  exclusion_signal <- marker_expression$endothelial +
+    marker_expression$microglia +
+    marker_expression$oligodendrocyte
+  cluster_developmental <- tapply(
+    developmental_signal,
+    clusters,
+    mean,
+    na.rm = TRUE
+  )
+  cluster_exclusion <- tapply(
+    exclusion_signal,
+    clusters,
+    mean,
+    na.rm = TRUE
+  )
+  neural_clusters <- names(cluster_developmental)[
+    is.finite(cluster_developmental) &
+      cluster_developmental > 0 &
+      cluster_developmental >= cluster_exclusion[names(cluster_developmental)]
+  ]
+  lineage_keep <- clusters %in% neural_clusters
+  if (sum(lineage_keep) < 2L || length(neural_clusters) < 2L) {
+    stop(
+      "The 1M marker-guided trajectory found too few neural-lineage cells.",
+      call. = FALSE
+    )
+  }
+  excluded_clusters <- setdiff(unique(clusters), neural_clusters)
+  cells <- cells[lineage_keep]
+  clusters <- clusters[lineage_keep]
+  coordinates <- coordinates[lineage_keep, , drop = FALSE]
+  marker_expression <- lapply(
+    marker_expression,
+    function(values) values[lineage_keep]
+  )
+
+  developmental_scaled <- lapply(
+    marker_expression[c("early", "transition", "late")],
+    .viewer1mScaleProgram
+  )
+  total_signal <- Reduce(`+`, developmental_scaled)
+  cell_score <- (0.5 *
+    developmental_scaled$transition +
+    developmental_scaled$late) /
+    pmax(total_signal, .Machine$double.eps)
+  cell_score[!is.finite(cell_score) | total_signal == 0] <- NA_real_
+
+  cluster_score <- tapply(cell_score, clusters, stats::median, na.rm = TRUE)
+  cluster_score[!is.finite(cluster_score)] <- NA_real_
+  fallback_score <- stats::median(cell_score, na.rm = TRUE)
+  if (!is.finite(fallback_score)) {
+    stop(
+      "The 1M marker genes have no expression in the selected cells.",
+      call. = FALSE
+    )
+  }
+  cell_cluster_score <- unname(cluster_score[clusters])
+  cell_cluster_score[!is.finite(cell_cluster_score)] <- fallback_score
+  cell_score[!is.finite(cell_score)] <- cell_cluster_score[
+    !is.finite(cell_score)
+  ]
+  pseudotime <- .viewer1mScale01(
+    0.75 * cell_cluster_score + 0.25 * cell_score
+  )
+
+  cuts <- stats::quantile(
+    pseudotime,
+    probs = c(0.34, 0.68),
+    na.rm = TRUE,
+    names = FALSE
+  )
+  state <- rep("Neuroblast", length(pseudotime))
+  state[pseudotime <= cuts[[1L]]] <- "Neural progenitor"
+  terminal <- pseudotime >= cuts[[2L]]
+  branch_expression <- lapply(
+    marker_expression[c("excitatory", "inhibitory")],
+    .viewer1mScaleProgram
+  )
+  branch_total <- branch_expression$excitatory +
+    branch_expression$inhibitory
+  branch_cut <- stats::quantile(
+    branch_total[terminal],
+    probs = 0.25,
+    na.rm = TRUE,
+    names = FALSE
+  )
+  specified_branch <- terminal & branch_total > branch_cut
+  state[terminal & !specified_branch] <- "Maturing neuron"
+  state[
+    specified_branch &
+      branch_expression$excitatory >= branch_expression$inhibitory
+  ] <-
+    "Excitatory neuron"
+  state[
+    specified_branch &
+      branch_expression$inhibitory > branch_expression$excitatory
+  ] <-
+    "Inhibitory neuron"
+  desired_state_levels <- c(
+    "Neural progenitor",
+    "Neuroblast",
+    "Maturing neuron",
+    "Excitatory neuron",
+    "Inhibitory neuron"
+  )
+  state_levels <- desired_state_levels[desired_state_levels %in% state]
+  trajectory_meta <- data.frame(
+    DR_1 = coordinates$DR_1,
+    DR_2 = coordinates$DR_2,
+    pseudotime = pseudotime,
+    state = factor(state, levels = state_levels),
+    row.names = cells
+  )
+
+  centers <- stats::aggregate(
+    trajectory_meta[c("DR_1", "DR_2", "pseudotime")],
+    list(state = trajectory_meta$state),
+    mean
+  )
+  trajectory_edges <- .viewer1mMarkerGuidedEdges(centers)
+
+  list(
+    meta = trajectory_meta,
+    edges = trajectory_edges,
+    provenance = list(
+      type = "marker_guided",
+      version = 2L,
+      description = paste0(
+        "E18 neural-lineage cells selected against endothelial, microglial, ",
+        "and oligodendrocyte programs, ",
+        "then ordered with early, transitional, and late neural ",
+        "markers and split by excitatory/inhibitory programs; this is a ",
+        "marker-guided demo path, not a formal trajectory-inference result."
+      ),
+      markers = markers,
+      excluded_clusters = sort(excluded_clusters, method = "radix")
+    )
+  )
 }

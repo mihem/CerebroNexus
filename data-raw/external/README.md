@@ -59,9 +59,10 @@ Every dataset uses three sibling folders under `<data_dir>/<folder>/` (for examp
 ### Optional R & Python dependencies
 
 - **R demo dependencies**: `VisiumIO`, `scran`, `scater`, `scuttle`, `BiocIO`, and `hdf5r` are used by the SpatialExperiment / Visium / HDF5 demo builders.
+- The T-cell Builder stage requires the R package `harmony` for batch correction.
 - **Python (`CEREBRO_PYTHON` / WSL)**: `visium-dlpfc` and `visium-mouse_brain` SpatialData/AnnData builders require Python with `scanpy`, `anndata`, `spatialdata-io`, and `geopandas`.
 
-Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild.
+Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild. For CosMx and Xenium Prime, rebuild older Builder inputs with `--data=cosmx,xenium-prime --stage=builder --force` before rebuilding the Viewer files to include morphology and unassigned cells.
 
 ## Pictures
 
