@@ -157,6 +157,25 @@ test_that("the Seurat route carries the frame into the .crb", {
     assay = SeuratObject::DefaultAssay(seurat),
     key = "native_"
   )
+  # A native Visium slice declares its picture in positive slide pixels.
+  visium <- requireNamespace("Seurat", quietly = TRUE) &&
+    methods::isClass("VisiumV2") &&
+    requireNamespace("png", quietly = TRUE)
+  if (visium) {
+    seurat[["slide"]] <- methods::new(
+      "VisiumV2",
+      seurat[["native"]],
+      key = "slide_",
+      scale.factors = structure(
+        list(hires = 1, lowres = 1),
+        class = "scalefactors"
+      )
+    )
+    photo <- seurat@misc$cerebro_source_images$section1[[1L]]
+    bounds <- photo$histology_image_bounds
+    photo$histology_image_bounds[c("ymin", "ymax")] <- c(0, -bounds[["ymin"]])
+    seurat@misc$cerebro_spatial_images <- list(slide = list(photo = photo))
+  }
   file <- file.path(withr::local_tempdir(), "seurat.crb")
   quiet(exportFromSeurat(
     seurat,
@@ -166,13 +185,22 @@ test_that("the Seurat route carries the frame into the .crb", {
     experiment_name = "visium",
     organism = "hg",
     groups = "library_id",
-    spatial_coordinate_transforms = list(section1 = list(rotation_degrees = 0, scale = 1)),
+    spatial_coordinate_transforms = list(
+      section1 = list(rotation_degrees = 0, scale = 1)
+    ),
     nUMI = "nCount_RNA",
     nGene = "nFeature_RNA",
     viewer_binary = "never"
   ))
   obj <- readCerebro(file)
-  expect_setequal(names(obj$spatial), c("section1", "section2", "native"))
+  expect_setequal(
+    names(obj$spatial),
+    c("section1", "section2", "native", if (visium) "slide")
+  )
+  if (visium) {
+    stored <- obj$getSpatialData("slide", FALSE)$histology_images$photo
+    expect_equal(stored$histology_image_bounds, bounds)
+  }
   for (name in c("section1", "section2")) {
     expect_identical(
       obj$getSpatialData(name, FALSE)$coordinate_frame,
