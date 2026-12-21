@@ -1100,7 +1100,6 @@ builder_region_subset_apply <- function(
     object <- builder_normalize_legacy_seurat_images(object)$object
   }
   trekker <- object@misc$trekker
-  spatial_model <- object@misc$spatial_model
   object <- subset(object, cells = cut$kept)
   ## Drop precomputed whole-slide summaries so they are never exported out of
   ## step with the kept cells; any analyses selected in the Builder run fresh
@@ -1110,42 +1109,6 @@ builder_region_subset_apply <- function(
   }
   if (is.list(trekker) && length(trekker$barcodes %||% character())) {
     object@misc$trekker <- builder_region_subset_trekker(trekker, cut$kept)
-  }
-  if (is.list(spatial_model) && length(spatial_model)) {
-    kept_set <- as.character(cut$kept)
-    for (sec_nm in names(spatial_model)) {
-      sm <- spatial_model[[sec_nm]]
-      if (!is.list(sm)) {
-        next
-      }
-      if (is.data.frame(sm$cell_attachments) && nrow(sm$cell_attachments)) {
-        local_ids <- sub("^[^:]+::", "", as.character(sm$cell_attachments$observation_id))
-        sm$cell_attachments <- sm$cell_attachments[local_ids %in% kept_set, , drop = FALSE]
-        rownames(sm$cell_attachments) <- NULL
-      }
-      if (is.list(sm$alternate_coords) && length(sm$alternate_coords)) {
-        sm$alternate_coords <- lapply(sm$alternate_coords, function(df) {
-          if (!is.data.frame(df) || !("observation_id" %in% colnames(df))) {
-            return(df)
-          }
-          local_ids <- sub("^[^:]+::", "", as.character(df$observation_id))
-          sub_df <- df[local_ids %in% kept_set, , drop = FALSE]
-          rownames(sub_df) <- NULL
-          sub_df
-        })
-      }
-      if (is.list(sm$derived_artifacts) && length(sm$derived_artifacts)) {
-        sm$derived_artifacts <- lapply(sm$derived_artifacts, function(art) {
-          if (is.list(art)) {
-            art$status <- "invalidated"
-            art$invalidation_reason <- "region_subset"
-          }
-          art
-        })
-      }
-      spatial_model[[sec_nm]] <- sm
-    }
-    object@misc$spatial_model <- spatial_model
   }
   object
 }

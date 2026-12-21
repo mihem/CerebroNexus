@@ -146,10 +146,10 @@ demo_file_checksum <- function(path, spec) {
     ## The system tool is faster on large files; tools::sha256sum() (R >= 4.5)
     ## covers systems without one
     tool <- Sys.which("sha256sum")
-    args <- shQuote(path)
+    args <- shQuote(normalizePath(path, winslash = "/"))
     if (!nzchar(tool)) {
       tool <- Sys.which("shasum")
-      args <- c("-a", "256", shQuote(path))
+      args <- c("-a", "256", args)
     }
     if (!nzchar(tool)) {
       tools_ns <- asNamespace("tools")

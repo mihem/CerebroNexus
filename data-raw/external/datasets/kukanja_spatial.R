@@ -6,7 +6,7 @@
 ## Pipeline:
 ##   source/  -> Zenodo .h5ad.zip archive
 ##   builder/ -> Unpacked official .h5ad (ready for Builder UI or CLI)
-##   viewer/  -> h5/ via CerebroNexus::convertH5adToCerebro() + DAPI section pictures
+##   viewer/  -> h5/ via CerebroNexus::readH5adAsSCE() + convertSCEToCerebro() + DAPI section pictures
 
 .kukanja_base_url <- "https://zenodo.org/records/8037425/files/"
 
@@ -33,7 +33,6 @@
         disease_associated = "DA"
       ),
       main_group = "cell_type",
-      projections = "X_umap",
       image_by = "sample_id",
       pixels = "spatial_hires",
       um_per_pixel = NULL
@@ -48,7 +47,7 @@
       drop = character(),
       groups = c(
         section = "sample_id",
-        lesion_type = "type_spec",
+        condition = "type_spec",
         sex = "sex",
         compartment = "compartment_2",
         cell_type_broad = "Level1",
@@ -56,7 +55,6 @@
         cell_type_fine = "Level3"
       ),
       main_group = "cell_type",
-      projections = "X_umap",
       image_by = "library_id",
       pixels = "spatial",
       um_per_pixel = 0.2125
@@ -199,13 +197,12 @@ prepare_builder_kukanja <- function(
 ## orientation the converter gave them. Returns the number of pictures
 ## embedded.
 .kukanja_embed_pictures <- function(h5ad, spec, crb) {
-  if (
-    !requireNamespace("png", quietly = TRUE) ||
-      !requireNamespace("rhdf5", quietly = TRUE)
-  ) {
-    return(0L)
-  }
   cerebro <- CerebroNexus::readCerebro(crb)
+  names(cerebro$spatial) <- sub(
+    "^spatial \\[(.*)\\]$",
+    "\\1",
+    names(cerebro$spatial)
+  )
   data <- list()
   for (name in cerebro$availableSpatial()) {
     data[[name]] <- cerebro$getSpatialData(name, hydrate_expression = FALSE)
@@ -213,19 +210,13 @@ prepare_builder_kukanja <- function(
   coordinates <- lapply(data, function(entry) {
     as.matrix(entry$coordinates[, c("x", "y")])
   })
-  names(coordinates) <- substring(
-    names(coordinates),
-    10L,
-    nchar(names(coordinates)) - 1L
-  )
   out_dir <- tempfile("kukanja-pictures-")
   dir.create(out_dir)
   on.exit(unlink(out_dir, recursive = TRUE), add = TRUE)
   manifest <- .kukanja_write_pictures(h5ad, spec, out_dir, coordinates)
-  for (sec in names(manifest)) {
-    name <- paste0("spatial [", sec, "]")
-    for (label in names(manifest[[sec]])) {
-      picture <- manifest[[sec]][[label]]
+  for (name in names(manifest)) {
+    for (label in names(manifest[[name]])) {
+      picture <- manifest[[name]][[label]]
       data[[name]]$histology_images[[label]] <- list(
         histology_image = paste0(
           "data:image/png;base64,",
@@ -237,9 +228,7 @@ prepare_builder_kukanja <- function(
     }
     cerebro$addSpatialData(name, data[[name]])
   }
-  if (length(manifest)) {
-    CerebroNexus::saveCerebro(cerebro, crb, viewer_binary = "never")
-  }
+  CerebroNexus::saveCerebro(cerebro, crb, viewer_binary = "never")
   length(manifest)
 }
 
@@ -291,15 +280,20 @@ prepare_builder_kukanja <- function(
   manifest
 }
 
-.kukanja_keep_mask <- function(h5ad, spec) {
-  sections <- .kukanja_read_obs(h5ad, "sample_id")
-  keep <- rep(TRUE, length(sections))
-  for (group in names(spec$drop %||% character())) {
-    col_name <- spec$groups[[group]] %||% group
-    values <- as.character(.kukanja_read_obs(h5ad, col_name))
-    keep <- keep & !(values %in% spec$drop[[group]])
+.kukanja_viewer_sce <- function(sce, spec) {
+  for (group in names(spec$drop)) {
+    values <- sce[[spec$groups[[group]]]]
+    sce <- sce[, !values %in% spec$drop[[group]]]
   }
-  keep
+  meta <- SummarizedExperiment::colData(sce)[, unname(spec$groups)]
+  names(meta) <- names(spec$groups)
+  SummarizedExperiment::colData(sce) <- droplevels(meta)
+  dims <- SingleCellExperiment::reducedDims(sce)
+  SingleCellExperiment::reducedDims(sce) <- list(
+    umap = dims$UMAP,
+    spatial = dims$spatial
+  )
+  sce
 }
 
 prepare_viewer_kukanja <- function(
@@ -324,36 +318,24 @@ prepare_viewer_kukanja <- function(
   on.exit(unlink(stage, recursive = TRUE), add = TRUE)
 
   message("Converting Kukanja ", set, " builder h5ad -> viewer/h5 ...")
-  raw_main_group <- if (!is.null(spec$groups[[spec$main_group]])) {
-    unname(spec$groups[[spec$main_group]])
-  } else {
-    spec$main_group
-  }
-  out_crb <- CerebroNexus::convertH5adToCerebro(
-    h5ad_file = h5ad,
+  sce <- CerebroNexus::readH5adAsSCE(h5ad, spatial_images = FALSE)
+  sce <- .kukanja_viewer_sce(sce, spec)
+  out_crb <- CerebroNexus::convertSCEToCerebro(
+    sce_file = sce,
+    .source_name = h5ad,
+    assay = "X",
     result_dir = stage,
     viewer_binary = "never",
-    groups = unname(spec$groups),
-    projections = spec$projections,
-    main_group = raw_main_group,
+    groups = names(spec$groups),
+    projections = "umap",
+    main_group = spec$main_group,
     experiment_name = spec$experiment,
     organism = spec$organism,
     expression_matrix_mode = "h5",
-    spatial_split_by = "sample_id",
+    spatial_split_by = "section",
     verbose = TRUE
   )
-  if (length(spec$drop %||% character())) {
-    cerebro <- CerebroNexus::readCerebro(out_crb)
-    sp_names <- cerebro$availableSpatial()
-    drop_vals <- unname(spec$drop)
-    drop_pat <- paste0("_(", paste(drop_vals, collapse = "|"), ")_")
-    for (nm in sp_names) {
-      if (grepl(drop_pat, nm)) {
-        cerebro$spatial[[nm]] <- NULL
-      }
-    }
-    CerebroNexus::saveCerebro(cerebro, out_crb, viewer_binary = "never")
-  }
+  rm(sce)
   n_pictures <- .kukanja_embed_pictures(h5ad, spec, out_crb)
   message("Embedded ", n_pictures, " section picture(s) in the CRB.")
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)

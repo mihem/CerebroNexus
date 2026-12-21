@@ -539,118 +539,20 @@ trekker <- list(
 )
 
 ##----------------------------------------------------------------------------##
-## inject unified spatial metadata + re-save through the current CRB codec
-## (no legacy crb$addTrekker() slot!)
+## inject + re-save through the current CRB codec
 ##----------------------------------------------------------------------------##
 crb <- readCerebro(CRB)
-md <- crb$getMetaData()
-m_idx <- match(md$cell_barcode, sub_bc)
-md$spatial_purity <- round(as.numeric(spatial_purity[idx])[m_idx], 4)
-md$xspace_concordance <- round(as.numeric(xspace_concord[idx])[m_idx], 4)
-md$position_confidence <- round(as.numeric(conf_prop_top[idx])[m_idx], 4)
-md$sb_umi_noise_prop <- round(as.numeric(conf_prop_noise[idx])[m_idx], 4)
-md$sb_total <- as.integer(conf_sb_total[idx])[m_idx]
-md$sb_umi_top <- as.integer(conf_sb_umi_top[idx])[m_idx]
-crb$meta_data <- md
-
-coords_df <- data.frame(
-  x = unname(round(cx[idx][m_idx], 2)),
-  y = unname(round(cy[idx][m_idx], 2)),
-  row.names = md$cell_barcode,
-  stringsAsFactors = FALSE
-)
-sp_measurements <- list(
-  spatial_purity = spatialModelMeasurementDescriptor(
-    id = "spatial_purity",
-    column = "spatial_purity",
-    dtype = "double",
-    namespace = "cerebro.spatial",
-    range = c(0, 1),
-    direction = "neutral",
-    capabilities = c("color", "filter"),
-    filter_contract = "view_mask_only",
-    label = "Spatial purity",
-    description = "Fraction of 15 nearest physical neighbours sharing cell type."
-  ),
-  xspace_concordance = spatialModelMeasurementDescriptor(
-    id = "xspace_concordance",
-    column = "xspace_concordance",
-    dtype = "double",
-    namespace = "cerebro.spatial",
-    range = c(0, 1),
-    direction = "neutral",
-    capabilities = c("color", "filter"),
-    filter_contract = "view_mask_only",
-    label = "Cross-space concordance",
-    description = "Overlap between 15 nearest neighbours in PCA and physical space."
-  ),
-  position_confidence = spatialModelMeasurementDescriptor(
-    id = "position_confidence",
-    column = "position_confidence",
-    dtype = "double",
-    namespace = "cerebro.spatial.trekker_positioning",
-    range = c(0, 1),
-    direction = "higher_is_better",
-    capabilities = c("color", "filter", "uncertainty"),
-    filter_contract = "view_mask_only",
-    label = "Position confidence (heuristic proxy)",
-    description = "Share of spatial-barcode UMI mass in the adopted bead cluster."
-  ),
-  sb_umi_noise_prop = spatialModelMeasurementDescriptor(
-    id = "sb_umi_noise_prop",
-    column = "sb_umi_noise_prop",
-    dtype = "double",
-    namespace = "cerebro.spatial.trekker_positioning",
-    range = c(0, 1),
-    direction = "lower_is_better",
-    capabilities = c("color", "filter", "uncertainty"),
-    filter_contract = "view_mask_only",
-    label = "Spatial barcode noise share"
-  )
-)
-sp_artifacts <- list(
-  moran_i = list(
-    id = "moran_i",
-    kind = "spatial_features",
-    section_id = "SPATIAL",
-    status = "valid",
-    depends_on = list(algorithm_version = "vendor_trekker_moransi"),
-    payload = moran
-  ),
-  trekker_qc = list(
-    id = "trekker_qc",
-    kind = "section_qc",
-    section_id = "SPATIAL",
-    status = "valid",
-    depends_on = list(algorithm_version = "vendor_trekker_summary"),
-    payload = qc
-  )
-)
-crb$addSpatialData(
-  "SPATIAL",
-  list(
-    coordinates = coords_df,
-    expression = structure(list(cells = NULL, genes = NULL), class = "CerebroSpatialExpressionRef"),
-    coord_system = spatialModelCoordSystem(
-      id = "trekker_location_csv_canonical",
-      unit = "um",
-      axis_orientation = c("x_right", "y_up"),
-      canonical = TRUE,
-      source = "Location_ConfPositionedNuclei.csv"
-    ),
-    measurements = sp_measurements,
-    derived_artifacts = sp_artifacts
-  )
-)
+crb$addTrekker(trekker)
 save_demo_crb(crb, CRB)
 
 sz <- file.size(CRB) / 1e6
 message(sprintf(
-  "wrote unified %s  (%.2f MB, %d nuclei x %d genes)",
+  "wrote %s  (%.2f MB, %d nuclei x %d genes, %d evidence imgs)",
   CRB,
   sz,
   length(idx),
-  nrow(sub)
+  nrow(sub),
+  length(evidence)
 ))
 if (sz > 5) {
   warning(sprintf("demo_trekker.crb is %.2f MB (> 5 MB budget)", sz))

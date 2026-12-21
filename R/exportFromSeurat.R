@@ -1226,9 +1226,7 @@ exportFromSeurat <- function(
 
           ## A Visium slice has its spots in pixels counting rows downwards:
           ## negating the rows draws the section the way up it was imaged,
-          ## and puts its picture where it needs no flip. A coordinate
-          ## transform is declared against the slice's own coordinates, so it
-          ## keeps them.
+          ## before applying any user-specified transform.
           visium_slice <- !image_name %in% reduction_names &&
             .isSeuratVisiumImage(object[[image_name]])
           if (visium_slice) {
@@ -1355,11 +1353,10 @@ exportFromSeurat <- function(
         argument_images[[image_name]] <- lapply(
           argument_images[[image_name]],
           function(descriptor) {
+            if (!is.list(descriptor)) return(descriptor)
             bounds <- descriptor$bounds
             if (
-              is.list(descriptor) &&
-                !is.null(bounds) &&
-                all(c("ymin", "ymax") %in% names(bounds))
+              all(c("ymin", "ymax") %in% names(bounds))
             ) {
               descriptor$bounds[["ymin"]] <- -bounds[["ymax"]]
               descriptor$bounds[["ymax"]] <- -bounds[["ymin"]]
@@ -1387,19 +1384,6 @@ exportFromSeurat <- function(
           is.null(spatial_coordinate_transform_specs[[image_name]])
       ) {
         spatial_data$coordinate_frame <- .spatialPixelFrame()
-      }
-
-      ## Attach unified spatial model metadata (coord_system, measurements,
-      ## derived_artifacts, externalized cell_attachments) when present on the
-      ## source Seurat object's @misc$spatial_model.
-      sm_all <- object@misc$spatial_model
-      if (is.list(sm_all) && image_name %in% names(sm_all) && is.list(sm_all[[image_name]])) {
-        sm_sec <- sm_all[[image_name]]
-        for (field in c("coord_system", "alternate_coords", "measurements", "derived_artifacts", "cell_attachments")) {
-          if (!is.null(sm_sec[[field]])) {
-            spatial_data[[field]] <- sm_sec[[field]]
-          }
-        }
       }
 
       export$addSpatialData(image_name, spatial_data)

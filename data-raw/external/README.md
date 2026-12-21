@@ -47,7 +47,7 @@ A cache from the older `data-raw/large-demo` scripts keeps its downloads in the 
 
 There is no default location. The data takes up to about 160 GB, so `run-demo.R` stops with an error unless you pass `--data-dir` or set `CEREBRO_DATA_DIR`; nothing is written to your user profile or R cache.
 
-Every dataset uses three sibling folders under `<data_dir>/<folder>/` (for example `visium-breast/`, `visium-prostate/`, `visium-dlpfc/`, `visium-mouse-brain/`, `xenium-prime/`, `cosmx/`, `eae/`, `ms/`):
+Every dataset uses three sibling folders under `<data_dir>/<folder>/` (for example `visium-breast/`, `visium-prostate/`, `visium-dlpfc/`, `visium-mouse_brain/`, `xenium-prime/`, `cosmx/`, `eae/`, `ms/`):
 
 | Folder | Contents | Notes |
 |---|---|---|
@@ -58,8 +58,8 @@ Every dataset uses three sibling folders under `<data_dir>/<folder>/` (for examp
 
 ### Optional R & Python dependencies
 
-- **R (`Suggests`)**: `VisiumIO`, `scran`, `scater`, `scuttle`, `BiocIO`, and `hdf5r` are used by the SpatialExperiment / Visium / HDF5 demo builders.
-- **Python (`CEREBRO_PYTHON` / WSL)**: `visium-dlpfc` and `visium-mouse-brain` SpatialData/AnnData builders require Python with `scanpy`, `anndata`, `spatialdata-io`, and `geopandas`.
+- **R demo dependencies**: `VisiumIO`, `scran`, `scater`, `scuttle`, `BiocIO`, and `hdf5r` are used by the SpatialExperiment / Visium / HDF5 demo builders.
+- **Python (`CEREBRO_PYTHON` / WSL)**: `visium-dlpfc` and `visium-mouse_brain` SpatialData/AnnData builders require Python with `scanpy`, `anndata`, `spatialdata-io`, and `geopandas`.
 
 Existing complete outputs are reused automatically; pass `--force` (or `overwrite = TRUE`) to rebuild.
 
@@ -107,7 +107,7 @@ The working data (`source/`, `builder/`, `viewer/`) goes to `--data-dir` as usua
 | `tcell` | Pan-cancer T-cell atlas + TCR | 397,810 cells, 316 patients, 21 cancers | Zheng et al., *Science* 2021 (Zenodo 5461803, CC BY 4.0) |
 | `cosmx` | Human NSCLC FFPE, CosMx SMI | 793,744 cells, 8 sections, 960 genes | He et al., *Nat Biotechnol* 2022 (NanoString public S3) |
 | `allen` | Whole mouse brain MERFISH | 3,938,808 cells, 59 sections, 550 genes | Yao et al., *Nature* 2023 (Allen Brain Cell Atlas, CC BY-NC 4.0) |
-| `eae` | Mouse EAE spinal cord, ISS | 592,421 cells, 52 sections, 239 genes | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
+| `eae` | Mouse EAE spinal cord, ISS | 592,421 cells in Builder, 270,878 cells across 44 spinal sections in Viewer | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
 | `ms` | Human MS spinal cord, Xenium | 660,801 cells, 6 sections, 266 genes | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
 | `xenium-prime` | Mouse brain coronal, Xenium Prime 5K | 63,173 cells, 5,006 genes, 4-stain OME-TIFF | 10x Genomics (XOA 3.0.0) |
 | `dlpfc` | Human DLPFC, Visium + H&E | 47,681 spots, 12 sections (3 donors) | Maynard et al., *Nat Neurosci* 2021 (S3 + HumanPilot) |
@@ -128,9 +128,9 @@ source/  ──(official upstream reader & workflow)──▶  builder/  ──(
 | `1m` | `mouse_brain_1m.R` | 10x `.h5` matrix | 50K Seurat sketch PCA/clustering/UMAP + full 1.3M projection + CSR copy → `mouse_brain_1m.h5ad` | `convertH5adToCerebro()` (`h5`) |
 | `ren` | `covid_ren.R` | `.h5ad.tar.gz` + CSV/XLSX/TSV | Unpacked/linked `COVID19_ALL.h5ad` + clinical & TCR/BCR tables | `readH5adAsSCE(.stream_x)` + `convertSCEToCerebro()` + `addImmuneRepertoire()` (`h5`) |
 | `tcell` | `tcell_zheng.R` | 70 `.sce.rds` + meta/TCR tarballs | Merge 70 SCEs + Harmony UMAP → `tcell_zheng.h5ad` + `tcr.rds` | `convertH5adToCerebro()` + `addImmuneRepertoire()` (`h5`) |
-| `cosmx` | `cosmx_nsclc.R` | 8 section `.tar.gz` flat files | `Seurat::ReadNanostring()` + `merge()` + `NormalizeData()` + UMAP → `cosmx_nsclc_seurat.rds` | `convertSeuratToCerebro()` (`h5`) |
+| `cosmx` | `cosmx_nsclc.R` | 8 section `.tar.gz` flat files | `Seurat::ReadNanostring()` + `merge()` + `NormalizeData()` + UMAP → `cosmx_nsclc_seurat.rds` | `exportFromSeurat()` (`h5`) |
 | `allen` | `allen_merfish.R` | Log2 `.h5ad` + cell/gene CSVs | Join taxonomy/colors/spatial coords + PCA/UMAP → `allen_merfish.h5ad` | `convertH5adToCerebro()` (`h5`) |
-| `eae`, `ms` | `kukanja_spatial.R` | Official `.h5ad.zip` | Unpacked official `.h5ad` | `convertH5adToCerebro()` + resampled DAPI `.pictures/` (`h5`) |
+| `eae`, `ms` | `kukanja_spatial.R` | Official `.h5ad.zip` | Unpacked official `.h5ad` | `readH5adAsSCE()` + spinal section selection + `convertSCEToCerebro()` + resampled DAPI `.pictures/` (`h5`) |
 | `xenium-prime` | `xenium_prime.R` | 10x `outs.zip` (13.3 GB) | `Seurat::LoadXenium()` + 10x clusters/UMAP → `xenium_prime_seurat.rds` + 4-stain `morphology.png`/`.json` | `convertSeuratToCerebro()` + embedded microscopy (`h5`) |
 | `dlpfc` | `visium.R` | 12 sections (`.h5` + spatial) | `scanpy.read_visium()` + scanpy workflow (`visium_official_input.py`) → `dlpfc_anndata.h5ad` | `convertH5adToCerebro()` (`embedded`, `h5`) |
 | `mouse_brain` | `visium.R` | 4 sections (`.h5` + spatial) | `spatialdata_io.visium()` + scanpy workflow (`visium_official_input.py`) → `mouse_brain_spatialdata.zip` | `convertSpatialDataToCerebro()` (`embedded`, `h5`) |

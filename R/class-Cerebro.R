@@ -1257,24 +1257,6 @@ Cerebro <- R6::R6Class(
           "Spatial data must be a list containing 'coordinates' and 'expression'."
         )
       }
-      if (!is.null(data[["cell_attachments"]])) {
-        atts <- data[["cell_attachments"]]
-        if (!is.data.frame(atts)) {
-          stop("Spatial `cell_attachments` must be a manifest data.frame.", call. = FALSE)
-        }
-        if ("data_uri" %in% colnames(atts)) {
-          stop(
-            "Spatial `cell_attachments` must not embed raw base64 `data_uri` payloads; use sidecar manifests.",
-            call. = FALSE
-          )
-        }
-      }
-      if (!is.null(data[["coord_system"]])) {
-        cs <- data[["coord_system"]]
-        if (!is.list(cs) || is.null(cs$id) || is.null(cs$unit)) {
-          stop("Spatial `coord_system` must declare at least `id` and `unit`.", call. = FALSE)
-        }
-      }
       self$spatial[[name]] <- .normalizeSpatialDataImages(data, name)
     },
 
@@ -1404,75 +1386,6 @@ Cerebro <- R6::R6Class(
     #' \code{vector} of spatial data entries that are available.
     availableSpatial = function() {
       return(names(self$spatial))
-    },
-
-    #' @description
-    #' Inspect unified spatial capabilities declared across spatial sections
-    #' (coordinate systems, versioned measurement descriptors, view-mask
-    #' uncertainty filters, derived artifacts, and externalized cell
-    #' attachments).
-    #'
-    #' @param name Optional single spatial section name; \code{NULL} inspects
-    #'   all spatial sections.
-    #' @return Named \code{list} of declared spatial capabilities.
-    getSpatialCapabilities = function(name = NULL) {
-      targets <- if (is.null(name)) names(self$spatial) else intersect(as.character(name), names(self$spatial))
-      coord_systems <- list()
-      measurements <- list()
-      uncertainty_filters <- character()
-      derived_artifacts <- list()
-      has_attachments <- FALSE
-      for (sec in targets) {
-        d <- self$spatial[[sec]]
-        if (!is.list(d)) {
-          next
-        }
-        if (is.list(d$coord_system) && !is.null(d$coord_system$id)) {
-          coord_systems[[d$coord_system$id]] <- d$coord_system
-        }
-        if (is.list(d$measurements) && length(d$measurements)) {
-          for (mnm in names(d$measurements)) {
-            desc <- d$measurements[[mnm]]
-            measurements[[mnm]] <- desc
-            if (is.list(desc) &&
-                "uncertainty" %in% as.character(desc$capabilities) &&
-                identical(desc$filter_contract, "view_mask_only")) {
-              uncertainty_filters <- unique(c(uncertainty_filters, mnm))
-            }
-          }
-        }
-        if (is.list(d$derived_artifacts) && length(d$derived_artifacts)) {
-          for (anm in names(d$derived_artifacts)) {
-            derived_artifacts[[anm]] <- d$derived_artifacts[[anm]]
-          }
-        }
-        if (is.data.frame(d$cell_attachments) && nrow(d$cell_attachments) > 0L) {
-          has_attachments <- TRUE
-        }
-      }
-      list(
-        sections = targets,
-        coord_systems = coord_systems,
-        measurements = measurements,
-        uncertainty_filters = uncertainty_filters,
-        derived_artifacts = derived_artifacts,
-        has_attachments = has_attachments
-      )
-    },
-
-    #' @description
-    #' Project this \code{Cerebro} object (whether unified \code{spatial} or
-    #' legacy \code{trekker}) read-only into the Unified Spatial Data Model
-    #' without mutating the object in place.
-    #'
-    #' @param dataset_id Optional dataset identifier override.
-    #' @return A validated Unified Spatial Data Model list.
-    getSpatialModel = function(dataset_id = NULL) {
-      fn <- get0("spatialModelFromLegacyCerebro", mode = "function", inherits = TRUE)
-      if (is.null(fn)) {
-        stop("Unified spatial model contract (`spatial_model.R`) is not loaded.", call. = FALSE)
-      }
-      fn(self, dataset_id = dataset_id)
     },
 
     #' @description

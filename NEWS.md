@@ -31,7 +31,8 @@
 - **Visium coordinates use the negated pixel frame.** Visium spots read from
   h5ad, Seurat, SingleCellExperiment/SpatialExperiment and SpatialData now
   use `(column, -row)` so they line up with the tissue picture without a
-  `flip_y` setting. Existing settings that flip a picture may need revisiting.
+  `flip_y` setting. Remove any compensating `flip_y = TRUE` on new exports
+  to avoid flipping the picture twice.
   The Builder also restores its full-width dataset rail and refines the
   Configure and Review layouts.
 - **Builder: what the 12 data sets needed.**

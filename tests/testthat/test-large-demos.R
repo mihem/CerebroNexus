@@ -554,3 +554,49 @@ test_that("demo scripts leave the Viewer Pack to one build at the end", {
     )
   }
 })
+
+test_that("Kukanja Viewer drops brain cells from expression and embeddings together", {
+  skip_if_not_installed("SingleCellExperiment")
+  env <- demos_env()
+  sys.source(
+    test_path("../../data-raw/external/datasets/kukanja_spatial.R"),
+    env
+  )
+  spec <- env$.kukanja_specs()$eae
+  x <- matrix(1:6, 3)
+  sce <- SingleCellExperiment::SingleCellExperiment(
+    list(X = t(x)),
+    colData = S4Vectors::DataFrame(
+      region = c("L", "B", "T"),
+      sample_id = letters[1:3]
+    ),
+    reducedDims = list(UMAP = x, spatial = x, rep = x)
+  )
+  spec$groups <- spec$groups[c("section", "region")]
+  out <- env$.kukanja_viewer_sce(sce, spec)
+  expect_equal(out$section, c("a", "c"))
+  expect_equal(SummarizedExperiment::assay(out), t(x[c(1, 3), ]))
+  expect_equal(SingleCellExperiment::reducedDimNames(out), c("umap", "spatial"))
+})
+
+test_that("CosMx Viewer preserves the field and mirrors the source pixel rows", {
+  skip_if_not_installed("SeuratObject", "5.0.0")
+  env <- demos_env()
+  sys.source(test_path("../../data-raw/external/datasets/cosmx_nsclc.R"), env)
+  cells <- c("Lung5_1_3", "Lung5_2_3")
+  obj <- SeuratObject::CreateSeuratObject(Matrix::Matrix(
+    1:4,
+    2,
+    sparse = TRUE,
+    dimnames = list(c("a", "b"), cells)
+  ))
+  obj$sample <- "Lung5"
+  obj[["lung"]] <- SeuratObject::CreateFOV(
+    data.frame(cell = cells, x = 1:2, y = 3:4),
+    type = "centroids",
+    assay = "RNA"
+  )
+  out <- env$.cosmx_viewer_object(obj)
+  expect_equal(unname(out$fov), rep("Lung5_F03", 2))
+  expect_equal(SeuratObject::GetTissueCoordinates(out[["lung"]])$y, -(3:4))
+})

@@ -1981,32 +1981,6 @@ builder_read_object <- function(path, metadata_only = NA) {
     )
   }
   if (is.null(obj)) {
-    ## If the user picked an official Trekker ConfPositioned RDS and the
-    ## companion Location CSV sits beside it, ingest the full Trekker bundle
-    ## into a unified Seurat object automatically.
-    bn <- basename(path)
-    if (
-      identical(fmt$id, "rds") &&
-        grepl("_ConfPositioned_seurat_spatial\\.rds$", bn) &&
-        file.exists(file.path(
-          dirname(path),
-          paste0(sub("_ConfPositioned_seurat_spatial\\.rds$", "", bn), "_Location_ConfPositionedNuclei.csv")
-        ))
-    ) {
-      importer <- tryCatch(
-        .builder_io_package_function("importTrekkerOutputToSeurat"),
-        error = function(e) NULL
-      )
-      if (is.function(importer)) {
-        prefix <- sub("_ConfPositioned_seurat_spatial\\.rds$", "", bn)
-        obj <- try(
-          importer(dirname(path), sample_prefix = prefix, normalize_rna = FALSE),
-          silent = TRUE
-        )
-      }
-    }
-  }
-  if (is.null(obj)) {
     obj <- try(fmt$read(path), silent = TRUE)
   }
   if (inherits(obj, "try-error")) {

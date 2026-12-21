@@ -4,7 +4,7 @@
 ## Pipeline:
 ##   source/  -> 8 official NanoString S3 .tar.gz archives
 ##   builder/ -> cosmx_nsclc_seurat.rds (Seurat::ReadNanostring + merge + NormalizeData + UMAP)
-##   viewer/  -> h5/ via CerebroNexus::convertSeuratToCerebro()
+##   viewer/  -> h5/ via CerebroNexus::exportFromSeurat()
 
 .cosmx_base_url <- "https://nanostring-public-share.s3.us-west-2.amazonaws.com/SMI-Compressed/"
 
@@ -212,26 +212,15 @@ prepare_viewer_cosmx <- function(
 
   message("Converting CosMx builder Seurat -> viewer/h5 ...")
   obj <- readRDS(rds)
-  if (!is.null(obj@images) && length(obj@images)) {
-    for (nm in names(obj@images)) {
-      img <- obj@images[[nm]]
-      if (inherits(img, "FOV") && "centroids" %in% names(img@boundaries)) {
-        coords <- img@boundaries$centroids@coords
-        if (is.matrix(coords) && ncol(coords) >= 2L) {
-          coords[, 2L] <- -coords[, 2L]
-          img@boundaries$centroids@coords <- coords
-          obj@images[[nm]] <- img
-        }
-      }
-    }
-  }
-  viewer_groups <- intersect(c("sample", "tissue", "fov"), colnames(obj@meta.data))
+  obj <- .cosmx_viewer_object(obj)
   out_crb <- file.path(stage, "cerebro_cosmx_nsclc_seurat.crb")
   CerebroNexus::exportFromSeurat(
     object = obj,
+    nUMI = "nCount_RNA",
+    nGene = "nFeature_RNA",
     file = out_crb,
     viewer_binary = "never",
-    groups = viewer_groups,
+    groups = c("sample", "tissue", "fov"),
     experiment_name = "CosMx SMI NSCLC (8 sections)",
     organism = "Homo sapiens",
     expression_matrix_mode = "h5",
@@ -240,4 +229,18 @@ prepare_viewer_cosmx <- function(
   demo_ensure_viewer_pack(out_crb, overwrite = TRUE)
   demo_publish_dir(stage, viewer_dir, "CosMx viewer")
   file.path(viewer_dir, basename(out_crb))
+}
+
+.cosmx_viewer_object <- function(obj) {
+  # ReadNanostring uses cell_ID_fov, prefixed with sample at merge.
+  obj$fov <- sprintf(
+    "%s_F%02d",
+    obj$sample,
+    as.integer(sub(".*_", "", colnames(obj)))
+  )
+  for (nm in names(obj@images)) {
+    obj@images[[nm]]@boundaries$centroids@coords[, 2L] <-
+      -obj@images[[nm]]@boundaries$centroids@coords[, 2L]
+  }
+  obj
 }
