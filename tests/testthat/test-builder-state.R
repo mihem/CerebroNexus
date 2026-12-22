@@ -283,14 +283,15 @@ test_that("initial Viewer cell percentage rejects values outside 10 to 100", {
   )
 })
 
-test_that("default cell percentage shows 20 percent or about 1000 cells", {
-  expect_identical(builder_default_percentage_cells_to_show(100000), 20)
-  expect_identical(builder_default_percentage_cells_to_show(5000), 20)
-  expect_identical(builder_default_percentage_cells_to_show(4000), 25)
-  expect_identical(builder_default_percentage_cells_to_show(3000), 34)
-  expect_identical(builder_default_percentage_cells_to_show(2000), 50)
-  expect_identical(builder_default_percentage_cells_to_show(1000), 100)
+test_that("default cell percentage shows every cell up to 50,000 cells", {
   expect_identical(builder_default_percentage_cells_to_show(500), 100)
+  expect_identical(builder_default_percentage_cells_to_show(2695), 100)
+  expect_identical(builder_default_percentage_cells_to_show(50000), 100)
+  ## Above that: 50,000 cells or 20 percent, whichever is more.
+  expect_identical(builder_default_percentage_cells_to_show(60000), 84)
+  expect_identical(builder_default_percentage_cells_to_show(100000), 50)
+  expect_identical(builder_default_percentage_cells_to_show(250000), 20)
+  expect_identical(builder_default_percentage_cells_to_show(1306127), 20)
   expect_identical(builder_default_percentage_cells_to_show(NULL), 20)
 })
 
