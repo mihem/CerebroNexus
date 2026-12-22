@@ -5,6 +5,8 @@
 - **Most expressed genes**, **Marker genes** and **Enriched pathways** no longer
   open empty when subgroups have no name, or briefly show "No data available"
   after a change of group.
+- **Most expressed genes** keeps the chosen subgroup when you change the metric
+  or turn all subgroups on and off.
 - **Marker genes** imported from scanpy can be filtered by subgroup even if
   their grouping is not one of the data set's groups.
 

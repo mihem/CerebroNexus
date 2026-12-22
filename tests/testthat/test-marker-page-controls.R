@@ -179,16 +179,17 @@ test_that("the first result table needs no bound control and binding changes not
       invisible(output$marker_genes_table)
       expect_identical(scope$renders, 2L)
       expect_identical(scope$shown$data$gene, "X")
-      ## The next grouping waits for its own subgroup, and has a selector
-      ## although it is not a group of the data set.
+      ## The next grouping opens on its own first subgroup without waiting for
+      ## its selector, and has one although it is not a group of the data set.
       session$setInputs(marker_genes_selected_table = "sample")
       expect_match(
         output$marker_genes_table_or_text_UI$html,
         "grouped: TRUE",
         fixed = TRUE
       )
-      expect_error(output$marker_genes_table, class = "shiny.silent.error")
-      expect_identical(scope$renders, 2L)
+      invisible(output$marker_genes_table)
+      expect_identical(scope$renders, 3L)
+      expect_identical(scope$shown$data$gene, "V")
       session$setInputs(marker_genes_table_select_group_level = "s2")
       invisible(output$marker_genes_table)
       expect_identical(scope$shown$data$gene, "W")

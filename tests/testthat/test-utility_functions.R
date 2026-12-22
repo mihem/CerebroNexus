@@ -992,10 +992,13 @@ test_that("shared result filtering keeps grouped and all-row semantics", {
     filter_rows(results, FALSE, TRUE, "B"),
     results[2, , drop = FALSE]
   )
-  expect_error(
-    filter_rows(results, FALSE, TRUE, "other table"),
-    class = "shiny.silent.error"
-  )
+  ## A subgroup of another table, or none yet: the first subgroup.
+  for (selected in list("other table", NULL)) {
+    expect_identical(
+      filter_rows(results, FALSE, TRUE, selected),
+      results[1, , drop = FALSE]
+    )
+  }
 
   grouped <- utils_env$cerebroResultGrouped
   expect_true(grouped(results, c("group", "sample")))

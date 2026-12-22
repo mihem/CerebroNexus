@@ -209,7 +209,9 @@ output[["most_expressed_genes_filter_subgroups_UI"]] <- renderUI({
     results_df,
     most_expressed_genes_show_all(),
     most_expressed_genes_grouped(),
-    "most_expressed_genes_table_select_group_level"
+    "most_expressed_genes_table_select_group_level",
+    ## Keep the chosen subgroup when only the metric changes.
+    isolate(input[["most_expressed_genes_table_select_group_level"]])
   )
 })
 
