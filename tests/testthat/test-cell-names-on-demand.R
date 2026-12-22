@@ -25,6 +25,11 @@ test_that("the names of some rows are cut out of the Pack, not all read", {
   expect_identical(env$viewerCellBarcodesAt(c(5L, 2L)), c("meta5", "meta2"))
   env$viewerPackCurrent <- function() NULL
   expect_identical(env$viewerCellBarcodesAt(3L), "meta3")
+  ## Metadata may name its cells by row alone.
+  env$getMetaData <- function() {
+    data.frame(group = 1:3, row.names = c("A", "B", "C"))
+  }
+  expect_identical(env$viewerCellBarcodesAt(c(3L, 1L)), c("C", "A"))
 })
 
 test_that("a clicked cell's metadata row is taken by position, checked by one name", {

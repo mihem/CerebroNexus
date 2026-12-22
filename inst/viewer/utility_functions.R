@@ -5979,7 +5979,11 @@ viewerCellBarcodesAt <- function(rows) {
   barcodes <- if (is.list(pack) && !anyNA(rows)) {
     viewerPackCellBarcodesAt(pack, as.integer(rows))
   }
-  barcodes %||% as.character(getMetaData()[["cell_barcode"]][rows])
+  if (!is.null(barcodes)) {
+    return(barcodes)
+  }
+  metadata <- getMetaData()
+  as.character((metadata[["cell_barcode"]] %||% rownames(metadata))[rows])
 }
 
 ## A selection of named cells as their canonical rows (a selection by row),
