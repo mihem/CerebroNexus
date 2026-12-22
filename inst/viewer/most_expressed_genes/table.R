@@ -69,9 +69,10 @@ most_expressed_genes_selected_table <- reactive({
 
 ## Converted summaries use "cluster" for every grouping variable.
 most_expressed_genes_grouped <- reactive({
-  tab <- most_expressed_genes_selected_table()
-  is.data.frame(tab) &&
-    names(tab)[1L] %in% c("cluster", most_expressed_genes_group())
+  cerebroResultGrouped(
+    most_expressed_genes_selected_table(),
+    c("cluster", most_expressed_genes_group())
+  )
 })
 
 most_expressed_genes_subgroup <- viewerControlValue(
@@ -224,17 +225,10 @@ output[["most_expressed_genes_table"]] <- viewerLazyRender(function() {
     results_df <- most_expressed_genes_selected_table()
     ## don't proceed if input is not a data frame
     req(is.data.frame(results_df))
-    grouped <- most_expressed_genes_grouped()
-    if (!isTRUE(most_expressed_genes_show_all()) && grouped) {
-      req(
-        most_expressed_genes_subgroup() %in%
-          cerebroResultSubgroupChoices(results_df)
-      )
-    }
     results_df <- cerebroFilterResultRows(
       results_df,
       most_expressed_genes_show_all(),
-      grouped,
+      most_expressed_genes_grouped(),
       most_expressed_genes_subgroup()
     )
     if (identical(metric_type, "pct") && "pct" %in% colnames(results_df)) {

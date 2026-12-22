@@ -128,10 +128,13 @@ test_that("the first result table needs no bound control and binding changes not
       scope <- environment()
       renders <- 0L
       shown <- NULL
-      getGroups <- function() "cluster"
+      getGroups <- function() c("cluster", "sample")
       getMethodsForMarkerGenes <- function() c("A", "B")
       getGroupsWithMarkerGenes <- function(method) c("cluster", "sample")
       getMarkerGenes <- function(method, group) {
+        if (group == "sample") {
+          return(data.frame(sample = c("s1", "s2"), gene = c("V", "W")))
+        }
         data.frame(
           cluster = factor(c("b", "a"), levels = c("a", "b")),
           gene = c("X", "Y")
@@ -174,6 +177,13 @@ test_that("the first result table needs no bound control and binding changes not
       invisible(output$marker_genes_table)
       expect_identical(scope$renders, 2L)
       expect_identical(scope$shown$data$gene, "X")
+      ## The next grouping waits for its own subgroup.
+      session$setInputs(marker_genes_selected_table = "sample")
+      expect_error(output$marker_genes_table, class = "shiny.silent.error")
+      expect_identical(scope$renders, 2L)
+      session$setInputs(marker_genes_table_select_group_level = "s2")
+      invisible(output$marker_genes_table)
+      expect_identical(scope$shown$data$gene, "W")
     }
   )
 })

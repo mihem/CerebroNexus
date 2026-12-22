@@ -6550,11 +6550,14 @@ cerebroResultSubgroupUI <- function(results_df, show_all, grouped, input_id) {
   ))
 }
 
+## The rows of the `selected` subgroup, or all rows. Waits (req) while the
+## selector still holds a subgroup of the table shown before.
 cerebroFilterResultRows <- function(results_df, show_all, grouped, selected) {
   if (isTRUE(show_all) || !isTRUE(grouped)) {
     return(results_df)
   }
-  results_df[results_df[[1L]] == selected, , drop = FALSE]
+  shiny::req(selected %in% cerebroResultSubgroupChoices(results_df))
+  results_df[which(results_df[[1L]] == selected), , drop = FALSE]
 }
 
 cerebroResultTable <- function(
@@ -6942,8 +6945,8 @@ viewerFirstChoice <- function(choices) {
 }
 
 ## The subgroups a stored result table can be filtered to: the levels, or the
-## distinct values, of its first column. Missing and empty names are
-## left out: a selector cannot hold them.
+## distinct values, of its first column. Missing and empty names are left out:
+## a selector cannot hold them.
 cerebroResultSubgroupChoices <- function(results_df) {
   first <- results_df[[1L]]
   choices <- if (is.factor(first)) {
@@ -6952,6 +6955,14 @@ cerebroResultSubgroupChoices <- function(results_df) {
     unique(as.character(first))
   }
   choices[!is.na(choices) & nzchar(choices)]
+}
+
+## Whether a stored result table can be filtered by subgroup: its first column
+## is one of `columns` and names at least one subgroup.
+cerebroResultGrouped <- function(results_df, columns) {
+  is.data.frame(results_df) &&
+    names(results_df)[1L] %in% columns &&
+    length(cerebroResultSubgroupChoices(results_df)) > 0L
 }
 
 ## The subgroup a stored result table is first filtered to: the first choice,
@@ -7087,7 +7098,7 @@ cerebroResultPageServer <- function(
       result <- selected_result()
       cerebroResultSubgroupDefault(
         result,
-        is.data.frame(result) && colnames(result)[[1L]] %in% getGroups()
+        cerebroResultGrouped(result, getGroups())
       )
     }
   )
@@ -7107,7 +7118,7 @@ cerebroResultPageServer <- function(
       cerebroResultTableControls(
         prefix,
         result,
-        colnames(result)[[1L]] %in% getGroups()
+        cerebroResultGrouped(result, getGroups())
       )
     } else if (
       is.character(result) &&
@@ -7132,14 +7143,10 @@ cerebroResultPageServer <- function(
         shiny::req(is.data.frame(results_df))
         step(0.3, detail = "Filtering data...")
         ## Filter for one subgroup only if the user asked for it.
-        grouped <- colnames(results_df)[[1L]] %in% getGroups()
-        if (!isTRUE(show_all()) && grouped) {
-          shiny::req(subgroup())
-        }
         results_df <- cerebroFilterResultRows(
           results_df,
           show_all(),
-          grouped,
+          cerebroResultGrouped(results_df, getGroups()),
           subgroup()
         )
         step(0.6, detail = "Rendering table...")

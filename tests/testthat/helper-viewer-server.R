@@ -169,6 +169,7 @@ viewer_control_helpers_load <- function(scope) {
     "viewerLazyRender",
     "viewerFirstChoice",
     "cerebroResultSubgroupChoices",
+    "cerebroResultGrouped",
     "cerebroResultSubgroupDefault",
     "cerebroResultTableDefaults"
   )

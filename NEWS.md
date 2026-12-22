@@ -2,7 +2,9 @@
 
 - **Most expressed genes** now lets you switch between one subgroup and
   all subgroups for both metrics in converted datasets.
-- Stored result tables no longer open empty when the first subgroup has no name.
+- **Most expressed genes**, **Marker genes** and **Enriched pathways** no longer
+  open empty when subgroups have no name, or briefly show "No data available"
+  after a change of group.
 
 # CerebroNexus 8.5.23
 
