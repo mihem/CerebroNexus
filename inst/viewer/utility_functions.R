@@ -6535,7 +6535,13 @@ cerebroResultTableControls <- function(prefix, results_df, grouped) {
   )
 }
 
-cerebroResultSubgroupUI <- function(results_df, show_all, grouped, input_id) {
+cerebroResultSubgroupUI <- function(
+  results_df,
+  show_all,
+  grouped,
+  input_id,
+  current = NULL
+) {
   if (isTRUE(show_all) || !isTRUE(grouped)) {
     return(shiny::fluidRow())
   }
@@ -6545,16 +6551,23 @@ cerebroResultSubgroupUI <- function(results_df, show_all, grouped, input_id) {
       input_id,
       label = "Filter results for subgroup:",
       choices = cerebroResultSubgroupChoices(results_df),
-      selected = cerebroResultSubgroupDefault(results_df, grouped)
+      selected = cerebroResultSubgroupDefault(results_df, grouped, current)
     )
   ))
 }
 
+## The rows of the `selected` subgroup, or all rows. While the selector still
+## holds a subgroup of the table shown before, these are the rows of the default
+## subgroup, which the redrawn selector selects. Do not wait for it with req():
+## Shiny then draws the old table once more, and its request for rows can reach
+## the server after the new table has replaced its columns (a DataTables error
+## dialog).
 cerebroFilterResultRows <- function(results_df, show_all, grouped, selected) {
   if (isTRUE(show_all) || !isTRUE(grouped)) {
     return(results_df)
   }
-  results_df[results_df[[1L]] == selected, , drop = FALSE]
+  selected <- cerebroResultSubgroupDefault(results_df, grouped, selected)
+  results_df[which(results_df[[1L]] == selected), , drop = FALSE]
 }
 
 cerebroResultTable <- function(
@@ -6942,20 +6955,39 @@ viewerFirstChoice <- function(choices) {
 }
 
 ## The subgroups a stored result table can be filtered to: the levels, or the
-## distinct values, of its first column.
+## distinct values, of its first column. Missing and empty names are left out:
+## a selector cannot hold them.
 cerebroResultSubgroupChoices <- function(results_df) {
   first <- results_df[[1L]]
-  if (is.factor(first)) levels(first) else unique(as.character(first))
+  choices <- if (is.factor(first)) {
+    levels(first)
+  } else {
+    unique(as.character(first))
+  }
+  choices[!is.na(choices) & nzchar(choices)]
 }
 
-## The subgroup a stored result table is first filtered to: the first choice,
-## which cerebroResultSubgroupUI() selects; NULL when the table has no
-## subgroup selector.
-cerebroResultSubgroupDefault <- function(results_df, grouped) {
+## Whether a stored result table can be filtered by subgroup: its first column
+## is one of `columns` and names at least one subgroup.
+cerebroResultGrouped <- function(results_df, columns) {
+  is.data.frame(results_df) &&
+    names(results_df)[1L] %in% columns &&
+    length(cerebroResultSubgroupChoices(results_df)) > 0L
+}
+
+## The subgroup a stored result table opens on, which cerebroResultSubgroupUI()
+## selects: `current` while the table has it, else the first choice; NULL when
+## the table has no subgroup selector.
+cerebroResultSubgroupDefault <- function(results_df, grouped, current = NULL) {
   if (!is.data.frame(results_df) || !isTRUE(grouped)) {
     return(NULL)
   }
-  viewerFirstChoice(cerebroResultSubgroupChoices(results_df))
+  choices <- cerebroResultSubgroupChoices(results_df)
+  if (length(current) == 1L && current %in% choices) {
+    current
+  } else {
+    viewerFirstChoice(choices)
+  }
 }
 
 ## Server side of a stored-result page (Marker genes, Enriched pathways): a
@@ -7074,16 +7106,15 @@ cerebroResultPageServer <- function(
     )
     results(selected_method(), selected_table())
   })
+  ## The grouping of a stored table need not be a group of the data set:
+  ## scanpy's marker tables keep theirs either way.
+  grouped <- shiny::reactive(
+    cerebroResultGrouped(selected_result(), c(getGroups(), selected_table()))
+  )
   subgroup <- viewerControlValue(
     input,
     id("table_select_group_level"),
-    function() {
-      result <- selected_result()
-      cerebroResultSubgroupDefault(
-        result,
-        is.data.frame(result) && colnames(result)[[1L]] %in% getGroups()
-      )
-    }
+    function() cerebroResultSubgroupDefault(selected_result(), grouped())
   )
   ## Table controls, or a message when the data set has no such results.
   output[[id("table_or_text_UI")]] <- shiny::renderUI({
@@ -7098,11 +7129,7 @@ cerebroResultPageServer <- function(
     }
     result <- selected_result()
     if (is.data.frame(result)) {
-      cerebroResultTableControls(
-        prefix,
-        result,
-        colnames(result)[[1L]] %in% getGroups()
-      )
+      cerebroResultTableControls(prefix, result, grouped())
     } else if (
       is.character(result) &&
         length(result) == 1L &&
@@ -7126,14 +7153,10 @@ cerebroResultPageServer <- function(
         shiny::req(is.data.frame(results_df))
         step(0.3, detail = "Filtering data...")
         ## Filter for one subgroup only if the user asked for it.
-        grouped <- colnames(results_df)[[1L]] %in% getGroups()
-        if (!isTRUE(show_all()) && grouped) {
-          shiny::req(subgroup())
-        }
         results_df <- cerebroFilterResultRows(
           results_df,
           show_all(),
-          grouped,
+          grouped(),
           subgroup()
         )
         step(0.6, detail = "Rendering table...")

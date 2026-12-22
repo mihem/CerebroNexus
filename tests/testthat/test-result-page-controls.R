@@ -158,6 +158,7 @@ test_that("ambiguous legacy pct values reach the table without unit conversion",
     "most_expressed_genes_group",
     "most_expressed_genes_metric",
     "most_expressed_genes_show_all",
+    "most_expressed_genes_grouped",
     "most_expressed_genes_subgroup",
     "most_expressed_genes_metric_choices",
     "most_expressed_genes_default_metric",
@@ -246,6 +247,13 @@ test_that("most expressed genes draw the first table before its controls bind", 
       getGroupsWithMostExpressedGenes <- function() c("cluster", "sample")
       getGroupsWithMeanExpression <- function() "cluster"
       viewerGetMostExpressedGenes <- function(group) {
+        if (group == "sample") {
+          return(data.frame(
+            cluster = c("", "c", NA),
+            gene = c("Z", "W", "V"),
+            pct = c(0.5, 0.2, 0.1)
+          ))
+        }
         data.frame(
           cluster = factor(c("b", "a"), levels = c("a", "b")),
           gene = c("X", "Y"),
@@ -253,7 +261,7 @@ test_that("most expressed genes draw the first table before its controls bind", 
         )
       }
       getMeanExpression <- function(group) {
-        data.frame(cluster = "a", gene = "X", mean_expr = 1)
+        data.frame(cluster = c("a", "b"), gene = c("P", "Q"), mean_expr = 1)
       }
       cerebroRegisterInfo <- function(...) invisible(NULL)
       cerebroResultTable <- function(results_df, ...) {
@@ -305,6 +313,40 @@ test_that("most expressed genes draw the first table before its controls bind", 
       invisible(output$most_expressed_genes_table)
       expect_identical(scope$renders, 2L)
       expect_identical(scope$shown$gene, "X")
+      ## The chosen subgroup survives a change of metric, and the switch.
+      subgroup_selected <- function(value) {
+        expect_match(
+          output$most_expressed_genes_filter_subgroups_UI$html,
+          sprintf('<option value="%s" selected>', value),
+          fixed = TRUE
+        )
+      }
+      session$setInputs(most_expressed_genes_metric_type = "mean_expr")
+      invisible(output$most_expressed_genes_table)
+      expect_identical(scope$shown$gene, "Q")
+      subgroup_selected("b")
+      session$setInputs(most_expressed_genes_table_filter_switch = TRUE)
+      session$setInputs(most_expressed_genes_table_filter_switch = FALSE)
+      subgroup_selected("b")
+      session$setInputs(most_expressed_genes_metric_type = "pct")
+      invisible(output$most_expressed_genes_table)
+      expect_identical(scope$shown$gene, "X")
+      ## The selector skips unnamed subgroups, and the table shows the one it
+      ## selects at once instead of filtering by the previous group's subgroup.
+      session$setInputs(most_expressed_genes_selected_group = "sample")
+      subgroup_selected("c")
+      expect_no_match(
+        output$most_expressed_genes_filter_subgroups_UI$html,
+        '<option value="(NA)?"'
+      )
+      invisible(output$most_expressed_genes_table)
+      expect_identical(scope$shown$gene, "W")
+      session$setInputs(most_expressed_genes_table_select_group_level = "c")
+      invisible(output$most_expressed_genes_table)
+      expect_identical(scope$shown$gene, "W")
+      session$setInputs(most_expressed_genes_table_filter_switch = TRUE)
+      invisible(output$most_expressed_genes_table)
+      expect_identical(scope$shown$gene, c("Z", "W", "V"))
     }
   )
 })
