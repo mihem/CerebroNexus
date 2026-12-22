@@ -74,6 +74,20 @@ test_that("a clicked cell's metadata row is taken by position, checked by one na
       request$client_index <- 0L
       session$setInputs(coordviews_cell_detail = request)
       expect_identical(scope$sent[[2L]]$rows[[1L]]$v, "by-name-C")
+
+      ## Linked views holds no names: it asks by position, and is told the name.
+      request$request_id <- 3L
+      request$client_index <- 1L
+      request["cell"] <- list(NULL)
+      session$setInputs(coordviews_cell_detail = request)
+      expect_identical(scope$sent[[3L]]$cell, "B")
+      expect_identical(scope$sent[[3L]]$rows[[1L]]$v, "two")
+
+      ## Other pages may order their cells differently: no name, no answer.
+      request$request_id <- 4L
+      request$view_id <- "expression_projection"
+      session$setInputs(coordviews_cell_detail = request)
+      expect_length(scope$sent, 3L)
     }
   )
 })

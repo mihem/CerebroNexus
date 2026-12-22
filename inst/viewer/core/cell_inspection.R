@@ -63,6 +63,14 @@ observeEvent(input[["coordviews_cell_detail"]], {
     viewerDatasetContextEqual(request$dataset_context, dataset_context)
   )
   cell <- as.character(request$cell)
+  ## Linked views holds no cell names, but its cells are the canonical rows:
+  ## the index names the cell. Other pages may order their cells differently.
+  if (!length(cell) && identical(request$view_id, "linked")) {
+    cell <- tryCatch(
+      viewerCellBarcodesAt(as.integer(request$client_index) + 1L),
+      error = function(error) character()
+    )
+  }
   req(length(cell) == 1L, !is.na(cell), nzchar(cell))
   metadata <- tryCatch(
     viewerCellDetailRowAt(request$client_index, cell),

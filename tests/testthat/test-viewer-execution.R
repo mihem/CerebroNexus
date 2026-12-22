@@ -146,6 +146,10 @@ test_that("Trekker transition controls move valid points and respect page visibi
   viewer_browser_test("trekker")
 })
 
+test_that("Linked views asks for a cell's details by position", {
+  viewer_browser_test("linkedCellDetails")
+})
+
 test_that("Clonal bitmap caching reuses unchanged content and redraws changes", {
   viewer_browser_test("cloneCache")
 })

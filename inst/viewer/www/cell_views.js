@@ -6605,10 +6605,12 @@
 
   function requestCardMetadata() {
     if (!cardOpen() || !D || (cardRequest && cardRequest.sent)) return;
-    var cell = Array.isArray(D.cells) && D.cells[cardCell];
-    if (cell == null) { requestSingleAux(); return; }
+    var cell = Array.isArray(D.cells) ? D.cells[cardCell] : null;
+    // Linked views holds no cell names. Its cells are in the data set's order,
+    // so the server finds the cell by position and answers with its name.
+    if (cell == null && singleActive) { requestSingleAux(); return; }
     var request = cardRequest = {
-      request_id: ++cardRequestSerial, cell: String(cell), client_index: cardCell,
+      request_id: ++cardRequestSerial, cell: cell == null ? null : String(cell), client_index: cardCell,
       view_id: singleActive || 'linked', dataset_context: D.dataset_context, sent: true
     };
     Shiny.setInputValue('coordviews_cell_detail', request, { priority: 'event' });
@@ -6618,7 +6620,8 @@
     if (!D || !cardOpen() || !cardRequest || !message || !datasetMessageFresh(message) ||
         !sameDatasetContext(message.dataset_context, D.dataset_context) ||
         message.request_id !== cardRequest.request_id || message.view_id !== (singleActive || 'linked') ||
-        message.cell !== cardRequest.cell || Number(message.client_index) !== cardCell) return;
+        (cardRequest.cell != null && message.cell !== cardRequest.cell) ||
+        Number(message.client_index) !== cardCell) return;
     cardMeta = { index: cardCell, cell: message.cell, rows: message.rows || [], error: message.error };
     renderCard();
   }
