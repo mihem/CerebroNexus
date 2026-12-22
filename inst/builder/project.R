@@ -5195,9 +5195,26 @@ builder_project_finalize_loaded_entry <- function(loaded, record, root) {
     )
     return(loaded)
   }
-  # Before 8.6 Visium pictures were aligned to positive pixel rows.
+  # Reflecting Visium pixel rows reverses both point and picture rotations.
   frames <- loaded$dataset_profile$spatial$coordinate_frame
-  if (is.null(saved$coordinate_frame) && length(frames)) {
+  sections <- names(frames)[frames == "pixels_y_negated"]
+  if (is.null(saved$coordinate_frame) && length(sections)) {
+    reverse_rotation <- function(spec) {
+      if (!is.null(spec$rotation_degrees)) {
+        spec$rotation_degrees <- -spec$rotation_degrees
+      }
+      spec
+    }
+    for (section in sections) {
+      transform <- saved$settings$spatial_coordinate_transforms[[section]]
+      if (!is.null(transform)) {
+        saved$settings$spatial_coordinate_transforms[[section]] <- reverse_rotation(transform)
+      }
+      rois <- saved$settings$spatial_roi_settings[[section]]
+      if (length(rois)) {
+        saved$settings$spatial_roi_settings[[section]] <- lapply(rois, reverse_rotation)
+      }
+    }
     mirror <- function(record) {
       for (key in intersect(c("base_bounds", "viewport_bounds", "bounds"), names(record))) {
         bounds <- record[[key]]
@@ -5208,7 +5225,7 @@ builder_project_finalize_loaded_entry <- function(loaded, record, root) {
       record
     }
     saved <- .builder_project_map_spatial_images(saved, function(image, section, label) {
-      if (!section %in% names(frames) || !identical(frames[[section]], "pixels_y_negated")) {
+      if (!section %in% sections) {
         return(image)
       }
       image$dy <- -(image$dy %||% 0)

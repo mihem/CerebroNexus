@@ -106,10 +106,19 @@ test_that("resume applies its verified configuration directly", {
   loaded$dataset_profile$spatial$coordinate_frame <- c(slice = "pixels_y_negated")
   old <- list(base_bounds = list(ymin = 2, ymax = 10), dy = 1, rotation = 30, flip_y = TRUE)
   legacy <- record
-  legacy$runtime_restore_status$configuration_entry$settings$images <- list(
+  settings <- legacy$runtime_restore_status$configuration_entry$settings
+  spec <- list(rotation_degrees = 30, scale = 2)
+  settings$spatial_coordinate_transforms <- list(slice = spec, other = spec)
+  settings$spatial_roi_settings <- list(slice = list(a = list(rotation_degrees = -90)))
+  settings$images <- list(
     slice = list(photo = old), other = list(photo = old)
   )
+  legacy$runtime_restore_status$configuration_entry$settings <- settings
   migrated <- runtime$builder_project_finalize_loaded_entry(loaded, legacy, root)
+  expect_identical(migrated$settings$spatial_coordinate_transforms, list(
+    slice = list(rotation_degrees = -30, scale = 2), other = spec
+  ))
+  expect_equal(migrated$settings$spatial_roi_settings$slice$a$rotation_degrees, 90)
   images <- migrated$settings$images
   expect_identical(images$other$photo, old)
   expect_identical(images$slice$photo, list(
@@ -117,8 +126,8 @@ test_that("resume applies its verified configuration directly", {
   ))
   legacy$runtime_restore_status$configuration_entry <- runtime$builder_project_configuration_entry(migrated)
   expect_identical(
-    runtime$builder_project_finalize_loaded_entry(loaded, legacy, root)$settings$images,
-    images
+    runtime$builder_project_finalize_loaded_entry(loaded, legacy, root)$settings,
+    migrated$settings
   )
 
   expect_false(exists(
