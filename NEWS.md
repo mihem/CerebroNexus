@@ -2,6 +2,7 @@
 
 - **Most expressed genes** now lets you switch between one subgroup and
   all subgroups for both metrics in converted datasets.
+- Stored result tables no longer open empty when the first subgroup has no name.
 
 # CerebroNexus 8.5.23
 

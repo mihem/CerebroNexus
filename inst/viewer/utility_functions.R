@@ -6942,10 +6942,16 @@ viewerFirstChoice <- function(choices) {
 }
 
 ## The subgroups a stored result table can be filtered to: the levels, or the
-## distinct values, of its first column.
+## distinct values, of its first column. Missing and empty names are
+## left out: a selector cannot hold them.
 cerebroResultSubgroupChoices <- function(results_df) {
   first <- results_df[[1L]]
-  if (is.factor(first)) levels(first) else unique(as.character(first))
+  choices <- if (is.factor(first)) {
+    levels(first)
+  } else {
+    unique(as.character(first))
+  }
+  choices[!is.na(choices) & nzchar(choices)]
 }
 
 ## The subgroup a stored result table is first filtered to: the first choice,

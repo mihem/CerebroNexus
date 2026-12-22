@@ -226,7 +226,10 @@ output[["most_expressed_genes_table"]] <- viewerLazyRender(function() {
     req(is.data.frame(results_df))
     grouped <- most_expressed_genes_grouped()
     if (!isTRUE(most_expressed_genes_show_all()) && grouped) {
-      req(most_expressed_genes_subgroup())
+      req(
+        most_expressed_genes_subgroup() %in%
+          cerebroResultSubgroupChoices(results_df)
+      )
     }
     results_df <- cerebroFilterResultRows(
       results_df,
