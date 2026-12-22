@@ -150,7 +150,7 @@ test_that("Trekker only prepares payloads for a visible, current dataset", {
       viewer_server_load(
         viewer_server_statements("trekker", "server.R"),
         scope,
-        names = c("trekker_slot", "trekker_details"),
+        names = c("trekker_slot", "trekker_details", "trekker_frame_extra"),
         events = c(
           "trekker_projection_render_request",
           "coordviews_asset_request"
@@ -213,6 +213,20 @@ test_that("Trekker only prepares payloads for a visible, current dataset", {
       expect_length(scope$sent, 2L)
       expect_length(scope$sent[[2]]$data$panels, 1L)
       expect_identical(scope$reads, 1L)
+      ## The details come along until the browser says that it holds them, and
+      ## again when those it holds are another data set's.
+      expect_identical(scope$sent[[2]]$extra, details)
+      older <- context
+      older$generation <- context$generation + 1L
+      session$setInputs(
+        trekker_details_held = list(dataset_context = older),
+        trekker_view = "um"
+      )
+      expect_identical(scope$sent[[3]]$extra, details)
+      session$setInputs(trekker_details_held = list(dataset_context = context))
+      expect_length(scope$sent, 3L)
+      session$setInputs(trekker_view = "sp")
+      expect_identical(scope$sent[[4]]$extra, list(trekker_held = TRUE))
       ## An invalid sidecar must not be turned into a neutral/zero gene paint
       ## by the page's generic missing-expression fallback.
       expect_no_error(session$setInputs(
@@ -222,7 +236,7 @@ test_that("Trekker only prepares payloads for a visible, current dataset", {
       expect_false(session$isClosed())
       expect_identical(scope$row_reads, 1L)
       expect_s3_class(scope$row_error, "shiny.silent.error")
-      expect_length(scope$sent, 2L)
+      expect_length(scope$sent, 4L)
     }
   )
 })

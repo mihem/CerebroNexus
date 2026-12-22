@@ -8697,6 +8697,25 @@
         fmt(D.clone.n_clones) + ' clonotypes' : '');
   }
 
+  // The Trekker page's details come with its first frame of a data set. They
+  // are kept here, and the server is told: later frames only refer to them. A
+  // frame that never arrives is not confirmed, so the next one brings them.
+  var trekkerDetails = null;
+  function holdTrekkerDetails(context, extra) {
+    if (!extra.trekker) return extra;
+    trekkerDetails = {
+      key: datasetContextApi().key(context), trekker: extra.trekker, fields: extra.fields
+    };
+    if (typeof Shiny !== 'undefined' && Shiny.setInputValue) {
+      Shiny.setInputValue('trekker_details_held', { dataset_context: context });
+    }
+    return { trekker_held: true };
+  }
+  function heldTrekkerDetails(payload) {
+    return payload.extra && payload.extra.trekker_held && trekkerDetails &&
+      trekkerDetails.key === currentDatasetContextKey() ? trekkerDetails : null;
+  }
+
   // The "Spatial mapping" settings and their controls; null for the defaults.
   function setTrekkerSettings(settings) {
     settings = settings || { dissolve: 0, evidence: false, niche: 250 };
@@ -14203,10 +14222,10 @@
     });
     // The Trekker page brings its own details: those of Linked views are in
     // another cell order, and Linked views may never have been opened.
-    var pageExtra = payload.extra || {};
-    if (pageExtra.trekker) {
-      D.trekker = pageExtra.trekker;
-      Object.assign(D.fields, pageExtra.fields);
+    var details = heldTrekkerDetails(payload);
+    if (details) {
+      D.trekker = details.trekker;
+      Object.assign(D.fields, details.fields);
     }
     spaceById = {}; spatialTemplate = null; _clipD = null;
     var built = buildSingleSpaces(id, payload);
@@ -14482,7 +14501,7 @@
     var meta = message.meta || {};
     var data = message.data || {};
     var hover = message.hover || {};
-    var extra = message.extra || {};
+    var extra = holdTrekkerDetails(context, message.extra || {});
     meta = meta || {}; data = data || {};
     gridStreamExpand(data);
     var host = singleHost(id), keys = data.selection_key || [];

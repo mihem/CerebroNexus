@@ -745,11 +745,13 @@ window.viewerScenarios = {
       qc:{},moran:[{rank:1,gene:'Dgkb',I:.5},{rank:2,gene:'Mbp',I:.25}]});
     const page=(details,color=[0,1,2],meta={})=>t.render({panels:[{id:'trekker',label:'Spatial',spatial:true,
       selection_key:['a','b','c'],x:[0,10,20],y:[0,10,0]}],color,group:['X','X','Y']},meta,'trekker_projection',
-      {extra:details?{trekker:details,fields:{spatial_purity:field('Spatial purity',[0,51,255])}}:{}});
+      {extra:details==='held'?{trekker_held:true}:details?{trekker:details,fields:{spatial_purity:field('Spatial purity',[0,51,255])}}:{}});
     const shown=()=>slot.contains(section)&&section.style.display!=='none';
 
     await page(trekker());
     t.check(shown(),'The Trekker page shows the section without Linked views');
+    const told=()=>t.requests.filter(r=>r.name==='trekker_details_held');
+    t.equal(told().map(r=>r.value),[{dataset_context:{...t.context}}],'The server is told that the details are here');
     t.equal(document.querySelectorAll('#cv-tk-morantbl tr').length,2,'Genes in the table');
     t.check(el('cv-trekker-ctl').style.display!=='none','Its mapping settings are offered');
     t.check(!section.offsetHeight,'It starts closed');
@@ -766,12 +768,14 @@ window.viewerScenarios = {
     const dissolve=value=>{el('cv-dissolve').value=value;window.jQuery(el('cv-dissolve')).trigger('input');};
     dissolve('50');await t.settle();
     t.equal(t.arcs().length,2,'The least confident nucleus is dissolved');
-    await page(trekker(),[2,1,0]);
+    // From here on the frames only refer to the details.
+    await page('held',[2,1,0]);
+    t.check(shown()&&document.querySelectorAll('#cv-tk-morantbl tr').length===2,'The details stay');
     t.equal(t.arcs().length,2,'A new colour keeps it dissolved');
     t.equal(el('cv-dissolve').value,'50','... and the slider says so');
-    await page(trekker(),null,{color_type:'categorical',color_variable:'celltype',traces:['X','Y'],group_colors:['#ff0000','#0000ff']});
+    await page('held',null,{color_type:'categorical',color_variable:'celltype',traces:['X','Y'],group_colors:['#ff0000','#0000ff']});
     t.check(/X\s*\(1\)/.test(el('cv-legend').textContent),'The legend counts the nuclei shown: '+el('cv-legend').textContent);
-    await page(trekker());dissolve('0');await t.settle();
+    await page('held');dissolve('0');await t.settle();
 
     // Nucleus b carries evidence: its picture is asked for, then shown.
     await t.hover(1,true);document.querySelector('#cv-tip-a .cv-tip-details').click();await t.settle();
@@ -783,7 +787,7 @@ window.viewerScenarios = {
     t.send('coordviews_asset',{dataset_context:{...t.context},dataset_fingerprint:'fp-A',
       key:asked.value.key,uri:'data:image/png;base64,iVBORw0KGgo='});
     t.check(card.querySelector('.cv-evidence-thumb'),'The picture arrives');
-    await page(trekker(),[2,1,0]);await t.hover(1,true);document.querySelector('#cv-tip-a .cv-tip-details').click();
+    await page('held',[2,1,0]);await t.hover(1,true);document.querySelector('#cv-tip-a .cv-tip-details').click();
     const thumb=card.querySelector('.cv-evidence-thumb');t.check(thumb,'After a new colour it is there at once');
     t.equal(t.requests.filter(r=>r.name==='coordviews_asset_request').length,1,'... and not asked for again');
     document.querySelector('.coordviews-page').style.display='none';
@@ -793,7 +797,9 @@ window.viewerScenarios = {
 
     // Linked views keeps its own settings, and a page without details none.
     t.linked();await t.settle();t.check(!slot.contains(section),'The section returns to Linked views');
-    t.dataset('B',2);await page(null);
+    t.dataset('B',2);await page('held');
+    t.check(!shown(),'The details of another data set are not used');
+    await page(null);
     t.check(!shown()&&button.style.display==='none','No Trekker details, no section and no button');
     return true;
   },

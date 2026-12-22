@@ -41,6 +41,20 @@ trekker_details <- reactive({
   )
 })
 
+## The details for a frame: in full until the browser says that it holds those
+## of this data set, then a note to use them. They are about a third of a frame
+## and stay the same when the colouring changes.
+trekker_frame_extra <- function(dataset_context) {
+  held <- isolate(input[["trekker_details_held"]])
+  if (
+    is.list(held) &&
+      viewerDatasetContextEqual(held$dataset_context, dataset_context)
+  ) {
+    return(list(trekker_held = TRUE))
+  }
+  trekker_details()$extra %||% list()
+}
+
 ## The positioning evidence of one nucleus, when its card is opened. Linked
 ## views answers the same request for its own keys.
 observeEvent(
@@ -352,7 +366,7 @@ observe({
       point_opacity = appearance$point_opacity,
       percentage_cells_to_show = appearance$percentage_cells_to_show
     ),
-    extra = trekker_details()$extra %||% list(),
+    extra = trekker_frame_extra(dataset_context),
     dataset_context = dataset_context
   )
 })
