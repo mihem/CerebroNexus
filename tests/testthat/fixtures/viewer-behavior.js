@@ -782,7 +782,10 @@ window.viewerScenarios = {
     t.equal(asked&&asked.value.key,'trekker-page-evidence:1','Asks for the page\'s own picture');
     t.send('coordviews_asset',{dataset_context:{...t.context},dataset_fingerprint:'fp-A',
       key:asked.value.key,uri:'data:image/png;base64,iVBORw0KGgo='});
-    const thumb=card.querySelector('.cv-evidence-thumb');t.check(thumb,'The picture arrives');
+    t.check(card.querySelector('.cv-evidence-thumb'),'The picture arrives');
+    await page(trekker(),[2,1,0]);await t.hover(1,true);document.querySelector('#cv-tip-a .cv-tip-details').click();
+    const thumb=card.querySelector('.cv-evidence-thumb');t.check(thumb,'After a new colour it is there at once');
+    t.equal(t.requests.filter(r=>r.name==='coordviews_asset_request').length,1,'... and not asked for again');
     document.querySelector('.coordviews-page').style.display='none';
     thumb.click();const dialog=el('cv-evidence-modal');
     t.check(dialog.open&&dialog.getClientRects().length>0,'The enlarged picture is visible with Linked views hidden');

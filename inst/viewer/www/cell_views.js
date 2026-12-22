@@ -6742,8 +6742,16 @@
     if (tkRows.length) {
       addSection('positioning', 'Positioning', kvHtml(tkRows));
     }
-    var evidenceImg = D.trekker && D.trekker.evidence_img &&
-      D.trekker.evidence_img[i];
+    var evidencePicture = function () {
+      return D.trekker && D.trekker.evidence_img && D.trekker.evidence_img[i];
+    };
+    var evidenceDeferred = D.trekker && D.trekker.evidence_deferred &&
+      D.trekker.evidence && D.trekker.evidence[i] === 1;
+    // Asked for before it is read: a picture loaded earlier is there at once.
+    if (evidenceDeferred && !evidencePicture()) {
+      requestDeferredAsset(D.trekker.evidence_key + i);
+    }
+    var evidenceImg = evidencePicture();
     if (evidenceImg && /^data:image\//.test(evidenceImg)) {
       addSection('evidence', 'Positioning evidence',
         '<button type="button" class="cv-evidence-thumb" ' +
@@ -6751,9 +6759,7 @@
         '<img src="' + esc(evidenceImg) + '" alt="Positioning evidence for ' +
         esc(cellLabel(i)) + '"></button>' +
         '<div class="cv-card-sub">Why this nucleus was placed here. Click to enlarge.</div>');
-    } else if (D.trekker && D.trekker.evidence_deferred &&
-        D.trekker.evidence && D.trekker.evidence[i] === 1) {
-      requestDeferredAsset(D.trekker.evidence_key + i);
+    } else if (evidenceDeferred) {
       addSection('evidence', 'Positioning evidence',
         '<div class="cv-card-skel"><span></span><span></span></div>');
     }
@@ -7542,15 +7548,14 @@
     }
 
     var startHeight = stage.getBoundingClientRect().height;
-    var minHeight = parseFloat(window.getComputedStyle(stage).minHeight) || 0;
     nextPanel.style.display = '';
     nextPanel.style.position = 'absolute';
     nextPanel.style.visibility = 'hidden';
     nextPanel.style.width = '100%';
-    var targetHeight = Math.max(minHeight, nextPanel.scrollHeight);
+    var targetHeight = nextPanel.scrollHeight;
     nextPanel.style.visibility = '';
 
-    stage.style.height = Math.max(minHeight, startHeight) + 'px';
+    stage.style.height = startHeight + 'px';
     stage.classList.add('is-switching');
     oldPanel.classList.add('is-leaving');
     nextPanel.classList.add('is-entering');
