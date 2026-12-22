@@ -171,6 +171,10 @@ test_that("RGB layouts preserve channel intensity, identity and first-paint comp
   viewer_browser_test("rgbLayouts")
 })
 
+test_that("a panel's title follows the gene chosen on Spatial", {
+  viewer_browser_test("geneTitle")
+})
+
 ## The two browser tests below each start on a new session's Gene expression
 ## page. They share one app process and Chrome tab; the second starts a new
 ## Shiny session in it, so all session state is fresh without another boot.

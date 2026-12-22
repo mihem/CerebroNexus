@@ -440,13 +440,13 @@
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-strip-off { display: none; }
 /* A thumbnail only leads to its panel (a hand cursor): clicking it, or its
    Enlarge button at the top right (an icon here), enlarges it. Its cells take no hover, selection
-   or zoom, and its toolbar, tooltip, minimap and Moran's I badge are hidden. */
+   or zoom, and its toolbar, tooltip and minimap are hidden. */
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context { cursor: pointer; }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-canvas-wrap {
   pointer-events: none;
 }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context :is(
-  .cv-panebar, .cv-head-toggle, .cv-tip, .cv-mini, .cv-moran-badge
+  .cv-panebar, .cv-head-toggle, .cv-tip, .cv-mini
 ) { display: none !important; }
 .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-context .cv-focus-label { display: none; }
 /* One finger drags the chosen tool (lasso, box, pan, rotate) instead of
@@ -545,19 +545,6 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 .coordviews-page .cv-role-badge.is-context {
   border-color: #d8e1ea; background: #f6f8fa; color: #687585;
-}
-.coordviews-page .cv-moran-badge {
-  height: 22px; padding: 0 8px; cursor: pointer;
-  border: 1px solid #cfe1f3; border-radius: 999px;
-  background: #f4f9fe; color: #35688f;
-  font: 650 10.5px/1 var(--cv-font, inherit);
-  font-variant-numeric: tabular-nums;
-}
-.coordviews-page .cv-moran-badge:hover {
-  border-color: #9ec5e7; background: #eaf4fd; color: #245779;
-}
-.coordviews-page .cv-moran-corner {
-  position: absolute; left: 12px; bottom: 12px; z-index: 3;
 }
 /* Per-panel hover toolbar (plotly's modebar): a vertical stack down the
    canvas's top-right corner, the same on every page and panel size. It stops
@@ -1161,26 +1148,6 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-cbar.cv-shared-range #cv-cb0 {
   color: var(--c-text-2); font-weight: 650;
 }
-.spatial-viz-surface {
-  position: relative;
-}
-.spatial-moran-overlay {
-  position: absolute;
-  top: 42px;
-  left: 12px;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 9px;
-  border: 1px solid rgba(224, 224, 224, .9);
-  border-radius: var(--r-sm);
-  background: rgba(255, 255, 255, .9);
-  box-shadow: var(--shadow-1);
-  color: var(--c-text-2);
-  font-size: 12px;
-  backdrop-filter: blur(8px);
-}
 .coordviews-page .cv-panel-scale {
   display: inline-block; width: 52px; height: 6px; flex: 0 0 auto;
   border: 1px solid var(--c-border); border-radius: 999px;
@@ -1506,29 +1473,6 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   .coordviews-page #cv-tk-cell-body > .cv-tk-cell-block:last-child:nth-child(odd) {
     grid-column: auto;
   }
-}
-.cv-insight-modal {
-  position: relative; width: min(460px, 92vw); padding: 22px 24px;
-  border: 1px solid var(--c-border); border-radius: var(--r-lg);
-  color: var(--c-text); background: var(--c-surface);
-  box-shadow: var(--shadow-4);
-}
-.cv-insight-modal::backdrop { background: rgba(0, 0, 0, .42); }
-.cv-insight-modal .cv-insight-x {
-  position: absolute; top: 10px; right: 12px; width: 28px; height: 28px;
-  border: 0; border-radius: 6px; background: transparent; cursor: pointer;
-  color: var(--c-text-3); font-size: 20px; line-height: 1;
-}
-.cv-insight-modal .cv-insight-x:hover { background: var(--c-surface-2); }
-.cv-insight-modal .cv-insight-kicker {
-  color: #35688f; font-size: 10.5px; font-weight: 750;
-  letter-spacing: .08em; text-transform: uppercase;
-}
-.cv-insight-modal h4 { margin: 5px 34px 10px 0; font-size: 17px; }
-.cv-insight-modal p { margin: 12px 0 0; color: var(--c-text-2); line-height: 1.55; }
-.cv-moran-modal-value {
-  font-size: 30px; font-weight: 700; color: #245779;
-  font-variant-numeric: tabular-nums;
 }
 .cv-evidence-modal {
   position: relative; width: min(860px, 94vw); max-height: 90vh;
