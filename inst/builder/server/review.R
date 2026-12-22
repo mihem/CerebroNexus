@@ -1292,6 +1292,11 @@ render_configure_workbench <- function() {
         "enhance",
         enhance_model,
         examples_only = builder_examples_only()
+      ),
+      # Render the controls and their dataset identity in the same response.
+      # A suspended output can briefly replay the previous dataset's palette.
+      display = builder_viewer_display_ui(
+        "core", entry, builder_project_open_generation()
       )
     ),
     uiOutput("configure_actions")

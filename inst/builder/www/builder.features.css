@@ -615,9 +615,9 @@
   margin-bottom: 6px;
 }
 
-@media (min-width: 81rem) {
+@media (min-width: 68.8125rem) {
   .spatial-alignment-layout {
-    grid-template-columns: 20.5rem minmax(0, 1fr);
+    grid-template-columns: clamp(18rem, 24vw, 22rem) minmax(0, 1fr);
     grid-template-areas: "controls preview";
     column-gap: var(--space-3);
     min-height: 0;
@@ -1402,7 +1402,7 @@ div.viewer-trajectory-preview {
   color: var(--c-text-subtle);
   font-size: var(--builder-type-caption);
 }
-.viewer-scatter-point { opacity: .76; }
+.viewer-trajectory-preview .viewer-scatter-point { opacity: .76; }
 .viewer-trajectory-edge {
   stroke: var(--c-text-muted);
   stroke-width: 1.6;

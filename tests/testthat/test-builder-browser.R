@@ -341,7 +341,7 @@ test_that("builder interaction reflows and preserves accessible state", {
   ## card; an open card must not clip the dropdown's second option.
   app$run_js(paste0(
     "var card = document.querySelector('.builder-viewer-advanced-settings');",
-    "card.querySelector('summary').click();",
+    "document.querySelector('.configure-nav [data-page=advanced]').click();",
     "card.scrollIntoView({block: 'center'});",
     "document.getElementById('core-backend').selectize.open();"
   ))
@@ -362,8 +362,7 @@ test_that("builder interaction reflows and preserves accessible state", {
   )
   app$run_js(paste0(
     "document.getElementById('core-backend').selectize.close();",
-    "document.querySelector('.builder-viewer-advanced-settings ",
-    "summary').click();"
+    "document.querySelector('.configure-nav [data-page=overview]').click();"
   ))
 
   ## Exercise the real browser binding across every label transition. The
@@ -449,14 +448,18 @@ test_that("builder interaction reflows and preserves accessible state", {
   app$wait_for_js(
     paste0(
       "document.querySelector('.ds[data-ds=ds2] .ds-pick')",
-      ".getAttribute('aria-current') === 'true'"
+      ".getAttribute('aria-current') === 'true' && ",
+      "document.getElementById('core-rendered_for')?.value === 'ds2' && ",
+      "document.querySelector('.configure-nav [data-page=spatial]') !== null"
     ),
     timeout = 30000
   )
+  app$wait_for_idle(timeout = 30000)
   app$run_js(paste0(
     "const details = document.querySelector(",
     "'.builder-viewer-spatial-alignment');",
-    "details.open = true; details.scrollIntoView({block:'start'});"
+    "document.querySelector('.configure-nav [data-page=spatial]').click();",
+    "details.scrollIntoView({block:'start'});"
   ))
   app$wait_for_js(
     paste0(
@@ -483,7 +486,7 @@ test_that("builder interaction reflows and preserves accessible state", {
   ))
   expect_lte(spatial_height, 900)
   app$run_js(
-    "document.querySelector('.builder-viewer-spatial-alignment').open = false;"
+    "document.querySelector('.configure-nav [data-page=overview]').click();"
   )
   app$get_chromote_session()$set_viewport_size(width = 1280L, height = 900L)
 

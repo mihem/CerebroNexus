@@ -147,7 +147,7 @@
 #' the column pointers of the block. Runs in worker processes: base and rhdf5 only.
 #' @keywords internal
 #' @noRd
-.h5adStreamReadBlock <- function(source, c0, c1, values = TRUE) {
+.h5adStreamReadBlock <- function(source, c0, c1, values = TRUE, native = FALSE) {
   s <- source$indptr[[c0 + 1]]
   n <- source$indptr[[c1 + 1]] - s
   read <- function(name) {
@@ -162,7 +162,10 @@
   }
   list(
     gene = as.integer(read("indices")),
-    value = if (values) as.numeric(read("data")),
+    value = if (values) {
+      data <- read("data")
+      if (native) data else as.numeric(data)
+    },
     p = as.integer(source$indptr[(c0 + 1):(c1 + 1)] - s),
     first = s
   )

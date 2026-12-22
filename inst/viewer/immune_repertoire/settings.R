@@ -535,7 +535,7 @@ ir_display_controls <- function(part = c("appearance", "data")) {
       }
       if (identical(p$id, "ir_d_alpha")) {
         p$value <- appearance$point_opacity
-        p$step <- 0.1
+        p$step <- 0.01
       }
       if (identical(p$id, "ir_d_percentage_cells_to_show")) {
         p$value <- appearance$percentage_cells_to_show

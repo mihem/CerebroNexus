@@ -1352,3 +1352,38 @@ builder_level_colors <- function(
   }
   out
 }
+
+# Resolve the polygon on the full section, never the canvas sample.
+builder_crop_region <- function(snapshot, section, polygons, path) {
+  object <- builder_open_snapshot(snapshot)
+  if (!is.null(object@misc$.cerebro_deferred_h5ad)) {
+    stop("Cropping requires a materialized spatial dataset.")
+  }
+  points <- builder_region_section_coordinates(object, section)
+  if (is.null(points)) stop("The selected section is unavailable.")
+  keep <- unique(unlist(lapply(polygons, function(p) builder_polygon_contains(points, p$x, p$y))))
+  cells <- intersect(colnames(object), points$cell_barcode[keep])
+  if (!length(cells)) stop("No cells in this polygon. Adjust the vertices.")
+  cropped <- object[, cells]
+  stopifnot(identical(colnames(cropped), cells))
+  cropped@misc$builder_polygon <- list(section = section, polygons = polygons)
+  saveRDS(cropped, path, compress = FALSE)
+  length(cells)
+}
+
+builder_polygon_contains <- function(points, x, y) {
+  inside <- edge <- rep(FALSE, nrow(points))
+  j <- length(x)
+  for (i in seq_along(x)) {
+    dx <- x[j] - x[i]
+    dy <- y[j] - y[i]
+    cross <- (points$x - x[i]) * dy - (points$y - y[i]) * dx
+    edge <- edge | (cross == 0 &
+      points$x >= min(x[i], x[j]) & points$x <= max(x[i], x[j]) &
+      points$y >= min(y[i], y[j]) & points$y <= max(y[i], y[j]))
+    hit <- (points$y > y[i]) != (points$y > y[j])
+    inside <- xor(inside, hit & if (dy > 0) cross < 0 else cross > 0)
+    j <- i
+  }
+  which(inside | edge)
+}

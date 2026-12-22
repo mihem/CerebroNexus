@@ -162,12 +162,7 @@
 .viewerInitialPageTabs <- function() {
   scope <- new.env(parent = baseenv())
   sys.source(
-    system.file(
-      "viewer",
-      "core",
-      "shared_resources.R",
-      package = "CerebroNexus"
-    ),
+    .cerebroPackageResource("viewer", "core", "shared_resources.R"),
     envir = scope,
     keep.source = FALSE
   )
@@ -2918,7 +2913,7 @@ createShinyApp <- function(
     }
   }
 
-  if (!requireNamespace("CerebroNexus", quietly = TRUE)) {
+  if (is.null(.cerebroSourceRoot()) && !requireNamespace("CerebroNexus", quietly = TRUE)) {
     stop(
       "Package 'CerebroNexus' is required but not installed.",
       call. = FALSE

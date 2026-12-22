@@ -621,12 +621,12 @@ server <- function(input, output, session) {
     cell_point_opacity = list(
       min = 0.1,
       max = 1.0,
-      step = 0.1
+      step = 0.01
     ),
     cell_percentage_cells_to_show = list(
       min = 10,
       max = 100,
-      step = 10
+      step = 1
     ),
     use_webgl = TRUE,
     # Cell summaries use the already loaded colour/coordinate data. Complete

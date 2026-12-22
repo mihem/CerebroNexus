@@ -676,7 +676,7 @@ builder_spatial_image_storage_ui <- function(ns, selected = "external") {
 ## "Draw subset": draw shapes on the cells of the section on screen; the
 ## built CRB then contains only the cells inside. The buttons are plain HTML
 ## handled by www/builder-spatial-canvas.js, which also writes the status line.
-builder_region_panel_ui <- function() {
+builder_region_panel_ui <- function(examples_only = FALSE) {
   action <- function(name, label, title, cls = "btn btn-sm") {
     tags$button(
       type = "button",
@@ -720,7 +720,15 @@ builder_region_panel_ui <- function() {
             "✓ Create subset",
             "Create <section>_subset_1 and preview kept cells",
             "btn btn-ok btn-sm"
-          )
+          ),
+          if (!examples_only) {
+            action(
+              "crop",
+              "Add cropped dataset",
+              "Copy cells inside the drawn polygons to a new dataset",
+              "btn btn-sm"
+            )
+          }
         )
       ),
       p(
@@ -953,7 +961,7 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
                 div(
                   class = "spatial-tab-pane",
                   `data-spatial-pane` = "region",
-                  builder_region_panel_ui()
+                  builder_region_panel_ui(examples_only)
                 ),
                 ns = ns
               ),

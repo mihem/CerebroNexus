@@ -47,7 +47,7 @@ const canvas = {
     canvasHandlers[type] = canvasHandlers[type] || [];
     canvasHandlers[type].push(handler);
   },
-  getBoundingClientRect: function () { return {left: 0, top: 0}; },
+  getBoundingClientRect: function () { return {left: 13, top: -7, width: 625, height: 500}; },
 };
 context.canvas = canvas;
 
@@ -61,7 +61,7 @@ function button(action) {
   };
 }
 const buttons = {};
-["draw", "undo", "apply", "clear", "clear_all"].forEach(function (action) {
+["draw", "undo", "apply", "crop", "clear", "clear_all"].forEach(function (action) {
   buttons[action] = button(action);
 });
 const status = {textContent: ""};
@@ -126,7 +126,7 @@ function press(action) {
 }
 function clickCanvas(point, detail) {
   canvasHandlers.click.forEach(function (handler) {
-    handler({clientX: point.x, clientY: point.y, detail: detail || 1});
+    handler({clientX: 13 + point.x * 1.25, clientY: -7 + point.y * 1.25, detail: detail || 1});
   });
 }
 function regionEvents() {
@@ -189,10 +189,15 @@ out.statusWhileDrawing = status.textContent;
 // A click on the first point closes the shape.
 clickCanvas(screenPoints[0], 1);
 out.statusAfterClose = status.textContent;
+press("crop");
+const crop = regionEvents().pop();
 press("apply");
 const applied = regionEvents();
 out.applied = applied.length ? applied[applied.length - 1] : null;
 out.rawPoints = rawPoints;
+if (crop.action !== "crop" || JSON.stringify(crop.polygons) !== JSON.stringify(out.applied.polygons)) {
+  throw new Error("New dataset and in-place subset used different coordinates");
+}
 
 // 2. Undo removes the last point of the shape being drawn.
 custom.builder_spatial_canvas_scene(scene({generation: 2, viewKey: "view-b"}));

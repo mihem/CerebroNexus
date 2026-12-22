@@ -1042,3 +1042,33 @@ test_that("From the data set keeps its colours and fills the others apart from t
     builder_level_colors(levels, "cerebro")
   )
 })
+
+test_that("blank and named palettes remain isolated from exported colours", {
+  entry <- list(
+    levels = list(cluster = c("A", "B")),
+    settings = list(
+      included_groups = "cluster",
+      palette = "cerebro",
+      group_color_overrides = list(cluster = c(A = "#D3356E"))
+    )
+  )
+  edit <- function(action, name = "", old = "") {
+    entry <<- builder_palette_edit(entry, "cluster", action, name, old)
+  }
+  edit("save", "Rose")
+  edit("blank")
+  expect_equal(
+    unname(entry$settings$group_color_overrides$cluster),
+    rep("#AAAAAA", 2)
+  )
+  edit("save", "Grey")
+  expect_error(edit("save", "Grey"), "unique")
+  edit("rename", "Pink", "Rose")
+  edit("apply", old = "Pink")
+  expect_identical(
+    entry$settings$group_color_overrides$cluster[["A"]],
+    "#D3356E"
+  )
+  edit("delete", old = "Grey")
+  expect_identical(names(entry$settings$palette_library$cluster), "Pink")
+})

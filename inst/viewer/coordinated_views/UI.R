@@ -408,7 +408,7 @@ tab_coordinated_views <- tabItem(
                 label = "Point opacity",
                 min = 0.1,
                 max = 1,
-                step = 0.1,
+                step = 0.01,
                 value = 1
               ),
               checkboxInput(
@@ -441,7 +441,7 @@ tab_coordinated_views <- tabItem(
                 label = "Show % of cells",
                 min = 10,
                 max = 100,
-                step = 10,
+                step = 1,
                 value = 100
               ),
               shiny::tagAppendAttributes(

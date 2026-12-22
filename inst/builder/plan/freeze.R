@@ -745,19 +745,23 @@ builder_freeze_plan <- function(
             alignments$spatial
           )
         saved$spatial_roi_settings <- settings$spatial_roi_settings %||% list()
-        saved$colors <- builder_resolve_colors(
-          settings,
-          entry$levels %||% list(),
-          entry$dataset_colors %||% list()
-        )
-        saved$group_color_overrides <- .builder_plan_selected_color_overrides(
-          settings,
-          saved$included_groups %||% character(),
-          .builder_plan_region_entry(entry)$levels %||% list()
-        )
-        saved$color_custom_count <- as.integer(sum(lengths(
-          saved$group_color_overrides
-        )))
+        # Cache-only projects omit the source metadata. Keep the checked
+        # palette and overrides until the source levels are available again.
+        if (length(entry$levels)) {
+          saved$colors <- builder_resolve_colors(
+            settings,
+            entry$levels,
+            entry$dataset_colors %||% list()
+          )
+          saved$group_color_overrides <- .builder_plan_selected_color_overrides(
+            settings,
+            saved$included_groups %||% character(),
+            .builder_plan_region_entry(entry)$levels %||% list()
+          )
+          saved$color_custom_count <- as.integer(sum(lengths(
+            saved$group_color_overrides
+          )))
+        }
         saved$reused_artifact <- list(
           path = artifact$resolved_path,
           fingerprint = artifact$fingerprint %||% list(),

@@ -294,3 +294,11 @@ test_that("ROI previews apply the section transform before the ROI transform", {
     tolerance = 1e-10
   )))
 })
+
+test_that("a concave crop keeps boundary points and excludes the notch", {
+  points <- data.frame(x = c(0, 1, 1, 2, 1, 3), y = c(0, 0, 1, 2, 2, 1))
+  x <- c(0, 2, 2, 1, 0)
+  y <- c(0, 0, 2, 1, 2)
+  expect_identical(builder_polygon_contains(points, x, y), 1:4)
+  expect_identical(builder_polygon_contains(points, rev(x), rev(y)), 1:4)
+})

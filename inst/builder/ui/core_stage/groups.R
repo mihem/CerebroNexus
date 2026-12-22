@@ -88,6 +88,99 @@ builder_palette_select_ui <- function(ns, selected, has_dataset = FALSE) {
   )
 }
 
+# Store named snapshots with the project. Only the current level colours are
+# exported, through the same overrides as individual swatch edits.
+builder_palette_edit <- function(entry, group, action, name, old = "") {
+  settings <- entry$settings
+  levels <- entry$levels[[group]]
+  if (!length(levels) || !group %in% settings$included_groups) {
+    return(entry)
+  }
+  book <- settings$palette_library[[group]] %||% list()
+  overrides <- builder_settings_color_overrides(settings)
+  if (action %in% c("save", "rename")) {
+    name <- trimws(name)
+    if (!nzchar(name) || nchar(name) > 48 || name %in% names(book)) {
+      stop("Enter a unique palette name of 1 to 48 characters.")
+    }
+  }
+  if (action == "save") {
+    book[[name]] <- builder_level_colors(
+      levels,
+      settings$palette,
+      overrides[[group]],
+      entry$dataset_colors[[group]]
+    )
+  } else if (action == "blank") {
+    overrides[[group]] <- stats::setNames(
+      rep("#AAAAAA", length(levels)),
+      levels
+    )
+  } else if (old %in% names(book)) {
+    if (action == "apply") {
+      overrides[[group]] <- book[[old]]
+    } else if (action == "rename") {
+      names(book)[match(old, names(book))] <- name
+    } else if (action == "delete") {
+      book[[old]] <- NULL
+    }
+  }
+  settings$palette_library[[group]] <- book
+  settings$group_color_overrides <- overrides
+  settings$colors <- NULL
+  entry$settings <- settings
+  entry
+}
+
+builder_palette_shelf <- function(ns, model) {
+  items <- model$library %||% list()
+  button <- function(action, label, title, old = "") {
+    tags$button(
+      type = "button",
+      title = title,
+      `aria-label` = title,
+      `data-palette-action` = action,
+      `data-name` = old,
+      label
+    )
+  }
+  div(
+    class = "palette-shelf",
+    `data-owner` = model$owner,
+    `data-epoch` = model$epoch,
+    `data-input` = ns("palette_action"),
+    lapply(names(items), function(name) {
+      colours <- unname(utils::head(items[[name]], 6L))
+      div(
+        class = "palette-tile",
+        button(
+          "apply",
+          tagList(
+            span(
+              class = "palette-strip",
+              lapply(colours, function(hex) {
+                tags$i(
+                  style = paste0(
+                    "background:",
+                    builder_normalize_hex_color(hex)
+                  )
+                )
+              })
+            ),
+            span(name)
+          ),
+          paste("Apply", name),
+          name
+        ),
+        button("rename", "\u270e", paste("Rename", name), name),
+        button("delete", "\u2212", paste("Delete", name), name)
+      )
+    }),
+    button("blank", "+", "Start with grey colours"),
+    button("save", "Save as dataset palette", "Save as dataset palette")
+  )
+}
+
 builder_group_colors_ui <- function(id, model) {
   ns <- NS(id)
   if (!length(model$items %||% list())) {
@@ -100,7 +193,7 @@ builder_group_colors_ui <- function(id, model) {
       )
     ))
   }
-  searchable <- model$total > 30L
+  searchable <- model$total > 15L
   largest <- max(c(
     vapply(
       model$items,
@@ -132,15 +225,26 @@ builder_group_colors_ui <- function(id, model) {
       model$palette %||% "cerebro",
       isTRUE(model$has_dataset_colors)
     ),
+    builder_palette_shelf(ns, model),
     div(
       class = "viewer-group-distribution-head",
       h5("Distribution"),
+      if (searchable) {
+        tags$button(
+          type = "button",
+          class = "btn group-search-toggle",
+          `aria-label` = "Find a group value",
+          `aria-controls` = ns("group_color_search"),
+          `aria-expanded` = "false",
+          shiny::icon("magnifying-glass")
+        )
+      },
       undo
     ),
     if (searchable) {
       tagList(
         tags$label(
-          class = "group-color-search-label",
+          class = "visually-hidden",
           `for` = ns("group_color_search"),
           "Find a group value"
         ),
@@ -148,6 +252,7 @@ builder_group_colors_ui <- function(id, model) {
           id = ns("group_color_search"),
           type = "search",
           class = "group-color-search",
+          hidden = "hidden",
           autocomplete = "off"
         )
       )

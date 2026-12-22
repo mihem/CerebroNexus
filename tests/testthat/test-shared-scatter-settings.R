@@ -110,8 +110,8 @@ test_that("Builder freeze and full publication preserve projection and spatial s
       snapshots_dir
     )
     item$entry$settings$overview_point_size <- c(2, 8, 3)[i]
-    item$entry$settings$overview_point_opacity <- c(.4, .9, .7)[i]
-    item$entry$settings$overview_percentage_cells_to_show <- c(70, 100, 60)[i]
+    item$entry$settings$overview_point_opacity <- c(.63, .9, .71)[i]
+    item$entry$settings$overview_percentage_cells_to_show <- c(75, 100, 61)[i]
     item$entry$settings$spatial_percentage_cells_to_show <- c(100, 100, 80)[i]
     if (i == 3) {
       item$entry$settings$spatial_point_appearance <- list(
@@ -146,8 +146,8 @@ test_that("Builder freeze and full publication preserve projection and spatial s
   expect_true(published$published)
   config <- readRDS(file.path(published$app_dir, "cerebro_config.rds"))
   expect_equal(unname(config$point_size), c(2, 8, 3))
-  expect_equal(unname(config$point_opacity), c(.4, .9, .7))
-  expect_equal(unname(config$percentage_cells_to_show), c(70, 100, 60))
+  expect_equal(unname(config$point_opacity), c(.63, .9, .71))
+  expect_equal(unname(config$percentage_cells_to_show), c(75, 100, 61))
   expect_equal(unname(config$spatial_percentage_cells_to_show), c(100, 100, 80))
   expect_null(config$expression_point_size)
   expect_identical(

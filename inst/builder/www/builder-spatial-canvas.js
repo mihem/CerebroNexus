@@ -594,6 +594,7 @@
     var node = canvas(), scene = state.scene;
     if (!node || !scene) return;
     observeCanvas(node);
+    if (!node.clientWidth || !node.clientHeight) return;
     setupCanvasHover(node);
     setupRegionDrawing(node);
     window.__builderSpatialCanvasMetrics.renders += 1;
@@ -922,6 +923,7 @@
         region.polygons.length > 0 || region.current.length > 0,
       clear_all: !!(scene && scene.regionSummary),
     };
+    enabled.crop = enabled.apply;
     panel.querySelectorAll("[data-region-action]").forEach(function (button) {
       var action = button.getAttribute("data-region-action");
       button.disabled = enabled[action] === false;
@@ -980,10 +982,10 @@
         region.current = region.polygons.pop();
         region.drawing = true;
       }
-    } else if (action === "apply") {
+    } else if (action === "apply" || action === "crop") {
       closeRegionShape();
       if (!region.polygons.length) return;
-      sendRegionEvent("apply", region.polygons.map(function (polygon) {
+      sendRegionEvent(action, region.polygons.map(function (polygon) {
         return {
           x: polygon.map(function (vertex) { return vertex.x; }),
           y: polygon.map(function (vertex) { return vertex.y; }),
@@ -1008,6 +1010,14 @@
     schedule();
     updateRegionPanel();
   }
+  // Convert the translated, zoomed preview to the canvas layout coordinates.
+  function canvasPoint(node, event) {
+    var rect = node.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * node.clientWidth / rect.width,
+      y: (event.clientY - rect.top) * node.clientHeight / rect.height
+    };
+  }
   function setupRegionDrawing(node) {
     if (node.dataset.builderRegionDrawing === "true") return;
     node.dataset.builderRegionDrawing = "true";
@@ -1020,8 +1030,7 @@
         }
         return;
       }
-      var rect = node.getBoundingClientRect();
-      region.cursor = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+      region.cursor = canvasPoint(node, event);
       schedule();
     });
     node.addEventListener("pointerleave", function () {
@@ -1032,8 +1041,7 @@
     node.addEventListener("click", function (event) {
       var region = state.region;
       if (!region.drawing || !regionSceneDrawable(state.scene)) return;
-      var rect = node.getBoundingClientRect();
-      var at = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+      var at = canvasPoint(node, event);
       if (event.detail >= 2) {
         closeRegionShape();
       } else {
@@ -2024,21 +2032,20 @@
       tip.hidden = true;
       return;
     }
-    var rect = node.getBoundingClientRect(), best = -1, bestDistance = 64;
-    var pointerX = point.clientX - rect.left;
-    var pointerY = point.clientY - rect.top;
+    var pointer = canvasPoint(node, point), best = -1, bestDistance = 64;
     for (var i = 0; i < state.screenPoints.length; i += 1) {
       var at = state.screenPoints[i];
       if (!at) continue;
-      var distance = Math.pow(at.x - pointerX, 2) +
-        Math.pow(at.y - pointerY, 2);
+      var distance = Math.pow(at.x - pointer.x, 2) +
+        Math.pow(at.y - pointer.y, 2);
       if (distance < bestDistance) { bestDistance = distance; best = i; }
     }
     if (best < 0) { tip.hidden = true; return; }
     tip.textContent = scene.points.barcode[best] + " · " + scene.points.group[best] +
       " · " + scene.points.count[best] + " sampled cells";
-    tip.style.left = pointerX + "px";
-    tip.style.top = pointerY + "px";
+    var frame = node.parentElement.getBoundingClientRect();
+    tip.style.left = (point.clientX - frame.left) + "px";
+    tip.style.top = (point.clientY - frame.top) + "px";
     tip.hidden = false;
   }
   function setupCanvasHover(node) {
@@ -2046,8 +2053,7 @@
     node.dataset.builderSpatialHover = "true";
     node.addEventListener("click", function (event) {
       if (!state.scene || state.scene.layout !== "separate") return;
-      var rect = node.getBoundingClientRect();
-      var x = event.clientX - rect.left, y = event.clientY - rect.top;
+      var at = canvasPoint(node, event), x = at.x, y = at.y;
       var panel = state.roiPanels.find(function (candidate) {
         return x >= candidate.left && x <= candidate.right &&
           y >= candidate.top && y <= candidate.bottom;

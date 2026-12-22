@@ -158,7 +158,7 @@ builder_scatter_thumbnail_ui <- function(
         collapse = ""
       ))
     },
-    HTML(paste0(
+    tags$g(HTML(paste0(
       '<circle cx="',
       round(coordinates$points$x, 2L),
       '" cy="',
@@ -173,7 +173,7 @@ builder_scatter_thumbnail_ui <- function(
       htmltools::htmlEscape(groups, attribute = TRUE),
       '"></circle>',
       collapse = ""
-    ))
+    )))
   )
 }
 
@@ -278,6 +278,12 @@ builder_projection_catalog_model <- function(model) {
 
 builder_projection_catalog_ui <- function(id, model) {
   ns <- NS(id)
+  single <- sum(vapply(
+    model$items,
+    function(x) isTRUE(x$available),
+    logical(1)
+  )) ==
+    1L
   div(
     class = "viewer-projection-workspace",
     `data-input-id` = ns("projection_action"),
@@ -321,7 +327,7 @@ builder_projection_catalog_ui <- function(id, model) {
           type = "range",
           min = "0.1",
           max = "1",
-          step = "0.1",
+          step = "0.01",
           value = format(model$point_opacity, trim = TRUE),
           `data-input-id` = ns("point_opacity")
         )
@@ -371,7 +377,8 @@ builder_projection_catalog_ui <- function(id, model) {
             if (!item$available) "is-unavailable" else ""
           ),
           `data-projection` = item$id,
-          div(
+          tags$fieldset(
+            disabled = if (single) "disabled" else NULL,
             class = "viewer-card-choice-row",
             tags$label(
               class = "viewer-card-include",

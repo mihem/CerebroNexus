@@ -494,7 +494,7 @@
     if (!p || !p.canvas || !p.description) return;
     var space = p.spaceId && spaceById[p.spaceId];
     var label = String((space && space.label) || 'Cell');
-    var pointCount = D && Number(D.n) || 0;
+    var pointCount = space && space._cells ? space._cells.length : (D && Number(D.n) || 0);
     var selectedCount = sel ? sel.size : 0;
     var description = label + ' view with ' + pointCount + ' points; ' +
       selectedCount + ' selected.';
@@ -3925,7 +3925,7 @@
   // state restores update its existing ionRangeSlider instance instead of
   // maintaining a second, hand-positioned value bubble.
   function setLinkedSliderValue(id, value, step) {
-    var el = $(id); if (!el) return;
+    var el = $(id); if (!el || !sharedScatterControl(id)) return;
     el.value = String(value);
     var slider = window.jQuery(el).data('ionRangeSlider');
     // update() rebuilds the slider, ending a drag in progress on it, and costs
@@ -3940,8 +3940,8 @@
   }
   function syncPointControls() {
     setLinkedSliderValue('cv-ps', ps, 1);
-    setLinkedSliderValue('cv-opacity', pointOpacity, 0.1);
-    setLinkedSliderValue('cv-pct', pctShow, 10);
+    setLinkedSliderValue('cv-opacity', pointOpacity, 0.01);
+    setLinkedSliderValue('cv-pct', pctShow, 1);
   }
   function setLinkedSliderDisabled(id, disabled) {
     var el = $(id); if (!el) return;
@@ -15646,7 +15646,7 @@
       pointOpacityEdited = false;
       psSeeded = true;
       setLinkedSliderValue('cv-ps', ps, 0.2);
-      setLinkedSliderValue('cv-opacity', pointOpacity, 0.05);
+      setLinkedSliderValue('cv-opacity', pointOpacity, 0.01);
 
       var configuredPercentage = Number(D.default_percentage_cells_to_show);
       pctShow = D.default_percentage_cells_to_show != null &&
@@ -15654,7 +15654,7 @@
         ? Math.max(10, Math.min(100, configuredPercentage)) : 100;
       pctEdited = false;
       rebuildPctMask();
-      setLinkedSliderValue('cv-pct', pctShow, 10);
+      setLinkedSliderValue('cv-pct', pctShow, 1);
     }
     syncSharedScatter();
     syncPointControls();

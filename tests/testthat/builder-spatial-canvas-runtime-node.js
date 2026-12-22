@@ -134,10 +134,13 @@ global.Image = function () {
     },
   });
 };
+let onWindowResize;
 global.window = {
   devicePixelRatio: 1,
   navigator: {deviceMemory: 2},
-  addEventListener: function () {},
+  addEventListener: function (type, fn) {
+    if (type === "resize") onWindowResize = fn;
+  },
   requestAnimationFrame: function (callback) {
     frames.push(callback);
     return frames.length;
@@ -251,7 +254,14 @@ const overlay = {
   },
   controls: controls,
 };
+canvas.clientWidth = 0;
 custom.builder_spatial_canvas_scene(overlay);
+frames.shift()();
+if (inputs.some(entry => entry.id === "builder_spatial_viewports")) {
+  throw new Error("A hidden canvas published a viewport");
+}
+canvas.clientWidth = 500;
+onWindowResize();
 frames.shift()();
 const overlayViewerFrames = window.__builderSpatialCanvasMetrics.viewerFrames.map(
   function (frame) { return Object.assign({}, frame); }

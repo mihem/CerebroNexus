@@ -1039,6 +1039,9 @@ output[["core-group_colors"]] <- renderUI({
     if (length(full) > length(distribution)) full else distribution,
     dataset_colors = entry$dataset_colors %||% list()
   )
+  model$library <- entry$settings$palette_library[[group]]
+  model$owner <- entry$id
+  model$epoch <- as.character(builder_project_open_generation())
   builder_group_colors_ui("core", model)
 })
 
@@ -1076,14 +1079,6 @@ output[["core-projection_gallery"]] <- renderUI({
     preview_group = group
   ))
   builder_projection_catalog_ui("core", model)
-})
-
-output[["core-viewer_display"]] <- renderUI({
-  id <- current()
-  req(id, identical(input[["core-rendered_for"]], id))
-  entry <- isolate(entry_of(id))
-  req(entry)
-  builder_viewer_display_ui("core", entry, builder_project_open_generation())
 })
 
 observeEvent(
@@ -1178,6 +1173,43 @@ observeEvent(
     replace_entry(entry)
   },
   ignoreInit = TRUE
+)
+
+observeEvent(
+  input[["core-palette_action"]],
+  {
+    change <- input[["core-palette_action"]]
+    entry <- rendered_core_entry()
+    req(is.list(change), !is.null(entry))
+    valid <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
+    req(
+      identical(change$id, entry$id),
+      identical(change$epoch, as.character(builder_project_open_generation())),
+      valid(change$group),
+      valid(change$name),
+      valid(change$old),
+      valid(change$action),
+      change$action %in% c("apply", "save", "blank", "delete", "rename"),
+      builder_operation_allowed("edit_dataset", notify = FALSE)
+    )
+    edited <- tryCatch(
+      builder_palette_edit(
+        entry,
+        change$group,
+        change$action,
+        change$name,
+        change$old
+      ),
+      error = identity
+    )
+    if (inherits(edited, "condition")) {
+      builder_notify("error", conditionMessage(edited))
+    } else if (!identical(entry, edited) && isTRUE(replace_entry(edited))) {
+      group_color_ui_revision(isolate(group_color_ui_revision()) + 1L)
+    }
+  },
+  ignoreInit = TRUE,
+  priority = 900
 )
 
 observeEvent(

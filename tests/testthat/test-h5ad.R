@@ -491,6 +491,14 @@ test_that("streamed cell totals are the same whichever way the genes run", {
   }
 })
 
+test_that("positive integer block sums retain empty cells and exceed integer range", {
+  case <- cell_total_cases()$descending
+  case$data <- rep.int(1000000000L, 9L)
+  result <- .h5adCellTotals(cell_total_source(case), 6L)
+  expect_identical(result$count, c(3e9, 2e9, 0, 4e9))
+  expect_identical(result$features, c(3, 2, 0, 4))
+})
+
 test_that("genes in descending order are not added up as repeated genes", {
   cases <- cell_total_cases()
   summed <- 0L

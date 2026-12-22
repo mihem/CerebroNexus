@@ -198,6 +198,7 @@ builder_spatial_alignment_server <- function(
   spatial_coords,
   ## TRUE when an uploaded image must not be used (an examples-only Builder,
   ## see access.R); it then tells the visitor and deletes the upload.
+  add_crop = NULL,
   refuse_upload = function(upload) FALSE
 ) {
   stopifnot(is.function(spatial_previews), is.function(refuse_upload))
@@ -1003,6 +1004,49 @@ builder_spatial_alignment_server <- function(
       layer = entry$settings$layer
     )
   }
+  crop_job <- shiny::reactiveVal(NULL)
+  session$onSessionEnded(function() {
+    job <- shiny::isolate(crop_job())
+    if (!is.null(job)) job$process$kill()
+  })
+  start_crop <- function(entry, contract, polygons) {
+    if (!is.function(add_crop) || builder_examples_only()) return()
+    if (!is.null(crop_job())) {
+      shiny::showNotification("A crop is already running.")
+      return()
+    }
+    path <- tempfile("region-", fileext = ".rds")
+    process <- callr::r_bg(
+      function(snapshot, section, polygons, path) {
+        if (file.exists("../../DESCRIPTION") && file.exists("../../R/h5ad.R")) {
+          pkgload::load_all("../..", helpers = FALSE)
+        }
+        source("app.R", local = TRUE, encoding = "UTF-8")
+        builder_crop_region(snapshot, section, polygons, path)
+      },
+      args = list(entry$snapshot, contract$section, polygons, path),
+      wd = builder_app_directory, supervise = TRUE
+    )
+    crop_job(list(process = process, path = path, contract = contract))
+    shiny::showNotification("Selecting cells from the full section…", id = "crop", duration = NULL)
+  }
+  shiny::observe({
+    job <- crop_job()
+    shiny::req(!is.null(job))
+    if (job$process$is_alive()) {
+      shiny::invalidateLater(250, session)
+      return()
+    }
+    crop_job(NULL)
+    shiny::removeNotification("crop")
+    tryCatch({
+      n <- job$process$get_result()
+      owner <- shiny::isolate(entry_of(job$contract$dataset))
+      if (is.null(owner) || !identical(.builder_worker_identity(owner$snapshot),
+          job$contract$snapshotIdentity)) stop("Source dataset changed.")
+      add_crop(job$path, n)
+    }, error = function(e) shiny::showNotification(conditionMessage(e), type = "error"))
+  })
   preview_matches_owner <- function(preview, entry, section) {
     is.list(preview) &&
       is.list(entry) &&
@@ -1131,15 +1175,15 @@ builder_spatial_alignment_server <- function(
           !identical(event$viewKey, contract$viewKey) ||
           !is.character(event$action) ||
           length(event$action) != 1L ||
-          !event$action %in% c("apply", "clear", "clear_all") ||
-          (identical(event$action, "apply") &&
+          !event$action %in% c("apply", "crop", "clear", "clear_all") ||
+          (event$action %in% c("apply", "crop") &&
             !identical(shiny::isolate(roi_view()), ""))
       ) {
         return()
       }
       section <- contract$section
       polygons <- list()
-      if (identical(event$action, "apply")) {
+      if (event$action %in% c("apply", "crop")) {
         if (!builder_region_section_supported(kind_for(section))) {
           return()
         }
@@ -1153,6 +1197,9 @@ builder_spatial_alignment_server <- function(
         if (inherits(polygons, "condition")) {
           notify_alignment("error", conditionMessage(polygons))
           return()
+        }
+        if (identical(event$action, "crop")) {
+          return(start_crop(entry, contract, polygons))
         }
       }
       enqueue(list(

@@ -254,7 +254,7 @@ builder_core_advanced_ui <- function(id, model) {
   )
 }
 
-builder_views_stage_ui <- function(id, model, spatial = NULL) {
+builder_views_stage_ui <- function(id, model, spatial = NULL, display = NULL) {
   ns <- NS(id)
   projection_catalog <- builder_projection_catalog_model(model)
   trajectory_catalog <- builder_trajectory_catalog_model(model)
@@ -270,7 +270,7 @@ builder_views_stage_ui <- function(id, model, spatial = NULL) {
   if (
     !length(trajectory_catalog$items) &&
       !length(projection_catalog$items) &&
-      is.null(spatial)
+      is.null(spatial) && is.null(display)
   ) {
     return(NULL)
   }
@@ -318,7 +318,7 @@ builder_views_stage_ui <- function(id, model, spatial = NULL) {
     builder_viewer_card(
       "builder-viewer-card",
       "Viewer appearance",
-      uiOutput(ns("viewer_display")),
+      display,
       key = "viewer-display"
     )
   )
@@ -427,7 +427,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
       "Author defaults for Linked views. Readers can change these while browsing."
     ),
     div(
-      class = "builder-advanced-grid",
+      class = "builder-advanced-grid display-points",
       flags(
         flag("group_labels", "Show group labels"),
         flag("draw_border", "Draw cell borders"),
@@ -465,7 +465,7 @@ builder_viewer_display_ui <- function(id, entry, epoch) {
     ),
     heading("Gene expression and Spatial feature plots"),
     div(
-      class = "builder-advanced-grid",
+      class = "builder-advanced-grid display-colors",
       select(
         "gene_palette",
         "Expression colour scale",

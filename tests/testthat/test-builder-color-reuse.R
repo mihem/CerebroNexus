@@ -171,5 +171,13 @@ test_that("a reused Project artifact keeps the colours the data set brought", {
     again <- builder_freeze_plan(list(reused), tempdir(), make_app = TRUE)
     expect_null(again$error)
     expect_identical(again$items[[1L]]$colors, fresh$items[[1L]]$colors)
+
+    # Opening only the cache restores the checked item without source levels.
+    reused$project_artifact$plan_item <- fresh$items[[1L]]
+    reused$levels <- list()
+    reused$dataset_colors <- NULL
+    cached <- builder_freeze_plan(list(reused), tempdir(), make_app = TRUE)
+    expect_null(cached$error)
+    expect_identical(cached$items[[1L]]$colors, fresh$items[[1L]]$colors)
   })
 })

@@ -1384,65 +1384,90 @@ readH5adAsSCE <- function(
 #' @keywords internal
 #' @noRd
 .h5adCellTotals <- function(source, n_genes) {
-  count <- numeric(source$n_obs)
-  features <- numeric(source$n_obs)
-  blocks <- .h5adStreamBlocks(source)
-  for (k in seq_along(blocks$from)) {
-    c0 <- blocks$from[[k]]
-    c1 <- blocks$to[[k]]
-    n_block <- as.integer(c1 - c0)
-    block <- .h5adStreamReadBlock(source, c0, c1)
-    gene <- block$gene
-    value <- block$value
-    p <- block$p
-    idx <- c0 + seq_len(n_block)
-    if (!length(value)) {
-      next
-    }
-    ## Genes out of order are not genes named twice. The 10x file of the 1.3
-    ## million mouse brain cells lists the genes of every cell in descending
-    ## order: taking that for repeated genes sent all its 2.6 billion values
-    ## through rowsum() (41 minutes to open the file, 2.4 of them reading it).
-    ## Only a block that may name a gene twice in a cell is added up first.
-    order <- .h5adBlockGeneOrder(gene, p)
-    if (order == 0L) {
-      totals <- .h5adBlockTotalsSummed(gene, value, p, n_genes)
-      count[idx] <- totals$count
-      features[idx] <- totals$features
-      next
-    }
-    if (order < 0L) {
-      ## Read backwards, a block whose genes descend in every cell is one whose
-      ## genes ascend (its cells in reverse): the matrix below is then a valid
-      ## dgCMatrix, and a cell is summed in the order a sorted read sums it.
-      gene <- rev(gene)
-      value <- rev(value)
-      p <- c(0L, cumsum(rev(diff(p))))
-    }
-    ## A block sorted by gene is a valid genes x cells dgCMatrix as it is;
-    ## C-level colSums() matches Matrix::colSums() exactly without R-level
-    ## rowsum(). The matrix stays in this function: a Build reads the file
-    ## again and sorts what it reads (`.h5adReadMatrix()`, the stream's split).
-    mat <- methods::new("dgCMatrix")
-    mat@Dim <- c(as.integer(n_genes), n_block)
-    mat@p <- p
-    mat@i <- gene
-    mat@x <- value
-    block_count <- Matrix::colSums(mat)
-    block_features <- if (!anyNA(value) && all(value > 0)) {
-      as.numeric(diff(p))
-    } else {
-      mat@x <- as.numeric(!is.na(value) & value > 0)
-      Matrix::colSums(mat)
-    }
-    if (order < 0L) {
-      block_count <- rev(block_count)
-      block_features <- rev(block_features)
-    }
-    count[idx] <- block_count
-    features[idx] <- block_features
+  limit <- min(2^23, getOption("cerebro.h5ad_stream_block", 2^26))
+  blocks <- .h5adStreamBlocks(source, max_nnz = limit)
+  workers <- if (isTRUE(source$nnz > 2^28)) {
+    min(3L, .h5adStreamWorkers(length(blocks$from)))
+  } else 1L
+  # Only ship the source descriptor and standalone functions, never the SCE.
+  task <- function(k) {
+    .h5adCellBlock(source, n_genes, blocks$from[[k]], blocks$to[[k]])
   }
-  list(count = count, features = features)
+  if (workers > 1L) {
+    env <- list2env(list(source = source, n_genes = n_genes, blocks = blocks),
+                    parent = globalenv())
+    for (name in c(".h5adCellBlock", ".h5adStreamReadBlock",
+                   ".h5adBlockGeneOrder", ".h5adBlockTotalsSummed")) {
+      fn <- get(name, mode = "function")
+      environment(fn) <- env
+      env[[name]] <- fn
+    }
+    environment(task) <- env
+  }
+  chunks <- .h5adStreamRun(seq_along(blocks$from), task, workers)
+  list(count = as.numeric(unlist(lapply(chunks, `[[`, "count"))),
+       features = as.numeric(unlist(lapply(chunks, `[[`, "features"))))
+}
+
+.h5adCellBlock <- function(source, n_genes, c0, c1) {
+  n_block <- as.integer(c1 - c0)
+  block <- .h5adStreamReadBlock(source, c0, c1, native = TRUE)
+  gene <- block$gene
+  value <- block$value
+  p <- block$p
+  if (!length(value)) {
+    return(list(count = numeric(n_block), features = numeric(n_block)))
+  }
+  ## Genes out of order are not genes named twice. The 10x file of the 1.3
+  ## million mouse brain cells lists the genes of every cell in descending
+  ## order: taking that for repeated genes sent all its 2.6 billion values
+  ## through rowsum() (41 minutes to open the file, 2.4 of them reading it).
+  ## Only a block that may name a gene twice in a cell is added up first.
+  order <- .h5adBlockGeneOrder(gene, p)
+  ## Positive integer counts sum exactly in double precision within
+  ## this bound, in either gene order. Repeated genes need aggregation.
+  if (order != 0L && is.integer(value) && isTRUE(min(value) > 0L) &&
+      max(value) * as.double(length(value)) <= 2^53) {
+    sums <- cumsum(as.numeric(value))
+    ends <- numeric(length(p))
+    ends[p > 0L] <- sums[p]
+    count <- diff(ends)
+    features <- diff(p)
+    return(list(count = count, features = features))
+  }
+  value <- as.numeric(value)
+  if (order == 0L) {
+    return(.h5adBlockTotalsSummed(gene, value, p, n_genes))
+  }
+  if (order < 0L) {
+    ## Read backwards, a block whose genes descend in every cell is one whose
+    ## genes ascend (its cells in reverse): the matrix below is then a valid
+    ## dgCMatrix, and a cell is summed in the order a sorted read sums it.
+    gene <- rev(gene)
+    value <- rev(value)
+    p <- c(0L, cumsum(rev(diff(p))))
+  }
+  ## A block sorted by gene is a valid genes x cells dgCMatrix as it is;
+  ## C-level colSums() matches Matrix::colSums() exactly without R-level
+  ## rowsum(). The matrix stays in this function: a Build reads the file
+  ## again and sorts what it reads (`.h5adReadMatrix()`, the stream's split).
+  mat <- methods::new("dgCMatrix")
+  mat@Dim <- c(as.integer(n_genes), n_block)
+  mat@p <- p
+  mat@i <- gene
+  mat@x <- value
+  block_count <- Matrix::colSums(mat)
+  block_features <- if (!anyNA(value) && all(value > 0)) {
+    as.numeric(diff(p))
+  } else {
+    mat@x <- as.numeric(!is.na(value) & value > 0)
+    Matrix::colSums(mat)
+  }
+  if (order < 0L) {
+    block_count <- rev(block_count)
+    block_features <- rev(block_features)
+  }
+  list(count = block_count, features = block_features)
 }
 
 #' Read further modalities of a MuData file as alternative experiments.

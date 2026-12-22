@@ -270,7 +270,7 @@ ir_display_params_for <- function(tab) {
         value = 100,
         min = 10,
         max = 100,
-        step = 10
+        step = 1
       ))
     )
   }

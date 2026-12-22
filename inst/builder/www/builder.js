@@ -1143,6 +1143,7 @@
       var section = document.querySelector(selectors[index]);
       if (!section) continue;
       // A message inside a closed disclosure would never be seen.
+      revealConfigure(section);
       var disclosure = section.closest("details");
       if (disclosure && !disclosure.open) disclosure.open = true;
       var header = section.querySelector(
@@ -4128,10 +4129,11 @@
     }
     var projection = document.querySelector(".viewer-projection-workspace");
     if (projection && projection.dataset.previewGroup === input.dataset.group) {
-      projection.querySelectorAll(".viewer-scatter-point[data-group]").forEach(
+      projection.querySelectorAll(".viewer-scatter-point[data-group], .preview-legend span").forEach(
         function (point) {
           if (point.dataset.group === input.dataset.level) {
-            point.setAttribute("fill", normalized);
+            if (point.tagName === "SPAN") point.style.setProperty("--swatch", normalized);
+            else point.setAttribute("fill", normalized);
           }
         }
       );
@@ -4143,6 +4145,63 @@
       nonce: Date.now(),
     });
   }
+
+  document.addEventListener("click", function (event) {
+    var toggle = event.target.closest(".group-search-toggle");
+    if (toggle) {
+      var search = document.getElementById(toggle.getAttribute("aria-controls"));
+      search.hidden = !search.hidden;
+      toggle.setAttribute("aria-expanded", String(!search.hidden));
+      if (search.hidden) {
+        search.value = "";
+        filterGroupColors(search);
+      } else search.focus();
+      return;
+    }
+    var button = event.target.closest("[data-palette-action]");
+    if (!button) return;
+    var shelf = button.closest(".palette-shelf");
+    var editing = shelf.querySelector(".palette-name");
+    if (editing) editing.remove();
+    var action = button.dataset.paletteAction;
+    var old = button.dataset.name;
+    var group = shelf.closest(".builder-group-colors").dataset.group;
+    function apply(name) {
+      send(shelf.dataset.input, {
+        id: shelf.dataset.owner, epoch: shelf.dataset.epoch, group: group,
+        action: action, name: name, old: old
+      });
+    }
+    var previous = shelf.querySelector(".palette-name");
+    if (previous) previous.remove();
+    if (action !== "save" && action !== "rename" && action !== "delete") {
+      apply("");
+      return;
+    }
+    var form = document.createElement("form");
+    form.className = "palette-name";
+    var field = document.createElement("input");
+    field.maxLength = 48;
+    field.required = true;
+    field.placeholder = "Palette name";
+    field.setAttribute("aria-label", "Palette name");
+    field.value = old;
+    if (action === "delete") field.readOnly = true;
+    var ok = document.createElement("button");
+    ok.textContent = action === "delete" ? "Delete" : "Save";
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "Cancel";
+    cancel.onclick = function () { form.remove(); button.focus(); };
+    form.onkeydown = function (e) { if (e.key === "Escape") cancel.click(); };
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      apply(field.value);
+    };
+    form.append(field, ok, cancel);
+    shelf.append(form);
+    field.select();
+  });
 
   function filterGroupColors(search) {
     var editor = search.closest(".builder-group-colors");
@@ -4488,11 +4547,11 @@
     var value = Number(input.value);
     if (!Number.isFinite(value)) return;
     var output = root.querySelector(".viewer-point-opacity-value");
-    if (output) output.textContent = String(value);
+    if (output && output.firstChild) output.firstChild.nodeValue = String(value);
     var svgs = root.querySelectorAll(".viewer-projection-preview");
     if (svgs.length) {
       svgs.forEach(function (svg) {
-        svg.style.setProperty("fill-opacity", String(value));
+        svg.style.fillOpacity = String(value);
       });
     } else {
       root.querySelectorAll(".viewer-scatter-point").forEach(function (point) {
@@ -4574,10 +4633,58 @@
     }
   }
 
+  function setupProjectionPreview(root) {
+    var cards = projectionCards(root);
+    var stage = root.closest(".builder-stage-configure");
+    if (!stage || !cards.length) return;
+    var state = configurePages.get(stage.dataset.configureOwner);
+    function select(card) {
+      cards.forEach(function (item) {
+        item.classList.toggle("is-preview", item === card);
+        item.querySelector(".preview-projection").setAttribute("aria-pressed", String(item === card));
+      });
+    }
+    cards.forEach(function (card) {
+      var title = card.querySelector("h4");
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "preview-projection";
+      button.textContent = title.textContent;
+      button.setAttribute("aria-label", "Preview " + title.textContent);
+      button.disabled = card.classList.contains("is-unavailable");
+      button.onclick = function () {
+        // Shiny can replay the previous gallery while binding a new dataset.
+        // Only a deliberate selection may replace the remembered projection.
+        var current = configurePages.get(stage.dataset.configureOwner);
+        if (current) current.projection = card.dataset.projection;
+        select(card);
+      };
+      title.replaceChildren(button);
+      var entries = new Map();
+      var legend = document.createElement("div");
+      legend.className = "preview-legend";
+      legend.setAttribute("aria-label", "Groups in preview");
+      card.querySelectorAll(".viewer-scatter-point").forEach(function (point) {
+        var group = point.dataset.group;
+        if (entries.has(group)) return;
+        var item = document.createElement("span");
+        item.dataset.group = group;
+        item.style.setProperty("--swatch", point.getAttribute("fill"));
+        item.textContent = group;
+        entries.set(group, item);
+        legend.append(item);
+      });
+      if (entries.size) card.append(legend);
+    });
+    select(cards.find(function (item) { return state && state.projection === item.dataset.projection; }) ||
+      cards.find(function (item) { return item.querySelector(".viewer-projection-default:checked"); }) || cards[0]);
+  }
+
   function setupViewerContentCatalogs(roots) {
     matchingDynamicElements(roots, ".viewer-projection-workspace").forEach(function (workspace) {
       if (workspace.dataset.builderProjections === "true") return;
       workspace.dataset.builderProjections = "true";
+      setupProjectionPreview(workspace);
       updateProjectionSelection(workspace, false);
       var pointSize = workspace.querySelector(".viewer-point-size-input");
       if (pointSize) updateProjectionPointSize(pointSize, false);
@@ -4591,6 +4698,263 @@
       workspace.dataset.builderTrajectories = "true";
       updateTrajectorySelection(workspace, false);
     });
+  }
+
+  function revealConfigure(node) {
+    if (node.closest(".builder-stage-configure")) {
+      node.dispatchEvent(new Event("configure-reveal", {bubbles: true}));
+    }
+  }
+
+  // Reuse Shiny's bound controls and canvases. Changing pages never reparents
+  // inputs, serializes plot data or replaces a dataset's workbench.
+  var configurePages = new Map();
+  function previewTools(stage, state) {
+    var bar = document.createElement("div");
+    bar.className = "preview-tools";
+    var view, level;
+    var drag;
+    function pan(x, y) {
+      var limit = (level - 1) * 50;
+      function clamp(value) { return Math.min(limit, Math.max(-limit, value)); }
+      view.x = clamp(x);
+      view.y = clamp(y);
+      stage.style.setProperty("--preview-x", view.x + "%");
+      stage.style.setProperty("--preview-y", view.y + "%");
+    }
+    stage.addEventListener("pointerdown", function (event) {
+      if (level <= 1 || event.button || !event.isPrimary) return;
+      var plot = event.target.closest("canvas.builder-spatial-canvas, svg.viewer-projection-preview");
+      if (!plot) return;
+      var rect = plot.getBoundingClientRect();
+      var scale = plot.tagName === "CANVAS" ? level : 1;
+      drag = { plot: plot, id: event.pointerId, x: event.clientX, y: event.clientY,
+        left: view.x, top: view.y, dx: scale * 100 / rect.width, dy: scale * 100 / rect.height };
+      plot.setPointerCapture(event.pointerId);
+      stage.classList.add("preview-dragging");
+    });
+    stage.addEventListener("pointermove", function (event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      var dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      drag.moved = true;
+      pan(drag.left + dx * drag.dx, drag.top + dy * drag.dy);
+    });
+    stage.addEventListener("lostpointercapture", function (event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (drag.moved) {
+        var plot = drag.plot;
+        var stop = function (click) { click.stopImmediatePropagation(); };
+        plot.addEventListener("click", stop, { capture: true, once: true });
+        setTimeout(function () { plot.removeEventListener("click", stop, true); }, 0);
+      }
+      drag = null;
+      stage.classList.remove("preview-dragging");
+    });
+    function control(label, title, action) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.title = title;
+      button.setAttribute("aria-label", title);
+      button.addEventListener("click", action);
+      bar.append(button);
+      return button;
+    }
+    function zoom(value) {
+      level = Math.max(1, Math.min(4, value));
+      view.level = level;
+      pan(view.x, view.y);
+      stage.classList.toggle("preview-zoomed", level > 1);
+      stage.style.setProperty("--preview-scale", level);
+      fit.textContent = Math.round(level * 100) + "%";
+      minus.disabled = level === 1;
+      plus.disabled = level === 4;
+    }
+    var minus = control("−", "Zoom out", function () { zoom(level - .25); });
+    var fit = control("100%", "Fit preview", function () { zoom(1); });
+    var plus = control("+", "Zoom in", function () { zoom(level + .25); });
+    var focus = control("⛶", "Focus preview", function () {
+      focus.setAttribute("aria-pressed", stage.classList.toggle("preview-focus"));
+      window.dispatchEvent(new Event("resize"));
+    });
+    focus.setAttribute("aria-pressed", "false");
+    stage.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && stage.classList.contains("preview-focus")) focus.click();
+    });
+    stage.querySelector(".builder-stage-header").append(bar);
+    return function (source) {
+      view = state.cameras[source] || (state.cameras[source] = {level: 1, x: 0, y: 0});
+      zoom(view.level);
+    };
+  }
+
+  function setupConfigure(stage) {
+    var rail = document.querySelector(".builder-shell > .rail");
+    if (!rail || stage.dataset.page) return;
+    var owner = stage.querySelector("#core-rendered_for");
+    if (!owner) return;
+    var displayRoot = stage.querySelector(".builder-viewer-display");
+    var dataset = (displayRoot ? displayRoot.dataset.projectEpoch : "0") + ":" + owner.value;
+    stage.dataset.configureOwner = dataset;
+    var pages = [
+      ["overview", "Overview", ["viewer-specialized-content", "viewer-cell-cycle"]],
+      ["groups", "Groups & colors", ["viewer-groups"]],
+      ["projections", "Projections", ["viewer-projections"]],
+      ["spatial", "Spatial", ["spatial-alignment"]],
+      ["analyses", "Analyses", ["optional-analyses", "viewer-analysis-results", "viewer-trajectories"]],
+      ["extras", "Extras", ["extra-material"]],
+      ["appearance", "Appearance", ["viewer-display"]],
+      ["advanced", "Data settings", ["viewer-advanced-settings"]],
+      ["all", "All settings", []]
+    ];
+    var nav = document.createElement("nav");
+    nav.className = "configure-nav";
+    nav.setAttribute("aria-label", "Configure dataset");
+    var heading = document.createElement("strong");
+    heading.textContent = "Configure";
+    nav.append(heading);
+    var panels = new Map();
+    pages.forEach(function (page) {
+      var cards = page[2].map(function (key) {
+        return stage.querySelector('[data-disclosure-key="' + key + '"]');
+      }).filter(Boolean);
+      if (page[0] !== "overview" && page[2].length && !cards.length) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = page[1];
+      button.dataset.page = page[0];
+      button.setAttribute("aria-controls", "workbench");
+      nav.append(button);
+      panels.set(page[0], { button: button, cards: cards });
+      cards.forEach(function (card) { card.dataset.configurePage = page[0]; });
+    });
+    var view = configurePages.get(dataset) || { cameras: {}, tabs: {}, scroll: {} };
+    var selectCamera = previewTools(stage, view);
+    if (panels.has("appearance")) {
+      var display = document.createElement("div");
+      display.className = "preview-options";
+      function option(label, flag) {
+        var text = document.createElement("label");
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = !!view[flag];
+        function change() {
+          view[flag] = input.checked;
+          stage.classList.toggle(flag, input.checked);
+        }
+        input.onchange = function () {
+          change();
+          window.dispatchEvent(new Event("resize"));
+        };
+        change();
+        text.append(input, label);
+        display.append(text);
+      }
+      option("Dark background", "preview-dark");
+      option("Hide legend", "preview-no-legend");
+      if (panels.has("groups")) {
+        var jump = document.createElement("button");
+        jump.type = "button";
+        jump.textContent = "Edit group colors →";
+        jump.onclick = function () { panels.get("groups").button.click(); };
+        display.append(jump);
+      }
+      panels.get("appearance").cards[0].append(display);
+    }
+    var preview = panels.has(view.preview) ? view.preview : panels.has("projections") ? "projections" : "spatial";
+    var tabs = document.createElement("div");
+    tabs.className = "inspector-tabs";
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "Settings section");
+    stage.querySelector(".builder-stage-header").append(tabs);
+    var sections = {
+      spatial: ["Coordinates", "Region", "Images"],
+      appearance: ["Points", "Colors", "Advanced"]
+    };
+    var sidebar = stage.querySelector(".spatial-alignment-sidebar");
+    function show(key, section) {
+      if (stage.classList.contains("preview-focus")) stage.querySelector(".preview-tools button:last-child").click();
+      if (sidebar && stage.dataset.page === "spatial") {
+        view.scroll[stage.dataset.section] = sidebar.scrollTop;
+      }
+      var labels = sections[key];
+      var tab = labels ? section || view.tabs[key] || labels[0] : "";
+      if (tab) view.tabs[key] = tab;
+      stage.dataset.section = tab;
+      if (key !== stage.dataset.page) {
+        tabs.replaceChildren();
+        (labels || []).forEach(function (label) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.onclick = function () { show(key, label); };
+          tabs.append(button);
+        });
+      }
+      var previous = tabs.querySelector('[aria-pressed=true]');
+      Array.from(tabs.children).forEach(function (button) {
+        var selected = button.textContent === tab;
+        if (selected && previous && previous !== button) {
+          button.style.setProperty("--tab-shift", (previous.offsetLeft - button.offsetLeft) + "px");
+          button.style.setProperty("--tab-scale", previous.offsetWidth / (button.offsetWidth || 1));
+        }
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      if (key === "spatial" || key === "projections") preview = key;
+      var source = tab === "Points" && panels.has("projections") ? "projections" : preview;
+      var shared = ["groups", "appearance", "advanced"].includes(key) && panels.has(source);
+      stage.dataset.preview = shared || key === source ? source : "";
+      selectCamera(source);
+      if (shared) panels.get(source).cards[0].open = true;
+      if (sidebar && key === "spatial") {
+        sidebar.dataset.activeTab = tab === "Coordinates" ? "display" : tab.toLowerCase();
+        var detail = sidebar.querySelector(tab === "Images" ? ".spatial-alignment-sidebar-scroll details" :
+          tab === "Region" ? ".builder-spatial-scene-inventory" : ".spatial-alignment-sidebar-primary details");
+        if (detail) detail.open = true;
+      }
+      var all = key === "all";
+      stage.dataset.page = key;
+      view.preview = preview;
+      view.page = key;
+      configurePages.set(dataset, view);
+      panels.forEach(function (panel, name) {
+        panel.button.setAttribute("aria-current", name === key ? "page" : "false");
+        panel.cards.forEach(function (card) {
+          card.classList.toggle("configure-away", !all && name !== key && !(shared && name === source));
+        });
+      });
+      var active = panels.get(key).cards;
+      if (active.length && key !== "overview") active[0].open = true;
+      if (key === "spatial" && sidebar) sidebar.scrollTop = view.scroll[tab] || 0;
+      window.dispatchEvent(new Event("resize"));
+    }
+    stage.addEventListener("configure-reveal", function (event) {
+      var card = event.target.closest("[data-configure-page]");
+      var key = card ? card.dataset.configurePage : "overview";
+      if (stage.dataset.page === "all") return;
+      var tab;
+      if (event.target.closest(".viewer-projection-toolbar")) { key = "appearance"; tab = "Points"; }
+      else if (key === "appearance") tab = event.target.closest("details details") ? "Advanced" :
+        event.target.closest(".display-colors") ? "Colors" : "Points";
+      else if (key === "spatial") tab = event.target.closest(".spatial-alignment-sidebar-scroll, .spatial-image-storage, .enhance-tissue-file-control") ? "Images" :
+        event.target.closest(".builder-spatial-scene-inventory, [data-spatial-pane=region]") ? "Region" : "Coordinates";
+      if (key !== stage.dataset.page || tab && tab !== stage.dataset.section) show(key, tab);
+    });
+    nav.addEventListener("click", function (event) {
+      var target = event.target.closest("button");
+      if (!target || target.dataset.page === stage.dataset.page) return;
+      show(target.dataset.page);
+      var progress = document.getElementById("workflow_progress");
+      if (stage.getBoundingClientRect().top < (progress ? progress.offsetHeight : 0)) {
+        stage.scrollIntoView({block: "start"});
+      }
+    });
+    var old = rail.querySelector(".configure-nav");
+    if (old) old.replaceWith(nav);
+    else rail.append(nav);
+    var last = view.page;
+    show(panels.has(last) ? last : "overview");
   }
 
   function disclosureStateKey(details) {
@@ -4997,6 +5361,7 @@
     }
     updateDialogLock();
     setupPersistentDisclosures(roots);
+    matchingDynamicElements(roots, ".builder-stage-configure").forEach(setupConfigure);
     focusMarkerDialogBody();
     setupViewerGroupCatalogs(roots);
     setupViewerContentCatalogs(roots);
@@ -5949,6 +6314,7 @@
     var node = document.querySelector(selector) ||
       document.querySelector(".builder-configure-inspect");
     if (!node) return;
+    revealConfigure(node);
     var details = node.matches("details") ? node : node.closest("details");
     if (details) details.open = true;
     var target = node.closest(".shiny-input-container") || node;
