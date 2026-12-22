@@ -3568,6 +3568,19 @@ observe({
       "builder_import_status",
       list(text = paste0(entry$settings$name, " is ready."))
     )
+    ## The import worker's own warning only reaches its log.
+    skipped_sections <- value$dataset_profile$spatial$skipped_sections
+    if (length(skipped_sections)) {
+      builder_notify(
+        "warning",
+        paste0(
+          entry$settings$name,
+          ": these spatial sections are not valid and were left out: ",
+          paste(skipped_sections, collapse = ", "),
+          "."
+        )
+      )
+    }
     set_import_state(
       p$id,
       "ready",

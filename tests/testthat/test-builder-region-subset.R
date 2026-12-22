@@ -594,6 +594,7 @@ test_that("a cut Trekker payload is still a valid Viewer payload", {
 })
 
 test_that("a kept region builds into a generated Viewer app", {
+  skip_if_not_installed("png")
   object <- trekker_object()
   record <- list(
     id = "trekker_region_app",
@@ -616,6 +617,33 @@ test_that("a kept region builds into a generated Viewer app", {
     sections = sections,
     resolved = resolved
   ))
+  ## A rotated picture is not cut, and the result has to say so.
+  photo <- file.path(root, "photo.png")
+  png::writePNG(array(0.5, dim = c(20L, 20L, 3L)), photo)
+  cells <- builder_region_section_coordinates(object, "slice1")
+  pictured <- object
+  pictured@misc$cerebro_source_images <- list(
+    slice1 = list(
+      photo = list(
+        histology_image = paste0(
+          "data:image/png;base64,",
+          jsonlite::base64_enc(readBin(photo, "raw", file.size(photo)))
+        ),
+        histology_image_bounds = c(
+          xmin = min(cells$x),
+          xmax = max(cells$x),
+          ymin = min(cells$y),
+          ymax = max(cells$y)
+        ),
+        image_label = "photo"
+      )
+    )
+  )
+  entry$settings$images <- builder_source_image_settings(
+    builder_source_image_payload(pictured),
+    file.path(root, "pictures")
+  )
+  entry$settings$images$slice1$photo$rotation <- 5
 
   plan <- builder_freeze_plan(
     list(entry),
@@ -639,6 +667,11 @@ test_that("a kept region builds into a generated Viewer app", {
   result$build_id <- handle$build_id
   published <- builder_coordinator_publish(handle, result)
   expect_true(isTRUE(published$published))
+  expect_match(
+    published$warnings,
+    "Keeping the full rotated image: slice1/photo",
+    fixed = TRUE
+  )
   expect_true(dir.exists(published$app_dir))
   crb <- readCerebro(published$built[[1L]])
   expect_identical(length(crb$getCellNames()), resolved$kept)
@@ -1074,6 +1107,12 @@ test_that("un-upgradable @images entries are isolated in memory with provenance"
   expect_false("corrupt" %in% names(res$object@images))
   expect_true("slice1" %in% names(res$object@images))
   expect_true(nzchar(res$dropped_reasons$corrupt))
+  ## The page names it from here; the import worker's warning is not shown.
+  profile <- builder_dataset_profile(
+    res$object,
+    list(type = "file", location = "legacy.rds")
+  )
+  expect_identical(profile$spatial$skipped_sections, "corrupt")
 })
 
 test_that("builder_region_crop_images crops and masks background images to the drawn polygon", {

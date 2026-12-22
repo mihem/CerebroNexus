@@ -2850,12 +2850,24 @@ builder_execute_plan <- function(
       } else {
         list()
       }
-      item$images <- builder_region_crop_images(
-        images = item$images,
-        region_subset = item$spatial_region_subset,
-        crop_dir = crop_dir,
-        coordinate_transforms = item$spatial_coordinate_transforms %||% list(),
-        transform_pivots = pivots
+      ## Warnings of the Build worker only reach its log; hand them to the
+      ## result, which lists them under "Build details".
+      item$images <- withCallingHandlers(
+        builder_region_crop_images(
+          images = item$images,
+          region_subset = item$spatial_region_subset,
+          crop_dir = crop_dir,
+          coordinate_transforms = item$spatial_coordinate_transforms %||%
+            list(),
+          transform_pivots = pivots
+        ),
+        warning = function(warning) {
+          result$warnings <<- c(
+            result$warnings,
+            paste0(item$name, ": ", conditionMessage(warning))
+          )
+          invokeRestart("muffleWarning")
+        }
       )
     }
     export_diagnostics <- NULL
