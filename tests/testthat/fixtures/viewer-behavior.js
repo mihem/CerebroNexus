@@ -237,6 +237,11 @@ window.viewerScenarios = {
     t.dataset('B',2);t.linked();await t.settle();await open();
     t.equal(asked().cell,'b');answer({cell:'c',rows:[{k:'nUMI',v:'9999'}]});
     t.check(!el('cv-card-body').textContent.includes('9999'),'Another cell is refused');
+    // The evidence picture of a Trekker nucleus carries the name as well.
+    t.dataset('C',3);t.linked({cells:undefined,trekker:{conf:[.1,.5,.9],evidence:[0,1,0],qc:{},moran:[],
+      evidence_img:[null,'data:image/png;base64,iVBORw0KGgo=',null]}});await t.settle();await open();
+    answer({cell:'BARCODE-1',rows:[]});
+    t.equal(document.querySelector('#cv-tk-cell-body .cv-evidence-thumb').dataset.cell,'BARCODE-1','The picture names its cell');
     return true;
   },
   async auxCellNames() {

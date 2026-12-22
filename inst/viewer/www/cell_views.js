@@ -6749,9 +6749,9 @@
     if (evidenceImg && /^data:image\//.test(evidenceImg)) {
       addSection('evidence', 'Positioning evidence',
         '<button type="button" class="cv-evidence-thumb" ' +
-        'data-cell="' + esc(cellLabel(i)) + '" aria-label="Enlarge positioning evidence">' +
+        'data-cell="' + esc(barcode) + '" aria-label="Enlarge positioning evidence">' +
         '<img src="' + esc(evidenceImg) + '" alt="Positioning evidence for ' +
-        esc(cellLabel(i)) + '"></button>' +
+        esc(barcode) + '"></button>' +
         '<div class="cv-card-sub">Why this nucleus was placed here. Click to enlarge.</div>');
     } else if (D.trekker && D.trekker.evidence_deferred &&
         D.trekker.evidence && D.trekker.evidence[i] === 1) {
