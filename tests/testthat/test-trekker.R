@@ -105,8 +105,18 @@ test_that("Trekker only prepares payloads for a visible, current dataset", {
         x = c(2, 4),
         y = c(3, 5),
         ux = c(-1, 1),
-        uy = c(1, -1)
+        uy = c(1, -1),
+        conf = list(prop_top = c(0.2, 0.8)),
+        fields = list(purity = list(label = "Purity", v = c(0L, 255L))),
+        moran = list(list(rank = 1L, gene = "g1", I = 0.5)),
+        evidence = list(list(bc = "b", img = "data:image/png;base64,AA"))
       )
+      sys.source(viewer_test_path("coordinated_views", "bundle.R"), scope)
+      viewerDatasetIdentity <- function() list(fingerprint = "fp")
+      pictures <- list()
+      session$sendCustomMessage <- function(type, message) {
+        pictures[[length(pictures) + 1L]] <<- message
+      }
       data_set <- function() {
         list(
           getTrekker = function() {
@@ -140,8 +150,11 @@ test_that("Trekker only prepares payloads for a visible, current dataset", {
       viewer_server_load(
         viewer_server_statements("trekker", "server.R"),
         scope,
-        names = "trekker_slot",
-        events = "trekker_projection_render_request"
+        names = c("trekker_slot", "trekker_details"),
+        events = c(
+          "trekker_projection_render_request",
+          "coordviews_asset_request"
+        )
       )
     },
     {
@@ -173,6 +186,27 @@ test_that("Trekker only prepares payloads for a visible, current dataset", {
       expect_identical(scope$sent[[1]]$data$selection_key, c("a", "b"))
       expect_identical(scope$sent[[1]]$data$panels[[1]]$x, c(2, 4))
       expect_identical(scope$sent[[1]]$data$panels[[2]]$x, c(-1, 1))
+      ## The page's own Trekker insights, in the order of its cells; an
+      ## evidence picture only when it is asked for.
+      details <- scope$sent[[1]]$extra
+      expect_identical(details$trekker$moran, scope$tk$moran)
+      expect_equal(as.numeric(details$trekker$conf), c(0.2, 0.8))
+      expect_equal(as.integer(details$trekker$evidence), c(0L, 1L))
+      expect_null(details$trekker$evidence_img)
+      expect_identical(details$fields$purity$source, "trekker")
+      ask <- function(position) {
+        session$setInputs(
+          coordviews_asset_request = list(
+            dataset_context = context,
+            key = paste0(details$trekker$evidence_key, position)
+          )
+        )
+      }
+      ask(0)
+      expect_length(scope$pictures, 0L)
+      ask(1)
+      expect_length(scope$pictures, 1L)
+      expect_identical(scope$pictures[[1]]$uri, "data:image/png;base64,AA")
       session$setInputs(sidebar = "overview", trekker_view = "sp")
       expect_length(scope$sent, 1L)
       session$setInputs(sidebar = "trekker")

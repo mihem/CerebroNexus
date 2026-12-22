@@ -1445,8 +1445,7 @@ cv_build_spatial <- function(crb, cells, metadata = NULL, compact = FALSE) {
 ## data set carrying BOTH keeps both — the right panel switches between them
 ## rather than one silently swallowing the other. Aligned to `cells` via barcodes
 ## (NA where a cell was not positioned). Returns list(space, bundle) or NULL.
-cv_build_trekker <- function(crb, cells, md) {
-  tk <- crb$getTrekker()
+cv_build_trekker <- function(tk, cells) {
   if (
     is.null(tk) ||
       is.null(tk$x) ||
@@ -2151,7 +2150,7 @@ cv_build_bundle <- function(
     if (!is.null(sp)) {
       spaces[[length(spaces) + 1]] <- sp
     }
-    tk <- cv_build_trekker(crb, cells, md)
+    tk <- cv_build_trekker(crb$getTrekker(), cells)
     if (!is.null(tk)) {
       spaces[[length(spaces) + 1]] <- tk$space
       trekker_bundle <- tk$bundle
@@ -2456,7 +2455,7 @@ cv_build_progressive_supplement <- function(
   if (!is.null(spatial)) {
     spaces[[length(spaces) + 1L]] <- spatial
   }
-  trekker <- cv_build_trekker(crb, cells, md)
+  trekker <- cv_build_trekker(crb$getTrekker(), cells)
   if (!is.null(trekker)) {
     spaces[[length(spaces) + 1L]] <- trekker$space
     metadata$fields <- c(metadata$fields, trekker$fields)
@@ -2555,7 +2554,12 @@ cv_asset_data_uri <- function(asset) {
   )
 }
 
-cv_defer_assets <- function(value) {
+## Take the pictures out of a bundle: the browser asks for each by its key once
+## it is needed.
+##
+## The key of an evidence picture ends in the cell's position in the bundle, so
+## each page that sends a bundle needs its own `evidence_key`.
+cv_defer_assets <- function(value, evidence_key = "trekker-evidence:") {
   assets <- list()
   safe_key <- function(...) {
     gsub("[^A-Za-z0-9_.:-]", "_", paste(..., sep = ":"))
@@ -2640,12 +2644,13 @@ cv_defer_assets <- function(value) {
       if (
         is.character(uri) && length(uri) == 1L && !is.na(uri) && nzchar(uri)
       ) {
-        assets[[paste0("trekker-evidence:", index - 1L)]] <- uri
+        assets[[paste0(evidence_key, index - 1L)]] <- uri
         deferred_evidence <- TRUE
       }
     }
     value$trekker$evidence_img <- NULL
     value$trekker$evidence_deferred <- deferred_evidence
+    value$trekker$evidence_key <- evidence_key
   }
   list(value = value, assets = assets)
 }

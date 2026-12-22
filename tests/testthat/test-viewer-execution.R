@@ -146,6 +146,10 @@ test_that("Trekker transition controls move valid points and respect page visibi
   viewer_browser_test("trekker")
 })
 
+test_that("the Trekker page shows Trekker insights without Linked views", {
+  viewer_browser_test("trekkerInsights")
+})
+
 test_that("Clonal bitmap caching reuses unchanged content and redraws changes", {
   viewer_browser_test("cloneCache")
 })

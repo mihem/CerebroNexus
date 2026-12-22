@@ -100,6 +100,23 @@ cerebroSettingsButton <- function(id, target) {
   )
 }
 
+## Opens "Trekker insights" (coordinated_views/UI.R) on the two pages that show
+## it. cell_views.js reveals the button for data with Trekker details.
+cerebroTrekkerInsightsButton <- function(id) {
+  tags$button(
+    type = "button",
+    id = id,
+    class = "cv-tk-insights-toggle",
+    style = "display:none",
+    title = "Cell inspector, positioning quality and spatially variable genes",
+    `aria-expanded` = "false",
+    `aria-controls` = "cv-tk-insights",
+    cerebroIcon("map-marked-alt"),
+    tags$span("Trekker insights"),
+    cerebroIcon("chevron-down")
+  )
+}
+
 conditionalSidebarItem <- function(label, tab_name, icon_name) {
   shiny::tagAppendAttributes(
     menuItem(label, tabName = tab_name, icon = cerebroIcon(icon_name)),
@@ -202,7 +219,8 @@ cerebroSelectionStatus <- function(
   count_output_id,
   client_actions = TRUE,
   portable = TRUE,
-  extra_actions = NULL
+  extra_actions = NULL,
+  row_button = NULL
 ) {
   focus_button <- function() {
     if (!client_actions) {
@@ -276,7 +294,8 @@ cerebroSelectionStatus <- function(
           extra_actions,
           clear_button()
         )
-      )
+      ),
+      row_button
     )
   )
 }
