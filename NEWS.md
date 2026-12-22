@@ -5,6 +5,8 @@
 - **Most expressed genes**, **Marker genes** and **Enriched pathways** no longer
   open empty when subgroups have no name, or briefly show "No data available"
   after a change of group.
+- **Marker genes** imported from scanpy can be filtered by subgroup even if
+  their grouping is not one of the data set's groups.
 
 # CerebroNexus 8.5.23
 

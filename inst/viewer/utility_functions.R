@@ -7091,16 +7091,15 @@ cerebroResultPageServer <- function(
     )
     results(selected_method(), selected_table())
   })
+  ## The grouping of a stored table need not be a group of the data set:
+  ## scanpy's marker tables keep theirs either way.
+  grouped <- shiny::reactive(
+    cerebroResultGrouped(selected_result(), c(getGroups(), selected_table()))
+  )
   subgroup <- viewerControlValue(
     input,
     id("table_select_group_level"),
-    function() {
-      result <- selected_result()
-      cerebroResultSubgroupDefault(
-        result,
-        cerebroResultGrouped(result, getGroups())
-      )
-    }
+    function() cerebroResultSubgroupDefault(selected_result(), grouped())
   )
   ## Table controls, or a message when the data set has no such results.
   output[[id("table_or_text_UI")]] <- shiny::renderUI({
@@ -7115,11 +7114,7 @@ cerebroResultPageServer <- function(
     }
     result <- selected_result()
     if (is.data.frame(result)) {
-      cerebroResultTableControls(
-        prefix,
-        result,
-        cerebroResultGrouped(result, getGroups())
-      )
+      cerebroResultTableControls(prefix, result, grouped())
     } else if (
       is.character(result) &&
         length(result) == 1L &&
@@ -7146,7 +7141,7 @@ cerebroResultPageServer <- function(
         results_df <- cerebroFilterResultRows(
           results_df,
           show_all(),
-          cerebroResultGrouped(results_df, getGroups()),
+          grouped(),
           subgroup()
         )
         step(0.6, detail = "Rendering table...")

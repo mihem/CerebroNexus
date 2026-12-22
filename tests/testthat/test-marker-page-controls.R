@@ -128,7 +128,7 @@ test_that("the first result table needs no bound control and binding changes not
       scope <- environment()
       renders <- 0L
       shown <- NULL
-      getGroups <- function() c("cluster", "sample")
+      getGroups <- function() "cluster"
       getMethodsForMarkerGenes <- function() c("A", "B")
       getGroupsWithMarkerGenes <- function(method) c("cluster", "sample")
       getMarkerGenes <- function(method, group) {
@@ -140,7 +140,9 @@ test_that("the first result table needs no bound control and binding changes not
           gene = c("X", "Y")
         )
       }
-      cerebroResultTableControls <- function(...) p("Table controls")
+      cerebroResultTableControls <- function(prefix, results_df, grouped) {
+        p(paste("Table controls, grouped:", grouped))
+      }
       eval(viewer_r_assignment(utilities, "cerebroFilterResultRows"), scope)
       cerebroResultTable <- function(results_df, ...) {
         scope$renders <- scope$renders + 1L
@@ -177,8 +179,14 @@ test_that("the first result table needs no bound control and binding changes not
       invisible(output$marker_genes_table)
       expect_identical(scope$renders, 2L)
       expect_identical(scope$shown$data$gene, "X")
-      ## The next grouping waits for its own subgroup.
+      ## The next grouping waits for its own subgroup, and has a selector
+      ## although it is not a group of the data set.
       session$setInputs(marker_genes_selected_table = "sample")
+      expect_match(
+        output$marker_genes_table_or_text_UI$html,
+        "grouped: TRUE",
+        fixed = TRUE
+      )
       expect_error(output$marker_genes_table, class = "shiny.silent.error")
       expect_identical(scope$renders, 2L)
       session$setInputs(marker_genes_table_select_group_level = "s2")
