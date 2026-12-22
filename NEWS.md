@@ -1,8 +1,7 @@
 # CerebroNexus 8.5.24
 
-- **Most expressed genes** now shows the subgroup picker for converted
-  tables that store group labels in the `cluster` column. Both metrics open
-  on one subgroup, and "Show results for all subgroups" displays the full table.
+- **Most expressed genes** now lets you switch between one subgroup and
+  all subgroups for both metrics in converted datasets.
 
 # CerebroNexus 8.5.23
 
