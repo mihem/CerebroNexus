@@ -132,12 +132,17 @@ test_that("the first result table needs no bound control and binding changes not
       getMethodsForMarkerGenes <- function() c("A", "B")
       getGroupsWithMarkerGenes <- function(method) c("cluster", "sample")
       getMarkerGenes <- function(method, group) {
+        if (group == "sample") {
+          return(data.frame(sample = c("s1", "s2"), gene = c("V", "W")))
+        }
         data.frame(
           cluster = factor(c("b", "a"), levels = c("a", "b")),
           gene = c("X", "Y")
         )
       }
-      cerebroResultTableControls <- function(...) p("Table controls")
+      cerebroResultTableControls <- function(prefix, results_df, grouped) {
+        p(paste("Table controls, grouped:", grouped))
+      }
       eval(viewer_r_assignment(utilities, "cerebroFilterResultRows"), scope)
       cerebroResultTable <- function(results_df, ...) {
         scope$renders <- scope$renders + 1L
@@ -174,6 +179,20 @@ test_that("the first result table needs no bound control and binding changes not
       invisible(output$marker_genes_table)
       expect_identical(scope$renders, 2L)
       expect_identical(scope$shown$data$gene, "X")
+      ## The next grouping opens on its own first subgroup without waiting for
+      ## its selector, and has one although it is not a group of the data set.
+      session$setInputs(marker_genes_selected_table = "sample")
+      expect_match(
+        output$marker_genes_table_or_text_UI$html,
+        "grouped: TRUE",
+        fixed = TRUE
+      )
+      invisible(output$marker_genes_table)
+      expect_identical(scope$renders, 3L)
+      expect_identical(scope$shown$data$gene, "V")
+      session$setInputs(marker_genes_table_select_group_level = "s2")
+      invisible(output$marker_genes_table)
+      expect_identical(scope$shown$data$gene, "W")
     }
   )
 })

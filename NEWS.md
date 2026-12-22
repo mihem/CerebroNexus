@@ -46,6 +46,18 @@
   - Builder h5ad files are written with the package's AnnData writer, so
     anndata opens them.
 
+# CerebroNexus 8.5.24
+
+- **Most expressed genes** now lets you switch between one subgroup and
+  all subgroups for both metrics in converted datasets.
+- **Most expressed genes**, **Marker genes** and **Enriched pathways** no longer
+  open empty when subgroups have no name, or briefly show "No data available"
+  after a change of group.
+- **Most expressed genes** keeps the chosen subgroup when you change the metric
+  or turn all subgroups on and off.
+- **Marker genes** imported from scanpy can be filtered by subgroup even if
+  their grouping is not one of the data set's groups.
+
 # CerebroNexus 8.5.23
 
 - **Gene names that differ only in case stay distinct.** Builder now accepts
