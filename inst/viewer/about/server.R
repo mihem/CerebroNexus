@@ -61,7 +61,8 @@ output[["about"]] <- renderText({
     ico("fas fa-code-branch", "teal"),
     'CerebroNexus originated as a fork of
     <a href="https://github.com/romanhaa/cerebroApp" target="_blank" rel="noopener noreferrer">cerebroApp</a>,
-    originally developed by Roman Hillje.<br>
+    originally developed by Roman Hillje
+    (<a href="https://doi.org/10.1093/bioinformatics/btz877" target="_blank" rel="noopener noreferrer">Hillje et al. 2020</a>).<br>
     <br>
     <b>',
     ico("fas fa-link", "green"),

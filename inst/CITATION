@@ -1,22 +1,12 @@
 bibentry(
-  bibtype = "Article",
-  header = "To cite Cerebro in publications use:",
-  title = "Cerebro: Interactive visualization of scRNA-seq data",
+  bibtype = "Manual",
+  header = "To cite CerebroNexus in publications use:",
+  title = paste0("CerebroNexus: ", meta$Title),
   author = c(
-    person("Roman", "Hillje"),
-    person("Pier Giuseppe", "Pelicci"),
-    person("Lucilla", "Luzi")
+    person("Michael", "Heming", comment = c(ORCID = "0000-0002-9568-2790")),
+    person("Xuesong", "Wang")
   ),
-  journal = "Bioinformatics",
-  year = "2020",
-  volume = "36",
-  number = "7",
-  pages = "2311--2313",
-  doi = "10.1093/bioinformatics/btz877",
-  textVersion = paste(
-    "Hillje, R., Pelicci, P.G. & Luzi, L.",
-    "Cerebro: Interactive visualization of scRNA-seq data.",
-    "Bioinformatics 36(7), 2311-2313 (2020).",
-    "doi:10.1093/bioinformatics/btz877"
-  )
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://www.mheming.com/CerebroNexus/"
 )
