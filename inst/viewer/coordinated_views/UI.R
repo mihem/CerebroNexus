@@ -201,14 +201,6 @@ cv_pane <- function(key) {
       ## Inside the wrapper, so the coordinates the hover code computes (which
       ## are relative to the CANVAS) are the coordinates this is positioned by.
       ## As a child of the pane it was offset by the header's height.
-      tags$button(
-        type = "button",
-        class = "cv-moran-badge cv-moran-corner",
-        id = paste0("cv-moran-", low),
-        `data-act` = "moran-info",
-        `data-panel` = key,
-        style = "display:none"
-      ),
       div(class = "cv-tip", id = paste0("cv-tip-", low))
     )
   )
@@ -617,6 +609,124 @@ tab_coordinated_views <- tabItem(
               tags$span("Clear")
             )
           )
+        ),
+        cerebroTrekkerInsightsButton("cv-tk-insights-toggle")
+      )
+    ),
+
+    ## ---- Trekker insights ------------------------------------------------- ##
+    ## Opened by the button in the status row above, right below it: the plots
+    ## move down. It is client-driven: the cell, QC and upstream Moran values
+    ## come with the page's data.
+    div(
+      class = "cv-tk-insights",
+      id = "cv-tk-insights",
+      style = "display:none",
+      div(
+        class = "cv-tk-insights-body trekker-page",
+        id = "cv-tk-insights-body",
+        style = "display:none",
+        div(
+          class = "cv-tk-tabs",
+          role = "tablist",
+          `aria-label` = "Trekker insights",
+          tags$button(
+            type = "button",
+            class = "cv-tk-tab is-active",
+            id = "cv-tk-tab-cell",
+            `data-tk-tab` = "cell",
+            role = "tab",
+            `aria-selected` = "true",
+            "Cell inspector"
+          ),
+          tags$button(
+            type = "button",
+            class = "cv-tk-tab",
+            id = "cv-tk-tab-qc",
+            `data-tk-tab` = "qc",
+            role = "tab",
+            `aria-selected` = "false",
+            "Data and QC"
+          ),
+          tags$button(
+            type = "button",
+            class = "cv-tk-tab",
+            id = "cv-tk-tab-moran",
+            `data-tk-tab` = "moran",
+            role = "tab",
+            `aria-selected` = "false",
+            "Spatial autocorrelation — Moran's I"
+          )
+        ),
+        div(
+          class = "cv-tk-panel-stage",
+          id = "cv-tk-panel-stage",
+          div(
+            class = "cv-tk-panel is-active",
+            id = "cv-tk-panel-cell",
+            role = "tabpanel",
+            `aria-labelledby` = "cv-tk-tab-cell",
+            div(
+              class = "cv-tk-cell-empty",
+              id = "cv-tk-cell-empty",
+              "Click a nucleus in a plot, then Details, to inspect its identity, ",
+              "position and positioning evidence."
+            ),
+            div(
+              class = "cv-tk-cell-content",
+              id = "cv-tk-cell-content",
+              style = "display:none",
+              tags$h4(id = "cv-tk-cell-title", "—"),
+              tags$div(class = "cv-tk-cell-bc", id = "cv-tk-cell-bc"),
+              div(class = "cv-card-body", id = "cv-tk-cell-body")
+            )
+          ),
+          div(
+            class = "cv-tk-panel",
+            id = "cv-tk-panel-qc",
+            role = "tabpanel",
+            `aria-labelledby` = "cv-tk-tab-qc",
+            style = "display:none",
+            div(class = "tk-grid", id = "cv-tk-stats"),
+            div(
+              class = "tk-two",
+              div(
+                tags$h4(class = "tk-sub-h", "Positioning class distribution"),
+                tags$table(
+                  class = "tk-table",
+                  tags$thead(tags$tr(
+                    tags$th("Spatial locations"),
+                    tags$th(class = "num", "Nuclei"),
+                    tags$th(class = "num", "Share"),
+                    tags$th("Handling")
+                  )),
+                  tags$tbody(id = "cv-tk-postbl")
+                ),
+                div(class = "tk-flag", id = "cv-tk-salvflag")
+              ),
+              div(
+                tags$h4(class = "tk-sub-h", "Provenance"),
+                tags$dl(class = "tk-kv", id = "cv-tk-prov"),
+                div(class = "tk-flag", id = "cv-tk-rangeflag")
+              )
+            )
+          ),
+          div(
+            class = "cv-tk-panel",
+            id = "cv-tk-panel-moran",
+            role = "tabpanel",
+            `aria-labelledby` = "cv-tk-tab-moran",
+            style = "display:none",
+            tags$table(
+              class = "tk-table",
+              tags$thead(tags$tr(
+                tags$th(class = "num", "#"),
+                tags$th("Gene"),
+                tags$th(class = "num", "Moran's I")
+              )),
+              tags$tbody(id = "cv-tk-morantbl")
+            )
+          )
         )
       )
     ),
@@ -685,137 +795,6 @@ tab_coordinated_views <- tabItem(
     ## Selection results appear only after there is something to show, leaving
     ## the initial workspace entirely available to the visualisations.
     div(class = "cv-readout", id = "cv-readout", style = "display:none"),
-
-    ## ---- Trekker insights ------------------------------------------------- ##
-    ## One discoverable, default-collapsed analysis region replaces the old
-    ## page's three vertically stacked boxes. It is client-driven: the selected
-    ## cell, QC and upstream Moran values are already in the Linked views bundle.
-    div(
-      class = "cv-tk-insights",
-      id = "cv-tk-insights",
-      style = "display:none",
-      tags$button(
-        type = "button",
-        class = "cv-tk-insights-toggle",
-        id = "cv-tk-insights-toggle",
-        `aria-expanded` = "false",
-        tags$span(
-          tags$span(class = "cv-tk-insights-kicker", "Trekker"),
-          tags$strong("Trekker insights"),
-          tags$small(
-            "Cell inspector, positioning quality and spatial autocorrelation"
-          )
-        ),
-        icon("chevron-down")
-      ),
-      div(
-        class = "cv-tk-insights-body trekker-page",
-        id = "cv-tk-insights-body",
-        style = "display:none",
-        div(
-          class = "cv-tk-tabs",
-          role = "tablist",
-          `aria-label` = "Trekker insights",
-          tags$button(
-            type = "button",
-            class = "cv-tk-tab is-active",
-            id = "cv-tk-tab-cell",
-            `data-tk-tab` = "cell",
-            role = "tab",
-            `aria-selected` = "true",
-            "Cell inspector"
-          ),
-          tags$button(
-            type = "button",
-            class = "cv-tk-tab",
-            id = "cv-tk-tab-qc",
-            `data-tk-tab` = "qc",
-            role = "tab",
-            `aria-selected` = "false",
-            "Data and QC"
-          ),
-          tags$button(
-            type = "button",
-            class = "cv-tk-tab",
-            id = "cv-tk-tab-moran",
-            `data-tk-tab` = "moran",
-            role = "tab",
-            `aria-selected` = "false",
-            "Spatial autocorrelation — Moran's I"
-          )
-        ),
-        div(
-          class = "cv-tk-panel-stage",
-          id = "cv-tk-panel-stage",
-          div(
-            class = "cv-tk-panel is-active",
-            id = "cv-tk-panel-cell",
-            role = "tabpanel",
-            `aria-labelledby` = "cv-tk-tab-cell",
-            div(
-              class = "cv-tk-cell-empty",
-              id = "cv-tk-cell-empty",
-              "Click a nucleus in any linked cell view to inspect its identity, ",
-              "physical neighbourhood and positioning evidence."
-            ),
-            div(
-              class = "cv-tk-cell-content",
-              id = "cv-tk-cell-content",
-              style = "display:none",
-              tags$h4(id = "cv-tk-cell-title", "—"),
-              tags$div(class = "cv-tk-cell-bc", id = "cv-tk-cell-bc"),
-              div(class = "cv-card-body", id = "cv-tk-cell-body")
-            )
-          ),
-          div(
-            class = "cv-tk-panel",
-            id = "cv-tk-panel-qc",
-            role = "tabpanel",
-            `aria-labelledby` = "cv-tk-tab-qc",
-            style = "display:none",
-            div(class = "tk-grid", id = "cv-tk-stats"),
-            div(
-              class = "tk-two",
-              div(
-                tags$h4(class = "tk-sub-h", "Positioning class distribution"),
-                tags$table(
-                  class = "tk-table",
-                  tags$thead(tags$tr(
-                    tags$th("Spatial locations"),
-                    tags$th(class = "num", "Nuclei"),
-                    tags$th(class = "num", "Share"),
-                    tags$th("Handling")
-                  )),
-                  tags$tbody(id = "cv-tk-postbl")
-                ),
-                div(class = "tk-flag", id = "cv-tk-salvflag")
-              ),
-              div(
-                tags$h4(class = "tk-sub-h", "Provenance"),
-                tags$dl(class = "tk-kv", id = "cv-tk-prov"),
-                div(class = "tk-flag", id = "cv-tk-rangeflag")
-              )
-            )
-          ),
-          div(
-            class = "cv-tk-panel",
-            id = "cv-tk-panel-moran",
-            role = "tabpanel",
-            `aria-labelledby` = "cv-tk-tab-moran",
-            style = "display:none",
-            tags$table(
-              class = "tk-table",
-              tags$thead(tags$tr(
-                tags$th(class = "num", "#"),
-                tags$th("Gene"),
-                tags$th(class = "num", "Moran's I")
-              )),
-              tags$tbody(id = "cv-tk-morantbl")
-            )
-          )
-        )
-      )
-    ),
 
     ## Detailed selected-cell plot and table are rendered only while a selection
     ## exists, so the landing surface stays compact without dropping the result.
@@ -913,27 +892,6 @@ tab_coordinated_views <- tabItem(
         `aria-live` = "polite"
       )
     ),
-    tags$dialog(
-      id = "cv-moran-modal",
-      class = "cv-insight-modal",
-      tags$button(
-        class = "cv-insight-x",
-        onclick = "document.getElementById('cv-moran-modal').close()",
-        `aria-label` = "Close",
-        HTML("&times;")
-      ),
-      tags$div(class = "cv-insight-kicker", "Spatial pattern"),
-      tags$h4(id = "cv-moran-modal-title"),
-      tags$div(class = "cv-moran-modal-value", id = "cv-moran-modal-value"),
-      tags$p(
-        "Moran's I measures whether nearby cells carry similar values. ",
-        "Positive values indicate spatial clustering, values near zero indicate ",
-        "little spatial structure, and negative values indicate neighbouring ",
-        "cells tend to differ. The estimate uses each cell's six nearest spatial ",
-        "neighbours and a stable sample of at most 1,000 positioned cells."
-      )
-    ),
-
     tags$dialog(
       id = "cv-evidence-modal",
       class = "cv-evidence-modal",

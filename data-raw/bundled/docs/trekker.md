@@ -284,8 +284,8 @@ they are not package Imports.
   does **not** adjudicate sample usability for the user.
 - **Pipeline version is `missing`** — `summary_metrics.csv` carries no version
   field, so provenance says `missing`, never a guessed value.
-- **Moran's I is `Upstream`** — the vendor value, computed differently from
-  Cerebro's own; labelled and never mixed.
+- **Moran's I is `Upstream`** — the vendor value, shown as computed; Cerebro
+  calculates none of its own.
 
 ---
 

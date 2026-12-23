@@ -272,69 +272,6 @@ test_that("spatial coordinates retain subset and dataset-switch fallbacks", {
   })
 })
 
-test_that("Moran's I reads Spatial data only after ImageFeaturePlot is requested", {
-  shiny::testServer(
-    function(input, output, session) {
-      spatial_reads <- shiny::reactiveVal(0L)
-      spatial_projection_parameters_plot <- shiny::reactive({
-        list(
-          plot_type = input[["spatial_projection_plot_type"]],
-          feature_to_display = input[["spatial_projection_feature_to_display"]],
-          projection = "synthetic_grid"
-        )
-      })
-      getGeneNames <- function() "GeneA"
-      getSpatialData <- function(name, name_cells = TRUE) {
-        spatial_reads(shiny::isolate(spatial_reads()) + 1L)
-        list(coordinates = data.frame(x = seq_len(7L), y = seq_len(7L)))
-      }
-      spatial_projection_cell_index <- shiny::reactive(paste0(
-        "cell",
-        seq_len(7L)
-      ))
-      viewerExpressionRow <- function(data, cells, gene) seq_along(cells)
-      data_set <- shiny::reactive(list())
-      morans_i <- function(x, y, values, k = 6) 0.5
-      cachePlot <- function(x, ...) x
-      available_crb_files <- shiny::reactiveValues(selected = "dataset.crb")
-      viewer_loaded_dataset_context <- shiny::reactive(list(
-        epoch = "spatial-test",
-        dataset_key = "dataset.crb",
-        generation = 1L
-      ))
-      viewerDatasetContextToken <- function(context) {
-        paste(
-          context$epoch,
-          context$dataset_key,
-          context$generation,
-          sep = ":"
-        )
-      }
-
-      sys.source(
-        file.path(shiny_root, "spatial", "out_morans_i.R"),
-        envir = environment()
-      )
-    },
-    {
-      session$setInputs(
-        sidebar = "spatial",
-        spatial_projection_plot_type = "ImageDimPlot",
-        spatial_projection_feature_to_display = "GeneA"
-      )
-      expect_error(
-        output[["spatial_projection_morans_i"]],
-        class = "shiny.silent.error"
-      )
-      expect_identical(spatial_reads(), 0L)
-
-      session$setInputs(spatial_projection_plot_type = "ImageFeaturePlot")
-      expect_identical(output[["spatial_projection_morans_i"]], "0.500")
-      expect_identical(spatial_reads(), 1L)
-    }
-  )
-})
-
 ##----------------------------------------------------------------------------##
 ## Spatial background image: createShinyApp production channel + demo wiring.
 ##----------------------------------------------------------------------------##

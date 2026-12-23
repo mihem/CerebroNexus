@@ -418,7 +418,6 @@ test_that("Trekker depth views form one collapsed insights region", {
   region <- ui$find("#cv-tk-insights")
   expect_equal(region$length(), 1L)
   for (id in c(
-    "cv-tk-insights-toggle",
     "cv-tk-tab-cell",
     "cv-tk-tab-qc",
     "cv-tk-tab-moran",
@@ -427,12 +426,42 @@ test_that("Trekker depth views form one collapsed insights region", {
   )) {
     expect_equal(region$find(paste0("#", id))$length(), 1L, info = id)
   }
-  expect_identical(
-    region$find("#cv-tk-insights-toggle")$selectedTags()[[1]]$attribs[[
-      "aria-expanded"
-    ]],
-    "false"
+
+  ## Both pages open it from their status row, above the plots: below them it
+  ## was easy to miss.
+  pages <- list(
+    coordinated_views = c(
+      "cv-status-slot",
+      "cv-tk-insights-toggle",
+      "cv-tk-insights",
+      "cv-legend"
+    ),
+    trekker = c(
+      "cerebro-selection-status-slot",
+      "trekker_insights_button",
+      "trekker_shared_insights",
+      "trekker_projection_cell_view_host"
+    )
   )
+  for (page in names(pages)) {
+    ids <- pages[[page]]
+    tags <- viewer_ui_test_pages()[[page]]
+    button <- htmltools::tagQuery(tags)$find(paste0(".", ids[[1L]]))$find(
+      paste0("#", ids[[2L]])
+    )
+    expect_equal(button$length(), 1L, info = page)
+    expect_identical(
+      button$selectedTags()[[1L]]$attribs[["aria-expanded"]],
+      "false"
+    )
+    html <- as.character(tags)
+    at <- vapply(
+      ids[-1L],
+      function(id) regexpr(sprintf('id="%s"', id), html, fixed = TRUE)[[1L]],
+      integer(1)
+    )
+    expect_true(all(at > 0L) && !is.unsorted(at), info = page)
+  }
 })
 
 test_that("cv_group/cv_space/cv_clone force JSON arrays even at length 1", {

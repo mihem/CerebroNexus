@@ -793,14 +793,6 @@ test_that("a panel of some cells keeps its maps over its own cells", {
   )
 })
 
-test_that("Moran's I finds each cell's six nearest as comparing every pair does", {
-  expect_node_fixture(
-    "spatial-section-grid.js",
-    viewer_test_path("www", "cell_views.js"),
-    pass = "PASS Moran's I finds each cell's six nearest through buckets"
-  )
-})
-
 test_that("the browser draws a section read from a file once its batch and file are in", {
   expect_node_fixture(
     "spatial-section-grid.js",

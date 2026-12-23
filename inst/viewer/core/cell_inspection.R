@@ -63,6 +63,24 @@ observeEvent(input[["coordviews_cell_detail"]], {
     viewerDatasetContextEqual(request$dataset_context, dataset_context)
   )
   cell <- as.character(request$cell)
+  ## Linked views holds no cell names, but its cells are the canonical rows:
+  ## the index names the cell. Other pages may order their cells differently.
+  if (!length(cell) && identical(request$view_id, "linked")) {
+    index <- request$client_index
+    ## R would drop a fraction and read a negative row as "all but this one".
+    ## A row after the last one has no name, so it gets no answer below.
+    req(
+      is.numeric(index),
+      length(index) == 1L,
+      is.finite(index),
+      index >= 0,
+      index == floor(index)
+    )
+    cell <- tryCatch(
+      viewerCellBarcodesAt(as.integer(index) + 1L),
+      error = function(error) character()
+    )
+  }
   req(length(cell) == 1L, !is.na(cell), nzchar(cell))
   metadata <- tryCatch(
     viewerCellDetailRowAt(request$client_index, cell),

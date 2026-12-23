@@ -58,6 +58,10 @@ test_that("Linked tooltips, deferred groups and selection survive hover toggles"
   viewer_browser_test("linked")
 })
 
+test_that("Linked views asks for a cell's details by position", {
+  viewer_browser_test("linkedCellDetails")
+})
+
 test_that("Single views take cell names from the canonical cell-name resource", {
   viewer_browser_test("auxCellNames")
 })
@@ -144,6 +148,10 @@ test_that("Linked resource hydration validates the primary bundle identity", {
 
 test_that("Trekker transition controls move valid points and respect page visibility", {
   viewer_browser_test("trekker")
+})
+
+test_that("the Trekker page shows Trekker insights without Linked views", {
+  viewer_browser_test("trekkerInsights")
 })
 
 test_that("Clonal bitmap caching reuses unchanged content and redraws changes", {

@@ -47,6 +47,39 @@
   - Builder h5ad files are written with the package's AnnData writer, so
     anndata opens them.
 
+# CerebroNexus 8.5.27
+
+- **Linked views**: "Details" on a cell shows its name and metadata again. It
+  showed "false" and "Cell metadata unavailable." for every data set.
+
+# CerebroNexus 8.5.26
+
+- The **Trekker** page shows **Trekker insights** again: the cell inspector with
+  the positioning evidence, the QC figures and the table of spatially variable
+  genes. They were only in Linked views. "Show in plot" colours the page by that
+  gene.
+- On both pages a button next to the selection row opens **Trekker insights**
+  above the plots. The section used to be below them and was easy to miss.
+- **Settings** on the Trekker page offers **Spatial mapping** again: dissolve
+  the least confident nuclei, set the niche radius and mark positioning
+  evidence. The choices stay when you change the colouring.
+
+# CerebroNexus 8.5.25
+
+- **The Builder shows all cells of a data set of up to 50,000 cells.** A new App
+  used to open its projections with 20% of the cells, or about 1,000 of a small
+  data set: 38% of a Visium section of 2,695 spots. A larger data set now starts
+  with 50,000 cells or 20%, whichever is more. "Initial cells shown" still
+  changes it, and saved projects keep the value they were saved with.
+- **The Moran's I score is gone from the Spatial page and Linked views.** With
+  separate RGB channels every panel showed the score of the first channel's
+  gene, and after a change of gene the panel kept the score of the previous one.
+  Spatial could also show two different values for one gene, because each came
+  from another sample of the cells. The map shows the pattern itself. The table
+  of genes by Moran's I in Trekker data comes from the vendor and stays.
+- **The panel title on Spatial follows the gene.** After a change of gene it
+  still named the previous one; the Moran's I box used to cover it.
+
 # CerebroNexus 8.5.24
 
 - **Most expressed genes** now lets you switch between one subgroup and
