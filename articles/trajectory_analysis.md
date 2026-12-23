@@ -96,7 +96,7 @@ writes it to the `.crb` file.
 `monocle_object` is a Monocle 2 `CellDataSet` after `orderCells()`. With
 monocle 2.38.0 and a current igraph (tested with 2.3.4), `orderCells()`
 stops with “The `neimode` argument of `dfs()` … is now defunct”.
-[`data-raw/build_trajectory_demo.R`](https://github.com/mihem/CerebroNexus/blob/master/data-raw/build_trajectory_demo.R)
+[`data-raw/bundled/trajectory.R`](https://github.com/mihem/CerebroNexus/blob/master/data-raw/bundled/trajectory.R)
 contains the two compatibility patches that the bundled demo trajectory
 is built with.
 

@@ -42,7 +42,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,7 +130,7 @@
 is built from public 10x Genomics data: what is downloaded, what each
 processing step changes, and what the object finally declares. Every
 code chunk is the real pipeline, taken from
-<code>data-raw/build_hla_tcr_dextramer_demo.R</code>; the chunks are not
+<code>data-raw/bundled/hla_tcr_dextramer.R</code>; the chunks are not
 evaluated when the vignette builds, because the raw inputs are ~1.6
 GB.</p>
 <p>The emphasis is on the two parts that decide whether the HLA &amp;
@@ -174,8 +174,8 @@ and a real bulk TCRβ cohort. Both are gone: CerebroNexus is a
 single-cell application, and a demo that is neither real nor single-cell
 earns its place only if nothing better exists. This one is both, so it
 replaces them. Their build pipelines remain in <code>data-raw/</code>
-(see <code>data-raw/hla.md</code>) if you want to reproduce them, and
-the bulk workflow now lives in <a href="hla_bulk_tcr_associations.html">its own guide</a> as <em>bring
+(see <code>data-raw/bundled/docs/hla.md</code>) if you want to reproduce
+them, and the bulk workflow now lives in <a href="hla_bulk_tcr_associations.html">its own guide</a> as <em>bring
 your own cohort</em>.</p>
 <p>Replacing them required answering a fair objection first: <em>if the
 motif network is only legible on synthetic data, what is the feature
@@ -303,7 +303,7 @@ panel, sorted, and run on 10x 5′ immune profiling: paired αβ TCR
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p>Or in one line:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="ex">Rscript</span> data-raw/build_hla_tcr_dextramer_demo.R</span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="ex">Rscript</span> data-raw/bundled/hla_tcr_dextramer.R</span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-tcr-step-by-step">The TCR, step by step<a class="anchor" aria-label="anchor" href="#the-tcr-step-by-step"></a>
@@ -654,7 +654,7 @@ shipped.</p>
 <span>  lineage_column <span class="op">=</span> <span class="st">"cell_type"</span>   <span class="co"># declared, so the app never has to guess</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">crb</span><span class="op">$</span><span class="fu">addHLATyping</span><span class="op">(</span><span class="va">donor_typing</span>, source_type <span class="op">=</span> <span class="st">"genotyped"</span>, <span class="va">...</span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"data-raw/demo_gene_panel.R"</span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"data-raw/bundled/gene_panel.R"</span><span class="op">)</span></span>
 <span><span class="fu">save_demo_crb</span><span class="op">(</span><span class="va">crb</span>, <span class="st">"inst/extdata/examples/demo_hla_tcr_dextramer.crb"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="the-declared-contracts-and-why-each-one">The declared contracts, and why each one<a class="anchor" aria-label="anchor" href="#the-declared-contracts-and-why-each-one"></a>
@@ -715,7 +715,7 @@ core, and every number it measures is an <strong>assertion</strong>.
 Only if all of them hold does the staged file replace the shipped
 <code>.crb</code>:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"data-raw/demo_gene_panel.R"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="st">"data-raw/bundled/gene_panel.R"</span><span class="op">)</span></span>
 <span><span class="fu">save_demo_crb</span><span class="op">(</span><span class="va">crb</span>, <span class="va">staged</span><span class="op">)</span></span>
 <span><span class="va">check</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/readCerebro.html">readCerebro</a></span><span class="op">(</span><span class="va">staged</span><span class="op">)</span></span>
 <span></span>

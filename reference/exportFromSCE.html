@@ -29,7 +29,7 @@ object to visualize in Cerebro."><meta property="og:image" content="https://www.
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -265,7 +265,11 @@ histology_image_bounds = c(xmin, xmax, ymin, ymax))</code>), is drawn behind the
 spatial coordinates: the single library's images go to the single spatial
 entry, and with <code>spatial_split_by</code> each section takes the images of the
 library named like its level. Both are filled in by
-<code><a href="readH5adAsSCE.html">readH5adAsSCE</a></code> from scanpy's <code>uns</code>.</p>
+<code><a href="readH5adAsSCE.html">readH5adAsSCE</a></code> from scanpy's <code>uns</code>, which also sets
+<code>metadata(object)$spatial_coordinate_frame</code> to
+<code>"pixels_y_negated"</code> when the spots are Visium pixels read as
+<code>(pxl_col, -pxl_row)</code>; the frame is recorded with the spatial data so
+<code><a href="exportToH5ad.html">exportToH5ad</a></code> can write the pixel rows back.</p>
     </div>
 
     <div class="section level2">
@@ -286,17 +290,17 @@ library named like its level. Both are filled in by
 <span class="r-in"><span>    verbose <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] expression_matrix_mode = "auto": 80 cells, so "embedded".</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Initializing Cerebro object...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Adding expression data (embedded)...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Collecting available meta data...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Extracting all meta data columns...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Extracting dimensional reductions...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Will export the following dimensional reductions: UMAP</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] No trajectories to extract...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Overview of Cerebro object:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] expression_matrix_mode = "auto": 80 cells, so "embedded".</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Initializing Cerebro object...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Adding expression data (embedded)...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Collecting available meta data...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Extracting all meta data columns...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Extracting dimensional reductions...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Will export the following dimensional reductions: UMAP</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] No trajectories to extract...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Overview of Cerebro object:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> class: Cerebro</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.27</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.6.0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: PBMC</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> organism: hg</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of analysis: </span>
@@ -315,8 +319,8 @@ library named like its level. Both are filled in by
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Immune repertoire:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> HLA typing: none</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Spatial data:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Saving Cerebro object to: /tmp/nix-shell-4176-2404840715/RtmpnBra40/pbmc_SCE.crb</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:37] Done!</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Saving Cerebro object to: /tmp/nix-shell-4386-4132970942/Rtmpg5wAGb/pbmc_SCE.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Done!</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -33,7 +33,7 @@ convertSCEToCerebro like any other SingleCellExperiment."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,8 +151,14 @@ units of the shapes element. The section of a cell is the table's region
 column, copied to <code>colData$library_id</code>.</p>
 <p>Pictures with three channels are attached to the section whose coordinate
 system they are placed in, as <code>metadata(sce)$spatial_images</code>, with their
-extent worked out from the transformations. Points, labels, other shapes and
-single-channel images are not read.</p>
+extent worked out from the transformations. An element lists the coordinate
+systems it is in, each with its own transformation (a spatialdata-io Visium
+picture is in the section's system and in a "downscaled" one); a picture
+is matched to its shapes through a system they share. Rows count downwards in
+a picture's pixels, so when every section has its picture the spots and the
+pictures are put in the Viewer's upright frame, <code>(x, -y)</code>, and
+<code>metadata(sce)$spatial_coordinate_frame</code> says so. Points, labels, other
+shapes and single-channel images are not read.</p>
 <p>Zarr v2 and v3 stores are read (including sharded arrays) with zstd, gzip,
 Blosc (lz4, zstd or zlib) or no compression; any other codec stops with its
 name. Blosc chunks are decoded in R, lz4 (the numcodecs default) at about

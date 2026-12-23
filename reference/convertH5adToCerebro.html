@@ -39,7 +39,7 @@ so every option of that route applies here too."><meta property="og:image" conte
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -254,13 +254,13 @@ a vector of labels, or <code>FALSE</code>); see <code><a href="readH5adAsSCE.htm
     <p>Category colours (<code>uns["&lt;column&gt;_colors"]</code>) are kept as the groups' default
 colours in the Viewer. Visium tissue images are embedded and drawn behind the
 spots; when a file has the images of several libraries (<code>obs["library_id"]</code>)
-each library becomes one section with its own image. The Viewer's Spatial plot
-has the y axis pointing up, so a Visium image, stored with row 0 on top, needs
-the vertical flip to line up with the spots: build the app with
-<code>createShinyApp(..., spatial_image_settings = list(&lt;dataset label&gt; =
-list(spatial = list(hires = list(flip_y = TRUE)))))</code>. As for Seurat Visium
-objects, the coordinates are the file's, so the whole picture is then the
-mirror image (top to bottom) of the slide as drawn by scanpy.</p>
+each library becomes one section with its own image. Each image is placed by
+its scale factor alone. The Viewer's Spatial plot has the y axis pointing up
+while pixel rows count down, so the spots are kept as
+<code>(pxl_col, -pxl_row)</code> (see <code><a href="readH5adAsSCE.html">readH5adAsSCE</a></code>): image and
+spots line up without any flip or manual alignment, and the section is
+shown the way up scanpy draws it. <code><a href="exportToH5ad.html">exportToH5ad</a></code> writes the
+pixel rows back.</p>
 <p>scanpy's <code>rank_genes_groups</code> results, if present, are exported as
 marker genes. Embeddings in <code>obsm</code> (<code>X_umap</code>, <code>X_tsne</code>,
 <code>X_pca</code>, ...) become the projections; PCA is dropped when a non-PCA
@@ -290,24 +290,24 @@ embedding exists, as on the other routes. Receptor chains written by scirpy
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Calculating most expressed genes and mean expression for each group...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Processing group: seurat_clusters</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Processing group: sample</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Most expressed genes and mean expression calculation completed.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Initializing Cerebro object...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4176-2404840715/RtmpnBra40/output/.crb-stage-108e2d5ec00d/cerebro_file108e3eb5ef6f.h5</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Collecting available meta data...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Extracting all meta data columns...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Extracting dimensional reductions...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:32] Will export the following dimensional reductions: UMAP</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:33] Extracting tables of most expressed genes...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:33] Extracting tables of mean expression...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:33] Extracting marker genes table...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:33] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:33] Overview of Cerebro object:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Calculating most expressed genes and mean expression for each group...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Processing group: seurat_clusters</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Processing group: sample</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Most expressed genes and mean expression calculation completed.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Initializing Cerebro object...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4386-4132970942/Rtmpg5wAGb/output/.crb-stage-115f3042708e/cerebro_file115f816ea0c.h5</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Collecting available meta data...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Extracting all meta data columns...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Extracting dimensional reductions...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Will export the following dimensional reductions: UMAP</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Extracting tables of most expressed genes...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Extracting tables of mean expression...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Extracting marker genes table...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Overview of Cerebro object:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> class: Cerebro</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.27</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: file108e3eb5ef6f</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.6.0</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: file115f816ea0c</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> organism: Human</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of analysis: </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of export: 2026-12-23</span>
@@ -327,9 +327,9 @@ embedding exists, as on the other routes. Receptor chains written by scirpy
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Immune repertoire:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> HLA typing: none</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Spatial data:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:33] Saving Cerebro object to: /tmp/nix-shell-4176-2404840715/RtmpnBra40/output/cerebro_file108e3eb5ef6f.crb</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:33] Done!</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Successfully exported: cerebro_file108e3eb5ef6f.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Saving Cerebro object to: /tmp/nix-shell-4386-4132970942/Rtmpg5wAGb/output/cerebro_file115f816ea0c.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:36:57] Done!</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Successfully exported: cerebro_file115f816ea0c.crb</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -173,7 +173,12 @@ to the single spatial entry, and with `spatial_split_by` each section
 takes the images of the library named like its level. Both are filled in
 by
 [`readH5adAsSCE`](https://www.mheming.com/CerebroNexus/reference/readH5adAsSCE.md)
-from scanpy's `uns`.
+from scanpy's `uns`, which also sets
+`metadata(object)$spatial_coordinate_frame` to `"pixels_y_negated"` when
+the spots are Visium pixels read as `(pxl_col, -pxl_row)`; the frame is
+recorded with the spatial data so
+[`exportToH5ad`](https://www.mheming.com/CerebroNexus/reference/exportToH5ad.md)
+can write the pixel rows back.
 
 ## Examples
 
@@ -194,17 +199,17 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
     verbose = TRUE
   )
 }
-#> [11:59:37] expression_matrix_mode = "auto": 80 cells, so "embedded".
-#> [11:59:37] Initializing Cerebro object...
-#> [11:59:37] Adding expression data (embedded)...
-#> [11:59:37] Collecting available meta data...
-#> [11:59:37] Extracting all meta data columns...
-#> [11:59:37] Extracting dimensional reductions...
-#> [11:59:37] Will export the following dimensional reductions: UMAP
-#> [11:59:37] No trajectories to extract...
-#> [11:59:37] Overview of Cerebro object:
+#> [12:37:03] expression_matrix_mode = "auto": 80 cells, so "embedded".
+#> [12:37:03] Initializing Cerebro object...
+#> [12:37:03] Adding expression data (embedded)...
+#> [12:37:03] Collecting available meta data...
+#> [12:37:03] Extracting all meta data columns...
+#> [12:37:03] Extracting dimensional reductions...
+#> [12:37:03] Will export the following dimensional reductions: UMAP
+#> [12:37:03] No trajectories to extract...
+#> [12:37:03] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.27
+#> exporter package version: 8.6.0
 #> experiment name: PBMC
 #> organism: hg
 #> date of analysis: 
@@ -223,7 +228,7 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [11:59:37] Saving Cerebro object to: /tmp/nix-shell-4176-2404840715/RtmpnBra40/pbmc_SCE.crb
-#> [11:59:37] Done!
+#> [12:37:03] Saving Cerebro object to: /tmp/nix-shell-4386-4132970942/Rtmpg5wAGb/pbmc_SCE.crb
+#> [12:37:03] Done!
 # }
 ```

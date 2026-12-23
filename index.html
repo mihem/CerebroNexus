@@ -45,7 +45,7 @@
 
     <a class="navbar-brand me-2" href="index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -154,6 +154,16 @@
 </tr>
 </table>
 <div class="section level2">
+<h2 id="contents">Contents<a class="anchor" aria-label="anchor" href="#contents"></a>
+</h2>
+<ul>
+<li><a href="#id_1-installation">1. Installation</a></li>
+<li><a href="#id_2-build-an-app-for-your-own-data">2. Build an app for your own data</a></li>
+<li><a href="#id_3-run-local-demo-datasets-run-demor">3. Run local demo datasets (<code>run-demo.R</code>)</a></li>
+<li><a href="#license">License</a></li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="id_1-installation">1. Installation<a class="anchor" aria-label="anchor" href="#id_1-installation"></a>
 </h2>
 <p>From CRAN:</p>
@@ -188,7 +198,7 @@
 <p><strong>Without writing code</strong>, open the Builder in your browser:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">CerebroNexus</span><span class="fu">::</span><span class="fu"><a href="reference/launchCerebroBuilder.html">launchCerebroBuilder</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>Add your data files, choose the groups and content, and build a <code>.crb</code> file or a standalone App. See <a href="https://www.mheming.com/CerebroNexus/articles/build_a_data_set_by_pointing.html">Build a data set without writing code</a>.</p>
+<p>Add your data files, choose the groups and content, and build a <code>.crb</code> file or a standalone App. On a spatial slide with several tissues, draw a shape around the tissue to keep (“Draw subset” in the Spatial alignment card) and the CRB holds only its cells. See <a href="https://www.mheming.com/CerebroNexus/articles/build_a_data_set_by_pointing.html">Build a data set without writing code</a>.</p>
 <p><strong>From a script:</strong></p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.mheming.com/CerebroNexus/">CerebroNexus</a></span><span class="op">)</span></span>
@@ -214,6 +224,17 @@
 <h2 id="about">About<a class="anchor" aria-label="anchor" href="#about"></a>
 </h2>
 <p>CerebroNexus began as a fork of <a href="https://github.com/romanhaa/cerebroApp" class="external-link">cerebroApp</a> by Roman Hillje and has since evolved with substantial new features and active development by <a href="https://github.com/mihem" class="external-link">mihem</a> and <a href="https://github.com/duocang" class="external-link">Xuesong Wang</a>. Automated tests run in a reproducible Nix environment.</p>
+</div>
+<div class="section level2">
+<h2 id="id_3-run-local-demo-datasets-run-demor">3. Run local demo datasets (<code>run-demo.R</code>)<a class="anchor" aria-label="anchor" href="#id_3-run-local-demo-datasets-run-demor"></a>
+</h2>
+<p>From a repository checkout, <code>run-demo.R</code> downloads real large and multi-section datasets, prepares official Builder inputs, generates Viewer <code>.crb</code> files (<code>source/</code> → <code>builder/</code> → <code>viewer/</code>), and launches the Viewer or Builder:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="ex">Rscript</span> run-demo.R <span class="at">--list</span>                         <span class="co"># list all 12 demos &amp; active data directory</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="ex">Rscript</span> run-demo.R <span class="at">--help</span>                         <span class="co"># show all options</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="ex">Rscript</span> run-demo.R <span class="at">--data</span><span class="op">=</span>1m <span class="at">--data-dir</span><span class="op">=</span>D:/data/large-examples  <span class="co"># prepare 1.3M mouse brain and open Viewer</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="ex">Rscript</span> run-demo.R <span class="at">--data</span><span class="op">=</span>dlpfc <span class="at">--stage</span><span class="op">=</span>builder <span class="at">--data-dir</span><span class="op">=</span>D:/data/large-examples  <span class="co"># prepare Builder input only</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="ex">Rscript</span> run-demo.R <span class="at">--data</span><span class="op">=</span>dlpfc <span class="at">--app</span><span class="op">=</span>builder <span class="at">--data-dir</span><span class="op">=</span>D:/data/large-examples  <span class="co"># prepare Builder input and open Builder UI</span></span></code></pre></div>
+<p>The data takes up to about 160 GB and has no default location: pass <code>--data-dir</code>, or set <code>CEREBRO_DATA_DIR</code> (or <code>CEREBRO_LARGE_CACHE</code>) in <code>~/.Renviron</code> to share downloaded datasets across checkouts. See <code>data-raw/external/README.md</code> in the repository for the full dataset table and directory layout.</p>
 </div>
 <div class="section level2">
 <h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>

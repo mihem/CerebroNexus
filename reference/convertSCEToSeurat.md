@@ -24,7 +24,7 @@ convertSCEToSeurat(
 
 - object:
 
-  A SingleCellExperiment.
+  A SingleCellExperiment or SpatialExperiment.
 
 - main_assay:
 
@@ -47,9 +47,11 @@ A Seurat object.
 ## Details
 
 The expression matrix is placed by what it holds: a `counts` assay
-becomes the `counts` layer and `logcounts` the `data` layer. Without
-those, the first assay (an AnnData `X`) is used as `counts` when it
-holds whole numbers and as `data` otherwise.
+becomes the `counts` layer and `logcounts` the `data` layer; when there
+is a `counts` assay and no `logcounts`, an `X` assay of non-integer
+values (the log-normalised values scanpy keeps in `X`) is the `data`
+layer. Without those, the first assay (an AnnData `X`) is used as
+`counts` when it holds whole numbers and as `data` otherwise.
 
 Spatial coordinates (`reducedDim(object, "spatial")`) become one Seurat
 spatial image (a FOV of cell centroids) per tissue section, named after
@@ -64,6 +66,14 @@ section in `@misc$cerebro_source_images` (not in
 `cerebro_spatial_images`, which the export would embed in the `.crb`).
 The Builder takes them from there and attaches them to their sections as
 separate image files, placed at the extent their scale factor gives.
+
+A SpatialExperiment (for example from
+[`SpatialExperiment::read10xVisium()`](https://rdrr.io/pkg/SpatialExperiment/man/read10xVisium.html))
+is read the same way: its `spatialCoords()` are the coordinates and its
+`sample_id` the section, and for Visium the pictures of `imgData()` are
+the section pictures, placed by their `scaleFactor`. Visium coordinates
+are full-resolution pixels (column, row) and are put in the frame of the
+pictures: `(column, -row)`.
 
 ## Examples
 

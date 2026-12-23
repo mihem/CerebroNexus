@@ -6,9 +6,9 @@ This is an end-to-end, reproducible walk-through of the **Trekker**
 page: what the data is, where it comes from, what is inside the
 download, and exactly how the shipped demo `.crb` is built from it.
 Every code block is the real build recipe (it lives in
-`data-raw/build_trekker_demo.R`); it is shown with `eval = FALSE`
-because the raw input is a multi-gigabyte, access-gated vendor bundle,
-not something a vignette can fetch.
+`data-raw/bundled/trekker.R`); it is shown with `eval = FALSE` because
+the raw input is a multi-gigabyte, access-gated vendor bundle, not
+something a vignette can fetch.
 
 **The Trekker demo is real measured data** — down-sampled, but not
 invented. So this guide is also, unavoidably, a guide to reading it
@@ -112,8 +112,8 @@ discrepancy is visible rather than hidden.
 
 ## Build the demo .crb
 
-The rest of this section is `data-raw/build_trekker_demo.R`, narrated.
-It needs `Seurat`, `Matrix`, the `magick` and `base64enc` packages
+The rest of this section is `data-raw/bundled/trekker.R`, narrated. It
+needs `Seurat`, `Matrix`, the `magick` and `base64enc` packages
 (build-time only), and the in-tree CerebroNexus (for the new `trekker`
 slot on `Cerebro`).
 
@@ -276,17 +276,17 @@ expression matrix’s internal column order.
 \
 `crb`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``"inst/extdata/examples/demo_trekker.crb"``)`\
 `crb``$``addTrekker``(``trekker``)`\
-[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/demo_gene_panel.R"``)`\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/bundled/gene_panel.R"``)`\
 `save_demo_crb``(``crb``, ``"inst/extdata/examples/demo_trekker.crb"``)`
 
 The whole build is one command:
 
 \
-`# TREKKER_OUTPUT_DIR=/path/.../output Rscript data-raw/build_trekker_demo.R`\
+`# TREKKER_OUTPUT_DIR=/path/.../output Rscript data-raw/bundled/trekker.R`\
 `# -> inst/extdata/examples/demo_trekker.crb  (2,536 nuclei x 100 genes,`\
 `#                                         50 embedded evidence images)`\
 `# The shipped file is then cut to 1,000 nuclei x 100 genes with`\
-`# data-raw/subsample_demos.R.`
+`# data-raw/bundled/subsample.R.`
 
 ## Load it in the app
 
@@ -344,7 +344,7 @@ I](img/trekker_data_qc.png)
 - The demo is a **down-sampled subset** of one reaction, shown so the
   page works out of the box — not a biological result to read off.
 
-See `data-raw/trekker.md` for the full design notes and
+See `data-raw/bundled/docs/trekker.md` for the full design notes and
 `data-raw/DATASETS.md` for the one-line provenance entry. For the
 **Spatial** tab and for preparing other spatial data, such as Xenium or
 Visium, see [Spatial Transcriptomics

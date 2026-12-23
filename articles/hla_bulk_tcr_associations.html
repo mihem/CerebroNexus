@@ -42,7 +42,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -218,23 +218,22 @@ and <code>hla_long</code>, and shows each one.</p>
 distributed as <code>pubtcrs_data_v1.tgz</code> on Zenodo record <a href="https://zenodo.org/records/1248193" class="external-link">1248193</a>. It holds 630
 donors’ real HLA typing, roughly 11 million public TCRβ chains, and the
 paper’s own table of HLA-associated receptors.
-<code>data-raw/build_hla_tcr_bulk_demo.R</code> in the repository
-downloads and assembles all of it into a <code>.crb</code> — it is kept
-as a working, runnable pipeline even though the resulting object is no
-longer shipped:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># ~349 MB download; see data-raw/build_hla_tcr_bulk_demo.R for the full pipeline</span></span>
+<code>data-raw/bundled/hla_tcr_bulk.R</code> in the repository downloads
+and assembles all of it into a <code>.crb</code> — it is kept as a
+working, runnable pipeline even though the resulting object is no longer
+shipped:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="co"># ~349 MB download; see data-raw/bundled/hla_tcr_bulk.R for the full pipeline</span></span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>mkdir <span class="sc">-</span>p data<span class="sc">-</span>raw<span class="sc">/</span>pubtcrs</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>curl <span class="sc">-</span>fL <span class="sc">-</span>o data<span class="sc">-</span>raw<span class="sc">/</span>pubtcrs<span class="sc">/</span>pubtcrs_data_v1.tgz \</span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="st">"https://zenodo.org/api/records/1248193/files/pubtcrs_data_v1.tgz/content"</span></span>
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>tar xzf data<span class="sc">-</span>raw<span class="sc">/</span>pubtcrs<span class="sc">/</span>pubtcrs_data_v1.tgz <span class="sc">-</span>C data<span class="sc">-</span>raw<span class="sc">/</span>pubtcrs</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co"># then: Rscript data-raw/build_hla_tcr_bulk_demo.R</span></span></code></pre></div>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co"># then: Rscript data-raw/bundled/hla_tcr_bulk.R</span></span></code></pre></div>
 <div class="section level4">
 <h4 id="what-the-raw-data-looks-like">What the raw data looks like<a class="anchor" aria-label="anchor" href="#what-the-raw-data-looks-like"></a>
 </h4>
-<p>The build (<code>data-raw/build_hla_tcr_bulk_demo.R</code>) reads
-three plain-text files out of <code>pubtcrs_data/</code>. Seeing their
-shape makes clear where each field of the <code>.crb</code> comes
-from.</p>
+<p>The build (<code>data-raw/bundled/hla_tcr_bulk.R</code>) reads three
+plain-text files out of <code>pubtcrs_data/</code>. Seeing their shape
+makes clear where each field of the <code>.crb</code> comes from.</p>
 <p><code>HLA_features.txt</code> — one line per allele, listing the
 <em>indices</em> of the donors who carry it. The build inverts this into
 donor → alleles, so a donor’s genotype is the set of alleles whose lists
@@ -593,7 +592,7 @@ data to an interactive app</a> — the single-cell workflow (Seurat →
 single-cell TCR demo, end to end</a> — how the shipped single-cell HLA
 demo is built from public 10x data.</li>
 <li>
-<code>data-raw/build_hla_tcr_bulk_demo.R</code> — the real pubtcrs →
+<code>data-raw/bundled/hla_tcr_bulk.R</code> — the real pubtcrs →
 <code>.crb</code> pipeline.</li>
 <li>
 <code>data-raw/DATASETS.md</code> — provenance for the shipped HLA

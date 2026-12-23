@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -282,7 +282,13 @@ image paths or descriptors of the form <code>list(path = ..., bounds = ...)</cod
 Supported file extensions are png, jpg, jpeg, and svg. Missing bounds are
 derived from the exported x/y coordinate range. An object whose
 <code>@images</code> hold a Seurat v4 <code>VisiumV1</code> image is rejected;
-rebuild it as <code>VisiumV2</code> with <code><a href="https://satijalab.org/seurat/reference/Load10X_Spatial.html" class="external-link">Seurat::Load10X_Spatial()</a></code>.</p></dd>
+rebuild it as <code>VisiumV2</code> with <code><a href="https://satijalab.org/seurat/reference/Load10X_Spatial.html" class="external-link">Seurat::Load10X_Spatial()</a></code>. A
+<code>VisiumV2</code> slice is exported with its spots as (column, minus row) of
+the full-resolution picture, and with the picture it holds placed by the
+scale factor that fits its spots, unless pictures are given here.
+Supply declared bounds in slide pixels (rows increasing downwards).
+Export negates and swaps the y bounds to match the spots. Rotation or
+rescaling skips the automatic picture and its native pixel frame.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -390,19 +396,19 @@ genotype is never mistaken for a directly typed one.</p>
 <span class="r-in"><span>    verbose <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] expression_matrix_mode = "auto": 80 cells, so "embedded".</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Initializing Cerebro object...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Adding expression data (embedded)...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Collecting available meta data...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Extracting all meta data columns...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Extracting dimensional reductions...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Will export the following dimensional reductions: umap</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Extracting marker genes table...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] No trajectories to extract...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Checking for spatial data...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Overview of Cerebro object:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] expression_matrix_mode = "auto": 80 cells, so "embedded".</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Initializing Cerebro object...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Adding expression data (embedded)...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Collecting available meta data...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Extracting all meta data columns...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Extracting dimensional reductions...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Will export the following dimensional reductions: umap</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Extracting marker genes table...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] No trajectories to extract...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Checking for spatial data...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Overview of Cerebro object:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> class: Cerebro</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.27</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.6.0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: PBMC</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> organism: hg</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of analysis: </span>
@@ -422,8 +428,8 @@ genotype is never mistaken for a directly typed one.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Immune repertoire:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> HLA typing: none</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Spatial data:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Saving Cerebro object to: /tmp/nix-shell-4176-2404840715/RtmpnBra40/pbmc_Seurat.crb</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:38] Done!</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Saving Cerebro object to: /tmp/nix-shell-4386-4132970942/Rtmpg5wAGb/pbmc_Seurat.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:03] Done!</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

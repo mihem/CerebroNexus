@@ -33,7 +33,7 @@ convertSCEToCerebro, or to any other tool that reads SCE."><meta property="og:im
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -259,9 +259,14 @@ files). Leave <code>FALSE</code>.</p></dd>
     each with its image as an embedded PNG and its extent in spot-coordinate
     space: spot coordinates (<code>obsm["spatial"]</code>) are full-resolution
     pixels and an image is the full-resolution picture scaled by its
-    <code>tissue_*_scalef</code>, so it covers <code>[0, width/scale]</code> by
-    <code>[0, height/scale]</code>. The image keeps its own orientation (row 0 on
-    top); flip it for display in the Spatial tab, as for Seurat objects.</p></li>
+    <code>tissue_*_scalef</code>. Pixel rows count downwards while the Viewer
+    draws y upwards, so when the file has Visium scale factors the spot
+    coordinates are read as <code>(pxl_col, -pxl_row)</code> and an image covers
+    <code>[0, width/scale]</code> by <code>[-height/scale, 0]</code>. Spots and image
+    then line up without any flip, the right way up, and
+    <code>metadata(sce)$spatial_coordinate_frame</code> is
+    <code>"pixels_y_negated"</code> (<code><a href="exportToH5ad.html">exportToH5ad</a></code> writes the pixel
+    rows back).</p></li>
 </ul><p>Sparse <code>X</code> (CSR or CSC) and dense <code>X</code> are supported. A CSR matrix
 is used as it is, because the CSR of cells x genes is the CSC of genes x
 cells. Other <code>uns</code>, <code>obsp</code>, <code>varm</code> and <code>varp</code> content is
@@ -291,23 +296,23 @@ not read.</p>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Calculating most expressed genes and mean expression for each group...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Processing group: sample</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Most expressed genes and mean expression calculation completed.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] expression_matrix_mode = "auto": 1,000 cells, so "embedded".</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Initializing Cerebro object...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Adding expression data (embedded)...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Collecting available meta data...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Extracting all meta data columns...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Extracting dimensional reductions...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Will export the following dimensional reductions: UMAP</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Extracting tables of most expressed genes...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Extracting tables of mean expression...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Extracting marker genes table...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Overview of Cerebro object:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Calculating most expressed genes and mean expression for each group...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Processing group: sample</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Most expressed genes and mean expression calculation completed.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] expression_matrix_mode = "auto": 1,000 cells, so "embedded".</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Initializing Cerebro object...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Adding expression data (embedded)...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Collecting available meta data...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Extracting all meta data columns...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Extracting dimensional reductions...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Will export the following dimensional reductions: UMAP</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Extracting tables of most expressed genes...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Extracting tables of mean expression...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Extracting marker genes table...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Overview of Cerebro object:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> class: Cerebro</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.5.27</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> exporter package version: 8.6.0</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> experiment name: SingleCellExperiment</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> organism: Human</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> date of analysis: </span>
@@ -328,8 +333,8 @@ not read.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Immune repertoire:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> HLA typing: none</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Spatial data:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Saving Cerebro object to: /tmp/nix-shell-4176-2404840715/RtmpnBra40/output/cerebro_SingleCellExperiment.crb</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> [11:59:49] Done!</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Saving Cerebro object to: /tmp/nix-shell-4386-4132970942/Rtmpg5wAGb/output/cerebro_SingleCellExperiment.crb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> [12:37:19] Done!</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Successfully exported: cerebro_SingleCellExperiment.crb</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>

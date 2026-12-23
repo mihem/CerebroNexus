@@ -280,8 +280,8 @@ host/browser versions and artifact checksums with every new output, and
 save new runs outside the recorded-data directory.
 
 The million-cell and Ren demo data used by `run-demo.R` are prepared by
-the scripts in `data-raw/large-demo/` of a CerebroNexus checkout. For
-the mouse preparation, allow at least 16 GiB free disk for the recorded
+the scripts in `data-raw/external/` of a CerebroNexus checkout. For the
+mouse preparation, allow at least 16 GiB free disk for the recorded
 artifact layout, additional space for parallel backends/outputs, and
 tens of minutes or longer depending on hardware and downloads. The
 source alone is about 3.93 GiB. Full Ren preparation has separate large
@@ -289,11 +289,9 @@ download/storage costs; inspect the preparation script and available
 disk before starting it. Do not use an arbitrary memory limit or a
 historical completion time as a guarantee.
 
-\
-[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/large-demo/download_helpers.R"``)`\
-[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/large-demo/prepare_viewer_1m_data.R"``)`\
-`pkgload``::`[`load_all`](https://pkgload.r-lib.org/reference/load_all.html)`(``"."``)`\
-`crb`` ``<-`` ``prepareViewer1mBenchmarkData``(``)`
+``` bash
+Rscript run-demo.R --data=1m --stage=viewer --data-dir=/path/to/large-examples
+```
 
 Preserve raw rounds, source identities, failed observations and limits;
 never replace them with a single favorable timing.

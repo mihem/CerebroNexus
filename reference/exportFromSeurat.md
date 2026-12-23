@@ -192,6 +192,13 @@ exportFromSeurat(
   `@images` hold a Seurat v4 `VisiumV1` image is rejected; rebuild it as
   `VisiumV2` with
   [`Seurat::Load10X_Spatial()`](https://satijalab.org/seurat/reference/Load10X_Spatial.html).
+  A `VisiumV2` slice is exported with its spots as (column, minus row)
+  of the full-resolution picture, and with the picture it holds placed
+  by the scale factor that fits its spots, unless pictures are given
+  here. Supply declared bounds in slide pixels (rows increasing
+  downwards). Export negates and swaps the y bounds to match the spots.
+  Rotation or rescaling skips the automatic picture and its native pixel
+  frame.
 
 - verbose:
 
@@ -294,19 +301,19 @@ if (requireNamespace("Seurat", quietly = TRUE)) {
     verbose = TRUE
   )
 }
-#> [11:59:38] expression_matrix_mode = "auto": 80 cells, so "embedded".
-#> [11:59:38] Initializing Cerebro object...
-#> [11:59:38] Adding expression data (embedded)...
-#> [11:59:38] Collecting available meta data...
-#> [11:59:38] Extracting all meta data columns...
-#> [11:59:38] Extracting dimensional reductions...
-#> [11:59:38] Will export the following dimensional reductions: umap
-#> [11:59:38] Extracting marker genes table...
-#> [11:59:38] No trajectories to extract...
-#> [11:59:38] Checking for spatial data...
-#> [11:59:38] Overview of Cerebro object:
+#> [12:37:03] expression_matrix_mode = "auto": 80 cells, so "embedded".
+#> [12:37:03] Initializing Cerebro object...
+#> [12:37:03] Adding expression data (embedded)...
+#> [12:37:03] Collecting available meta data...
+#> [12:37:03] Extracting all meta data columns...
+#> [12:37:03] Extracting dimensional reductions...
+#> [12:37:03] Will export the following dimensional reductions: umap
+#> [12:37:03] Extracting marker genes table...
+#> [12:37:03] No trajectories to extract...
+#> [12:37:03] Checking for spatial data...
+#> [12:37:03] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.5.27
+#> exporter package version: 8.6.0
 #> experiment name: PBMC
 #> organism: hg
 #> date of analysis: 
@@ -326,7 +333,7 @@ if (requireNamespace("Seurat", quietly = TRUE)) {
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [11:59:38] Saving Cerebro object to: /tmp/nix-shell-4176-2404840715/RtmpnBra40/pbmc_Seurat.crb
-#> [11:59:38] Done!
+#> [12:37:03] Saving Cerebro object to: /tmp/nix-shell-4386-4132970942/Rtmpg5wAGb/pbmc_Seurat.crb
+#> [12:37:03] Done!
 # }
 ```

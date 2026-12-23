@@ -86,23 +86,23 @@ as cleaned by DeWitt et al. (*eLife* 2018), distributed as
 `pubtcrs_data_v1.tgz` on Zenodo record
 [1248193](https://zenodo.org/records/1248193). It holds 630 donors’ real
 HLA typing, roughly 11 million public TCRβ chains, and the paper’s own
-table of HLA-associated receptors. `data-raw/build_hla_tcr_bulk_demo.R`
-in the repository downloads and assembles all of it into a `.crb` — it
-is kept as a working, runnable pipeline even though the resulting object
-is no longer shipped:
+table of HLA-associated receptors. `data-raw/bundled/hla_tcr_bulk.R` in
+the repository downloads and assembles all of it into a `.crb` — it is
+kept as a working, runnable pipeline even though the resulting object is
+no longer shipped:
 
 ``` r
-# ~349 MB download; see data-raw/build_hla_tcr_bulk_demo.R for the full pipeline
+# ~349 MB download; see data-raw/bundled/hla_tcr_bulk.R for the full pipeline
 mkdir -p data-raw/pubtcrs
 curl -fL -o data-raw/pubtcrs/pubtcrs_data_v1.tgz \
   "https://zenodo.org/api/records/1248193/files/pubtcrs_data_v1.tgz/content"
 tar xzf data-raw/pubtcrs/pubtcrs_data_v1.tgz -C data-raw/pubtcrs
-# then: Rscript data-raw/build_hla_tcr_bulk_demo.R
+# then: Rscript data-raw/bundled/hla_tcr_bulk.R
 ```
 
 #### What the raw data looks like
 
-The build (`data-raw/build_hla_tcr_bulk_demo.R`) reads three plain-text
+The build (`data-raw/bundled/hla_tcr_bulk.R`) reads three plain-text
 files out of `pubtcrs_data/`. Seeing their shape makes clear where each
 field of the `.crb` comes from.
 
@@ -432,7 +432,7 @@ key is `v_gene+cdr3` rather than CDR3 alone.
 - [A real antigen-selected single-cell TCR demo, end to
   end](https://www.mheming.com/CerebroNexus/articles/hla_tcr_antigen_selected.md)
   — how the shipped single-cell HLA demo is built from public 10x data.
-- `data-raw/build_hla_tcr_bulk_demo.R` — the real pubtcrs → `.crb`
+- `data-raw/bundled/hla_tcr_bulk.R` — the real pubtcrs → `.crb`
   pipeline.
 - `data-raw/DATASETS.md` — provenance for the shipped HLA demo, and for
   the two demos this package no longer ships.

@@ -5,7 +5,7 @@
 It records, step by step, how `demo_hla_tcr_dextramer.crb` is built from
 public 10x Genomics data: what is downloaded, what each processing step
 changes, and what the object finally declares. Every code chunk is the
-real pipeline, taken from `data-raw/build_hla_tcr_dextramer_demo.R`; the
+real pipeline, taken from `data-raw/bundled/hla_tcr_dextramer.R`; the
 chunks are not evaluated when the vignette builds, because the raw
 inputs are ~1.6 GB.
 
@@ -28,8 +28,8 @@ real bulk TCRβ cohort. Both are gone: CerebroNexus is a single-cell
 application, and a demo that is neither real nor single-cell earns its
 place only if nothing better exists. This one is both, so it replaces
 them. Their build pipelines remain in `data-raw/` (see
-`data-raw/hla.md`) if you want to reproduce them, and the bulk workflow
-now lives in [its own
+`data-raw/bundled/docs/hla.md`) if you want to reproduce them, and the
+bulk workflow now lives in [its own
 guide](https://www.mheming.com/CerebroNexus/articles/hla_bulk_tcr_associations.md)
 as *bring your own cohort*.
 
@@ -110,7 +110,7 @@ Three files per donor are used:
 Or in one line:
 
 ``` bash
-Rscript data-raw/build_hla_tcr_dextramer_demo.R
+Rscript data-raw/bundled/hla_tcr_dextramer.R
 ```
 
 ## The TCR, step by step
@@ -409,7 +409,7 @@ cells that are thrown away, and only the variable genes are shipped.
 `  lineage_column ``=`` ``"cell_type"``   ``# declared, so the app never has to guess`\
 `)`\
 `crb``$``addHLATyping``(``donor_typing``, source_type ``=`` ``"genotyped"``, ``...``)`\
-[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/demo_gene_panel.R"``)`\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/bundled/gene_panel.R"``)`\
 `save_demo_crb``(``crb``, ``"inst/extdata/examples/demo_hla_tcr_dextramer.crb"``)`
 
 ### The declared contracts, and why each one
@@ -434,7 +434,7 @@ it measures is an **assertion**. Only if all of them hold does the
 staged file replace the shipped `.crb`:
 
 \
-[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/demo_gene_panel.R"``)`\
+[`source`](https://rdrr.io/r/base/source.html)`(``"data-raw/bundled/gene_panel.R"``)`\
 `save_demo_crb``(``crb``, ``staged``)`\
 `check`` ``<-`` `[`readCerebro`](https://www.mheming.com/CerebroNexus/reference/readCerebro.md)`(``staged``)`\
 \

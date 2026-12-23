@@ -37,7 +37,7 @@ category colours), which the export reads from @misc."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.5.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -124,7 +124,7 @@ category colours), which the export reads from <code>@misc</code>.</p>
 
 
 <dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
-<dd><p>A SingleCellExperiment.</p></dd>
+<dd><p>A SingleCellExperiment or SpatialExperiment.</p></dd>
 
 
 <dt id="arg-main-assay">main_assay<a class="anchor" aria-label="anchor" href="#arg-main-assay"></a></dt>
@@ -148,7 +148,9 @@ antibody counts <code>"ADT"</code>) whose features are added to the assay as
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The expression matrix is placed by what it holds: a <code>counts</code> assay becomes
-the <code>counts</code> layer and <code>logcounts</code> the <code>data</code> layer. Without those, the first
+the <code>counts</code> layer and <code>logcounts</code> the <code>data</code> layer; when there is a <code>counts</code>
+assay and no <code>logcounts</code>, an <code>X</code> assay of non-integer values (the
+log-normalised values scanpy keeps in <code>X</code>) is the <code>data</code> layer. Without those, the first
 assay (an AnnData <code>X</code>) is used as <code>counts</code> when it holds whole numbers and as
 <code>data</code> otherwise.</p>
 <p>Spatial coordinates (<code>reducedDim(object, "spatial")</code>) become one Seurat
@@ -163,6 +165,12 @@ in <code>@misc$cerebro_source_images</code> (not in <code>cerebro_spatial_images
 export would embed in the <code>.crb</code>). The Builder takes them from there and
 attaches them to their sections as separate image files, placed at the extent
 their scale factor gives.</p>
+<p>A SpatialExperiment (for example from <code><a href="https://rdrr.io/pkg/SpatialExperiment/man/read10xVisium.html" class="external-link">SpatialExperiment::read10xVisium()</a></code>)
+is read the same way: its <code>spatialCoords()</code> are the coordinates and its
+<code>sample_id</code> the section, and for Visium the pictures of <code>imgData()</code> are the
+section pictures, placed by their <code>scaleFactor</code>. Visium coordinates are
+full-resolution pixels (column, row) and are put in the frame of the
+pictures: <code>(column, -row)</code>.</p>
     </div>
 
     <div class="section level2">
