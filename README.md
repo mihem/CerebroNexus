@@ -133,7 +133,8 @@ No Python is needed to read AnnData or SpatialData; see the vignette
 
 ## About
 
-CerebroNexus began as a fork of [cerebroApp](https://github.com/romanhaa/cerebroApp) by Roman Hillje and has since evolved with substantial new features and active development by [mihem](https://github.com/mihem) and [Xuesong Wang](https://github.com/duocang).
+CerebroNexus is developed by [Michael Heming](https://github.com/mihem) and [Xuesong Wang](https://github.com/duocang).
+It started as a fork of [cerebroApp](https://github.com/romanhaa/cerebroApp) by Roman Hillje ([Hillje et al. 2020](https://doi.org/10.1093/bioinformatics/btz877)), but has since been almost completely rewritten and greatly extended.
 Automated tests run in a reproducible Nix environment.
 
 ## License

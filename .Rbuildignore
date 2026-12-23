@@ -10,6 +10,7 @@
 ^\.sisyphus$
 ^\.superpowers$
 LICENSE.md
+^CITATION\.cff$
 TODO.md
 ^create_env\.R$
 ^default\.nix$
