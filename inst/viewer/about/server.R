@@ -63,7 +63,7 @@ output[["about"]] <- renderText({
     <a href="https://github.com/romanhaa/cerebroApp" target="_blank" rel="noopener noreferrer">cerebroApp</a>
     by Roman Hillje
     (<a href="https://doi.org/10.1093/bioinformatics/btz877" target="_blank" rel="noopener noreferrer">Hillje et al. 2020</a>), but has since been almost completely rewritten
-    and greatly extended; only a small part of the original code remains.<br>
+    and greatly extended.<br>
     <br>
     <b>',
     ico("fas fa-link", "green"),
