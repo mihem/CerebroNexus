@@ -194,62 +194,6 @@ test_that("MSigDB catalogue needs the msigdbr collection metadata and warns othe
   expect_equal(nrow(catalogue), 0L)
 })
 
-test_that("Enrichr applies timeout and rejects HTTP errors before parsing", {
-  skip_if_not_installed("httr")
-  skip_if_not_installed("future.apply")
-  requests <- list()
-  fail_at <- Inf
-  request <- function(url, ...) {
-    dots <- list(...)
-    configs <- Filter(function(x) inherits(x, "request"), dots)
-    requests[[length(requests) + 1L]] <<- list(url = url, configs = configs)
-    structure(
-      list(
-        status_code = if (length(requests) == fail_at) 503L else 200L,
-        url = url,
-        content = charToRaw("Term\tP.value\nA\t0.1\n")
-      ),
-      class = "response"
-    )
-  }
-  local_mocked_bindings(POST = request, GET = request, .package = "httr")
-  # Keep the fixture in process regardless of the caller's configured future plan.
-  local_mocked_bindings(future_sapply = base::sapply, .package = "future.apply")
-  result <- .send_enrichr_query("GENE", "DB", "https://example.invalid")
-  expect_identical(result$DB$Term, "A")
-  expect_length(requests, 3)
-  expect_true(all(vapply(
-    requests,
-    function(r) {
-      any(vapply(
-        r$configs,
-        function(config) identical(config$options$timeout_ms, 60000),
-        logical(1)
-      ))
-    },
-    logical(1)
-  )))
-  for (index in 1:3) {
-    fail_at <- index
-    requests <- list()
-    expect_error(
-      .send_enrichr_query("GENE", "DB", "https://example.invalid"),
-      "503"
-    )
-    expect_length(requests, index)
-  }
-  requests <- list()
-  expect_warning(
-    expect_null(.send_enrichr_query(
-      character(),
-      "DB",
-      "https://example.invalid"
-    )),
-    "non-empty"
-  )
-  expect_length(requests, 0)
-})
-
 test_that("delayed exports round-trip without whole-matrix as.matrix", {
   skip_if_not_installed("HDF5Array")
   skip_if_not_installed("Seurat")

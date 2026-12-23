@@ -2,7 +2,7 @@
 % Please edit documentation in R/getEnrichedPathways.R
 \name{getEnrichedPathways}
 \alias{getEnrichedPathways}
-\title{Get enriched pathways based on marker genes from EnrichR.}
+\title{Get enriched pathways based on marker genes from Enrichr.}
 \usage{
 getEnrichedPathways(
   object,
@@ -29,13 +29,14 @@ every group level of every grouping variable. Defaults to "cerebro_seurat".}
 newest GO, KEGG, Reactome, WikiPathways and MSigDB Hallmark libraries plus
 the human and mouse gene atlases. WikiPathways is the human library; for
 mouse data, \code{'WikiPathways_2024_Mouse'} can be given instead. See
-\url{https://maayanlab.cloud/Enrichr/#libraries} or
-\code{enrichR::listEnrichrDbs()} for the available libraries.}
+\url{https://maayanlab.cloud/Enrichr/#libraries} for the available
+libraries.}
 
 \item{adj_p_cutoff}{Cut-off for adjusted p-value of enriched pathways;
 defaults to 0.05,}
 
-\item{max_terms}{Save only first n entries of each database; defaults to 100.}
+\item{max_terms}{Save only first n entries of each database (more if entries
+have the same adjusted p-value as the last one); defaults to 100.}
 
 \item{URL_API}{URL to send requests to (Enrichr API). Allows to overwrite
 default URL with an alternative taken from the Enrichr website in case the
@@ -47,8 +48,10 @@ Seurat object with Enrichr results for all provided grouping variables,
 stored in \code{object@misc$enriched_pathways$<marker_genes_input>_enrichr}
 }
 \description{
-This function uses the enrichR API to look for enriched pathways in marker
-gene sets of all available grouping variables.
+This function uses the web service Enrichr to look for enriched pathways in
+marker gene sets of all available grouping variables. If Enrichr cannot be
+reached or keeps refusing requests, the function tries again a few times and
+then stops with an error.
 }
 \examples{
 if (interactive() && requireNamespace("SeuratObject", quietly = TRUE)) {
