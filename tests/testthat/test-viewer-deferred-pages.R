@@ -87,9 +87,12 @@ test_that("deferred pages only call eager or same-page functions", {
     server_lines <- readLines(file.path(viewer, page, "server.R"), warn = FALSE)
     sourced <- unlist(regmatches(
       server_lines,
-      gregexpr("/viewer/[a-z_]+/[A-Za-z_]+\\.R", server_lines)
+      gregexpr(
+        "(/|cerebro_root_path\\(\")viewer/[a-z_]+/[A-Za-z_]+\\.R",
+        server_lines
+      )
     ))
-    files <- c(files, file.path(viewer, sub("^/viewer/", "", sourced)))
+    files <- c(files, file.path(viewer, sub("^.*viewer/", "", sourced)))
     files[!normalizePath(files) %in% normalizePath(eager_files)]
   })
   names(page_files) <- pages

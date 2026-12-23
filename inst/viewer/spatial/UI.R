@@ -119,29 +119,7 @@ tab_spatial <- tabItem(
       width = 12,
       offset = 0,
       class = "cerebro-viz-col",
-      div(
-        class = "spatial-viz-surface",
-        conditionalPanel(
-          condition = paste(
-            "input.spatial_projection_plot_type == 'ImageFeaturePlot' &&",
-            "!!input.spatial_projection_feature_to_display &&",
-            "!(input.spatial_projection_sections && input.spatial_projection_sections.length > 1)"
-          ),
-          tags$div(
-            class = "spatial-moran-overlay",
-            tags$strong("Moran's I:"),
-            textOutput("spatial_projection_morans_i", inline = TRUE),
-            actionLink(
-              "spatial_projection_morans_i_info",
-              label = NULL,
-              icon = icon("circle-info"),
-              title = "What is Moran's I?",
-              style = "color: #999;"
-            )
-          )
-        ),
-        cerebroCellViewOutput("spatial_projection")
-      )
+      cerebroCellViewOutput("spatial_projection")
     )
   ),
   uiOutput("spatial_selected_cells_plot_UI"),

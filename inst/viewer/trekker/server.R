@@ -12,11 +12,76 @@
 ## side-effect-free file so they can be unit-tested; source it here so the
 ## bare-name calls below resolve at runtime (packaged or via runApp('inst')).
 source(cerebro_root_path("viewer/trekker/helpers.R"), local = TRUE)
+## Linked views' builders: cv_build_trekker() makes this page's insights too.
+source(cerebro_root_path("viewer/coordinated_views/bundle.R"), local = TRUE)
 
 trekker_slot <- reactive({
   req(data_set())
   data_set()$getTrekker()
 })
+
+## What "Trekker insights" and "Spatial mapping" show, in the order of this
+## page's cells. NULL (both stay hidden) if the slot cannot be read that way.
+trekker_details <- reactive({
+  tk <- req(trekker_slot())
+  built <- tryCatch(
+    cv_build_trekker(tk, as.character(tk$barcodes)),
+    error = function(error) NULL
+  )
+  if (is.null(built)) {
+    return(NULL)
+  }
+  deferred <- cv_defer_assets(
+    list(trekker = built$bundle),
+    evidence_key = "trekker-page-evidence:"
+  )
+  list(
+    extra = list(trekker = deferred$value$trekker, fields = built$fields),
+    pictures = deferred$assets
+  )
+})
+
+## The details for a frame: in full until the browser says that it holds those
+## of this data set, then a note to use them. They are about a third of a frame
+## and stay the same when the colouring changes.
+trekker_frame_extra <- function(dataset_context) {
+  held <- isolate(input[["trekker_details_held"]])
+  if (
+    is.list(held) &&
+      viewerDatasetContextEqual(held$dataset_context, dataset_context)
+  ) {
+    return(list(trekker_held = TRUE))
+  }
+  trekker_details()$extra %||% list()
+}
+
+## The positioning evidence of one nucleus, when its card is opened. Linked
+## views answers the same request for its own keys.
+observeEvent(
+  input[["coordviews_asset_request"]],
+  {
+    request <- input[["coordviews_asset_request"]]
+    dataset_context <- viewer_loaded_dataset_context()
+    req(
+      is.list(request),
+      viewerDatasetContextEqual(request$dataset_context, dataset_context)
+    )
+    key <- as.character(request$key %||% "")
+    req(length(key) == 1L, startsWith(key, "trekker-page-evidence:"))
+    picture <- req(trekker_details())$pictures[[key]]
+    req(!is.null(picture))
+    session$sendCustomMessage(
+      "coordviews_asset",
+      list(
+        dataset_context = dataset_context,
+        dataset_fingerprint = viewerDatasetIdentity()$fingerprint,
+        key = key,
+        uri = picture
+      )
+    )
+  },
+  ignoreInit = TRUE
+)
 
 trekker_gene_names <- reactive({
   tryCatch(
@@ -301,6 +366,7 @@ observe({
       point_opacity = appearance$point_opacity,
       percentage_cells_to_show = appearance$percentage_cells_to_show
     ),
+    extra = trekker_frame_extra(dataset_context),
     dataset_context = dataset_context
   )
 })

@@ -125,6 +125,20 @@ window.viewerScenarios = {
       ['A', 'A'], 'Empty channels omitted, repeated genes retain channel identity');
     return true;
   },
+  async geneTitle() {
+    // A new gene keeps the panel but not its title: the colours, the legend
+    // and the title all name the gene drawn.
+    const t = viewerTest; t.dataset();
+    const title = () => document.getElementById('cv-title-a').textContent;
+    await t.render({color: [0, 1, 2]}, {color_variable: 'Mbp'}, 'spatial_projection');
+    t.equal(title(), 'Mbp');
+    const canvas = document.getElementById('cv-cv-a');
+    await t.render({color: [2, 1, 0]}, {color_variable: 'Penk'}, 'spatial_projection');
+    t.check(document.getElementById('cv-cv-a') === canvas, 'The panel is reused');
+    t.check(document.getElementById('cv-cbar').textContent.includes('Penk'), 'Legend names the new gene');
+    t.equal(title(), 'Penk', 'Title names the new gene');
+    return true;
+  },
   async geometry() {
     const t=viewerTest;t.dataset();
     for(const [width,height] of [[620,220],[220,620]]) {
@@ -750,6 +764,81 @@ window.viewerScenarios = {
     t.check(JSON.stringify(positions[0])!==JSON.stringify(positions[1]),'Slider actually moves points');
     await t.render();t.resetPaint();control.value=1;window.jQuery(control).trigger('input');await t.settle();
     t.equal(t.arcs().length,0,'Hidden Trekker does not repaint another view');
+    return true;
+  },
+  async trekkerInsights() {
+    const t=viewerTest;t.dataset();
+    const el=id=>document.getElementById(id),section=el('cv-tk-insights');
+    // The Trekker page's slot and button for the section, and its two controls.
+    const slot=document.createElement('div');slot.id='trekker_shared_insights';slot.className='coordviews-page';
+    document.querySelector('[data-cell-view-id="trekker_projection"]').before(slot);
+    const button=document.createElement('button');button.className='cv-tk-insights-toggle';document.body.append(button);
+    for(const id of ['trekker_mode','trekker_gene_pick']) {
+      const select=document.createElement('select');select.id=id;document.body.append(select);
+      window.jQuery(select).selectize({options:[{value:'celltype',text:'Cell type'},{value:'gene',text:'Gene'}]});
+    }
+    const field=(label,v)=>({label,v,min:0,max:1,scale:255,source:'trekker'});
+    const trekker=()=>({conf:[.1,.5,.9],conf_noise:[.9,.5,.1],conf_sb:[10,20,30],evidence:[0,1,0],
+      evidence_deferred:true,evidence_key:'trekker-page-evidence:',
+      qc:{},moran:[{rank:1,gene:'Dgkb',I:.5},{rank:2,gene:'Mbp',I:.25}]});
+    const page=(details,color=[0,1,2],meta={})=>t.render({panels:[{id:'trekker',label:'Spatial',spatial:true,
+      selection_key:['a','b','c'],x:[0,10,20],y:[0,10,0]}],color,group:['X','X','Y']},meta,'trekker_projection',
+      {extra:details==='held'?{trekker_held:true}:details?{trekker:details,fields:{spatial_purity:field('Spatial purity',[0,51,255])}}:{}});
+    const shown=()=>slot.contains(section)&&section.style.display!=='none';
+
+    await page(trekker());
+    t.check(shown(),'The Trekker page shows the section without Linked views');
+    const told=()=>t.requests.filter(r=>r.name==='trekker_details_held');
+    t.equal(told().map(r=>r.value),[{dataset_context:{...t.context}}],'The server is told that the details are here');
+    t.equal(document.querySelectorAll('#cv-tk-morantbl tr').length,2,'Genes in the table');
+    t.check(el('cv-trekker-ctl').style.display!=='none','Its mapping settings are offered');
+    t.check(!section.offsetHeight,'It starts closed');
+    const height=async()=>{window.dispatchEvent(new Event('resize'));await t.settle();return el('cv-cv-a').clientHeight;};
+    const before=await height();
+    button.click();await t.settle();
+    t.check(section.offsetHeight>0&&button.getAttribute('aria-expanded')==='true','The button opens it');
+    t.equal(await height(),before,'The plots keep their size');
+
+    document.querySelector('#cv-tk-morantbl a[data-g="Mbp"]').click();await t.settle();
+    t.equal([el('trekker_mode').value,el('trekker_gene_pick').value],['gene','Mbp'],'Show in plot sets the page');
+
+    // The settings hold when the page is coloured by something else.
+    const dissolve=value=>{el('cv-dissolve').value=value;window.jQuery(el('cv-dissolve')).trigger('input');};
+    dissolve('50');await t.settle();
+    t.equal(t.arcs().length,2,'The least confident nucleus is dissolved');
+    // From here on the frames only refer to the details.
+    await page('held',[2,1,0]);
+    t.check(shown()&&document.querySelectorAll('#cv-tk-morantbl tr').length===2,'The details stay');
+    t.equal(t.arcs().length,2,'A new colour keeps it dissolved');
+    t.equal(el('cv-dissolve').value,'50','... and the slider says so');
+    await page('held',null,{color_type:'categorical',color_variable:'celltype',traces:['X','Y'],group_colors:['#ff0000','#0000ff']});
+    t.check(/X\s*\(1\)/.test(el('cv-legend').textContent),'The legend counts the nuclei shown: '+el('cv-legend').textContent);
+    await page('held');dissolve('0');await t.settle();
+
+    // Nucleus b carries evidence: its picture is asked for, then shown.
+    await t.hover(1,true);document.querySelector('#cv-tip-a .cv-tip-details').click();await t.settle();
+    const card=el('cv-tk-cell-body');
+    t.check(card.textContent.includes('Spatial purity')&&card.textContent.includes('0.200'),'Trekker fields: '+card.textContent);
+    t.check(!card.textContent.includes('GENE'),'The colouring is not a positioning quantity');
+    const asked=t.requests.filter(r=>r.name==='coordviews_asset_request').at(-1);
+    t.equal(asked&&asked.value.key,'trekker-page-evidence:1','Asks for the page\'s own picture');
+    t.send('coordviews_asset',{dataset_context:{...t.context},dataset_fingerprint:'fp-A',
+      key:asked.value.key,uri:'data:image/png;base64,iVBORw0KGgo='});
+    t.check(card.querySelector('.cv-evidence-thumb'),'The picture arrives');
+    await page('held',[2,1,0]);await t.hover(1,true);document.querySelector('#cv-tip-a .cv-tip-details').click();
+    const thumb=card.querySelector('.cv-evidence-thumb');t.check(thumb,'After a new colour it is there at once');
+    t.equal(t.requests.filter(r=>r.name==='coordviews_asset_request').length,1,'... and not asked for again');
+    document.querySelector('.coordviews-page').style.display='none';
+    thumb.click();const dialog=el('cv-evidence-modal');
+    t.check(dialog.open&&dialog.getClientRects().length>0,'The enlarged picture is visible with Linked views hidden');
+    dialog.close();document.querySelector('.coordviews-page').style.display='';
+
+    // Linked views keeps its own settings, and a page without details none.
+    t.linked();await t.settle();t.check(!slot.contains(section),'The section returns to Linked views');
+    t.dataset('B',2);await page('held');
+    t.check(!shown(),'The details of another data set are not used');
+    await page(null);
+    t.check(!shown()&&button.style.display==='none','No Trekker details, no section and no button');
     return true;
   },
   async cloneCache() {

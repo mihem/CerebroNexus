@@ -29,15 +29,18 @@ tab_trekker <- tabItem(
         cerebroSelectionStatus(
           "trekker_projection",
           "trekker_number_of_selected_cells",
-          portable = FALSE
+          portable = FALSE,
+          row_button = cerebroTrekkerInsightsButton("trekker_insights_button")
         )
       )
     ),
     column(
       width = 12,
       class = "cerebro-viz-col",
-      cerebroCellViewOutput("trekker_projection"),
-      div(id = "trekker_shared_insights")
+      ## cell_views.js moves the "Trekker insights" of Linked views in here
+      ## while this page is open; its styles are scoped to that class.
+      div(id = "trekker_shared_insights", class = "coordviews-page"),
+      cerebroCellViewOutput("trekker_projection")
     )
   )
 )

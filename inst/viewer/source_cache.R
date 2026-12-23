@@ -68,7 +68,6 @@
   "cerebroViolinData",
   "cerebroBarChartData",
   "cerebroSankeyData",
-  "morans_i",
   "spatialRoiPivots",
   "rotateSpatialCoordinatesByRoi",
   "compute_group_hulls"
