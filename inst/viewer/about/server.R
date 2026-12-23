@@ -55,8 +55,7 @@ output[["about"]] <- renderText({
     <br>
     ',
     ico("fas fa-brain", "pink"),
-    'CerebroNexus (CellReportBrowser Nexus) is a Shiny platform for exploring and sharing single-cell and spatial transcriptomics data, with gene-expression, immune-repertoire, trajectory, and HLA-TCR analyses.
-    Its Builder turns Seurat, SingleCellExperiment, AnnData, MuData and SpatialData objects into data sets and standalone apps, without writing code.<br>
+    'CerebroNexus (<b>Ce</b>ll<b>Re</b>port<b>Bro</b>wser <b>Nexus</b>) is a Shiny platform for exploring and sharing single-cell and spatial transcriptomics data.<br>
     <br>
     ',
     ico("fas fa-code-branch", "teal"),
