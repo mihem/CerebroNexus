@@ -694,15 +694,33 @@ builder_region_panel_ui <- function() {
       tags$span(class = "spatial-region-label", "Draw new region"),
       div(
         class = "spatial-region-idle",
-        action("draw", "+ Draw subset", "Click points on the canvas to outline a region", "btn btn-primary btn-full")
+        action(
+          "draw",
+          "+ Draw subset",
+          "Click points on the canvas to outline a region",
+          "btn btn-primary btn-full"
+        )
       ),
       div(
         class = "spatial-region-drawing",
-        div(class = "spatial-region-hint", "Click vertices on canvas, double-click to close"),
+        div(
+          class = "spatial-region-hint",
+          "Click vertices on canvas, double-click to close"
+        ),
         div(
           class = "builder-action-row spatial-region-draw-row",
-          action("undo", "Undo", "Remove the last point or shape", "btn btn-sm"),
-          action("apply", "✓ Create subset", "Create <section>_subset_1 and preview kept cells", "btn btn-ok btn-sm")
+          action(
+            "undo",
+            "Undo",
+            "Remove the last point or shape",
+            "btn btn-sm"
+          ),
+          action(
+            "apply",
+            "✓ Create subset",
+            "Create <section>_subset_1 and preview kept cells",
+            "btn btn-ok btn-sm"
+          )
         )
       ),
       p(
@@ -718,7 +736,12 @@ builder_region_panel_ui <- function() {
         tags$span(class = "spatial-region-label", "Created subsets"),
         div(
           class = "spatial-region-clear-group",
-          action("clear", "Clear", "Remove the subset of this section", "btn btn-xs"),
+          action(
+            "clear",
+            "Clear",
+            "Remove the subset of this section",
+            "btn btn-xs"
+          ),
           action("clear_all", "Clear all", "Remove all subsets", "btn btn-xs")
         )
       ),
@@ -874,54 +897,54 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
                     class = "spatial-coordinate-settings",
                     open = "open",
                     tags$summary("Coordinate settings"),
-                  div(
-                    class = "spatial-coordinate-settings-body",
-                    builder_coordinate_control_ui(
-                      ns,
-                      "coordinate_rotation",
-                      "Rotation",
-                      -180,
-                      180,
-                      model$coordinate_rotation %||% 0,
-                      0.1
-                    ),
-                    builder_coordinate_control_ui(
-                      ns,
-                      "point_opacity",
-                      "Opacity",
-                      0,
-                      100,
-                      (controls$point_opacity %||% 0.85) * 100,
-                      5
-                    ),
-                    builder_coordinate_control_ui(
-                      ns,
-                      "point_size",
-                      "Size",
-                      1,
-                      20,
-                      controls$point_size %||% 4,
-                      1
-                    ),
-                    builder_coordinate_control_ui(
-                      ns,
-                      "cell_percentage",
-                      "Cells shown (%)",
-                      10,
-                      100,
-                      controls$cell_percentage %||% 100,
-                      1
-                    ),
                     div(
-                      class = "builder-action-row",
-                      actionButton(
-                        ns("reset_coordinate_transform"),
-                        "Reset coordinates",
-                        class = "btn"
+                      class = "spatial-coordinate-settings-body",
+                      builder_coordinate_control_ui(
+                        ns,
+                        "coordinate_rotation",
+                        "Rotation",
+                        -180,
+                        180,
+                        model$coordinate_rotation %||% 0,
+                        0.1
+                      ),
+                      builder_coordinate_control_ui(
+                        ns,
+                        "point_opacity",
+                        "Opacity",
+                        0,
+                        100,
+                        (controls$point_opacity %||% 0.85) * 100,
+                        5
+                      ),
+                      builder_coordinate_control_ui(
+                        ns,
+                        "point_size",
+                        "Size",
+                        1,
+                        20,
+                        controls$point_size %||% 4,
+                        1
+                      ),
+                      builder_coordinate_control_ui(
+                        ns,
+                        "cell_percentage",
+                        "Cells shown (%)",
+                        10,
+                        100,
+                        controls$cell_percentage %||% 100,
+                        1
+                      ),
+                      div(
+                        class = "builder-action-row",
+                        actionButton(
+                          ns("reset_coordinate_transform"),
+                          "Reset coordinates",
+                          class = "btn"
+                        )
                       )
                     )
                   )
-                )
                 ),
                 ns = ns
               ),

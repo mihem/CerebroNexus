@@ -2778,7 +2778,8 @@ builder_project_configuration_entry <- function(entry) {
   list(
     id = as.character(entry$id),
     revision = as.integer(entry$revision %||% 0L),
-    coordinate_frame = entry$dataset_profile$spatial$coordinate_frame %||% entry$coordinate_frame,
+    coordinate_frame = entry$dataset_profile$spatial$coordinate_frame %||%
+      entry$coordinate_frame,
     settings = entry$settings %||% list(),
     acknowledgements = entry$acknowledgements %||% character(),
     spatial_drafts = entry$spatial_drafts %||% list()
@@ -5208,15 +5209,23 @@ builder_project_finalize_loaded_entry <- function(loaded, record, root) {
     for (section in sections) {
       transform <- saved$settings$spatial_coordinate_transforms[[section]]
       if (!is.null(transform)) {
-        saved$settings$spatial_coordinate_transforms[[section]] <- reverse_rotation(transform)
+        saved$settings$spatial_coordinate_transforms[[
+          section
+        ]] <- reverse_rotation(transform)
       }
       rois <- saved$settings$spatial_roi_settings[[section]]
       if (length(rois)) {
-        saved$settings$spatial_roi_settings[[section]] <- lapply(rois, reverse_rotation)
+        saved$settings$spatial_roi_settings[[section]] <- lapply(
+          rois,
+          reverse_rotation
+        )
       }
     }
     mirror <- function(record) {
-      for (key in intersect(c("base_bounds", "viewport_bounds", "bounds"), names(record))) {
+      for (key in intersect(
+        c("base_bounds", "viewport_bounds", "bounds"),
+        names(record)
+      )) {
         bounds <- record[[key]]
         record[[key]]$ymin <- -bounds$ymax
         record[[key]]$ymax <- -bounds$ymin
@@ -5224,17 +5233,20 @@ builder_project_finalize_loaded_entry <- function(loaded, record, root) {
       record$flip_y <- !isTRUE(record$flip_y)
       record
     }
-    saved <- .builder_project_map_spatial_images(saved, function(image, section, label) {
-      if (!section %in% sections) {
-        return(image)
+    saved <- .builder_project_map_spatial_images(
+      saved,
+      function(image, section, label) {
+        if (!section %in% sections) {
+          return(image)
+        }
+        image$dy <- -(image$dy %||% 0)
+        image$rotation <- -(image$rotation %||% 0)
+        if (!is.null(image$source_registration)) {
+          image$source_registration <- mirror(image$source_registration)
+        }
+        mirror(image)
       }
-      image$dy <- -(image$dy %||% 0)
-      image$rotation <- -(image$rotation %||% 0)
-      if (!is.null(image$source_registration)) {
-        image$source_registration <- mirror(image$source_registration)
-      }
-      mirror(image)
-    })
+    )
   }
   loaded$settings <- saved$settings
   loaded$acknowledgements <- saved$acknowledgements %||% NULL

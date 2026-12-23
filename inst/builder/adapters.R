@@ -1016,7 +1016,11 @@ builder_adapter_inspect <- function(adapter) {
     normalizePath(path, winslash = "/", mustWork = FALSE),
     error = function(error) path
   )
-  cached <- get0(key, envir = .builder_snapshot_available_cache, inherits = FALSE)
+  cached <- get0(
+    key,
+    envir = .builder_snapshot_available_cache,
+    inherits = FALSE
+  )
   if (
     is.list(cached) &&
       is.numeric(cached$at) &&
@@ -1710,13 +1714,21 @@ builder_adapter_inspect <- function(adapter) {
     same_managed_root <- nzchar(src_norm) &&
       nzchar(root_norm) &&
       startsWith(tolower(src_norm), paste0(tolower(root_norm), "/"))
-    if (same_managed_root && isTRUE(suppressWarnings(file.link(reusable_source$location, stub_path)))) {
-      linked_bytes <- suppressWarnings(as.double(file.info(stub_path)$size[[1L]]))
+    if (
+      same_managed_root &&
+        isTRUE(suppressWarnings(file.link(reusable_source$location, stub_path)))
+    ) {
+      linked_bytes <- suppressWarnings(as.double(file.info(stub_path)$size[[
+        1L
+      ]]))
       linked_md5 <- tolower(unname(as.character(tools::md5sum(stub_path))))
       if (
         !is.na(linked_md5) &&
           grepl("^[[:xdigit:]]{32}$", linked_md5) &&
-          identical(linked_bytes, as.double(reusable_source$source_state$bytes)) &&
+          identical(
+            linked_bytes,
+            as.double(reusable_source$source_state$bytes)
+          ) &&
           (is.null(reusable_source$expected_md5) ||
             identical(linked_md5, tolower(reusable_source$expected_md5)))
       ) {
