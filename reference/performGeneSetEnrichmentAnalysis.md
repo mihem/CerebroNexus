@@ -86,10 +86,10 @@ if (requireNamespace("Seurat", quietly = TRUE) &&
     thresh_q_val = 0.1
   )
 }
-#> [17:02:33] Loading gene sets...
-#> [17:02:33] Loaded 2 gene sets from GMT file.
-#> [17:02:33] Extracting transcript counts from `data` slot of `RNA` assay...
-#> [17:02:33] Performing analysis for 2 subgroups of group `seurat_clusters`...
+#> [18:40:07] Loading gene sets...
+#> [18:40:07] Loaded 2 gene sets from GMT file.
+#> [18:40:07] Extracting transcript counts from `data` slot of `RNA` assay...
+#> [18:40:07] Performing analysis for 2 subgroups of group `seurat_clusters`...
 #> ℹ rowNorm='auto' selects 'ecdf' (the input is not processed as sparse)
 #> ℹ GSVA version 3.0.4
 #> ℹ Searching for rows with constant values
@@ -100,6 +100,6 @@ if (requireNamespace("Seurat", quietly = TRUE) &&
 #> ℹ Calculating column ranks
 #> ℹ GSVA dense (classical) algorithm
 #> ✔ Calculations finished
-#> [17:02:33] 0 gene sets passed the thresholds across all subgroups of group `seurat_clusters`.
+#> [18:40:07] 0 gene sets passed the thresholds across all subgroups of group `seurat_clusters`.
 # }
 ```

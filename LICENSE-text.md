@@ -1,4 +1,4 @@
 # License
 
-YEAR: 2026\
+YEAR: 2019-2026\
 COPYRIGHT HOLDER: Michael Heming, Roman Hillje, Xuesong Wang\

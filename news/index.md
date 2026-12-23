@@ -1,5 +1,16 @@
 # Changelog
 
+## CerebroNexus 8.6.1
+
+- **Citation.** `citation("CerebroNexus")` now gives CerebroNexus by
+  Xuesong Wang and Michael Heming. Until now it gave only the 2020 paper
+  on Cerebro, the software CerebroNexus started from. That paper is now
+  linked in the Viewer’s About tab and in the README. A new
+  `CITATION.cff` gives GitHub and Zenodo the same authors and the MIT
+  license.
+- The license names the years 2019-2026, so it covers the original
+  Cerebro code.
+
 ## CerebroNexus 8.6.0
 
 - **Keep one tissue of a spatial slide in the Builder.** In the Spatial
