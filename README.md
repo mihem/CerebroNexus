@@ -23,10 +23,22 @@
 
 <br clear="right">
 
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=ZhLj6xl3hIU"><img src="man/figures/video.png" alt="Watch the CerebroNexus video on YouTube" width="80%"></a><br>
-  <sub>CerebroNexus in 98 seconds, or <a href="https://www.youtube.com/shorts/AtulSEMGS1I">in 25 seconds</a></sub>
-</p>
+<table>
+  <tr>
+    <td width="50%" align="center" valign="middle"><video src="https://github.com/user-attachments/assets/77b0e828-93e9-4db0-a0be-bf9f0ae85633" controls muted playsinline width="100%"></video></td>
+    <td width="50%" align="center" valign="middle"><a href="https://www.youtube.com/watch?v=ZhLj6xl3hIU"><img src="man/figures/video.png" alt="Watch the CerebroNexus video on YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://www.youtube.com/shorts/AtulSEMGS1I"><b>CerebroNexus in 25 seconds</b></a><br>
+      <sub>Plays right here.</sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://www.youtube.com/watch?v=ZhLj6xl3hIU"><b>Watch the full video →</b></a><br>
+      <sub>98 seconds, with explanations, on YouTube.</sub>
+    </td>
+  </tr>
+</table>
 
 <table>
   <tr>
