@@ -4,10 +4,12 @@
   if (is.null(value)) fallback else value
 }
 
+## All cells of a data set of up to `minimum_cells`; of a larger one, that many
+## or `baseline` percent, whichever is more.
 builder_default_percentage_cells_to_show <- function(
   n_cells,
   baseline = 20,
-  minimum_cells = 1000
+  minimum_cells = 50000
 ) {
   n_cells <- suppressWarnings(as.numeric(n_cells))
   baseline <- suppressWarnings(as.numeric(baseline))

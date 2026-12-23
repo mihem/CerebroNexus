@@ -201,14 +201,6 @@ cv_pane <- function(key) {
       ## Inside the wrapper, so the coordinates the hover code computes (which
       ## are relative to the CANVAS) are the coordinates this is positioned by.
       ## As a child of the pane it was offset by the header's height.
-      tags$button(
-        type = "button",
-        class = "cv-moran-badge cv-moran-corner",
-        id = paste0("cv-moran-", low),
-        `data-act` = "moran-info",
-        `data-panel` = key,
-        style = "display:none"
-      ),
       div(class = "cv-tip", id = paste0("cv-tip-", low))
     )
   )
@@ -913,27 +905,6 @@ tab_coordinated_views <- tabItem(
         `aria-live` = "polite"
       )
     ),
-    tags$dialog(
-      id = "cv-moran-modal",
-      class = "cv-insight-modal",
-      tags$button(
-        class = "cv-insight-x",
-        onclick = "document.getElementById('cv-moran-modal').close()",
-        `aria-label` = "Close",
-        HTML("&times;")
-      ),
-      tags$div(class = "cv-insight-kicker", "Spatial pattern"),
-      tags$h4(id = "cv-moran-modal-title"),
-      tags$div(class = "cv-moran-modal-value", id = "cv-moran-modal-value"),
-      tags$p(
-        "Moran's I measures whether nearby cells carry similar values. ",
-        "Positive values indicate spatial clustering, values near zero indicate ",
-        "little spatial structure, and negative values indicate neighbouring ",
-        "cells tend to differ. The estimate uses each cell's six nearest spatial ",
-        "neighbours and a stable sample of at most 1,000 positioned cells."
-      )
-    ),
-
     tags$dialog(
       id = "cv-evidence-modal",
       class = "cv-evidence-modal",
