@@ -1351,44 +1351,38 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-field-values span { color: var(--c-text-2); }
 .coordviews-page .cv-field-values b { color: var(--c-amber-700); font-weight: 650; }
 
-/* Trekker's depth views form one analysis region below the linked workspace.
-   It is present only for Trekker data and collapsed by default, so retaining
-   the old page's inspector/QC/Moran depth does not compete with the canvases. */
-.coordviews-page .cv-tk-insights {
-  margin-top: 14px; border: 1px solid var(--c-border);
+/* Trekker's depth views: one region above the plots, opened by a button at the
+   end of the page's status row (the Trekker page has the same button). It is
+   present only for Trekker data and collapsed by default. In a narrow window
+   the button has a line of its own: a selection fills the row. */
+.cv-tk-insights-toggle {
+  grid-area: 2 / 1; justify-self: start; margin: 4px 0 0; padding: 5px 11px;
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--c-amber-200); border-radius: 6px;
+  background: var(--c-amber-50); color: var(--c-amber-700);
+  cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 650;
+  white-space: nowrap;
+}
+.cv-tk-insights-toggle:hover { background: #fff1e6; }
+.cv-tk-insights-toggle .fa-chevron-down { font-size: 10px; transition: transform .18s ease; }
+.cv-tk-insights-toggle[aria-expanded="true"] .fa-chevron-down { transform: rotate(180deg); }
+@media (min-width: 1101px) {
+  .cerebro-selection-status-slot:has(> .cv-tk-insights-toggle),
+  .coordviews-page .cv-status-slot:has(> .cv-tk-insights-toggle) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cv-tk-insights-toggle { grid-area: 1 / 2; align-self: center; margin: 0 0 0 12px; }
+}
+/* No margins that merge with the neighbours': opening it moves the plots down
+   by exactly its height, which contentTop() in cell_views.js leaves out. */
+.coordviews-page .cv-tk-insights { display: flow-root; }
+.coordviews-page .cv-tk-insights.is-open { padding-top: 8px; }
+/* "Show in plot" scrolls here: leave the legend above the plots in view. */
+.coordviews-page .cv-panes { scroll-margin-top: 56px; }
+.coordviews-page .cv-tk-insights-body {
+  padding: 0 16px 18px; border: 1px solid var(--c-border);
   border-radius: 12px; background: var(--c-surface); overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .025);
-  margin-bottom: var(--cv-tk-anchor-space, 0px);
-  transition: margin-bottom .2s cubic-bezier(.4, 0, .2, 1);
-}
-.coordviews-page .cv-tk-insights-toggle {
-  width: 100%; min-height: 64px; padding: 12px 16px; border: 0;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  text-align: left; background: transparent; color: var(--c-text);
-  cursor: pointer; font: inherit;
-}
-.coordviews-page .cv-tk-insights-toggle:hover { background: #fafafa; }
-.coordviews-page .cv-tk-insights-toggle > span {
-  display: grid; grid-template-columns: auto 1fr; align-items: baseline;
-  column-gap: 9px; row-gap: 2px;
-}
-.coordviews-page .cv-tk-insights-toggle strong { font-size: 15px; }
-.coordviews-page .cv-tk-insights-toggle small {
-  grid-column: 2; color: var(--c-text-2); font-size: 11.5px;
-  font-weight: 400;
-}
-.coordviews-page .cv-tk-insights-kicker {
-  color: var(--c-amber-700); font-size: 9.5px; font-weight: 750;
-  letter-spacing: .09em; text-transform: uppercase;
-}
-.coordviews-page .cv-tk-insights-toggle .fa-chevron-down {
-  color: var(--c-text-3); transition: transform .18s ease;
-}
-.coordviews-page .cv-tk-insights-toggle.is-open .fa-chevron-down {
-  transform: rotate(180deg);
-}
-.coordviews-page .cv-tk-insights-body {
-  border-top: 1px solid var(--c-border); padding: 0 16px 18px;
 }
 .coordviews-page .cv-tk-tabs {
   display: flex; gap: 3px; overflow-x: auto; padding: 10px 0 12px;
@@ -1405,7 +1399,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   border-color: #ffd1b5; background: #fff5ee; color: var(--c-amber-700);
 }
 .coordviews-page .cv-tk-panel-stage {
-  position: relative; min-height: 420px; overflow: hidden;
+  position: relative; overflow: hidden;
   transition: height .2s cubic-bezier(.4, 0, .2, 1);
 }
 .coordviews-page .cv-tk-panel-stage.is-switching .cv-tk-panel {
@@ -1467,7 +1461,6 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   }
 }
 @media (max-width: 760px) {
-  .coordviews-page .cv-tk-insights-toggle small { display: none; }
   .coordviews-page .cv-tk-panel .tk-grid { grid-template-columns: 1fr 1fr; }
   .coordviews-page #cv-tk-cell-body { grid-template-columns: 1fr; }
   .coordviews-page #cv-tk-cell-body > .cv-tk-cell-block:last-child:nth-child(odd) {
