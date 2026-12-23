@@ -1,5 +1,24 @@
 # Changelog
 
+## CerebroNexus 8.5.27
+
+- **Linked views**: “Details” on a cell shows its name and metadata
+  again. It showed “false” and “Cell metadata unavailable.” for every
+  data set.
+
+## CerebroNexus 8.5.26
+
+- The **Trekker** page shows **Trekker insights** again: the cell
+  inspector with the positioning evidence, the QC figures and the table
+  of spatially variable genes. They were only in Linked views. “Show in
+  plot” colours the page by that gene.
+- On both pages a button next to the selection row opens **Trekker
+  insights** above the plots. The section used to be below them and was
+  easy to miss.
+- **Settings** on the Trekker page offers **Spatial mapping** again:
+  dissolve the least confident nuclei, set the niche radius and mark
+  positioning evidence. The choices stay when you change the colouring.
+
 ## CerebroNexus 8.5.25
 
 - **The Builder shows all cells of a data set of up to 50,000 cells.** A
