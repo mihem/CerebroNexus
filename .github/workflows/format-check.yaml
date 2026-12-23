@@ -1,0 +1,34 @@
+name: format-check
+
+# Every pull request must be formatted with Air, so master and each release are.
+# It has no `paths` filter: as a required check it must also report on a pull
+# request without R files, which could not be merged otherwise.
+on:
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install latest Air release
+        uses: posit-dev/setup-air@v1
+        with:
+          version: latest
+
+      - name: Check
+        run: |
+          if ! air format . --check; then
+            echo "::error::Some files are not formatted. Run 'air format .', commit and push again."
+            exit 1
+          fi
