@@ -16,13 +16,13 @@ Source:
 [`inst/CITATION`](https://github.com/mihem/CerebroNexus/blob/master/inst/CITATION)
 
 Wang X, Heming M (2026). *CerebroNexus: Interactive Viewer for
-Single-Cell and Spatial Transcriptomics*. R package version 8.6.1,
+Single-Cell and Spatial Transcriptomics*. R package version 8.6.2,
 <https://www.mheming.com/CerebroNexus/>.
 
 @Manual{,\
   title = {CerebroNexus: Interactive Viewer for Single-Cell and Spatial Transcriptomics},\
   author = {Xuesong Wang and Michael Heming},\
   year = {2026},\
-  note = {R package version 8.6.1},\
+  note = {R package version 8.6.2},\
   url = {https://www.mheming.com/CerebroNexus/},\
 }

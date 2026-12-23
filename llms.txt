@@ -165,7 +165,7 @@ MIT, see
 - [`getMarkerGenes()`](https://www.mheming.com/CerebroNexus/reference/getMarkerGenes.md)
   : Get marker genes for specified grouping variables in Seurat object.
 - [`getEnrichedPathways()`](https://www.mheming.com/CerebroNexus/reference/getEnrichedPathways.md)
-  : Get enriched pathways based on marker genes from EnrichR.
+  : Get enriched pathways based on marker genes from Enrichr.
 - [`performGeneSetEnrichmentAnalysis()`](https://www.mheming.com/CerebroNexus/reference/performGeneSetEnrichmentAnalysis.md)
   : Perform gene set enrichment analysis with GSVA.
 - [`extractMonocleTrajectory()`](https://www.mheming.com/CerebroNexus/reference/extractMonocleTrajectory.md)
@@ -200,8 +200,6 @@ MIT, see
   : Create a self-contained CerebroNexus Shiny app folder
 - [`.read_GMT_file()`](https://www.mheming.com/CerebroNexus/reference/dot-read_GMT_file.md)
   : Read GMT file.
-- [`.send_enrichr_query()`](https://www.mheming.com/CerebroNexus/reference/dot-send_enrichr_query.md)
-  : Gene enrichment using Enrichr.
 - [`downloadDemoData()`](https://www.mheming.com/CerebroNexus/reference/downloadDemoData.md)
   : Download the larger demo data sets
 - [`exportFromSCE()`](https://www.mheming.com/CerebroNexus/reference/exportFromSCE.md)
@@ -213,7 +211,7 @@ MIT, see
 - [`extractMonocleTrajectory()`](https://www.mheming.com/CerebroNexus/reference/extractMonocleTrajectory.md)
   : Extract trajectory from Monocle and add to Seurat object.
 - [`getEnrichedPathways()`](https://www.mheming.com/CerebroNexus/reference/getEnrichedPathways.md)
-  : Get enriched pathways based on marker genes from EnrichR.
+  : Get enriched pathways based on marker genes from Enrichr.
 - [`getMarkerGenes()`](https://www.mheming.com/CerebroNexus/reference/getMarkerGenes.md)
   : Get marker genes for specified grouping variables in Seurat object.
 - [`getMostExpressedGenes()`](https://www.mheming.com/CerebroNexus/reference/getMostExpressedGenes.md)

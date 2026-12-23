@@ -196,24 +196,24 @@ if (requireNamespace("rhdf5", quietly = TRUE) &&
   )
 }
 #> [INFO] Not exported to h5ad: immune repertoire (no chains found for the cells); trajectory layouts and edges (pseudotime is in obs); enriched pathways; extra material.
-#> [18:39:52] Calculating most expressed genes and mean expression for each group...
-#> [18:39:52] Processing group: seurat_clusters
-#> [18:39:52] Processing group: sample
-#> [18:39:52] Most expressed genes and mean expression calculation completed.
-#> [18:39:52] Initializing Cerebro object...
-#> [18:39:52] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4426-3720241010/Rtmp5IudSr/output/.crb-stage-118570b1581e/cerebro_file118558265c51.h5
-#> [18:39:52] Collecting available meta data...
-#> [18:39:52] Extracting all meta data columns...
-#> [18:39:52] Extracting dimensional reductions...
-#> [18:39:52] Will export the following dimensional reductions: UMAP
-#> [18:39:52] Extracting tables of most expressed genes...
-#> [18:39:52] Extracting tables of mean expression...
-#> [18:39:52] Extracting marker genes table...
-#> [18:39:52] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime
-#> [18:39:52] Overview of Cerebro object:
+#> [18:56:29] Calculating most expressed genes and mean expression for each group...
+#> [18:56:29] Processing group: seurat_clusters
+#> [18:56:29] Processing group: sample
+#> [18:56:29] Most expressed genes and mean expression calculation completed.
+#> [18:56:29] Initializing Cerebro object...
+#> [18:56:29] Writing expression matrix to TENx HDF5 file: /tmp/nix-shell-4157-3245896875/RtmpVrFL7v/output/.crb-stage-107c17e5da6c/cerebro_file107c363d6929.h5
+#> [18:56:29] Collecting available meta data...
+#> [18:56:29] Extracting all meta data columns...
+#> [18:56:29] Extracting dimensional reductions...
+#> [18:56:29] Will export the following dimensional reductions: UMAP
+#> [18:56:29] Extracting tables of most expressed genes...
+#> [18:56:29] Extracting tables of mean expression...
+#> [18:56:29] Extracting marker genes table...
+#> [18:56:29] Will export the following trajectories: monocle2_B_cell_maturation_pseudotime
+#> [18:56:29] Overview of Cerebro object:
 #> class: Cerebro
-#> exporter package version: 8.6.1
-#> experiment name: file118558265c51
+#> exporter package version: 8.6.2
+#> experiment name: file107c363d6929
 #> organism: Human
 #> date of analysis: 
 #> date of export: 2026-12-23
@@ -233,8 +233,8 @@ if (requireNamespace("rhdf5", quietly = TRUE) &&
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [18:39:52] Saving Cerebro object to: /tmp/nix-shell-4426-3720241010/Rtmp5IudSr/output/cerebro_file118558265c51.crb
-#> [18:39:52] Done!
-#> Successfully exported: cerebro_file118558265c51.crb
+#> [18:56:29] Saving Cerebro object to: /tmp/nix-shell-4157-3245896875/RtmpVrFL7v/output/cerebro_file107c363d6929.crb
+#> [18:56:29] Done!
+#> Successfully exported: cerebro_file107c363d6929.crb
 # }
 ```

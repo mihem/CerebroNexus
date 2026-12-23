@@ -1,7 +1,9 @@
-# Get enriched pathways based on marker genes from EnrichR.
+# Get enriched pathways based on marker genes from Enrichr.
 
-This function uses the enrichR API to look for enriched pathways in
-marker gene sets of all available grouping variables.
+This function uses the web service Enrichr to look for enriched pathways
+in marker gene sets of all available grouping variables. If Enrichr
+cannot be reached or keeps refusing requests, the function tries again a
+few times and then stops with an error.
 
 ## Usage
 
@@ -40,8 +42,8 @@ getEnrichedPathways(
   KEGG, Reactome, WikiPathways and MSigDB Hallmark libraries plus the
   human and mouse gene atlases. WikiPathways is the human library; for
   mouse data, `'WikiPathways_2024_Mouse'` can be given instead. See
-  <https://maayanlab.cloud/Enrichr/#libraries> or
-  `enrichR::listEnrichrDbs()` for the available libraries.
+  <https://maayanlab.cloud/Enrichr/#libraries> for the available
+  libraries.
 
 - adj_p_cutoff:
 
@@ -49,7 +51,8 @@ getEnrichedPathways(
 
 - max_terms:
 
-  Save only first n entries of each database; defaults to 100.
+  Save only first n entries of each database (more if entries have the
+  same adjusted p-value as the last one); defaults to 100.
 
 - URL_API:
 

@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CerebroNexus</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">8.6.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,6 +89,15 @@
       <small>Source: <a href="https://github.com/mihem/CerebroNexus/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="8.6.2" id="cerebronexus-862">CerebroNexus 8.6.2<a class="anchor" aria-label="anchor" href="#cerebronexus-862"></a></h2>
+<ul><li>
+<strong>New Enrichr client.</strong> <code><a href="../reference/getEnrichedPathways.html">getEnrichedPathways()</a></code> now talks to Enrichr with our own code, written from the Enrichr API documentation. It replaces a function derived from the ‘enrichR’ package, which has a different license (GPL). The results are the same, except that Greek letters in pathway names are no longer garbled (“IKKε” instead of “IKKÎµ”).</li>
+<li>
+<strong>Enrichr failures are reported.</strong> If Enrichr could not be reached or refused the requests, <code><a href="../reference/getEnrichedPathways.html">getEnrichedPathways()</a></code> stored “no pathways found”, and the Builder and the Viewer showed that as a result. It now tries again with growing pauses and then stops with an error that names the group; the Builder shows it as a failed step. If you saw “no enriched pathways” without a good reason, run the analysis again.</li>
+<li>
+<code><a href="../reference/getEnrichedPathways.html">getEnrichedPathways()</a></code> no longer gives a group it has to skip (no marker table, or no gene or group column) the pathways of the group before it. Such a group is now left out. Numeric group columns and gene names stored as factors work.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="8.6.1" id="cerebronexus-861">CerebroNexus 8.6.1<a class="anchor" aria-label="anchor" href="#cerebronexus-861"></a></h2>
 <ul><li>
