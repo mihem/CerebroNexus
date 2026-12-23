@@ -339,9 +339,8 @@ I](img/trekker_data_qc.png)
   2+-location rate (22.56%) is above the manual’s `<20%`. The page shows
   “below vendor reference range” and does **not** adjudicate sample
   usability for you.
-- **Moran’s I is the upstream value**, computed differently from
-  Cerebro’s own (Euclidean 6-NN); the two are labelled separately and
-  are not interchangeable.
+- **Moran’s I is the upstream value.** CerebroNexus shows it as the
+  vendor computed it and calculates no score of its own.
 - The demo is a **down-sampled subset** of one reaction, shown so the
   page works out of the box — not a biological result to read off.
 
