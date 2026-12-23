@@ -881,6 +881,17 @@ test_that("duplicate spatial image names open a usable naming modal", {
     paste0("/^Keeping [0-9]+ of [0-9]+ cells/.test(", region_status, ")"),
     timeout = 60000
   )
+  ## This dataset has a trajectory, which a kept region rules out. The step that
+  ## can change it says so, not the Build.
+  app$wait_for_idle(timeout = 30000)
+  builder_browser_click_dynamic(app, "#complete_dataset_check")
+  app$wait_for_js(
+    "document.body.textContent.includes('cannot be combined with trajectories')",
+    timeout = 30000
+  )
+  expect_true(app$get_js(
+    "document.getElementById('continue_to_review') === null"
+  ))
   builder_expect_clean_browser_logs(app)
 })
 

@@ -751,6 +751,24 @@ alignment_server <- builder_spatial_alignment_server(
 )
 active_slice <- alignment_server$active_section
 
+## The region panel says so while a drawn region is still being cut.
+region_waiting <- function(id) {
+  current_protocol <- protocol()
+  !is.null(id) &&
+    !is.null(current_protocol) &&
+    builder_protocol_waiting(current_protocol, "region_resolve", id)
+}
+current_region_waiting <- reactiveVal(FALSE)
+observe(current_region_waiting(region_waiting(current())))
+observeEvent(
+  current_region_waiting(),
+  session$sendCustomMessage(
+    "builder_region_waiting",
+    list(waiting = current_region_waiting())
+  ),
+  ignoreInit = TRUE
+)
+
 run_result_action <- function(action) {
   ## An examples-only Builder starts no App and opens no folder on the
   ## server; its result is downloaded instead (server/build.R).
@@ -954,7 +972,9 @@ observeEvent(
 current_image_storage_choice <- reactive({
   id <- current()
   entry <- if (builder_has_text(id)) entry_of(id) else NULL
-  if (is.null(entry)) return(NULL)
+  if (is.null(entry)) {
+    return(NULL)
+  }
   if (identical(entry$settings$spatial_image_storage, "embedded")) {
     "embedded"
   } else {

@@ -181,6 +181,38 @@ test_that("gene lists are visible in Inspect and existing-content summaries", {
   )
 })
 
+test_that("a dataset with spatial sections can leave its immune content out", {
+  ready <- list(
+    status = "valid",
+    disposition = "preserved",
+    evidence = list(detected = TRUE)
+  )
+  action <- function(manifest) {
+    items <- builder_specialized_content_model(list(
+      id = "ds1",
+      content_manifest = manifest,
+      content_action_owner = list(
+        generation = 4,
+        project_epoch = 7,
+        owner_token = "snapshot-owner-a"
+      )
+    ))$items
+    ids <- vapply(items, `[[`, character(1), "id")
+    items[[match("immune_repertoire", ids)]]$disposition_action$label
+  }
+  expect_null(action(list(immune_repertoire = ready)))
+  ## A region kept on a section rules it out.
+  expect_identical(
+    action(list(immune_repertoire = ready, spatial = ready)),
+    "Exclude from CRB"
+  )
+  excluded <- utils::modifyList(ready, list(disposition = "filtered"))
+  expect_identical(
+    action(list(immune_repertoire = excluded, trekker = ready)),
+    "Include in CRB"
+  )
+})
+
 test_that("attention content exposes a scoped acknowledgement action", {
   token <- "builder:extra_material:attention-v1:review"
   owner <- list(

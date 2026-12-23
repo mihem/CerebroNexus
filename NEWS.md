@@ -16,8 +16,9 @@
   rotated one, the Builder warns that it keeps the full image.
   Other sections keep all their cells. The regions are saved with the
   Project. A region cannot yet be combined with trajectories or immune
-  repertoire tables, and the Moran's I and per-type summaries of a Trekker
-  slide still describe the whole slide. The default share of cells the
+  repertoire tables: "Finish Checking" says so, and the immune repertoire can
+  be left out with "Exclude from CRB". The Moran's I and per-type summaries of
+  a Trekker slide still describe the whole slide. The default share of cells the
   overview and linked views draw follows the kept number of cells and
   returns to the full-size default when the region is cleared; a value you
   set yourself is left alone.

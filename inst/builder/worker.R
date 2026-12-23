@@ -162,6 +162,19 @@ builder_protocol_is_quiescent <- function(protocol) {
     identical(protocol$build_status, "idle")
 }
 
+#' Whether a request of this kind for a dataset is queued or running.
+builder_protocol_waiting <- function(protocol, kind, dataset) {
+  .builder_protocol_assert(protocol)
+  requests <- c(protocol$queue, list(protocol$pending))
+  any(vapply(
+    requests,
+    function(request) {
+      identical(request$kind, kind) && identical(request$dataset, dataset)
+    },
+    logical(1)
+  ))
+}
+
 .builder_worker_request <- function(
   kind,
   dataset,
@@ -1405,8 +1418,14 @@ builder_worker_start <- function(
     ## The first Configure view immediately asks for the Spatial preview.
     ## Sourcing preview.R / extras.R / analysis.R and the spatial contract on
     ## that click costs about a second; do it during prewarm instead.
-    try(builder_worker_ensure_capability(capabilities, "analysis"), silent = TRUE)
-    try(builder_worker_ensure_capability(capabilities, "spatial"), silent = TRUE)
+    try(
+      builder_worker_ensure_capability(capabilities, "analysis"),
+      silent = TRUE
+    )
+    try(
+      builder_worker_ensure_capability(capabilities, "spatial"),
+      silent = TRUE
+    )
     names(registry)
   }
   setup_args <- list(

@@ -703,6 +703,10 @@ test_that("content acknowledgements and dispositions need a current owner", {
       status = "attention",
       evidence = list(detected = FALSE)
     )
+    state$manifest[c("immune_repertoire", "hla_tcr_motifs")] <- list(list(
+      status = "valid",
+      evidence = list(detected = TRUE)
+    ))
     ## Detected, but not a capability a disposition may name.
     state$manifest$bogus_capability <- list(
       status = "attention",
@@ -874,6 +878,26 @@ test_that("content acknowledgements and dispositions need a current owner", {
     expect_identical(length(stored$settings$content_dispositions), 0L)
     expect_identical(surface_resets, 1L)
     expect_identical(configure_observer_stored(sets, "dataset-b")$revision, 0L)
+
+    ## The immune repertoire and its motifs are one payload: one press for both.
+    owner$generation <- 4
+    send(
+      "core-content_disposition",
+      disposition(capability = "immune_repertoire")
+    )
+    expect_identical(
+      configure_observer_stored(sets)$settings$content_dispositions,
+      list(immune_repertoire = "filtered", hla_tcr_motifs = "filtered")
+    )
+    owner$generation <- 5
+    send(
+      "core-content_disposition",
+      disposition(capability = "immune_repertoire", disposition = "auto")
+    )
+    expect_length(
+      configure_observer_stored(sets)$settings$content_dispositions,
+      0L
+    )
   })
 })
 

@@ -206,17 +206,26 @@ test_that("a cut is not thrown away because a setting changed meanwhile", {
         snapshot_identity = identity
       )
     )
+    ## "Finish Checking" waits for it, queued or running, for this dataset only.
+    waiting <- function(protocol, dataset = "dataset-a") {
+      builder_protocol_waiting(protocol, "region_resolve", dataset)
+    }
+    expect_true(waiting(protocol))
+    expect_false(waiting(protocol, "dataset-b"))
     dispatched <- builder_protocol_dispatch(protocol)
+    expect_true(waiting(dispatched$protocol))
     protocol <- builder_protocol_dataset(
       dispatched$protocol,
       "dataset-a",
       2L,
       identity
     )
-    builder_protocol_complete(
+    completed <- builder_protocol_complete(
       protocol,
       builder_worker_response(dispatched$request, value = list(kept = 1L))
-    )$accepted
+    )
+    expect_false(waiting(completed$protocol))
+    completed$accepted
   }
   expect_false(accepted(list(kind = "region_resolve")))
   expect_true(accepted(list(

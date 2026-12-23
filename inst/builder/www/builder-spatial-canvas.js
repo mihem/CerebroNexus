@@ -56,6 +56,8 @@
       savedSignature: "",
       // Shapes sent to the worker whose cut has not come back yet.
       applied: 0,
+      // The worker is cutting (or clearing) a region of this dataset.
+      waiting: false,
     },
     pendingViewportPayload: null,
   };
@@ -864,6 +866,12 @@
       return "Choose \"All ROIs\" to draw a region on this section.";
     }
     var hasStored = !!(scene.regions && scene.regions.length);
+    if (
+      region.waiting && !region.drawing &&
+      region.polygons.length === region.applied
+    ) {
+      return "Counting the cells to keep\u2026";
+    }
     if (region.drawing && region.current.length) {
       return plural(region.current.length, "point") +
         ". Double-click or click the first point to close the shape.";
@@ -1423,7 +1431,11 @@
         if (sel.value !== sec) sel.value = sec;
       }
       var listEmpty = document.getElementById("builder-region-subset-list");
-      if (listEmpty) listEmpty.innerHTML = '<span class="hint">No subsets yet.</span>';
+      if (listEmpty) {
+        listEmpty.innerHTML = '<span class="hint">' +
+          (scene.regionSummary ? "None in this section." : "No subsets yet.") +
+          "</span>";
+      }
       return;
     }
     var ensureOption = function (selectIt) {
@@ -2091,6 +2103,10 @@
   }
   if (window.Shiny) {
     Shiny.addCustomMessageHandler("builder_spatial_canvas_scene", setScene);
+    Shiny.addCustomMessageHandler("builder_region_waiting", function (message) {
+      state.region.waiting = !!(message && message.waiting);
+      updateRegionPanel();
+    });
     Shiny.addCustomMessageHandler("builder_spatial_canvas_clear", function (message) {
       var generation = finite(message && message.generation, -1);
       if (generation < state.generation) return;

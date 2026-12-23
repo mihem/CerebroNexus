@@ -574,6 +574,9 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$clearWhileWaiting, list("apply", "clear"))
   expect_match(result$statusDrawingOn, "2 points")
   expect_match(result$statusAppliedBack, "Keeping 3 of 4 cells")
+  expect_match(result$statusWhileCutting, "^Counting the cells")
+  expect_match(result$statusDrawingWhileCutting, "^1 shape drawn. Click")
+  expect_match(result$statusAfterFailedCut, "^1 shape drawn. Choose")
   ## Three kept cells, whatever the rotation and the scale.
   expect_identical(result$previewInside, rep(list(3L), 6L))
   expect_identical(result$pointsWhileDrawingAgain, 7L)
