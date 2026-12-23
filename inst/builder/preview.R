@@ -1361,7 +1361,7 @@ builder_crop_region <- function(snapshot, section, polygons, path) {
   }
   points <- builder_region_section_coordinates(object, section)
   if (is.null(points)) stop("The selected section is unavailable.")
-  keep <- unique(unlist(lapply(polygons, function(p) builder_polygon_contains(points, p$x, p$y))))
+  keep <- builder_region_points_inside(points$x, points$y, polygons, include_edge = TRUE)
   cells <- intersect(colnames(object), points$cell_barcode[keep])
   if (!length(cells)) stop("No cells in this polygon. Adjust the vertices.")
   cropped <- object[, cells]
@@ -1369,21 +1369,4 @@ builder_crop_region <- function(snapshot, section, polygons, path) {
   cropped@misc$builder_polygon <- list(section = section, polygons = polygons)
   saveRDS(cropped, path, compress = FALSE)
   length(cells)
-}
-
-builder_polygon_contains <- function(points, x, y) {
-  inside <- edge <- rep(FALSE, nrow(points))
-  j <- length(x)
-  for (i in seq_along(x)) {
-    dx <- x[j] - x[i]
-    dy <- y[j] - y[i]
-    cross <- (points$x - x[i]) * dy - (points$y - y[i]) * dx
-    edge <- edge | (cross == 0 &
-      points$x >= min(x[i], x[j]) & points$x <= max(x[i], x[j]) &
-      points$y >= min(y[i], y[j]) & points$y <= max(y[i], y[j]))
-    hit <- (points$y > y[i]) != (points$y > y[j])
-    inside <- xor(inside, hit & if (dy > 0) cross < 0 else cross > 0)
-    j <- i
-  }
-  which(inside | edge)
 }

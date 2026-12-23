@@ -803,7 +803,7 @@ builder_region_sections_update <- function(sections, change) {
 }
 
 #' Which points lie inside at least one polygon (even-odd rule).
-builder_region_points_inside <- function(x, y, polygons) {
+builder_region_points_inside <- function(x, y, polygons, include_edge = FALSE) {
   inside <- rep(FALSE, length(x))
   for (polygon in polygons) {
     px <- polygon$x
@@ -812,6 +812,16 @@ builder_region_points_inside <- function(x, y, polygons) {
     within <- rep(FALSE, length(x))
     previous <- count
     for (current in seq_len(count)) {
+      if (include_edge) {
+        dx <- px[[previous]] - px[[current]]
+        dy <- py[[previous]] - py[[current]]
+        on_line <- (x - px[[current]]) * dy == (y - py[[current]]) * dx
+        inside <- inside | (on_line &
+          x >= min(px[[current]], px[[previous]]) &
+          x <= max(px[[current]], px[[previous]]) &
+          y >= min(py[[current]], py[[previous]]) &
+          y <= max(py[[current]], py[[previous]]))
+      }
       crossing <- (py[[current]] > y) != (py[[previous]] > y)
       if (any(crossing)) {
         slope <- (px[[previous]] - px[[current]]) /

@@ -865,7 +865,13 @@ test_that("duplicate spatial image names open a usable naming modal", {
     ))
   }
   region_status <- "document.getElementById('builder-region-status').textContent"
-  app$run_js("document.querySelector('[data-spatial-tab=region]').click()")
+  app$click(selector = ".configure-nav [data-page=spatial]")
+  app$click(selector = ".inspector-tabs button:nth-child(2)")
+  app$wait_for_js(
+    "document.getElementById('enhance-alignment_spatial_plot').clientWidth > 0 &&
+     !document.querySelector('#builder-region-panel [data-region-action=draw]').disabled",
+    timeout = 30000
+  )
   expect_identical(
     app$get_js(
       "document.querySelector('[role=tab][aria-selected=true]').textContent"

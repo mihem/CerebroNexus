@@ -4908,7 +4908,8 @@
       selectCamera(source);
       if (shared) panels.get(source).cards[0].open = true;
       if (sidebar && key === "spatial") {
-        sidebar.dataset.activeTab = tab === "Coordinates" ? "display" : tab.toLowerCase();
+        var pane = tab === "Coordinates" ? "display" : tab.toLowerCase();
+        if (sidebar.dataset.activeTab !== pane) sidebar.querySelector('[data-spatial-tab="' + pane + '"]').click();
         var detail = sidebar.querySelector(tab === "Images" ? ".spatial-alignment-sidebar-scroll details" :
           tab === "Region" ? ".builder-spatial-scene-inventory" : ".spatial-alignment-sidebar-primary details");
         if (detail) detail.open = true;
