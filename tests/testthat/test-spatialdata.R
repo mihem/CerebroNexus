@@ -123,6 +123,30 @@ test_that("pictures are placed in the shape coordinates of their section", {
   )
 })
 
+test_that("the frame of the spots does not depend on which pictures are read", {
+  spots <- function(...) {
+    sce <- quiet(readSpatialDataAsSCE(fixture("small_sd_visium.zarr"), ...))
+    list(
+      xy = SingleCellExperiment::reducedDim(sce, "spatial"),
+      frame = sce@metadata$spatial_coordinate_frame
+    )
+  }
+  with_pictures <- spots()
+  expect_identical(with_pictures$frame, "pixels_y_negated")
+  expect_identical(spots(spatial_images = FALSE), with_pictures)
+  expect_identical(spots(spatial_images = "no such picture"), with_pictures)
+
+  ## Without the png package no picture can be embedded.
+  available <- base::requireNamespace
+  local_mocked_bindings(
+    requireNamespace = function(package, ...) {
+      !identical(package, "png") && available(package, ...)
+    },
+    .package = "base"
+  )
+  expect_identical(spots(), with_pictures)
+})
+
 test_that("cell coordinates come from the shapes the table annotates, matched by instance id", {
   skip_if_not_installed("arrow")
   sce <- quiet(readSpatialDataAsSCE(fixture("small_sd_cells.zarr")))

@@ -193,6 +193,35 @@
   object
 }
 
+#' Name the tissue section of each cell in `library_id`
+#'
+#' The converters tell sections apart by that column. A column of that name
+#' with other values (say, sequencing libraries) is kept under another name.
+#' @param sce A SingleCellExperiment.
+#' @param sections The section of each cell.
+#' @return The object.
+#' @keywords internal
+#' @noRd
+.sceSetSections <- function(sce, sections) {
+  columns <- names(SummarizedExperiment::colData(sce))
+  if (
+    "library_id" %in%
+      columns &&
+      !identical(as.character(sce$library_id), as.character(sections))
+  ) {
+    kept <- utils::tail(make.unique(c(columns, "library_id_original")), 1L)
+    SummarizedExperiment::colData(sce)[[kept]] <- sce$library_id
+    message(
+      "[INFO] `library_id` now names the tissue section; the column the data ",
+      "had is kept as `",
+      kept,
+      "`."
+    )
+  }
+  sce$library_id <- sections
+  sce
+}
+
 #' A SpatialExperiment as the SingleCellExperiment the Builder reads
 #'
 #' The coordinates become `reducedDim(, "spatial")`, `sample_id` the section
@@ -247,7 +276,7 @@
   }
   SingleCellExperiment::reducedDim(result, "spatial") <- coordinates
   if (length(unique(samples)) > 1L) {
-    SummarizedExperiment::colData(result)$library_id <- samples
+    result <- .sceSetSections(result, samples)
   }
   result
 }

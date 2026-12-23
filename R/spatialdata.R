@@ -232,7 +232,8 @@
 #' Pictures that sit in a section's coordinate system, as the payload the
 #' converters embed: library -> label -> list(histology_image,
 #' histology_image_bounds, image_label). Bounds are in the section's shape
-#' coordinates, which is the space of the cell coordinates.
+#' coordinates, which is the space of the cell coordinates. With `which = FALSE`
+#' no picture is decoded: the result only names the sections that have one.
 #' @keywords internal
 #' @noRd
 .sdImages <- function(
@@ -245,12 +246,6 @@
 ) {
   images_dir <- file.path(path, "images")
   if (!dir.exists(images_dir)) {
-    return(list())
-  }
-  if (!isFALSE(which) && !requireNamespace("png", quietly = TRUE)) {
-    message(
-      "[INFO] The 'png' package is needed to embed tissue images; they were skipped."
-    )
     return(list())
   }
   result <- list()
@@ -617,18 +612,24 @@ readSpatialDataAsSCE <- function(
     length(unique(cell_region[!is.na(cell_region)])) > 1L ||
       length(regions) > 1L
   ) {
-    SummarizedExperiment::colData(sce)$library_id <- cell_region
+    sce <- .sceSetSections(sce, cell_region)
   }
-  images <- .sdImages(
-    path,
-    regions,
-    shape_meta,
-    shape_region,
-    spatial_images,
-    verbose
-  )
-  pixel_sections <- names(images)
-  if (isFALSE(spatial_images)) images <- list()
+  read_images <- function(which) {
+    .sdImages(path, regions, shape_meta, shape_region, which, verbose)
+  }
+  ## Which sections are in picture pixels does not depend on which pictures are
+  ## read, or can be.
+  pixel_sections <- names(read_images(FALSE))
+  images <- if (isFALSE(spatial_images) || !length(pixel_sections)) {
+    list()
+  } else if (!requireNamespace("png", quietly = TRUE)) {
+    message(
+      "[INFO] The 'png' package is needed to embed tissue images; they were skipped."
+    )
+    list()
+  } else {
+    read_images(spatial_images)
+  }
   ## Pictures and spots share the store's pixel frame, rows counting downwards.
   ## When every section has its picture, put both in the Viewer's upright frame
   ## (y = -row), as the other Visium readers do.

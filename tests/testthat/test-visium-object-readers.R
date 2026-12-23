@@ -176,6 +176,38 @@ test_that("a SpatialExperiment becomes sections with its pictures", {
   )
 })
 
+test_that("a section column replaces no other `library_id` column silently", {
+  skip_if_not_installed("SpatialExperiment")
+  cells <- c("a", "b", "c", "d")
+  counts <- Matrix::sparseMatrix(
+    i = c(1L, 2L, 1L, 2L),
+    j = 1:4,
+    x = 1,
+    dims = c(2L, 4L),
+    dimnames = list(c("g1", "g2"), cells)
+  )
+  spe <- function(libraries) {
+    SpatialExperiment::SpatialExperiment(
+      assays = list(counts = counts),
+      colData = S4Vectors::DataFrame(
+        sample_id = c("s1", "s1", "s2", "s2"),
+        library_id = libraries,
+        row.names = cells
+      ),
+      spatialCoords = cbind(x = 1:4, y = 1:4)
+    )
+  }
+  lanes <- c("lane1", "lane2", "lane1", "lane2")
+  expect_message(sce <- .spatialExperimentAsSCE(spe(lanes)), "is kept as")
+  expect_identical(sce$library_id, c("s1", "s1", "s2", "s2"))
+  expect_identical(sce$library_id_original, lanes)
+
+  expect_silent(
+    same <- .spatialExperimentAsSCE(spe(c("s1", "s1", "s2", "s2")))
+  )
+  expect_null(same$library_id_original)
+})
+
 test_that("a SpatialExperiment without pictures keeps its coordinates", {
   skip_if_not_installed("SpatialExperiment")
   counts <- matrix(
