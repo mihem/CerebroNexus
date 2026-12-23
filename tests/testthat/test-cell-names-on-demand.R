@@ -88,6 +88,15 @@ test_that("a clicked cell's metadata row is taken by position, checked by one na
       expect_identical(scope$sent[[3L]]$cell, "B")
       expect_identical(scope$sent[[3L]]$rows[[1L]]$v, "two")
 
+      named_before <- scope$named
+      for (index in list(-2L, 1.5, 3L, NA_real_, c(0L, 1L))) {
+        request$client_index <- index
+        session$setInputs(coordviews_cell_detail = request)
+      }
+      expect_identical(scope$named, named_before)
+      expect_length(scope$sent, 3L)
+      request$client_index <- 1L
+
       ## Other pages may order their cells differently: no name, no answer.
       request$request_id <- 4L
       request$view_id <- "expression_projection"
