@@ -2278,7 +2278,9 @@ builder_pair_sections <- function(picture, per_section) {
       source <- record[["source", exact = TRUE]]
       fast_mime <- record$mime %||%
         (if (is.list(source)) source$mime %||% NULL else NULL)
-      fast_md5 <- if (!is.null(record$source_content_md5) && nzchar(fast_mime %||% "")) {
+      fast_md5 <- if (
+        !is.null(record$source_content_md5) && nzchar(fast_mime %||% "")
+      ) {
         tolower(unname(as.character(tools::md5sum(path))))
       } else {
         NULL

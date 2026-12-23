@@ -1239,11 +1239,13 @@ exportFromSeurat <- function(
               spatial_data$boundaries$y <- -spatial_data$boundaries$y
             }
           }
-          if (visium_slice || (
-            !image_name %in% reduction_names &&
-            is.character(frames) && image_name %in% names(frames) &&
-            .isSpatialPixelFrame(frames[[image_name]])
-          )) {
+          if (
+            visium_slice ||
+              (!image_name %in% reduction_names &&
+                is.character(frames) &&
+                image_name %in% names(frames) &&
+                .isSpatialPixelFrame(frames[[image_name]]))
+          ) {
             spatial_data$coordinate_frame <- .spatialPixelFrame()
           }
 
@@ -1302,10 +1304,18 @@ exportFromSeurat <- function(
             coordinate_transform$coordinate_fingerprint_version <- 2L
             coordinate_transform$source_coordinate_fingerprint <-
               source_coordinate_fingerprint
-            if (coordinate_transform$rotation_degrees %% 360 != 0 ||
-                coordinate_transform$scale != 1) {
+            if (
+              coordinate_transform$rotation_degrees %% 360 != 0 ||
+                coordinate_transform$scale != 1
+            ) {
               spatial_data$coordinate_frame <- NULL
-              if (visium_slice && verbose) message("[INFO] Skipping the native Visium picture for transformed slice ", image_name, ".")
+              if (visium_slice && verbose) {
+                message(
+                  "[INFO] Skipping the native Visium picture for transformed slice ",
+                  image_name,
+                  "."
+                )
+              }
             }
             spatial_data$coordinate_transform <- coordinate_transform
           }
@@ -1356,10 +1366,14 @@ exportFromSeurat <- function(
           image
         }
         declared_images[[image_name]] <- lapply(
-          declared_images[[image_name]], flip_bounds, "histology_image_bounds"
+          declared_images[[image_name]],
+          flip_bounds,
+          "histology_image_bounds"
         )
         argument_images[[image_name]] <- lapply(
-          argument_images[[image_name]], flip_bounds, "bounds"
+          argument_images[[image_name]],
+          flip_bounds,
+          "bounds"
         )
       }
       ## A Visium slice brings its own tissue picture, unless the caller

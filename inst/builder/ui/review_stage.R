@@ -642,10 +642,13 @@ builder_review_stage_ui <- function(id, model, footer = NULL) {
   } else {
     storage_modes[[1L]]
   }
-  page_labels <- unique(unlist(lapply(
-    model$pages %||% list(),
-    function(page) page$label %||% character(1)
-  ), use.names = FALSE))
+  page_labels <- unique(unlist(
+    lapply(
+      model$pages %||% list(),
+      function(page) page$label %||% character(1)
+    ),
+    use.names = FALSE
+  ))
   page_labels <- page_labels[nzchar(page_labels)]
   estimate_detail <- paste(
     Filter(

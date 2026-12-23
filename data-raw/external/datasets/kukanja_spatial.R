@@ -203,7 +203,10 @@ prepare_builder_kukanja <- function(
   names(cerebro$spatial) <- demo_section_names(names(cerebro$spatial))
   sections <- rhdf5::h5read(h5ad, "obs/sample_id/categories")
   # Match the authors' categorical order without discarding unexpected sections.
-  cerebro$spatial <- cerebro$spatial[order(match(names(cerebro$spatial), sections))]
+  cerebro$spatial <- cerebro$spatial[order(match(
+    names(cerebro$spatial),
+    sections
+  ))]
   data <- list()
   for (name in cerebro$availableSpatial()) {
     data[[name]] <- cerebro$getSpatialData(name, hydrate_expression = FALSE)
@@ -300,10 +303,14 @@ prepare_builder_kukanja <- function(
   SummarizedExperiment::assay(sce, "X") <- demo_log_normalize(counts)
   SummarizedExperiment::colData(sce) <- droplevels(meta)
   colors <- S4Vectors::metadata(sce)$group_colors
-  S4Vectors::metadata(sce)$group_colors <- Map(function(column, values) {
-    palette <- colors[[column]]
-    palette[names(palette) %in% values]
-  }, spec$groups, as.list(meta)[names(spec$groups)])
+  S4Vectors::metadata(sce)$group_colors <- Map(
+    function(column, values) {
+      palette <- colors[[column]]
+      palette[names(palette) %in% values]
+    },
+    spec$groups,
+    as.list(meta)[names(spec$groups)]
+  )
   dims <- SingleCellExperiment::reducedDims(sce)
   xy <- dims$xy_loc[, 1:2, drop = FALSE]
   xy[, 2L] <- -xy[, 2L]

@@ -1105,13 +1105,19 @@ test_that("legacy SlideSeq @images missing misc slot are upgraded for region sub
   norm <- attr(loaded$object, "builder_image_normalization")
   expect_identical(norm$repaired, "slice1")
   expect_length(norm$dropped, 0L)
-  expect_true(isTRUE(methods::validObject(loaded$object@images$slice1, test = TRUE)))
+  expect_true(isTRUE(methods::validObject(
+    loaded$object@images$slice1,
+    test = TRUE
+  )))
 
   sections <- list(
     slice1 = list(polygons = list(region_of_tissue(loaded$object, "T2")))
   )
   cut_direct <- builder_region_subset_apply(object, list(sections = sections))
-  cut_loaded <- builder_region_subset_apply(loaded$object, list(sections = sections))
+  cut_loaded <- builder_region_subset_apply(
+    loaded$object,
+    list(sections = sections)
+  )
   expect_identical(colnames(cut_direct), colnames(cut_loaded))
   expect_gt(ncol(cut_loaded), 0L)
   expect_lt(ncol(cut_loaded), ncol(object))
@@ -1123,7 +1129,10 @@ test_that("un-upgradable @images entries are isolated in memory with provenance"
   object <- trekker_object()
   broken <- structure(list(bad = TRUE), class = "BrokenLegacyImage")
   object@images$corrupt <- broken
-  expect_warning(res <- builder_normalize_legacy_seurat_images(object), "corrupt")
+  expect_warning(
+    res <- builder_normalize_legacy_seurat_images(object),
+    "corrupt"
+  )
   expect_identical(res$dropped, "corrupt")
   expect_false("corrupt" %in% names(res$object@images))
   expect_true("slice1" %in% names(res$object@images))

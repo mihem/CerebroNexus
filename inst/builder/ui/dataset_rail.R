@@ -506,7 +506,11 @@ builder_empty_workbench_ui <- function(
               paste(format_labels, collapse = ", ")
             ),
             lapply(format_labels, function(lbl) {
-              shiny::tags$span(class = "cnx-format-pill", `aria-hidden` = "true", lbl)
+              shiny::tags$span(
+                class = "cnx-format-pill",
+                `aria-hidden` = "true",
+                lbl
+              )
             })
           ),
           shiny::tags$span(

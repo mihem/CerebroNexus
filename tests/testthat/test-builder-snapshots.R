@@ -336,8 +336,10 @@ test_that("free-space queries support POSIX and Windows volumes", {
       "C:\\Builder Snapshots",
       os_type = "windows",
       runner = function(command, args, stdout, stderr) {
-        c("               4 File(s)          18531 bytes",
-          "              20 Dir(s)   1476860059648 bytes free")
+        c(
+          "               4 File(s)          18531 bytes",
+          "              20 Dir(s)   1476860059648 bytes free"
+        )
       }
     ),
     1476860059648
@@ -702,5 +704,8 @@ test_that("large snapshots use the qs2 serializer and reopen through it", {
   )
   expect_identical(snapshot$serialization, "qs2")
   expect_s4_class(builder_open_snapshot(snapshot), "Seurat")
-  expect_identical(snapshot$object_md5, unname(tools::md5sum(snapshot$object_file)))
+  expect_identical(
+    snapshot$object_md5,
+    unname(tools::md5sum(snapshot$object_file))
+  )
 })

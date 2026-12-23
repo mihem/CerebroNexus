@@ -1865,7 +1865,9 @@ builder_normalize_legacy_seurat_images <- function(object) {
       dropped_reasons = list()
     ))
   }
-  images <- tryCatch(methods::slot(object, "images"), error = function(e) list())
+  images <- tryCatch(methods::slot(object, "images"), error = function(e) {
+    list()
+  })
   if (!is.list(images) || !length(images)) {
     return(list(
       object = object,
@@ -1910,13 +1912,23 @@ builder_normalize_legacy_seurat_images <- function(object) {
     } else {
       keep_idx[[i]] <- FALSE
       dropped <- c(dropped, nm)
-      dropped_reasons[[nm]] <- paste(as.character(upgraded_valid), collapse = "; ")
+      dropped_reasons[[nm]] <- paste(
+        as.character(upgraded_valid),
+        collapse = "; "
+      )
     }
   }
   if (length(dropped)) {
-    warning("Skipped invalid Seurat images: ", paste(
-      dropped, unlist(dropped_reasons), sep = ": ", collapse = "; "
-    ), call. = FALSE)
+    warning(
+      "Skipped invalid Seurat images: ",
+      paste(
+        dropped,
+        unlist(dropped_reasons),
+        sep = ": ",
+        collapse = "; "
+      ),
+      call. = FALSE
+    )
   }
   if (length(repaired) || length(dropped)) {
     object@images <- images[keep_idx]
@@ -2635,7 +2647,11 @@ builder_example_picture_entry <- function(
   images = NULL
 ) {
   available_sections <- if (is.null(images)) {
-    if (methods::is(object, "Seurat")) SeuratObject::Images(object) else character()
+    if (methods::is(object, "Seurat")) {
+      SeuratObject::Images(object)
+    } else {
+      character()
+    }
   } else {
     as.character(images)
   }
@@ -2720,7 +2736,12 @@ builder_example_picture_entry <- function(
 }
 
 #' Apply non-image attachment presets for a gallery example.
-builder_example_configure_entry <- function(entry, record, object = NULL, images = NULL) {
+builder_example_configure_entry <- function(
+  entry,
+  record,
+  object = NULL,
+  images = NULL
+) {
   example_id <- record$id %||% NULL
   if (identical(example_id, "spatial_alignment")) {
     ## The spot centres are the H&E crop's pixel positions (x = column,

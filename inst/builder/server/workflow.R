@@ -126,9 +126,7 @@ output$workbench <- renderUI({
     stage,
     upload = {
       import_counts <- workbench_import_counts()
-      if (
-        import_counts[["failed"]] > 0L && import_counts[["active"]] == 0L
-      ) {
+      if (import_counts[["failed"]] > 0L && import_counts[["active"]] == 0L) {
         builder_failed_import_workbench_ui(
           import_counts[["failed"]],
           dataset_count = length(store()$datasets %||% list())

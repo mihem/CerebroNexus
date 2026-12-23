@@ -1184,8 +1184,12 @@ builder_region_crop_images <- function(
     }
     angle <- as.numeric(spec$rotation_degrees %||% 0) * pi / 180
     sc <- as.numeric(spec$scale %||% 1)
-    if (!is.finite(angle)) angle <- 0
-    if (!is.finite(sc) || sc <= 0) sc <- 1
+    if (!is.finite(angle)) {
+      angle <- 0
+    }
+    if (!is.finite(sc) || sc <= 0) {
+      sc <- 1
+    }
     if (angle == 0 && sc == 1) {
       return(polygons)
     }
@@ -1206,7 +1210,9 @@ builder_region_crop_images <- function(
     ext <- tolower(tools::file_ext(path))
     arr <- if (ext == "png") {
       suppressWarnings(png::readPNG(path))
-    } else if (ext %in% c("jpg", "jpeg") && requireNamespace("jpeg", quietly = TRUE)) {
+    } else if (
+      ext %in% c("jpg", "jpeg") && requireNamespace("jpeg", quietly = TRUE)
+    ) {
       suppressWarnings(jpeg::readJPEG(path))
     } else {
       NULL
@@ -1217,16 +1223,16 @@ builder_region_crop_images <- function(
     d <- dim(arr)
     if (length(d) == 2L) {
       out <- array(1, dim = c(d[[1L]], d[[2L]], 4L))
-      out[, , 1L] <- arr
-      out[, , 2L] <- arr
-      out[, , 3L] <- arr
+      out[,, 1L] <- arr
+      out[,, 2L] <- arr
+      out[,, 3L] <- arr
       out
     } else if (length(d) == 3L && d[[3L]] == 2L) {
       ## Grey with transparency
       arr[,, c(1L, 1L, 1L, 2L), drop = FALSE]
     } else if (length(d) == 3L && d[[3L]] == 3L) {
       out <- array(1, dim = c(d[[1L]], d[[2L]], 4L))
-      out[, , 1L:3L] <- arr
+      out[,, 1L:3L] <- arr
       out
     } else if (length(d) == 3L && d[[3L]] == 4L) {
       arr
@@ -1262,7 +1268,9 @@ builder_region_crop_images <- function(
         next
       }
       rot <- as.numeric(record$rotation %||% 0)
-      if (!is.finite(rot)) rot <- 0
+      if (!is.finite(rot)) {
+        rot <- 0
+      }
       if (abs(rot) > 1e-6) {
         keep_full("rotated image", section, label)
         next
@@ -1274,11 +1282,17 @@ builder_region_crop_images <- function(
         next
       }
       sc <- as.numeric(record$scale %||% 1)
-      if (!is.finite(sc) || sc <= 0) sc <- 1
+      if (!is.finite(sc) || sc <= 0) {
+        sc <- 1
+      }
       dx <- as.numeric(record$dx %||% 0)
       dy <- as.numeric(record$dy %||% 0)
-      if (!is.finite(dx)) dx <- 0
-      if (!is.finite(dy)) dy <- 0
+      if (!is.finite(dx)) {
+        dx <- 0
+      }
+      if (!is.finite(dy)) {
+        dy <- 0
+      }
       cx <- (as.numeric(b$xmin) + as.numeric(b$xmax)) / 2 + dx
       cy <- (as.numeric(b$ymin) + as.numeric(b$ymax)) / 2 + dy
       ixmin <- cx - bw * sc / 2
@@ -1315,9 +1329,9 @@ builder_region_crop_images <- function(
         gx <- rep(col_x, each = ch)
         gy <- rep(row_y, times = cw)
         inside <- builder_region_points_inside(gx, gy, world_polygons)
-        alpha <- cropped[, , 4L]
+        alpha <- cropped[,, 4L]
         alpha[!inside] <- 0
-        cropped[, , 4L] <- alpha
+        cropped[,, 4L] <- alpha
       }
       idx <- idx + 1L
       out_path <- file.path(crop_dir, sprintf("region-crop-%03d.png", idx))

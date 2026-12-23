@@ -142,7 +142,10 @@ test_that("gallery spatial presets configure from the imported profile without r
     7
   )
   expect_true(isTRUE(configured$settings$images$visium_breast[["H&E"]]$flip_y))
-  expect_identical(configured$settings$images$visium_breast[["H&E"]]$rotation, 0)
+  expect_identical(
+    configured$settings$images$visium_breast[["H&E"]]$rotation,
+    0
+  )
 })
 
 test_that("Xenium demo opens with its DAPI image registered to the cells", {
