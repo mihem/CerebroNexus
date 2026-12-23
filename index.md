@@ -24,6 +24,8 @@ documentation](https://www.mheming.com/CerebroNexus/).
 
 [TABLE]
 
+[TABLE]
+
 ## 1. Installation
 
 From CRAN:
