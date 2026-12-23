@@ -58,6 +58,10 @@ test_that("Linked tooltips, deferred groups and selection survive hover toggles"
   viewer_browser_test("linked")
 })
 
+test_that("Linked views asks for a cell's details by position", {
+  viewer_browser_test("linkedCellDetails")
+})
+
 test_that("Single views take cell names from the canonical cell-name resource", {
   viewer_browser_test("auxCellNames")
 })

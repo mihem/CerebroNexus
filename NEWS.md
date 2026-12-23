@@ -1,3 +1,8 @@
+# CerebroNexus 8.5.27
+
+- **Linked views**: "Details" on a cell shows its name and metadata again. It
+  showed "false" and "Cell metadata unavailable." for every data set.
+
 # CerebroNexus 8.5.26
 
 - The **Trekker** page shows **Trekker insights** again: the cell inspector with

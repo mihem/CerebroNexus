@@ -234,6 +234,30 @@ window.viewerScenarios = {
     t.check((await t.hover()).includes('NEW'),'New dataset retires old tooltip labels');
     return true;
   },
+  async linkedCellDetails() {
+    const t=viewerTest;t.dataset();
+    const el=id=>document.getElementById(id);
+    const asked=()=>t.requests.filter(r=>r.name==='coordviews_cell_detail').at(-1).value;
+    const open=async()=>{await t.hover(1,true);document.querySelector('#cv-tip-a .cv-tip-details').click();await t.settle();};
+    const answer=extra=>t.send('coordviews_cell_meta',{dataset_context:{...t.context},view_id:'linked',
+      request_id:asked().request_id,client_index:asked().client_index,...extra});
+    // The bundle carries no cell names (undefined does not survive JSON either).
+    t.linked({cells:undefined});await t.settle();await open();
+    t.equal([asked().cell,asked().client_index],[null,1],'Asks for the cell by its position');
+    answer({cell:'BARCODE-1',rows:[{k:'nUMI',v:'2566'}]});
+    t.equal(el('cv-card-bc').textContent,'BARCODE-1','The name comes with the answer');
+    t.check(el('cv-card-body').textContent.includes('2566'),'... and the metadata');
+    // With names, an answer for another cell is still refused.
+    t.dataset('B',2);t.linked();await t.settle();await open();
+    t.equal(asked().cell,'b');answer({cell:'c',rows:[{k:'nUMI',v:'9999'}]});
+    t.check(!el('cv-card-body').textContent.includes('9999'),'Another cell is refused');
+    // The evidence picture of a Trekker nucleus carries the name as well.
+    t.dataset('C',3);t.linked({cells:undefined,trekker:{conf:[.1,.5,.9],evidence:[0,1,0],qc:{},moran:[],
+      evidence_img:[null,'data:image/png;base64,iVBORw0KGgo=',null]}});await t.settle();await open();
+    answer({cell:'BARCODE-1',rows:[]});
+    t.equal(document.querySelector('#cv-tk-cell-body .cv-evidence-thumb').dataset.cell,'BARCODE-1','The picture names its cell');
+    return true;
+  },
   async auxCellNames() {
     const t=viewerTest;t.dataset();
     const id='overview_projection';
