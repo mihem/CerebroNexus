@@ -31,7 +31,7 @@ jobs:
       NOT_CRAN: "true"
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Create this folder to silence warning
         run: mkdir -p ~/.nix-defexpr/channels
@@ -71,7 +71,7 @@ jobs:
       ## Upload shinytest2 failure artifacts (PNG diffs, logs) — unit test failures are in the log
       - name: Upload test artifacts on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shinytest2-failures-shard-${{ matrix.shard }}
           path: |
