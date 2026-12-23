@@ -17,14 +17,8 @@ tab_about <- tabItem(
           )
         },
         titlePanel("About CerebroNexus"),
-        htmlOutput("about"),
-        #        uiOutput("preferences"),
-        actionButton("browser", "browser"),
-        tags$script("$('#browser').hide();")
+        htmlOutput("about")
       )
-    ),
-    fluidRow(
-      htmlOutput("about_footer")
     )
   )
 )

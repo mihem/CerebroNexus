@@ -55,7 +55,8 @@ output[["about"]] <- renderText({
     <br>
     ',
     ico("fas fa-brain", "pink"),
-    'CerebroNexus (CellReportBrowser Nexus) is a Shiny platform for exploring and sharing single-cell and spatial transcriptomics data, with gene-expression, immune-repertoire, trajectory, and HLA-TCR analyses.<br>
+    'CerebroNexus (CellReportBrowser Nexus) is a Shiny platform for exploring and sharing single-cell and spatial transcriptomics data, with gene-expression, immune-repertoire, trajectory, and HLA-TCR analyses.
+    Its Builder turns Seurat, SingleCellExperiment, AnnData, MuData and SpatialData objects into data sets and standalone apps, without writing code.<br>
     <br>
     ',
     ico("fas fa-code-branch", "teal"),
@@ -83,9 +84,27 @@ output[["about"]] <- renderText({
     ),
     link(
       "https://osmzhlab.uni-muenster.de/shiny/demo/",
-      "Live demo",
+      "Viewer demo",
       "fas fa-circle-play",
       "amber"
+    ),
+    link(
+      "https://osmzhlab.uni-muenster.de/shiny/builder/",
+      "Builder demo",
+      "fas fa-circle-play",
+      "amber"
+    ),
+    link(
+      "https://www.youtube.com/shorts/AtulSEMGS1I",
+      "Short video (25 seconds)",
+      "fab fa-youtube",
+      "pink"
+    ),
+    link(
+      "https://www.youtube.com/watch?v=ZhLj6xl3hIU",
+      "Full video with explanations (98 seconds)",
+      "fab fa-youtube",
+      "pink"
     ),
     '</ul>
     <br>
@@ -93,16 +112,16 @@ output[["about"]] <- renderText({
     ico("fas fa-quote-left", "purple"),
     'Citation</b><br>
     If you used CerebroNexus for your research, please cite:<br>
-    Michael Heming, Xuesong Wang.
-    <i>CerebroNexus</i> [software]. Version ',
+    Xuesong Wang, Michael Heming (2026).
+    <i>CerebroNexus: Interactive Viewer for Single-Cell and Spatial Transcriptomics</i>. R package version ',
     htmltools::htmlEscape(version),
     '.
-    <a href="https://github.com/mihem/CerebroNexus" target="_blank" rel="noopener noreferrer">https://github.com/mihem/CerebroNexus</a>.<br>
+    <a href="https://doi.org/10.5281/zenodo.20114172" target="_blank" rel="noopener noreferrer">https://doi.org/10.5281/zenodo.20114172</a><br>
     <br>
     <b>',
     ico("fas fa-scale-balanced", "green"),
     'License</b><br>
-    CerebroNexus is distributed under the terms of the <a href=https://github.com/mihem/CerebroNexus/blob/master/LICENSE.md title="MIT license" target="_blank">MIT license.</a><br>
+    CerebroNexus is distributed under the terms of the <a href="https://github.com/mihem/CerebroNexus/blob/master/LICENSE.md" target="_blank" rel="noopener noreferrer">MIT license</a>.<br>
     <br>
     <b>',
     ico("fas fa-palette", "pink"),
@@ -110,7 +129,7 @@ output[["about"]] <- renderText({
     <ul class="cerebro-about-links">
       <li>',
     ico("fas fa-droplet", "blue"),
-    'The default plot palettes are a custom low-saturation set; several colours draw on <a href="https://flatuicolors.com/" title="Flat UI Colors 2" target="_blank">Flat UI Colors 2</a>.</li>
+    'The default colours of groups are the Dutch and Spanish palettes of <a href="https://flatuicolors.com/" target="_blank" rel="noopener noreferrer">Flat UI Colors 2</a>.</li>
     </ul>
     <br>'
   )
