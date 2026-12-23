@@ -1,3 +1,21 @@
+# CerebroNexus 8.6.2
+
+- **New Enrichr client.** `getEnrichedPathways()` now talks to Enrichr with our
+  own code, written from the Enrichr API documentation. It replaces a function
+  derived from the 'enrichR' package, which has a different license (GPL). The
+  results are the same, except that Greek letters in pathway names are no
+  longer garbled ("IKKε" instead of "IKKÎµ").
+- **Enrichr failures are reported.** If Enrichr could not be reached or refused
+  the requests, `getEnrichedPathways()` stored "no pathways found", and the
+  Builder and the Viewer showed that as a result. It now tries again with
+  growing pauses and then stops with an error that names the group; the Builder
+  shows it as a failed step. If you saw "no enriched pathways" without a good
+  reason, run the analysis again.
+- `getEnrichedPathways()` no longer gives a group it has to skip (no marker
+  table, or no gene or group column) the pathways of the group before it. Such a
+  group is now left out. Numeric group columns and gene names stored as factors
+  work.
+
 # CerebroNexus 8.6.1
 
 - **Citation.** `citation("CerebroNexus")` now gives CerebroNexus by Xuesong

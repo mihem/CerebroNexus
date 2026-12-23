@@ -208,7 +208,7 @@ getEnrichedPathways <- function(
 
           ## send request to server
           try(
-            data_from_enrichr <- .send_enrichr_query(
+            data_from_enrichr <- .queryEnrichr(
               marker_genes_current_group_level$gene,
               databases = databases,
               URL_API = URL_API
