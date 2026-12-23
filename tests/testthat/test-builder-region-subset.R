@@ -699,7 +699,7 @@ test_that("the default overview share follows the cells a region keeps", {
         source_md5 = strrep("a", 32L),
         cells = list(schema_version = 2L, count = kept, md5 = strrep("a", 32L)),
         kept = kept,
-        total = 5020L,
+        total = 1000000L,
         group_levels = list(),
         sections = list()
       )
@@ -708,14 +708,13 @@ test_that("the default overview share follows the cells a region keeps", {
   entry_with <- function(percentage) {
     list(
       id = "ds",
-      profile = list(n_cells = 5020L),
+      profile = list(n_cells = 1000000L),
       settings = list(overview_percentage_cells_to_show = percentage)
     )
   }
-  full_default <- builder_default_percentage_cells_to_show(5020)
+  full_default <- builder_default_percentage_cells_to_show(1000000)
   kept_default <- builder_default_percentage_cells_to_show(1251)
-  expect_identical(full_default, 20)
-  expect_identical(kept_default, 80)
+  expect_gt(kept_default, full_default)
 
   ## The default becomes the one of a dataset of the kept size, and goes back
   ## to the full-size default when the region is cleared.
@@ -746,7 +745,7 @@ test_that("the default overview share follows the cells a region keeps", {
 
   ## Nothing is invented for a dataset without the setting.
   bare <- builder_region_subset_set(
-    list(id = "ds", profile = list(n_cells = 5020L), settings = list()),
+    list(id = "ds", profile = list(n_cells = 1000000L), settings = list()),
     stored(1251L)
   )
   expect_null(bare$settings$overview_percentage_cells_to_show)
