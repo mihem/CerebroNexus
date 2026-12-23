@@ -1,9 +1,11 @@
 #' @title
-#' Get enriched pathways based on marker genes from EnrichR.
+#' Get enriched pathways based on marker genes from Enrichr.
 #'
 #' @description
-#' This function uses the enrichR API to look for enriched pathways in marker
-#' gene sets of all available grouping variables.
+#' This function uses the web service Enrichr to look for enriched pathways in
+#' marker gene sets of all available grouping variables. If Enrichr cannot be
+#' reached or keeps refusing requests, the function tries again a few times and
+#' then stops with an error.
 #'
 #' @param object Seurat object with marker genes calculated by
 #' \code{\link{getMarkerGenes}}.
@@ -15,11 +17,12 @@
 #' newest GO, KEGG, Reactome, WikiPathways and MSigDB Hallmark libraries plus
 #' the human and mouse gene atlases. WikiPathways is the human library; for
 #' mouse data, \code{'WikiPathways_2024_Mouse'} can be given instead. See
-#' \url{https://maayanlab.cloud/Enrichr/#libraries} or
-#' \code{enrichR::listEnrichrDbs()} for the available libraries.
+#' \url{https://maayanlab.cloud/Enrichr/#libraries} for the available
+#' libraries.
 #' @param adj_p_cutoff Cut-off for adjusted p-value of enriched pathways;
 #' defaults to 0.05,
-#' @param max_terms Save only first n entries of each database; defaults to 100.
+#' @param max_terms Save only first n entries of each database (more if entries
+#' have the same adjusted p-value as the last one); defaults to 100.
 #' @param URL_API URL to send requests to (Enrichr API). Allows to overwrite
 #' default URL with an alternative taken from the Enrichr website in case the
 #' original is out-of-service; defaults to
@@ -116,8 +119,9 @@ getEnrichedPathways <- function(
 
   ##
   for (i in seq_along(groups)) {
-    ##
     current_group <- groups[i]
+    ## stays NULL, and is not stored, if the group has to be skipped
+    results <- NULL
 
     ## get input data
     current_marker_genes <- object@misc$marker_genes[[marker_genes_input]][[
@@ -183,112 +187,93 @@ getEnrichedPathways <- function(
           group_levels %in% current_marker_genes[[current_group]]
         ]
 
-        ## ... group levels are characters
-      } else if (is.character(current_marker_genes[[current_group]])) {
-        ## get unique values
-        group_levels <- unique(current_marker_genes[[current_group]])
+        ## ... group levels are characters or numbers
+      } else {
+        group_levels <- unique(as.character(current_marker_genes[[
+          current_group
+        ]]))
+        group_levels <- group_levels[!is.na(group_levels)]
       }
 
       ## get results
       enrichr_group_fun <- function(x) {
-        ## create empty list
-        data_from_enrichr <- list()
+        ## marker genes of the current group level
+        genes <- as.character(current_marker_genes$gene[
+          current_marker_genes[[current_group]] %in% x
+        ])
+        genes <- genes[!is.na(genes) & nzchar(genes)]
+        if (length(genes) == 0) {
+          return(NULL)
+        }
 
-        ## try max 3 times to get results from server
-        attempt <- 1
-        # 'Adjusted.P.value' %in% names(data_from_enrichr) == FALSE &&
-        while (
-          databases[1] %in% names(data_from_enrichr) == FALSE &&
-            attempt <= 3
-        ) {
-          ## filter marker genes table for current group level
-          marker_genes_current_group_level <- current_marker_genes[
-            current_marker_genes[[current_group]] == x,
-          ]
-
-          ## send request to server
-          try(
-            data_from_enrichr <- .queryEnrichr(
-              marker_genes_current_group_level$gene,
-              databases = databases,
-              URL_API = URL_API
+        ## a failed query must not look like "no pathways found"
+        data_from_enrichr <- tryCatch(
+          .queryEnrichr(genes, databases = databases, URL_API = URL_API),
+          error = function(e) {
+            stop(
+              'Enrichr failed for subgroup `',
+              x,
+              '` of group `',
+              current_group,
+              '`: ',
+              conditionMessage(e),
+              call. = FALSE
             )
-          )
-
-          ## bump attempt counter
-          attempt <- attempt + 1
-        }
-
-        ## check data from enrichr
-        ## ... data is not a list, doesn't contain first database, or
-        ##     'Adjusted.P.value' column is missing from first list entry
-        if (
-          !is.list(data_from_enrichr) ||
-            databases[1] %in% names(data_from_enrichr) == FALSE ||
-            'Adjusted.P.value' %in% colnames(data_from_enrichr[[1]]) == FALSE
-        ) {
-          .logStep(
-            'Data returned by Enrichr for subgroup `',
-            x,
-            '` of group `',
-            current_group,
-            '`, does not appear to be in the right format. ',
-            'Will proceed with next subgroup.'
-          )
-
-          ## ... data is in expected format
-        } else {
-          ## filter results from each database
-          data_from_enrichr_merged <- sapply(
-            names(data_from_enrichr),
-            USE.NAMES = TRUE,
-            simplify = FALSE,
-            function(x) {
-              ## apply cut-off of adj. p-value and add database info as column
-              table_filtered <- data_from_enrichr[[x]] %>%
-                dplyr::filter(.data$Adjusted.P.value <= adj_p_cutoff) %>%
-                dplyr::mutate(db = x)
-
-              ## check if too many entries were received
-              ## ... more entries than set in "max_terms" were found
-              if (nrow(table_filtered) > max_terms) {
-                ## sort terms by adj. p-value and take top "max_terms" terms
-                table_filtered <- dplyr::slice_min(
-                  table_filtered,
-                  n = max_terms,
-                  order_by = .data$Adjusted.P.value
-                )
-
-                ## ... no entries left after filtering
-              } else if (nrow(table_filtered) == 0) {
-                table_filtered <- NULL
-              }
-
-              ## return results
-              return(table_filtered)
-            }
-          )
-
-          ## remove databases without any enriched entries
-          for (i in names(data_from_enrichr_merged)) {
-            if (is.null(data_from_enrichr_merged[[i]])) {
-              data_from_enrichr_merged[[i]] <- NULL
-            }
           }
+        )
 
-          ## merge results from different databases
-          data_from_enrichr_merged <- do.call(rbind, data_from_enrichr_merged)
+        ## filter results from each database
+        data_from_enrichr_merged <- sapply(
+          names(data_from_enrichr),
+          USE.NAMES = TRUE,
+          simplify = FALSE,
+          function(x) {
+            ## apply cut-off of adj. p-value and add database info as column
+            table_filtered <- data_from_enrichr[[x]] %>%
+              dplyr::filter(.data$Adjusted.P.value <= adj_p_cutoff) %>%
+              dplyr::mutate(db = x)
 
-          ## return results
-          return(data_from_enrichr_merged)
+            ## check if too many entries were received
+            ## ... more entries than set in "max_terms" were found
+            if (nrow(table_filtered) > max_terms) {
+              ## sort terms by adj. p-value and take top "max_terms" terms
+              table_filtered <- dplyr::slice_min(
+                table_filtered,
+                n = max_terms,
+                order_by = .data$Adjusted.P.value
+              )
+
+              ## ... no entries left after filtering
+            } else if (nrow(table_filtered) == 0) {
+              table_filtered <- NULL
+            }
+
+            ## return results
+            return(table_filtered)
+          }
+        )
+
+        ## remove databases without any enriched entries
+        for (i in names(data_from_enrichr_merged)) {
+          if (is.null(data_from_enrichr_merged[[i]])) {
+            data_from_enrichr_merged[[i]] <- NULL
+          }
         }
+
+        ## merge results from different databases
+        data_from_enrichr_merged <- do.call(rbind, data_from_enrichr_merged)
+
+        ## return results
+        return(data_from_enrichr_merged)
       }
       results <- future.apply::future_sapply(
         group_levels,
         enrichr_group_fun,
         USE.NAMES = TRUE,
         simplify = FALSE,
-        future.globals = FALSE
+        future.globals = FALSE,
+        ## the only random numbers are the pauses between tries
+        future.seed = NULL
       )
 
       ## remove group levels without any enriched entry in any database
