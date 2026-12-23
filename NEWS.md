@@ -1,7 +1,7 @@
 # CerebroNexus 8.6.1
 
-- **Citation.** `citation("CerebroNexus")` now gives CerebroNexus by Michael
-  Heming and Xuesong Wang. Until now it gave only the 2020 paper on Cerebro,
+- **Citation.** `citation("CerebroNexus")` now gives CerebroNexus by Xuesong
+  Wang and Michael Heming. Until now it gave only the 2020 paper on Cerebro,
   the software CerebroNexus started from. That paper is now linked in the
   Viewer's About tab and in the README. A new `CITATION.cff` gives GitHub and
   Zenodo the same authors and the MIT license.

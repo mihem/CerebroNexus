@@ -3,11 +3,11 @@ message: "If you use CerebroNexus, please cite it as below."
 type: software
 title: "CerebroNexus: Interactive Viewer for Single-Cell and Spatial Transcriptomics"
 authors:
+  - family-names: Wang
+    given-names: Xuesong
   - family-names: Heming
     given-names: Michael
     orcid: "https://orcid.org/0000-0002-9568-2790"
-  - family-names: Wang
-    given-names: Xuesong
 license: MIT
 url: "https://www.mheming.com/CerebroNexus/"
 repository-code: "https://github.com/mihem/CerebroNexus"

@@ -3,8 +3,8 @@ bibentry(
   header = "To cite CerebroNexus in publications use:",
   title = paste0("CerebroNexus: ", meta$Title),
   author = c(
-    person("Michael", "Heming", comment = c(ORCID = "0000-0002-9568-2790")),
-    person("Xuesong", "Wang")
+    person("Xuesong", "Wang"),
+    person("Michael", "Heming", comment = c(ORCID = "0000-0002-9568-2790"))
   ),
   year = "2026",
   note = paste("R package version", meta$Version),
