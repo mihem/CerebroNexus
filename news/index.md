@@ -1,5 +1,17 @@
 # Changelog
 
+## CerebroNexus 8.6.3
+
+- **Logo.** The final version of the logo, in the README, on the
+  documentation site and on the Viewer’s About page.
+- **About page.** It cites CerebroNexus the way
+  `citation("CerebroNexus")` does, with Xuesong Wang first and the
+  Zenodo DOI, and links the Builder demo and the two videos. It now
+  names the colour palettes that are really used for groups: the Dutch
+  and Spanish ones of Flat UI Colors. A hidden debug button is gone.
+- `citation("CerebroNexus")` and `CITATION.cff` give the Zenodo DOI of
+  all versions.
+
 ## CerebroNexus 8.6.2
 
 - **New Enrichr client.**
