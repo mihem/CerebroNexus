@@ -125,6 +125,20 @@ window.viewerScenarios = {
       ['A', 'A'], 'Empty channels omitted, repeated genes retain channel identity');
     return true;
   },
+  async geneTitle() {
+    // A new gene keeps the panel but not its title: the colours, the legend
+    // and the title all name the gene drawn.
+    const t = viewerTest; t.dataset();
+    const title = () => document.getElementById('cv-title-a').textContent;
+    await t.render({color: [0, 1, 2]}, {color_variable: 'Mbp'}, 'spatial_projection');
+    t.equal(title(), 'Mbp');
+    const canvas = document.getElementById('cv-cv-a');
+    await t.render({color: [2, 1, 0]}, {color_variable: 'Penk'}, 'spatial_projection');
+    t.check(document.getElementById('cv-cv-a') === canvas, 'The panel is reused');
+    t.check(document.getElementById('cv-cbar').textContent.includes('Penk'), 'Legend names the new gene');
+    t.equal(title(), 'Penk', 'Title names the new gene');
+    return true;
+  },
   async geometry() {
     const t=viewerTest;t.dataset();
     for(const [width,height] of [[620,220],[220,620]]) {

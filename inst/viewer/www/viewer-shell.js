@@ -551,7 +551,7 @@
     function secondaryStatus(element, message, failed) {
       // Only demanded result outputs own this label. Controls and the primary
       // canvas never wait for it; no hidden output is activated here.
-      if (!element || /_UI$/.test(element.id) || !/(selected_cells|details_selected|expression_by_group|expression_by_gene|states_by_group_(plot|table)|distribution_along_pseudotime|trajectory_states_.+_(plot|text)|morans_i|hla_(network_table|overlap_table|coverage_table|qc_table_dt))/.test(element.id)) return;
+      if (!element || /_UI$/.test(element.id) || !/(selected_cells|details_selected|expression_by_group|expression_by_gene|states_by_group_(plot|table)|distribution_along_pseudotime|trajectory_states_.+_(plot|text)|hla_(network_table|overlap_table|coverage_table|qc_table_dt))/.test(element.id)) return;
       var status = element.__cerebroSecondaryStatus;
       if (!status && message) {
         status = document.createElement("div");
