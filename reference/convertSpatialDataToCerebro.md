@@ -71,9 +71,9 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
   list.files(dir)
   unlink(dir, recursive = TRUE)
 }
-#> [13:25:26] Start collecting data...
-#> [13:25:26] Adding expression data (embedded)...
-#> [13:25:26] Overview of Cerebro object:
+#> [13:42:59] Start collecting data...
+#> [13:42:59] Adding expression data (embedded)...
+#> [13:42:59] Overview of Cerebro object:
 #> class: Cerebro
 #> exporter package version: 8.6.0
 #> experiment name: small_spatialdata
@@ -94,8 +94,8 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:spatial
-#> [13:25:26] Saving Cerebro object to: /tmp/nix-shell-4405-252628934/RtmpPBrjIQ/cerebro-1172231e052c/cerebro_small_spatialdata.crb
-#> [13:25:26] Done!
+#> [13:42:59] Saving Cerebro object to: /tmp/nix-shell-4165-876168764/Rtmp1GHJUu/cerebro-10821d3c656a/cerebro_small_spatialdata.crb
+#> [13:42:59] Done!
 #> Successfully exported: cerebro_small_spatialdata.crb
 # }
 ```
