@@ -301,7 +301,12 @@ test_that("a concave crop keeps boundary points and excludes the notch", {
   y <- c(0, 0, 2, 1, 2)
   kept <- function(x, y) {
     polygons <- list(list(x = x, y = y))
-    which(builder_region_points_inside(points$x, points$y, polygons, include_edge = TRUE))
+    which(builder_region_points_inside(
+      points$x,
+      points$y,
+      polygons,
+      include_edge = TRUE
+    ))
   }
   expect_identical(kept(x, y), 1:4)
   expect_identical(kept(rev(x), rev(y)), 1:4)

@@ -1388,16 +1388,24 @@ readH5adAsSCE <- function(
   blocks <- .h5adStreamBlocks(source, max_nnz = limit)
   workers <- if (isTRUE(source$nnz > 2^28)) {
     min(3L, .h5adStreamWorkers(length(blocks$from)))
-  } else 1L
+  } else {
+    1L
+  }
   # Only ship the source descriptor and standalone functions, never the SCE.
   task <- function(k) {
     .h5adCellBlock(source, n_genes, blocks$from[[k]], blocks$to[[k]])
   }
   if (workers > 1L) {
-    env <- list2env(list(source = source, n_genes = n_genes, blocks = blocks),
-                    parent = globalenv())
-    for (name in c(".h5adCellBlock", ".h5adStreamReadBlock",
-                   ".h5adBlockGeneOrder", ".h5adBlockTotalsSummed")) {
+    env <- list2env(
+      list(source = source, n_genes = n_genes, blocks = blocks),
+      parent = globalenv()
+    )
+    for (name in c(
+      ".h5adCellBlock",
+      ".h5adStreamReadBlock",
+      ".h5adBlockGeneOrder",
+      ".h5adBlockTotalsSummed"
+    )) {
       fn <- get(name, mode = "function")
       environment(fn) <- env
       env[[name]] <- fn
@@ -1405,8 +1413,10 @@ readH5adAsSCE <- function(
     environment(task) <- env
   }
   chunks <- .h5adStreamRun(seq_along(blocks$from), task, workers)
-  list(count = as.numeric(unlist(lapply(chunks, `[[`, "count"))),
-       features = as.numeric(unlist(lapply(chunks, `[[`, "features"))))
+  list(
+    count = as.numeric(unlist(lapply(chunks, `[[`, "count"))),
+    features = as.numeric(unlist(lapply(chunks, `[[`, "features")))
+  )
 }
 
 .h5adCellBlock <- function(source, n_genes, c0, c1) {
@@ -1426,8 +1436,12 @@ readH5adAsSCE <- function(
   order <- .h5adBlockGeneOrder(gene, p)
   ## Positive integer counts sum exactly in double precision within
   ## this bound, in either gene order. Repeated genes need aggregation.
-  if (order != 0L && is.integer(value) && isTRUE(min(value) > 0L) &&
-      max(value) * as.double(length(value)) <= 2^53) {
+  if (
+    order != 0L &&
+      is.integer(value) &&
+      isTRUE(min(value) > 0L) &&
+      max(value) * as.double(length(value)) <= 2^53
+  ) {
     sums <- cumsum(as.numeric(value))
     ends <- numeric(length(p))
     ends[p > 0L] <- sums[p]

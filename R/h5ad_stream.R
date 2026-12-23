@@ -147,7 +147,13 @@
 #' the column pointers of the block. Runs in worker processes: base and rhdf5 only.
 #' @keywords internal
 #' @noRd
-.h5adStreamReadBlock <- function(source, c0, c1, values = TRUE, native = FALSE) {
+.h5adStreamReadBlock <- function(
+  source,
+  c0,
+  c1,
+  values = TRUE,
+  native = FALSE
+) {
   s <- source$indptr[[c0 + 1]]
   n <- source$indptr[[c1 + 1]] - s
   read <- function(name) {

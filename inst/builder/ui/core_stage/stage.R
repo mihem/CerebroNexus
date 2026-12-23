@@ -270,7 +270,8 @@ builder_views_stage_ui <- function(id, model, spatial = NULL, display = NULL) {
   if (
     !length(trajectory_catalog$items) &&
       !length(projection_catalog$items) &&
-      is.null(spatial) && is.null(display)
+      is.null(spatial) &&
+      is.null(display)
   ) {
     return(NULL)
   }

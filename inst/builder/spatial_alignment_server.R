@@ -1010,7 +1010,9 @@ builder_spatial_alignment_server <- function(
     if (!is.null(job)) job$process$kill()
   })
   start_crop <- function(entry, contract, polygons) {
-    if (!is.function(add_crop) || builder_examples_only()) return()
+    if (!is.function(add_crop) || builder_examples_only()) {
+      return()
+    }
     if (!is.null(crop_job())) {
       shiny::showNotification("A crop is already running.")
       return()
@@ -1025,10 +1027,15 @@ builder_spatial_alignment_server <- function(
         builder_crop_region(snapshot, section, polygons, path)
       },
       args = list(entry$snapshot, contract$section, polygons, path),
-      wd = builder_app_directory, supervise = TRUE
+      wd = builder_app_directory,
+      supervise = TRUE
     )
     crop_job(list(process = process, path = path, contract = contract))
-    shiny::showNotification("Selecting cells from the full section…", id = "crop", duration = NULL)
+    shiny::showNotification(
+      "Selecting cells from the full section…",
+      id = "crop",
+      duration = NULL
+    )
   }
   shiny::observe({
     job <- crop_job()
@@ -1039,13 +1046,25 @@ builder_spatial_alignment_server <- function(
     }
     crop_job(NULL)
     shiny::removeNotification("crop")
-    tryCatch({
-      n <- job$process$get_result()
-      owner <- shiny::isolate(entry_of(job$contract$dataset))
-      if (is.null(owner) || !identical(.builder_worker_identity(owner$snapshot),
-          job$contract$snapshotIdentity)) stop("Source dataset changed.")
-      add_crop(job$path, n)
-    }, error = function(e) shiny::showNotification(conditionMessage(e), type = "error"))
+    tryCatch(
+      {
+        n <- job$process$get_result()
+        owner <- shiny::isolate(entry_of(job$contract$dataset))
+        if (
+          is.null(owner) ||
+            !identical(
+              .builder_worker_identity(owner$snapshot),
+              job$contract$snapshotIdentity
+            )
+        ) {
+          stop("Source dataset changed.")
+        }
+        add_crop(job$path, n)
+      },
+      error = function(e) {
+        shiny::showNotification(conditionMessage(e), type = "error")
+      }
+    )
   })
   preview_matches_owner <- function(preview, entry, section) {
     is.list(preview) &&
@@ -1176,7 +1195,8 @@ builder_spatial_alignment_server <- function(
           !is.character(event$action) ||
           length(event$action) != 1L ||
           !event$action %in% c("apply", "crop", "clear", "clear_all") ||
-          (event$action %in% c("apply", "crop") &&
+          (event$action %in%
+            c("apply", "crop") &&
             !identical(shiny::isolate(roi_view()), ""))
       ) {
         return()

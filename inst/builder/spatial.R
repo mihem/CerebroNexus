@@ -816,11 +816,12 @@ builder_region_points_inside <- function(x, y, polygons, include_edge = FALSE) {
         dx <- px[[previous]] - px[[current]]
         dy <- py[[previous]] - py[[current]]
         on_line <- (x - px[[current]]) * dy == (y - py[[current]]) * dx
-        inside <- inside | (on_line &
-          x >= min(px[[current]], px[[previous]]) &
-          x <= max(px[[current]], px[[previous]]) &
-          y >= min(py[[current]], py[[previous]]) &
-          y <= max(py[[current]], py[[previous]]))
+        inside <- inside |
+          (on_line &
+            x >= min(px[[current]], px[[previous]]) &
+            x <= max(px[[current]], px[[previous]]) &
+            y >= min(py[[current]], py[[previous]]) &
+            y <= max(py[[current]], py[[previous]]))
       }
       crossing <- (py[[current]] > y) != (py[[previous]] > y)
       if (any(crossing)) {

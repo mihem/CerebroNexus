@@ -732,10 +732,23 @@ observeEvent(
 
 alignment_server <- builder_spatial_alignment_server(
   add_crop = function(path, n) {
-    if (!builder_operation_allowed("edit_dataset") || builder_examples_only_refused()) return()
-    start_load("file", path, paste("Region", n), source_origin = "upload",
-      file_meta = list(name = basename(path), type = "application/octet-stream",
-                       size = file.size(path)))
+    if (
+      !builder_operation_allowed("edit_dataset") ||
+        builder_examples_only_refused()
+    ) {
+      return()
+    }
+    start_load(
+      "file",
+      path,
+      paste("Region", n),
+      source_origin = "upload",
+      file_meta = list(
+        name = basename(path),
+        type = "application/octet-stream",
+        size = file.size(path)
+      )
+    )
   },
   input = input,
   output = output,

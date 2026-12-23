@@ -2913,7 +2913,10 @@ createShinyApp <- function(
     }
   }
 
-  if (is.null(.cerebroSourceRoot()) && !requireNamespace("CerebroNexus", quietly = TRUE)) {
+  if (
+    is.null(.cerebroSourceRoot()) &&
+      !requireNamespace("CerebroNexus", quietly = TRUE)
+  ) {
     stop(
       "Package 'CerebroNexus' is required but not installed.",
       call. = FALSE

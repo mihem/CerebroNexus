@@ -1360,10 +1360,19 @@ builder_crop_region <- function(snapshot, section, polygons, path) {
     stop("Cropping requires a materialized spatial dataset.")
   }
   points <- builder_region_section_coordinates(object, section)
-  if (is.null(points)) stop("The selected section is unavailable.")
-  keep <- builder_region_points_inside(points$x, points$y, polygons, include_edge = TRUE)
+  if (is.null(points)) {
+    stop("The selected section is unavailable.")
+  }
+  keep <- builder_region_points_inside(
+    points$x,
+    points$y,
+    polygons,
+    include_edge = TRUE
+  )
   cells <- intersect(colnames(object), points$cell_barcode[keep])
-  if (!length(cells)) stop("No cells in this polygon. Adjust the vertices.")
+  if (!length(cells)) {
+    stop("No cells in this polygon. Adjust the vertices.")
+  }
   cropped <- object[, cells]
   stopifnot(identical(colnames(cropped), cells))
   cropped@misc$builder_polygon <- list(section = section, polygons = polygons)
