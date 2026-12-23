@@ -1,0 +1,13 @@
+# Once a month, one pull request for all GitHub Actions with a new major
+# version. Tags like `@v7` get the smaller updates by themselves.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
