@@ -142,20 +142,87 @@ test_that("drawn regions go to the worker with the polygons of the section", {
       expect_identical(request$id, "dataset-a")
       expect_identical(request$source_md5, strrep("a", 32L))
       expect_identical(request$levels, entry$levels)
-      expect_identical(names(request$sections), "slice1")
+      expect_identical(request$change$action, "apply")
+      expect_identical(request$change$section, "slice1")
       expect_identical(
-        request$sections$slice1$polygons[[1L]],
+        request$change$polygons[[1L]],
         list(x = c(0, 5, 5, 0), y = c(0, 0, 5, 5))
       )
 
-      ## Nothing is stored yet, so there is nothing to clear.
+      ## Nothing is stored yet, but the shape above is still being cut, so
+      ## clearing it has to reach the worker as well.
       session$setInputs(
         builder_region_event = region_server_event(contract, "clear")
       )
       session$flushReact()
-      expect_length(requests, 1L)
+      expect_length(requests, 2L)
+      expect_identical(requests[[2L]]$change$action, "clear")
     }
   )
+})
+
+test_that("each region action applies to the regions stored by then", {
+  shape <- function(at) list(list(x = at + c(0, 5, 5), y = c(0, 0, 5)))
+  apply_to <- function(section, at) {
+    list(action = "apply", section = section, polygons = shape(at))
+  }
+  ## A second section drawn while the first is still being cut keeps both.
+  sections <- builder_region_sections_update(NULL, apply_to("slice1", 0))
+  sections <- builder_region_sections_update(sections, apply_to("slice2", 1))
+  expect_identical(names(sections), c("slice1", "slice2"))
+  expect_identical(sections$slice1$polygons, shape(0))
+  ## New shapes replace those of their section only.
+  sections <- builder_region_sections_update(sections, apply_to("slice1", 2))
+  expect_identical(sections$slice1$polygons, shape(2))
+  expect_identical(sections$slice2$polygons, shape(1))
+  sections <- builder_region_sections_update(
+    sections,
+    list(action = "clear", section = "slice1")
+  )
+  expect_identical(names(sections), "slice2")
+  expect_length(
+    builder_region_sections_update(sections, list(action = "clear_all")),
+    0L
+  )
+})
+
+test_that("a cut is not thrown away because a setting changed meanwhile", {
+  snapshot <- region_server_entry()$snapshot
+  identity <- .builder_worker_identity(snapshot)
+  accepted <- function(payload) {
+    protocol <- builder_protocol_dataset(
+      builder_request_protocol(epoch = "e"),
+      "dataset-a",
+      1L,
+      identity
+    )
+    protocol <- builder_enqueue(
+      protocol,
+      builder_command(
+        kind = "region_resolve",
+        dataset = "dataset-a",
+        payload = payload,
+        revision = 1L,
+        snapshot_identity = identity
+      )
+    )
+    dispatched <- builder_protocol_dispatch(protocol)
+    protocol <- builder_protocol_dataset(
+      dispatched$protocol,
+      "dataset-a",
+      2L,
+      identity
+    )
+    builder_protocol_complete(
+      protocol,
+      builder_worker_response(dispatched$request, value = list(kept = 1L))
+    )$accepted
+  }
+  expect_false(accepted(list(kind = "region_resolve")))
+  expect_true(accepted(list(
+    kind = "region_resolve",
+    revision_independent = TRUE
+  )))
 })
 
 test_that("clearing asks the worker to resolve the sections that remain", {
@@ -209,14 +276,18 @@ test_that("clearing asks the worker to resolve the sections that remain", {
       )
       session$flushReact()
       expect_length(requests, 1L)
-      expect_identical(names(requests[[1L]]$sections), "slice2")
+      expect_identical(
+        requests[[1L]]$change[c("action", "section")],
+        list(action = "clear", section = "slice1")
+      )
+      expect_true(requests[[1L]]$revision_independent)
 
       session$setInputs(
         builder_region_event = region_server_event(contract, "clear_all")
       )
       session$flushReact()
       expect_length(requests, 2L)
-      expect_length(requests[[2L]]$sections, 0L)
+      expect_identical(requests[[2L]]$change$action, "clear_all")
 
       ## In a non-raw ROI view, apply is ignored (coordinates are not raw full
       ## section), while clear and clear_all still work.
@@ -243,7 +314,7 @@ test_that("clearing asks the worker to resolve the sections that remain", {
       )
       session$flushReact()
       expect_length(requests, 3L)
-      expect_identical(names(requests[[3L]]$sections), "slice2")
+      expect_identical(requests[[3L]]$change$action, "clear")
     }
   )
 })

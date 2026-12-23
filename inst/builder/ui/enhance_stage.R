@@ -688,36 +688,36 @@ builder_region_panel_ui <- function() {
   }
   div(
     id = "builder-region-panel",
-    class = "spatial-region-3a",
+    class = "spatial-region-panel",
     div(
-      class = "spatial-3a-card",
-      tags$span(class = "spatial-3a-label", "Draw new region"),
+      class = "spatial-region-card",
+      tags$span(class = "spatial-region-label", "Draw new region"),
       div(
-        class = "spatial-3a-idle",
+        class = "spatial-region-idle",
         action("draw", "+ Draw subset", "Click points on the canvas to outline a region", "btn btn-primary btn-full")
       ),
       div(
-        class = "spatial-3a-drawing",
-        div(class = "spatial-3a-hint", "Click vertices on canvas, double-click to close"),
+        class = "spatial-region-drawing",
+        div(class = "spatial-region-hint", "Click vertices on canvas, double-click to close"),
         div(
-          class = "builder-action-row spatial-3a-draw-row",
+          class = "builder-action-row spatial-region-draw-row",
           action("undo", "Undo", "Remove the last point or shape", "btn btn-sm"),
           action("apply", "✓ Create subset", "Create <section>_subset_1 and preview kept cells", "btn btn-ok btn-sm")
         )
       ),
       p(
         id = "builder-region-status",
-        class = "hint spatial-3a-status",
+        class = "hint spatial-region-status",
         `aria-live` = "polite"
       )
     ),
     div(
-      class = "spatial-3a-card",
+      class = "spatial-region-card",
       div(
-        class = "spatial-3a-card-head",
-        tags$span(class = "spatial-3a-label", "Created subsets"),
+        class = "spatial-region-card-head",
+        tags$span(class = "spatial-region-label", "Created subsets"),
         div(
-          class = "spatial-3a-clear-group",
+          class = "spatial-region-clear-group",
           action("clear", "Clear", "Remove the subset of this section", "btn btn-xs"),
           action("clear_all", "Clear all", "Remove all subsets", "btn btn-xs")
         )
@@ -828,12 +828,33 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
           div(
             class = "spatial-inspector-tabs",
             role = "tablist",
-            tags$button(type = "button", class = "spatial-inspector-tab is-active", `data-spatial-tab` = "display", "Display"),
-            tags$button(type = "button", class = "spatial-inspector-tab", `data-spatial-tab` = "region", "Region"),
-            tags$button(type = "button", class = "spatial-inspector-tab", `data-spatial-tab` = "images", "Images")
+            tags$button(
+              type = "button",
+              class = "spatial-inspector-tab is-active",
+              role = "tab",
+              `aria-selected` = "true",
+              `data-spatial-tab` = "display",
+              "Display"
+            ),
+            tags$button(
+              type = "button",
+              class = "spatial-inspector-tab",
+              role = "tab",
+              `aria-selected` = "false",
+              `data-spatial-tab` = "region",
+              "Region"
+            ),
+            tags$button(
+              type = "button",
+              class = "spatial-inspector-tab",
+              role = "tab",
+              `aria-selected` = "false",
+              `data-spatial-tab` = "images",
+              "Images"
+            )
           ),
           tags$script(HTML(
-            "(function(){function dsKey(sb){var s=sb&&sb.closest('.builder-stage-configure,.builder-enhancement-stack,main');var inp=s&&s.querySelector('.builder-rendered-for-input');return(inp&&inp.value)||'__default__';}function applyTab(sb,t){if(!sb||!t)return;sb.setAttribute('data-active-tab',t);sb.querySelectorAll('[data-spatial-tab]').forEach(function(b){b.classList.toggle('is-active',b.getAttribute('data-spatial-tab')===t);});}if(!window.__cnxSpatialTabsByDs)window.__cnxSpatialTabsByDs={};if(!window.__cnxSpatialTabsBound){window.__cnxSpatialTabsBound=true;document.addEventListener('click',function(e){var btn=e.target.closest&&e.target.closest('[data-spatial-tab]');if(!btn)return;var sb=btn.closest('.spatial-alignment-sidebar');if(!sb)return;var t=btn.getAttribute('data-spatial-tab');window.__cnxSpatialTabsByDs[dsKey(sb)]=t;applyTab(sb,t);});}document.querySelectorAll('.spatial-alignment-sidebar').forEach(function(sb){var saved=window.__cnxSpatialTabsByDs[dsKey(sb)];if(saved)applyTab(sb,saved);});})();"
+            "(function(){function dsKey(sb){var s=sb&&sb.closest('.builder-stage-configure,.builder-enhancement-stack,main');var inp=s&&s.querySelector('.builder-rendered-for-input');return(inp&&inp.value)||'__default__';}function applyTab(sb,t){if(!sb||!t)return;sb.setAttribute('data-active-tab',t);sb.querySelectorAll('[data-spatial-tab]').forEach(function(b){var on=b.getAttribute('data-spatial-tab')===t;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',String(on));});}if(!window.__cnxSpatialTabsByDs)window.__cnxSpatialTabsByDs={};if(!window.__cnxSpatialTabsBound){window.__cnxSpatialTabsBound=true;document.addEventListener('click',function(e){var btn=e.target.closest&&e.target.closest('[data-spatial-tab]');if(!btn)return;var sb=btn.closest('.spatial-alignment-sidebar');if(!sb)return;var t=btn.getAttribute('data-spatial-tab');window.__cnxSpatialTabsByDs[dsKey(sb)]=t;applyTab(sb,t);});}document.querySelectorAll('.spatial-alignment-sidebar').forEach(function(sb){var saved=window.__cnxSpatialTabsByDs[dsKey(sb)];if(saved)applyTab(sb,saved);});})();"
           )),
           div(
             class = "spatial-alignment-sidebar-fixed spatial-tab-pane",
@@ -1248,7 +1269,7 @@ builder_spatial_stage_ui <- function(id, model, examples_only = FALSE) {
           "sections"
         }
       ),
-      ## Stitch Step 2 opens on the Spatial workspace: the live canvas is the
+      ## Configure opens on the Spatial workspace: the live canvas is the
       ## point of the screen. Other Configure cards stay collapsed.
       open = TRUE,
       body_class = "builder-viewer-card-body builder-spatial-alignment-body"

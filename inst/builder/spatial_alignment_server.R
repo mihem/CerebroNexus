@@ -1105,7 +1105,9 @@ builder_spatial_alignment_server <- function(
   )
   ## Regions drawn on the canvas: "apply" keeps the cells inside the drawn
   ## polygons of the section on screen, "clear" removes them again. Either way
-  ## the worker cuts the cells and the result is stored with the dataset.
+  ## the worker cuts the cells and the result is stored with the dataset. The
+  ## request carries the action, not the resulting regions: another action may
+  ## still be waiting, and dispatch applies this one to what that one stored.
   shiny::observeEvent(
     input[["builder_region_event"]],
     {
@@ -1134,7 +1136,7 @@ builder_spatial_alignment_server <- function(
         return()
       }
       section <- contract$section
-      sections <- entry$settings$spatial_region_subset$sections %||% list()
+      polygons <- list()
       if (identical(event$action, "apply")) {
         if (!builder_region_section_supported(kind_for(section))) {
           return()
@@ -1150,25 +1152,21 @@ builder_spatial_alignment_server <- function(
           notify_alignment("error", conditionMessage(polygons))
           return()
         }
-        sections[[section]] <- list(polygons = polygons)
-      } else if (identical(event$action, "clear")) {
-        sections[[section]] <- NULL
-      } else {
-        sections <- list()
-      }
-      if (
-        !length(sections) &&
-          !length(entry$settings$spatial_region_subset$sections %||% list())
-      ) {
-        return()
       }
       enqueue(list(
         kind = "region_resolve",
         id = entry$id,
-        sections = sections,
+        change = list(
+          action = event$action,
+          section = section,
+          polygons = polygons
+        ),
+        ## The cut depends on the data and the shapes only, and committing it
+        ## touches no other setting, so settings changed meanwhile are fine.
+        revision_independent = TRUE,
         levels = entry$levels %||% list(),
         source_md5 = tolower(as.character(entry$snapshot$object_md5 %||% "")),
-        note = if (length(sections)) {
+        note = if (identical(event$action, "apply")) {
           "Cutting the region…"
         } else {
           "Clearing the region…"

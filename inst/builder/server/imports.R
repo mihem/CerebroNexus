@@ -1143,6 +1143,13 @@ dispatch_builder_worker_request <- function(dispatched, preparation = NULL) {
     )
     protocol(dispatched$protocol)
   } else {
+    if (identical(nxt$kind, "region_resolve")) {
+      nxt$sections <- builder_region_sections_update(
+        isolate(entry_of(nxt$id))$settings$spatial_region_subset$sections,
+        nxt$change
+      )
+      dispatched$protocol$pending$payload$sections <- nxt$sections
+    }
     protocol(dispatched$protocol)
   }
   current_worker <- worker()
@@ -3839,6 +3846,13 @@ commit_region_subset <- function(p, value) {
   }
   source_md5 <- tolower(as.character(entry$snapshot$object_md5 %||% ""))
   if (!identical(source_md5, p$source_md5 %||% "")) {
+    return(invisible(FALSE))
+  }
+  if (
+    !length(p$sections %||% list()) &&
+      !length(entry$settings$spatial_region_subset$sections %||% list())
+  ) {
+    ## Cleared before anything was stored.
     return(invisible(FALSE))
   }
   next_subset <- tryCatch(

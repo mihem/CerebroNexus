@@ -309,4 +309,115 @@ nativeHandlers.keydown.forEach(function (handler) {
 });
 out.applyDisabledAfterUndoEscape = buttons.apply.disabled;
 
+// 7. "Clear" straight after "Create subset", before the cut has come back,
+//    must reach the server; a shape that was only drawn must not.
+function drawTriangle(from) {
+  press("draw");
+  [0, 1, 2].forEach(function (step) {
+    clickCanvas(screenPoints[(from + step) % screenPoints.length], 1);
+  });
+  clickCanvas(screenPoints[(from + 2) % screenPoints.length], 2);
+}
+custom.builder_spatial_canvas_scene(scene({generation: 8, viewKey: "view-g"}));
+render();
+let mark = regionEvents().length;
+drawTriangle(0);
+press("clear");
+out.clearOfDraft = regionEvents().slice(mark).map(function (e) { return e.action; });
+drawTriangle(0);
+press("apply");
+press("clear");
+out.clearWhileWaiting = regionEvents().slice(mark).map(function (e) { return e.action; });
+
+// 8. A shape started while the worker cuts the applied one stays when the cut
+//    comes back.
+function storedTriangle(generation) {
+  return scene({
+    generation: generation,
+    viewKey: "view-g",
+    regions: [{
+      x: rawPoints.slice(0, 3).map(function (p) { return p.x; }),
+      y: rawPoints.slice(0, 3).map(function (p) { return p.y; }),
+    }],
+    regionSummary: {kept: 3, total: 4, sectionKept: 3, sectionTotal: 4},
+  });
+}
+drawTriangle(0);
+press("apply");
+press("draw");
+clickCanvas(screenPoints[3], 1);
+clickCanvas(screenPoints[0], 1);
+custom.builder_spatial_canvas_scene(storedTriangle(9));
+render();
+out.statusDrawingOn = status.textContent;
+press("clear");
+custom.builder_spatial_canvas_scene(scene({generation: 10, viewKey: "view-g"}));
+render();
+drawTriangle(0);
+press("apply");
+custom.builder_spatial_canvas_scene(storedTriangle(11));
+render();
+out.statusAppliedBack = status.textContent;
+
+// 9. The subset preview shows every kept cell however the points are turned and
+//    scaled, and drawing again goes back to all cells.
+const options = [{value: "slice1"}];
+const select = {
+  id: "enhance-active_section",
+  tagName: "SELECT",
+  value: "slice1",
+  querySelector: function (query) {
+    return options.find(function (option) {
+      return query.indexOf("data-builder-subset") >= 0
+        ? option.subset
+        : query.indexOf(option.value) >= 0;
+    }) || null;
+  },
+  appendChild: function (option) {
+    option.subset = true;
+    options.push(option);
+  },
+};
+document.querySelector = function () { return select; };
+document.createElement = function () {
+  return {setAttribute: function () {}, addEventListener: function () {}, appendChild: function () {}};
+};
+const kept = [{x: 84, y: 8}, {x: 92, y: 9}, {x: 88, y: 17}];
+const shown = rawPoints.concat(kept);
+out.previewInside = [[0, 1], [30, 1], [90, 1], [180, 1], [0, 2], [90, 2]].map(function (turn, index) {
+  custom.builder_spatial_canvas_scene(scene({
+    generation: 12 + index,
+    viewKey: "turn-" + index,
+    regions: [{x: [80, 95, 95, 80], y: [5, 5, 20, 20]}],
+    regionSummary: {kept: 3, total: 7, sectionKept: 3, sectionTotal: 7},
+    points: {
+      x: shown.map(function (p) { return p.x; }),
+      y: shown.map(function (p) { return p.y; }),
+      group: shown.map(function () { return "A"; }),
+      color: shown.map(function () { return "#111"; }),
+      count: shown.map(function () { return 1; }),
+    },
+    controls: {
+      coordinateRotation: turn[0],
+      coordinateScale: turn[1],
+      point_opacity: 0.85,
+      point_size: 5,
+      cell_percentage: 100,
+    },
+  }));
+  render();
+  select.value = "__subset__:slice1";
+  nativeHandlers.change.forEach(function (handler) {
+    handler({target: select, stopImmediatePropagation: function () {}});
+  });
+  render();
+  return arcs.filter(function (p) {
+    return p.x >= 0 && p.x <= canvas.clientWidth && p.y >= 0 && p.y <= canvas.clientHeight;
+  }).length;
+});
+press("draw");
+render();
+out.pointsWhileDrawingAgain = window.__builderSpatialCanvasMetrics.visiblePoints;
+out.sectionWhileDrawingAgain = select.value;
+
 console.log(JSON.stringify(out));

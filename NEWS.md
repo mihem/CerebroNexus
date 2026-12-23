@@ -12,8 +12,8 @@
   coordinates, so rotating or scaling the points afterwards does not move
   them, and any section rotation, scale and aligned histology image keep
   their pre-cut frame. "Clear" and "Clear all" remove the shapes.
-  Flipped pictures are cropped. For rotated pictures the Builder warns
-  that it keeps the full image.
+  Flipped pictures are cropped. For a picture it cannot cut, such as a
+  rotated one, the Builder warns that it keeps the full image.
   Other sections keep all their cells. The regions are saved with the
   Project. A region cannot yet be combined with trajectories or immune
   repertoire tables, and the Moran's I and per-type summaries of a Trekker

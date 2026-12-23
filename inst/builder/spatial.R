@@ -785,6 +785,23 @@ builder_region_polygons_normalize <- function(value, context = "region") {
   })
 }
 
+#' The drawn regions after one action of the region panel.
+#'
+#' @param sections The stored regions: section -> `list(polygons = )`.
+#' @param change `list(action, section, polygons)`; `action` is "apply" (the
+#'   polygons replace those of the section), "clear" or "clear_all".
+builder_region_sections_update <- function(sections, change) {
+  sections <- sections %||% list()
+  switch(
+    change$action,
+    apply = sections[[change$section]] <- list(polygons = change$polygons),
+    clear = sections[[change$section]] <- NULL,
+    clear_all = sections <- list(),
+    stop("Unknown region action: ", change$action, call. = FALSE)
+  )
+  sections
+}
+
 #' Which points lie inside at least one polygon (even-odd rule).
 builder_region_points_inside <- function(x, y, polygons) {
   inside <- rep(FALSE, length(x))
@@ -1125,8 +1142,7 @@ builder_region_crop_images <- function(
 ) {
   if (
     !length(images %||% list()) ||
-      !length(region_subset$sections %||% list()) ||
-      !requireNamespace("png", quietly = TRUE)
+      !length(region_subset$sections %||% list())
   ) {
     return(images)
   }
@@ -1137,6 +1153,18 @@ builder_region_crop_images <- function(
   )
   if (!length(target_sections)) {
     return(images)
+  }
+  if (!requireNamespace("png", quietly = TRUE)) {
+    warning(
+      "Keeping the full images: cutting them needs the 'png' package.",
+      call. = FALSE
+    )
+    return(images)
+  }
+  ## An image that is not cut still shows the tissue outside the region, so
+  ## say which one and why.
+  keep_full <- function(what, section, label) {
+    warning("Keeping the full ", what, ": ", section, "/", label, call. = FALSE)
   }
   dir.create(crop_dir, recursive = TRUE, mode = "0700", showWarnings = FALSE)
   transform_polygons <- function(polygons, section) {
@@ -1184,6 +1212,9 @@ builder_region_crop_images <- function(
       out[, , 2L] <- arr
       out[, , 3L] <- arr
       out
+    } else if (length(d) == 3L && d[[3L]] == 2L) {
+      ## Grey with transparency
+      arr[,, c(1L, 1L, 1L, 2L), drop = FALSE]
     } else if (length(d) == 3L && d[[3L]] == 3L) {
       out <- array(1, dim = c(d[[1L]], d[[2L]], 4L))
       out[, , 1L:3L] <- arr
@@ -1224,7 +1255,7 @@ builder_region_crop_images <- function(
       rot <- as.numeric(record$rotation %||% 0)
       if (!is.finite(rot)) rot <- 0
       if (abs(rot) > 1e-6) {
-        warning("Keeping the full rotated image: ", section, "/", label, call. = FALSE)
+        keep_full("rotated image", section, label)
         next
       }
       b <- record$base_bounds
@@ -1247,6 +1278,7 @@ builder_region_crop_images <- function(
       iymax <- cy + bh * sc / 2
       rgba <- tryCatch(read_rgba(record$source_path), error = function(e) NULL)
       if (is.null(rgba)) {
+        keep_full("image, which could not be read to cut it", section, label)
         next
       }
       H <- dim(rgba)[[1L]]
@@ -1260,6 +1292,7 @@ builder_region_crop_images <- function(
       r1 <- max(1L, as.integer(floor(v1 * H)) + 1L)
       r2 <- min(H, as.integer(ceiling(v2 * H)))
       if (c2 < c1 || r2 < r1) {
+        keep_full("image, which lies outside the region", section, label)
         next
       }
       rows <- if (isTRUE(record$flip_y)) H + 1L - (r1:r2) else r1:r2

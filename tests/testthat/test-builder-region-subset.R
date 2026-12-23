@@ -569,6 +569,15 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$drawingAfterUndo, "true")
   expect_match(result$statusAfterReopenUndo, "3 points")
   expect_true(isTRUE(result$applyDisabledAfterUndoEscape))
+
+  expect_length(result$clearOfDraft, 0L)
+  expect_identical(result$clearWhileWaiting, list("apply", "clear"))
+  expect_match(result$statusDrawingOn, "2 points")
+  expect_match(result$statusAppliedBack, "Keeping 3 of 4 cells")
+  ## Three kept cells, whatever the rotation and the scale.
+  expect_identical(result$previewInside, rep(list(3L), 6L))
+  expect_identical(result$pointsWhileDrawingAgain, 7L)
+  expect_identical(result$sectionWhileDrawingAgain, "slice1")
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {
@@ -1169,4 +1178,33 @@ test_that("builder_region_crop_images crops and masks background images to the d
   expect_equal(out_arr[35L, 20L, 4L], 1)
   expect_equal(out_arr[25L, 20L, 1L], 1)
   expect_false(res$flip_x || res$flip_y)
+
+  ## Grey with transparency is cut like any other picture.
+  png::writePNG(arr[,, 1:2], img_path)
+  grey <- builder_region_crop_images(
+    images,
+    region_subset,
+    file.path(tmp, "out")
+  )
+  expect_equal(grey$slice1$tissue.png$base_bounds, res$base_bounds)
+
+  ## A picture that cannot be cut stays whole, and the Build says so.
+  writeLines("not a picture", img_path)
+  expect_warning(
+    whole <- builder_region_crop_images(
+      images,
+      region_subset,
+      file.path(tmp, "out")
+    ),
+    "could not be read to cut it: slice1/tissue.png",
+    fixed = TRUE
+  )
+  expect_identical(whole$slice1$tissue.png$source_path, img_path)
+  png::writePNG(arr, img_path)
+  region_subset$sections$slice1$polygons <- list(square(200, 260, 30, 80))
+  expect_warning(
+    builder_region_crop_images(images, region_subset, file.path(tmp, "out")),
+    "lies outside the region: slice1/tissue.png",
+    fixed = TRUE
+  )
 })

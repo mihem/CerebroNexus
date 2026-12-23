@@ -54,6 +54,8 @@
       polygons: [],
       cursor: null,
       savedSignature: "",
+      // Shapes sent to the worker whose cut has not come back yet.
+      applied: 0,
     },
     pendingViewportPayload: null,
   };
@@ -189,13 +191,18 @@
       }
     }
     // Shapes not yet applied belong to the view they were drawn on; once the
-    // stored regions change (applied or cleared) they have become those.
+    // stored regions change (applied or cleared) they have become those, unless
+    // the user went on drawing while the worker was cutting.
+    var region = state.region;
     var savedSignature = JSON.stringify(message.regions || []);
-    var regionsAdded = sameSection && savedSignature !== state.region.savedSignature && Array.isArray(message.regions) && message.regions.length > 0;
-    if (viewChanged || savedSignature !== state.region.savedSignature) {
-      resetRegionDraft();
-    }
-    state.region.savedSignature = savedSignature;
+    var regionsChanged = savedSignature !== region.savedSignature;
+    var drawingOn = !viewChanged && region.applied > 0 &&
+      (region.current.length > 0 || region.polygons.length !== region.applied);
+    var regionsAdded = sameSection && regionsChanged && !drawingOn &&
+      Array.isArray(message.regions) && message.regions.length > 0;
+    if (viewChanged || (regionsChanged && !drawingOn)) resetRegionDraft();
+    if (regionsChanged) region.applied = 0;
+    region.savedSignature = savedSignature;
     if (!sameSection) {
       state.subsetPreview = false;
       state.subsetSection = null;
@@ -449,6 +456,12 @@
     return {xmin: cx - width / 2, xmax: cx + width / 2,
       ymin: cy - height / 2, ymax: cy + height / 2};
   }
+  // The world rectangle the preview camera shows. The Viewer's own first view
+  // (the "View area", persistedView) follows the rotation of the points, but
+  // the camera must not: the image is fixed in the plane, so a camera that
+  // refits to each rotation zooms and shifts it while only the points were
+  // asked to turn. The camera therefore shows the frame at any rotation, a
+  // square as wide as its diagonal, which is the same for every angle.
   function cameraView(bounds, width, height, scale) {
     scale = finite(scale, 1);
     if (scale <= 0) scale = 1;
@@ -640,7 +653,21 @@
     var pad = inSubset ? 18 : VIEWER_FRAME_PADDING;
     var angle = finite(state.controls && state.controls.coordinateRotation, 0);
     var pointScale = coordinateScale(state.controls);
-    var activeBounds = inSubset ? regionBounds(saved, scene.bounds) : scene.bounds;
+    var radians = angle * Math.PI / 180;
+    var regionView = {
+      cx: (scene.bounds.xmin + scene.bounds.xmax) / 2,
+      cy: (scene.bounds.ymin + scene.bounds.ymax) / 2,
+      cos: Math.cos(radians),
+      sin: Math.sin(radians),
+      pointScale: pointScale,
+    };
+    // The subset preview frames the shapes where they are drawn, which is
+    // turned and scaled with the points.
+    var activeBounds = inSubset ? regionBounds(saved.map(function (polygon) {
+      return polygon.map(function (vertex) {
+        return regionToWorld(vertex, regionView);
+      });
+    }), scene.bounds) : scene.bounds;
     var persistedLayout = viewportLayout(
       scene.bounds,
       angle,
@@ -662,7 +689,7 @@
       1
     );
     var layout = viewportLayout(
-      cameraView(activeBounds, viewportWidth, viewportHeight, pointScale),
+      cameraView(activeBounds, viewportWidth, viewportHeight, inSubset ? 1 : pointScale),
       0,
       cssWidth,
       cssHeight,
@@ -671,15 +698,8 @@
       1
     );
     var scale = layout.scale, screen = layout.screen;
-    var radians = angle * Math.PI / 180;
-    state.regionView = {
-      layout: layout,
-      cx: (scene.bounds.xmin + scene.bounds.xmax) / 2,
-      cy: (scene.bounds.ymin + scene.bounds.ymax) / 2,
-      cos: Math.cos(radians),
-      sin: Math.sin(radians),
-      pointScale: pointScale,
-    };
+    regionView.layout = layout;
+    state.regionView = regionView;
     window.__builderSpatialCanvasMetrics.latestViewport = {
       centerX: layout.offsetX + (layout.view.xmax - layout.view.xmin) * scale / 2,
       centerY: layout.offsetY + (layout.view.ymax - layout.view.ymin) * scale / 2,
@@ -722,14 +742,16 @@
   // Raw section coordinates -> screen, and back, through the same rotation and
   // scale the points get, so a shape drawn on rotated points is stored where
   // the cells really are.
-  function regionToScreen(point) {
-    var v = state.regionView;
-    if (!v) return null;
+  function regionToWorld(point, v) {
     var x = point.x - v.cx, y = point.y - v.cy;
-    return v.layout.screen({
+    return {
       x: v.cx + v.pointScale * (x * v.cos - y * v.sin),
       y: v.cy + v.pointScale * (x * v.sin + y * v.cos),
-    });
+    };
+  }
+  function regionToScreen(point) {
+    var v = state.regionView;
+    return v ? v.layout.screen(regionToWorld(point, v)) : null;
   }
   function regionToRaw(at) {
     var v = state.regionView;
@@ -911,6 +933,7 @@
     state.region.current = [];
     state.region.polygons = [];
     state.region.cursor = null;
+    state.region.applied = 0;
   }
   function closeRegionShape() {
     var region = state.region;
@@ -933,6 +956,7 @@
     if (action === "draw") {
       if (!regionSceneDrawable(scene)) return;
       if (region.drawing) closeRegionShape();
+      else leaveSubsetPreview();
       region.drawing = !region.drawing;
       if (!region.drawing) region.cursor = null;
     } else if (action === "undo") {
@@ -950,12 +974,16 @@
           y: polygon.map(function (vertex) { return vertex.y; }),
         };
       }));
+      region.applied = region.polygons.length;
       region.drawing = false;
       region.cursor = null;
     } else if (action === "clear") {
+      // Applied shapes whose cut has not come back yet are cleared like stored
+      // ones; shapes that were only drawn are the page's own.
       var hadDraft = region.current.length || region.polygons.length;
+      var waiting = region.applied > 0;
       resetRegionDraft();
-      if (!hadDraft || (scene && scene.regions && scene.regions.length)) {
+      if (!hadDraft || waiting || (scene && scene.regions && scene.regions.length)) {
         sendRegionEvent("clear");
       }
     } else if (action === "clear_all") {
@@ -1368,6 +1396,17 @@
       }
     }, true);
   }
+  // Back to all cells of the section, for example to draw a larger shape.
+  function leaveSubsetPreview() {
+    if (!state.subsetPreview) return;
+    var section = state.subsetSection;
+    state.subsetPreview = false;
+    state.subsetSection = null;
+    var sel = typeof document.querySelector === "function" &&
+      document.querySelector('select[id$="active_section"]');
+    if (sel && section) sel.value = section;
+    if (state.scene) syncSubsetSectionOption(state.scene, false);
+  }
   function syncSubsetSectionOption(scene, autoSelect) {
     if (typeof document.querySelector !== "function") return;
     var sel = document.querySelector('select[id$="active_section"]');
@@ -1431,9 +1470,7 @@
       del.textContent = "\u00d7";
       del.addEventListener("click", function (ev) {
         ev.stopPropagation();
-        state.subsetPreview = false;
-        state.subsetSection = null;
-        sel.value = sec;
+        leaveSubsetPreview();
         handleRegionAction("clear");
       });
       row.appendChild(lbl);

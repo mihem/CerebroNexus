@@ -841,6 +841,46 @@ test_that("duplicate spatial image names open a usable naming modal", {
     ),
     c(initial_images, basename(image_path), "Repeated tissue image")
   )
+
+  ## Keeping a region: the shape goes to the worker and comes back as a count.
+  ## "Clear" pressed while the worker still cuts must win over that cut.
+  draw_and_press <- function(actions) {
+    app$run_js(sprintf(
+      paste0(
+        "(() => { const press = name => document.querySelector(",
+        "`#builder-region-panel [data-region-action=${name}]`).click(); ",
+        "const plot = document.getElementById(",
+        "'enhance-alignment_spatial_plot'); press('draw'); ",
+        "const box = plot.getBoundingClientRect(); ",
+        "[[0.05, 0.05], [0.5, 0.05], [0.5, 0.95], [0.05, 0.95], [0.05, 0.05]]",
+        ".forEach(([x, y]) => plot.dispatchEvent(new MouseEvent('click', { ",
+        "bubbles: true, detail: 1, clientX: box.left + box.width * x, ",
+        "clientY: box.top + box.height * y }))); ",
+        "%s.forEach(press); })()"
+      ),
+      jsonlite::toJSON(actions)
+    ))
+  }
+  region_status <- "document.getElementById('builder-region-status').textContent"
+  app$run_js("document.querySelector('[data-spatial-tab=region]').click()")
+  expect_identical(
+    app$get_js(
+      "document.querySelector('[role=tab][aria-selected=true]').textContent"
+    ),
+    "Region"
+  )
+  draw_and_press(c("apply", "clear"))
+  app$wait_for_js(
+    "document.body.textContent.includes('All cells are kept again.')",
+    timeout = 60000
+  )
+  app$wait_for_idle(timeout = 30000)
+  expect_match(app$get_js(region_status), "^All cells are kept")
+  draw_and_press("apply")
+  app$wait_for_js(
+    paste0("/^Keeping [0-9]+ of [0-9]+ cells/.test(", region_status, ")"),
+    timeout = 60000
+  )
   builder_expect_clean_browser_logs(app)
 })
 
