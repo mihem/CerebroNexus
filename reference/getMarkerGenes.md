@@ -111,8 +111,8 @@ if (requireNamespace("Seurat", quietly = TRUE)) {
     verbose = TRUE
   )
 }
-#> [12:37:06] No information about genes on cell surface because organism is either not specified or not human/mouse.
-#> [12:37:06] Get marker genes for 2 groups in `sample`...
+#> [12:49:51] No information about genes on cell surface because organism is either not specified or not human/mouse.
+#> [12:49:51] Get marker genes for 2 groups in `sample`...
 #> Calculating cluster pbmc_1
 #> For a (much!) faster implementation of the Wilcoxon Rank Sum Test,
 #> (default method for FindMarkers) please install the presto package
@@ -124,7 +124,7 @@ if (requireNamespace("Seurat", quietly = TRUE)) {
 #> efficient implementation (no further action necessary).
 #> This message will be shown once per session
 #> Calculating cluster pbmc_2
-#> [12:37:06] Get marker genes for 2 groups in `seurat_clusters`...
+#> [12:49:51] Get marker genes for 2 groups in `seurat_clusters`...
 #> Calculating cluster 0
 #> Calculating cluster 1
 # }

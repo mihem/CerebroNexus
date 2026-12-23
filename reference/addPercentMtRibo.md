@@ -50,7 +50,7 @@ if (requireNamespace("SeuratObject", quietly = TRUE)) {
     gene_nomenclature = 'name'
   )
 }
-#> [12:36:54] No mitochondrial genes found in data set.
-#> [12:36:54] Calculate percentage of 1 ribosomal transcript(s) present in the data set...
+#> [12:49:40] No mitochondrial genes found in data set.
+#> [12:49:40] Calculate percentage of 1 ribosomal transcript(s) present in the data set...
 # }
 ```
