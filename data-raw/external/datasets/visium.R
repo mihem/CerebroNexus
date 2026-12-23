@@ -11,6 +11,17 @@
 ##   builder/ -> Official format object above
 ##   viewer/  -> embedded/ (default) or h5/ via CerebroNexus::convert*ToCerebro()
 
+## The folder of this script, noted while it is sourced: run-demo.R can be
+## started from any folder.
+.visium_script_dir <- local({
+  files <- Filter(is.character, lapply(sys.frames(), `[[`, "ofile"))
+  if (length(files)) {
+    dirname(normalizePath(files[[length(files)]], winslash = "/"))
+  } else {
+    file.path("data-raw", "external", "datasets")
+  }
+})
+
 .visium_10x_base <- "https://cf.10xgenomics.com/samples/spatial-exp"
 .visium_dlpfc_s3 <- "https://spatial-dlpfc.s3.us-east-2.amazonaws.com"
 .visium_dlpfc_gh <- paste0(
@@ -485,19 +496,11 @@ download_visium <- function(
       call. = FALSE
     )
   }
-  script <- file.path(
-    "data-raw",
-    "external",
-    "datasets",
-    "visium_official_input.py"
+  script <- normalizePath(
+    file.path(.visium_script_dir, "visium_official_input.py"),
+    winslash = "/",
+    mustWork = TRUE
   )
-  if (!file.exists(script)) {
-    script <- file.path(
-      dirname(sys.frame(1)$ofile %||% "."),
-      "visium_official_input.py"
-    )
-  }
-  script <- normalizePath(script, winslash = "/", mustWork = TRUE)
   spec <- .visium_datasets()[[id]]
   secs <- spec$sections
   extra_csv <- file.path(work, "obs_extra.csv")
@@ -523,7 +526,9 @@ download_visium <- function(
   extra_df <- do.call(rbind, rows)
   utils::write.csv(extra_df, extra_csv, row.names = FALSE)
 
-  py_parts <- strsplit(py, "[[:space:]]+")[[1L]]
+  ## CEREBRO_PYTHON may be a command with arguments (wsl.exe -e ...) or a path,
+  ## which can hold spaces
+  py_parts <- if (file.exists(py)) py else strsplit(py, "[[:space:]]+")[[1L]]
   to_py_path <- function(p) {
     p <- normalizePath(p, winslash = "/", mustWork = FALSE)
     if (grepl("^wsl(\\.exe)?$", basename(py_parts[[1L]]), ignore.case = TRUE)) {

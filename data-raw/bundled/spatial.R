@@ -1,5 +1,5 @@
 ##----------------------------------------------------------------------------##
-## build_spatial_demos.R
+## spatial.R
 ##
 ## Reproducible build of the REAL, public spatial-transcriptomics demo `.crb`
 ## files shipped in inst/extdata/examples/ for the Spatial tab.
@@ -39,7 +39,7 @@
 ##                WITHOUT the image (coordinates still ship).
 ##
 ## Run from the package root, with SeuratData + MerfishData installed:
-##   Rscript data-raw/build_spatial_demos.R
+##   Rscript data-raw/bundled/spatial.R
 ##
 ## data-raw/ is excluded from the built package via .Rbuildignore; it lives in
 ## the repo for reproducibility only.

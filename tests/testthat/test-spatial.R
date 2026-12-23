@@ -1321,7 +1321,7 @@ test_that("spatial gene selectors initialize only for their visible plot type", 
 ##----------------------------------------------------------------------------##
 ## Real multi-platform demos: each shipped .crb (Visium / Slide-seq v2 / MERFISH
 ## / Xenium) must load with a usable spatial slot. These are built
-## from genuine public data by data-raw/build_spatial_demos.R.
+## from genuine public data by data-raw/bundled/spatial.R.
 ##----------------------------------------------------------------------------##
 
 real_spatial_demos <- c(

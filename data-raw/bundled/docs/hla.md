@@ -1,6 +1,6 @@
 # HLA & TCR motif demos — design and rebuild notes
 
-Provenance of record (citation, licence, sampling, output size) lives in [`DATASETS.md`](DATASETS.md).
+Provenance of record (citation, licence, sampling, output size) lives in [`DATASETS.md`](../../DATASETS.md).
 This file is the working guide: what to download, what each step does to the data, and the code that does it.
 Every command is meant to be copy-pasted and run from the package root; nothing here is pseudocode.
 
@@ -36,7 +36,7 @@ Every command is meant to be copy-pasted and run from the package root; nothing 
 
 | demo | cells | TCR | HLA genotype | build script |
 |---|---|---|---|---|
-| `demo_hla_tcr_dextramer.crb` | **real** | **real** | **real** | `build_hla_tcr_dextramer_demo.R` |
+| `demo_hla_tcr_dextramer.crb` | **real** | **real** | **real** | `hla_tcr_dextramer.R` |
 
 Two earlier demos were **removed from the package** (2026-07-21). CerebroNexus
 is a single-cell application, and a demo that is neither real nor single-cell
@@ -101,7 +101,7 @@ Per-donor landing pages: [donor 1](https://www.10xgenomics.com/datasets/cd-8-plu
 
 ## 3.2 Download
 
-`Rscript data-raw/build_hla_tcr_dextramer_demo.R` does this itself on first run and skips anything already present, so a manual download is only needed if you want the raw files without building.
+`Rscript data-raw/bundled/hla_tcr_dextramer.R` does this itself on first run and skips anything already present, so a manual download is only needed if you want the raw files without building.
 This block is complete — copy it whole:
 
 ```bash
@@ -151,7 +151,7 @@ https://www.science.org/doi/suppl/10.1126/sciadv.abf5835/suppl_file/abf5835_sm.p
 
 Two further notes on that link: the one printed *inside* the paper (`advances.sciencemag.org/.../DC1`) is dead — that domain was retired when Science migrated to science.org — and the PDF is not committed, since this repository never commits third-party raw sources.
 
-None of this blocks a rebuild: the 14 genotype rows are transcribed inline in the build script, so `build_hla_tcr_dextramer_demo.R` needs nothing from the PDF. Fetch it only to check the transcription.
+None of this blocks a rebuild: the 14 genotype rows are transcribed inline in the build script, so `hla_tcr_dextramer.R` needs nothing from the PDF. Fetch it only to check the transcription.
 
 ## 3.3 What each file contains
 
@@ -350,7 +350,7 @@ umap       <- as.data.frame(Seurat::Embeddings(so, "umap"))
 colnames(umap) <- c("UMAP_1", "UMAP_2")
 ```
 
-The analysis still uses 2,000 variable genes. The final `save_demo_crb()` step retains at most 100 genes, protecting available immune markers and filling by normalized-expression variance. The builder keeps all 12,000 cells with their donor genotypes, receptors, dextramer calls and UMAP coordinates. The shipped file is then cut to a random 2,000 of these cells (473–525 per donor) with `subsample_demos.R` (see `README.md`). Gene search is restricted to the exported panel.
+The analysis still uses 2,000 variable genes. The final `save_demo_crb()` step retains at most 100 genes, protecting available immune markers and filling by normalized-expression variance. The builder keeps all 12,000 cells with their donor genotypes, receptors, dextramer calls and UMAP coordinates. The shipped file is then cut to a random 2,000 of these cells (473–525 per donor) with `subsample.R` (see `README.md`). Gene search is restricted to the exported panel.
 
 ## 3.9 Step 6 — assembling the `.crb`
 
@@ -424,7 +424,7 @@ crb$addHLATyping(
 # STAGING, not the shipped path -- S3.10 decides whether this ever becomes OUT.
 staged <- paste0(OUT, ".staged")
 on.exit(unlink(staged), add = TRUE)
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 save_demo_crb(crb, staged)
 ```
 
@@ -555,7 +555,7 @@ Real public TCRβ chains with each donor's **real** HLA genotype: the Emerson 20
 Bulk, so each row is a *(donor, clonotype)* analysis unit rather than a cell: no expression, no projection, and the lineage MHC context is Unknown by design. Its receptors were selected *using* the published HLA association, so it declares `tcr_selection = "association-conditioned"` — a positive control for the Associations tables, not independent evidence.
 
 ```bash
-Rscript data-raw/build_hla_tcr_bulk_demo.R
+Rscript data-raw/bundled/hla_tcr_bulk.R
 ```
 
 Worth knowing if you are testing carrier logic: this cohort carries **single-copy** calls, so the loose and strict carrier definitions genuinely differ on it. The shipped dextramer demo cannot exercise that distinction (all its calls are double-copy or 4-digit), so build this one when you need to.
@@ -569,7 +569,7 @@ Worth knowing if you are testing carrier logic: this cohort carries **single-cop
 Fully simulated: expression, projection, cell types, CDR3s and donor genotypes, 30 donors × 167 cells. Self-contained, no download.
 
 ```bash
-Rscript data-raw/build_hla_tcr_demo.R
+Rscript data-raw/bundled/hla_tcr_synthetic.R
 ```
 
 The motif families and their HLA associations are **designed in**, because an unselected real repertoire renders a near-empty network (§2). It declares `tcr_selection = "synthetic"`, the page's hardest disclosure — use it to see the page work, never to read biology off it. The build asserts that the recovered motif sizes match the design and fails rather than shipping a drifted fixture.
@@ -586,9 +586,9 @@ again.
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 
-Rscript data-raw/build_hla_tcr_dextramer_demo.R   # SHIPPED; ~1.6 GB on first run
-Rscript data-raw/build_hla_tcr_demo.R             # not shipped: synthetic fixture, self-contained
-Rscript data-raw/build_hla_tcr_bulk_demo.R        # not shipped: real bulk, ~349 MB on first run
+Rscript data-raw/bundled/hla_tcr_dextramer.R  # SHIPPED; ~1.6 GB on first run
+Rscript data-raw/bundled/hla_tcr_synthetic.R  # not shipped: synthetic fixture, self-contained
+Rscript data-raw/bundled/hla_tcr_bulk.R       # not shipped: real bulk, ~349 MB on first run
 ```
 
 Build-time packages: `Seurat`, `scRepertoire`, `Matrix`, `igraph` — `Seurat` and `scRepertoire` are **not** runtime dependencies of the package.

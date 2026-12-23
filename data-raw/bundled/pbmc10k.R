@@ -7,13 +7,13 @@
 #'   sc5p_v2_hs_PBMC_10k, "Human PBMC from a Healthy Donor, 10k cells (v2)"
 #'   Chromium 5' v2 gene expression + TCR + BCR enrichment, Cell Ranger 5.0.0
 #'
-#' Inputs (see data-raw/immune_repertoire.md for the download commands):
+#' Inputs (see data-raw/bundled/docs/immune_repertoire.md for the download commands):
 #'   <RAW_DIR>/sc5p_v2_hs_PBMC_10k_filtered_feature_bc_matrix.h5
 #'   <RAW_DIR>/sc5p_v2_hs_PBMC_10k_t_filtered_contig_annotations.csv
 #'   <RAW_DIR>/sc5p_v2_hs_PBMC_10k_b_filtered_contig_annotations.csv
 #'
 #' Output: the full-size `example.crb`, before the in-place cuts of
-#' data-raw/subsample_demos.R and data-raw/shrink_demos.R. data-raw/build_ir_demos.R
+#' data-raw/bundled/subsample.R and data-raw/bundled/shrink.R. data-raw/bundled/immune_repertoire.R
 #' reads this file; it does not assign any receptor, it takes the ones stored here.
 #'
 #' What this script decides (every choice is a constant below, nothing is
@@ -45,7 +45,7 @@
 #' database and on network access, set SKIP_ENRICHR=1 to leave it out.
 #'
 #' Run from the package root:
-#'   Rscript data-raw/build_pbmc10k_example.R
+#'   Rscript data-raw/bundled/pbmc10k.R
 
 suppressMessages({
   library(CerebroNexus)

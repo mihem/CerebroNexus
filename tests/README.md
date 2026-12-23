@@ -19,7 +19,7 @@ tests/
 The testthat suite is included in package builds. Node modules and local
 browser artifacts are excluded. `tests/smoke/` is a local sandbox for
 hand-driven smoke tests; it does not run under `R CMD check`. The data
-preparation that `run-demo.R` sources is in `data-raw/large-demo/`, not here;
+preparation that `run-demo.R` sources is in `data-raw/external/`, not here;
 benchmarks belong in
 [CerebroNexus_paper_code](https://github.com/duocang/CerebroNexus_paper_code)
 (`viewer/` and `benchmark/`), not here. `_snaps/` contains expected test output

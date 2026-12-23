@@ -55,7 +55,7 @@
 # against those symbols are simulated.
 #
 # Run from the package root:
-#   Rscript data-raw/build_hla_tcr_demo.R
+#   Rscript data-raw/bundled/hla_tcr_synthetic.R
 # ============================================================================
 
 suppressMessages(library(CerebroNexus))
@@ -1095,7 +1095,7 @@ crb$addHLATyping(
   donor_typing,
   source_type = "synthetic",
   typing_method = "synthetic (European allele frequency ranges)",
-  source_reference = "data-raw/build_hla_tcr_demo.R"
+  source_reference = "data-raw/bundled/hla_tcr_synthetic.R"
 )
 
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)

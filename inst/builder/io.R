@@ -2742,7 +2742,7 @@ builder_example_configure_entry <- function(entry, record, object = NULL, images
     ## The cell positions are in microns, counted from the top left corner of
     ## the morphology image like its pixel rows, so the image covers
     ## 0 to its size in microns (5448.5 x 3538.55: 25,640 x 16,652 pixels of
-    ## 0.2125 um, see data-raw/build_builder_real_fixtures.R) and flipping y
+    ## 0.2125 um, see data-raw/fixtures/builder_real.R) and flipping y
     ## registers it.
     return(builder_example_picture_entry(
       entry,

@@ -1,6 +1,6 @@
 # Spatial demos — design and rebuild notes
 
-Provenance of record (citation, licence, sampling, output size) lives in [`DATASETS.md`](DATASETS.md).
+Provenance of record (citation, licence, sampling, output size) lives in [`DATASETS.md`](../../DATASETS.md).
 This file is the working guide: what to install or download, what each step does to the data, and the code that does it.
 Every command is meant to be copy-pasted and run from the package root.
 
@@ -88,14 +88,14 @@ Genuinely measured, public spatial-transcriptomics demos. Each is a down-sampled
 | `demo_spatial_merfish.crb` | Mouse ileum (MERFISH) | `MerfishData::MouseIleumPetukhov2021` | 1,000 (5,000) | ✅ DAPI mosaic, **embedded** |
 | `demo_spatial_xenium.crb` | Mouse brain (Xenium) | 10x `Xenium_V1_FF_Mouse_Brain_Coronal_Subset_CTX_HP` | 2,000 (5,000) | ✅ DAPI + 2 colour variants, **external** PNG |
 
-`build_spatial_demos.R` produces the built cell counts with 100 genes; the shipped files are then cut to a random subset of cells with `subsample_demos.R` (see [`README.md`](README.md)).
+`spatial.R` produces the built cell counts with 100 genes; the shipped files are then cut to a random subset of cells with `subsample.R` (see [`README.md`](../README.md)).
 
 They deliberately exercise **both** background-image paths the app supports:
 
 - **MERFISH** embeds its named DAPI image in the `.crb` under `histology_images`.
 - **Visium / Xenium** load images from external PNG files via `spatial_images` in `inst/app.R`. Xenium exposes `fov` with native DAPI and `fov_colour` with matching 90° pink and fluorescent-yellow variants.
 
-`demo_spatial.crb` is a 500-cell subset of the real Xenium demo (`data-raw/build_demo_spatial.R`), small enough to ship with the package for the tests; it is intentionally not in the app's dropdown. `demo_spatial_histology.svg` is a leftover synthetic drawing that nothing reads.
+`demo_spatial.crb` is a 500-cell subset of the real Xenium demo (`data-raw/bundled/spatial_mini.R`), small enough to ship with the package for the tests; it is intentionally not in the app's dropdown. `demo_spatial_histology.svg` is a leftover synthetic drawing that nothing reads.
 
 # 2. Why these four
 
@@ -149,7 +149,7 @@ unzip -oq data-raw/xenium/brain.zip -d data-raw/xenium/brain
 ## 3.2 Run the build
 
 ```bash
-Rscript data-raw/build_spatial_demos.R
+Rscript data-raw/bundled/spatial.R
 ```
 
 One command runs the whole link → `.crb` pipeline for all four. `set.seed(42)` makes it deterministic. The Xenium download is skipped when `cell_feature_matrix.h5` is already present (that file is the sentinel), and the whole Xenium build no-ops with a message if the download fails, rather than aborting the other three.
@@ -234,7 +234,7 @@ if (!is.null(image)) {
     crb$addSpatialData(nm, sd)
   }
 }
-source("data-raw/demo_gene_panel.R")
+source("data-raw/bundled/gene_panel.R")
 save_demo_crb(crb, file)
 crb <- readCerebro(file)
 

@@ -12,7 +12,7 @@
 #   V1_Breast_Cancer_Block_A_Section_1_spatial.tar.gz
 # and pass their paths; nothing is downloaded and no local path is assumed.
 #
-# Rscript data-raw/build_builder_visium_fixture.R \
+# Rscript data-raw/fixtures/builder_visium.R \
 #   --matrix .../V1_Breast_Cancer_Block_A_Section_1_filtered_feature_bc_matrix.h5 \
 #   --spatial .../V1_Breast_Cancer_Block_A_Section_1_spatial.tar.gz \
 #   [--output DIR]

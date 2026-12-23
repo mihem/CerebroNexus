@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
 #' Compute a monocle2 pseudotime trajectory on the B cells of the full-size
 #' `example.crb` and add it to that file, so the one PBMC example carries TCR +
-#' BCR + trajectory. Run it after data-raw/build_pbmc10k_example.R (which writes
-#' the file without a trajectory) and before data-raw/subsample_demos.R.
+#' BCR + trajectory. Run it after data-raw/bundled/pbmc10k.R (which writes
+#' the file without a trajectory) and before data-raw/bundled/subsample.R.
 #'
 #' Data source: the trajectory is derived entirely from `example.crb`, built by
-#' data-raw/build_pbmc10k_example.R from the public 10x Genomics dataset
+#' data-raw/bundled/pbmc10k.R from the public 10x Genomics dataset
 #' `sc5p_v2_hs_PBMC_10k`. No new data is downloaded.
 #'
 #' NOTE (honest scope): these are peripheral-blood B cells, not a bone-marrow

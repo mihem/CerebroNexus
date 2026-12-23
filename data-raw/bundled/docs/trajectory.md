@@ -1,6 +1,6 @@
 # Trajectory demo — design and rebuild notes
 
-Provenance of record (citation, licence, sampling, output) lives in [`DATASETS.md`](DATASETS.md).
+Provenance of record (citation, licence, sampling, output) lives in [`DATASETS.md`](../../DATASETS.md).
 This file is the working guide: what to run, what each step does to the data, and the code that does it.
 Every command is meant to be copy-pasted and run from the package root.
 
@@ -27,7 +27,7 @@ The trajectory demo is **not a separate `.crb`**. A monocle2 pseudotime trajecto
 |---|---|---|---|---|
 | `example.crb` | monocle2 `DDRTree` | `B_cell_maturation` | 578 B cells shipped (812 built) | `DR_1`, `DR_2`, `pseudotime`, `state` + tree edges |
 
-Consequence worth noting: this script **overwrites its own input**. Rebuilding `example.crb` with `build_pbmc10k_example.R` ([`immune_repertoire.md`](immune_repertoire.md)) drops the trajectory, so the builds run in order: `example.crb` first, trajectory second, the in-place cuts last. Until 8.5.9 the trajectory lived in a separate `demo_full_tcr_bcr.crb`, which was merged into `example.crb`.
+Consequence worth noting: this script **overwrites its own input**. Rebuilding `example.crb` with `pbmc10k.R` ([`immune_repertoire.md`](immune_repertoire.md)) drops the trajectory, so the builds run in order: `example.crb` first, trajectory second, the in-place cuts last. Until 8.5.9 the trajectory lived in a separate `demo_full_tcr_bcr.crb`, which was merged into `example.crb`.
 
 ---
 
@@ -43,16 +43,16 @@ cd "$(git rev-parse --show-toplevel)"
 # monocle2 is a BUILD-TIME dependency only, deliberately not a runtime one
 Rscript -e 'BiocManager::install("monocle")'
 
-Rscript data-raw/build_pbmc10k_example.R   # must run first: it rewrites example.crb
-Rscript data-raw/build_trajectory_demo.R   # then injects the trajectory slot
-Rscript data-raw/subsample_demos.R         # then the in-place cuts that ship
-Rscript data-raw/shrink_demos.R
+Rscript data-raw/bundled/pbmc10k.R     # must run first: it rewrites example.crb
+Rscript data-raw/bundled/trajectory.R  # then injects the trajectory slot
+Rscript data-raw/bundled/subsample.R   # then the in-place cuts that ship
+Rscript data-raw/bundled/shrink.R
 ```
 
 The path is overridable for a dry run:
 
 ```bash
-EXAMPLE_CRB=/tmp/example.crb Rscript data-raw/build_trajectory_demo.R
+EXAMPLE_CRB=/tmp/example.crb Rscript data-raw/bundled/trajectory.R
 ```
 
 ## 2.2 Step 1 — subset the B cells

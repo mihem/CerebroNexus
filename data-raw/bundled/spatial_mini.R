@@ -4,14 +4,14 @@
 # brain section (Xenium_V1_FF_Mouse_Brain_Coronal_Subset_CTX_HP, see
 # data-raw/DATASETS.md). Only the `fov` section is kept; the rotated `fov_colour`
 # copy is dropped. Cells are subset with the same code as
-# data-raw/subsample_demos.R, and saving applies the 100-gene demo panel.
+# data-raw/bundled/subsample.R, and saving applies the 100-gene demo panel.
 #
 # From the package root:
-#   Rscript data-raw/build_demo_spatial.R
+#   Rscript data-raw/bundled/spatial_mini.R
 devtools::load_all(".", quiet = TRUE)
 source("data-raw/bundled/gene_panel.R")
 
-## The subsetting helpers of subsample_demos.R, without running its loop over
+## The subsetting helpers of subsample.R, without running its loop over
 ## the shipped files.
 local({
   exprs <- parse("data-raw/bundled/subsample.R", keep.source = FALSE)

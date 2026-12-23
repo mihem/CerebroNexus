@@ -1,6 +1,6 @@
 # Immune repertoire demos — design and rebuild notes
 
-Provenance of record (citation, licence, sampling, output size) lives in [`DATASETS.md`](DATASETS.md).
+Provenance of record (citation, licence, sampling, output size) lives in [`DATASETS.md`](../../DATASETS.md).
 This file is the working guide: what to download, what each step does to the data, and the code that does it.
 Every command is meant to be copy-pasted and run from the package root.
 
@@ -30,7 +30,7 @@ Every command is meant to be copy-pasted and run from the package root.
 | `demo_bcell_rich.crb` | PBMC - B-cell rich | B + 25 % of T | BCR only | optional |
 
 The shipped file also carries the monocle2 pseudotime trajectory (see [`trajectory.md`](trajectory.md)), so one dataset surfaces the Immune Repertoire **and** Trajectory tabs.
-The two narrower subsets are built by `build_ir_demos.R` from the full-size `example.crb` and are not shipped; they exist for a multi-sample switcher demo. Until 8.5.9 a separate `demo_full_tcr_bcr.crb` shipped as well; it differed from `example.crb` only by its random 1,000 cells and the trajectory, so the two were merged.
+The two narrower subsets are built by `immune_repertoire.R` from the full-size `example.crb` and are not shipped; they exist for a multi-sample switcher demo. Until 8.5.9 a separate `demo_full_tcr_bcr.crb` shipped as well; it differed from `example.crb` only by its random 1,000 cells and the trajectory, so the two were merged.
 
 # 2. What is real
 
@@ -38,10 +38,10 @@ Everything in these demos is measured, and measured on the same cells:
 
 | | |
 |---|---|
-| **cells, expression, UMAP, analyses** | 10x Genomics `sc5p_v2_hs_PBMC_10k` (5′ gene expression), processed by `build_pbmc10k_example.R` into `example.crb` |
+| **cells, expression, UMAP, analyses** | 10x Genomics `sc5p_v2_hs_PBMC_10k` (5′ gene expression), processed by `pbmc10k.R` into `example.crb` |
 | **clonotypes** | the TCR / BCR libraries of the **same** experiment, joined to the cells by barcode; `CTgene` / `CTnt` / `CTaa` / `CTstrict` as scRepertoire derives them |
 
-A cell keeps its own receptor. `build_ir_demos.R` restricts the cells to a subset and carries their receptors along; it draws nothing and assigns nothing, and it stops if a receptor row differs from the one `example.crb` stores for that cell.
+A cell keeps its own receptor. `immune_repertoire.R` restricts the cells to a subset and carries their receptors along; it draws nothing and assigns nothing, and it stops if a receptor row differs from the one `example.crb` stores for that cell.
 
 Two things to know when reading the plots:
 
@@ -77,24 +77,24 @@ Source: 10x Genomics public dataset `sc5p_v2_hs_PBMC_10k` (human PBMC, 5′ gene
 ## 3.2 Run the build
 
 ```bash
-Rscript data-raw/build_pbmc10k_example.R   # raw files -> full-size example.crb
-Rscript data-raw/build_ir_demos.R          # optional: example.crb -> 2 subsets that do not ship
-Rscript data-raw/build_trajectory_demo.R   # adds the monocle2 trajectory to example.crb (see trajectory.md)
-Rscript data-raw/subsample_demos.R         # the in-place cuts that ship
-Rscript data-raw/shrink_demos.R
+Rscript data-raw/bundled/pbmc10k.R            # raw files -> full-size example.crb
+Rscript data-raw/bundled/immune_repertoire.R  # optional: example.crb -> 2 subsets that do not ship
+Rscript data-raw/bundled/trajectory.R         # adds the monocle2 trajectory to example.crb (see trajectory.md)
+Rscript data-raw/bundled/subsample.R          # the in-place cuts that ship
+Rscript data-raw/bundled/shrink.R
 ```
 
 Needs `CerebroNexus` installed, plus `Seurat`, `scRepertoire` (≥ 2.0), `rhdf5`, and `GSVA` + `qvalue` for the first script. The first script also queries Enrichr (a web service); set `SKIP_ENRICHR=1` to leave that table out. Paths are overridable for a dry run into a scratch directory:
 
 ```bash
-RAW_DIR=/data/pbmc10k OUT_EXAMPLE=/tmp/example.crb Rscript data-raw/build_pbmc10k_example.R
+RAW_DIR=/data/pbmc10k OUT_EXAMPLE=/tmp/example.crb Rscript data-raw/bundled/pbmc10k.R
 SRC_CRB=/tmp/example.crb OUT_HEALTHY=/tmp/h.crb OUT_BCELL=/tmp/b.crb \
-  Rscript data-raw/build_ir_demos.R
+  Rscript data-raw/bundled/immune_repertoire.R
 ```
 
 ## 3.3 Step 1 — the full-size `example.crb`
 
-`build_pbmc10k_example.R` makes every choice explicit; each one is a constant in the script and is stored in `parameters$build_pbmc10k` of the output.
+`pbmc10k.R` makes every choice explicit; each one is a constant in the script and is stored in `parameters$build_pbmc10k` of the output.
 
 1. **Receptors.** `loadContigs()` + `combineTCR()` / `combineBCR(threshold = 0.85)` (scRepertoire) turn each contig file into one row per cell. `combineBCR` clusters BCR sequences by nucleotide similarity, since B-cell receptors hypermutate and exact matching would split one clone; TCRs do not mutate, so `combineTCR` matches exactly. Cells with both a TCR and a BCR are doublet-like and dropped.
 2. **Cell types.** All 10,548 cells are normalised and clustered; each cluster is named after the canonical marker set (T / B / monocyte / NK) with the highest mean module score. NK cells are not kept.

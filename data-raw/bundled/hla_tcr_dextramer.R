@@ -7,8 +7,8 @@
 # (2026-07-21): a fully fabricated fixture and a real BULK TCRb cohort. Neither
 # was both real and single-cell, and CerebroNexus is a single-cell app. Their
 # build scripts are kept in data-raw/ as the reproducibility record --
-# build_hla_tcr_demo.R and build_hla_tcr_bulk_demo.R -- but what they write into
-# inst/extdata/examples/ is no longer tracked or installed. See data-raw/hla.md S1.
+# hla_tcr_synthetic.R and hla_tcr_bulk.R -- but what they write into
+# inst/extdata/examples/ is no longer tracked or installed. See data-raw/bundled/docs/hla.md S1.
 #
 # Because this demo is sorted CD8+ T cells, its typing is CLASS I ONLY, so the
 # Class I x Class II pair scope stays hidden on it (hla_pair_available() gates
@@ -97,7 +97,7 @@
 # chosen, not about the genotypes, which are independent.
 #
 # USAGE
-#   Rscript data-raw/build_hla_tcr_dextramer_demo.R
+#   Rscript data-raw/bundled/hla_tcr_dextramer.R
 # Raw downloads are cached in data-raw/vdj_10x_dextramer/ (gitignored, ~1.6 GB);
 # only the built .crb ships.
 # ============================================================================

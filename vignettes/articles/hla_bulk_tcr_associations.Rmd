@@ -87,20 +87,20 @@ The rest of this guide fills in `meta`, `ir`, and `hla_long`, and shows each one
 
 The best public source is the Emerson et al. (*Nat Genet* 2017) cohort as cleaned by DeWitt et al. (*eLife* 2018), distributed as `pubtcrs_data_v1.tgz` on Zenodo record [1248193](https://zenodo.org/records/1248193).
 It holds 630 donors' real HLA typing, roughly 11 million public TCRβ chains, and the paper's own table of HLA-associated receptors.
-`data-raw/build_hla_tcr_bulk_demo.R` in the repository downloads and assembles all of it into a `.crb` — it is kept as a working, runnable pipeline even though the resulting object is no longer shipped:
+`data-raw/bundled/hla_tcr_bulk.R` in the repository downloads and assembles all of it into a `.crb` — it is kept as a working, runnable pipeline even though the resulting object is no longer shipped:
 
 ```{r, eval = FALSE}
-# ~349 MB download; see data-raw/build_hla_tcr_bulk_demo.R for the full pipeline
+# ~349 MB download; see data-raw/bundled/hla_tcr_bulk.R for the full pipeline
 mkdir -p data-raw/pubtcrs
 curl -fL -o data-raw/pubtcrs/pubtcrs_data_v1.tgz \
   "https://zenodo.org/api/records/1248193/files/pubtcrs_data_v1.tgz/content"
 tar xzf data-raw/pubtcrs/pubtcrs_data_v1.tgz -C data-raw/pubtcrs
-# then: Rscript data-raw/build_hla_tcr_bulk_demo.R
+# then: Rscript data-raw/bundled/hla_tcr_bulk.R
 ```
 
 ### What the raw data looks like
 
-The build (`data-raw/build_hla_tcr_bulk_demo.R`) reads three plain-text files out of `pubtcrs_data/`. Seeing their shape makes clear where each field of the `.crb` comes from.
+The build (`data-raw/bundled/hla_tcr_bulk.R`) reads three plain-text files out of `pubtcrs_data/`. Seeing their shape makes clear where each field of the `.crb` comes from.
 
 `HLA_features.txt` — one line per allele, listing the *indices* of the donors who carry it. The build inverts this into donor → alleles, so a donor's genotype is the set of alleles whose lists contain that donor's index:
 
@@ -382,7 +382,7 @@ Bulk immunoSEQ reports only the V family and the CDR3; the parser leaves `j_gene
 
 - [HLA & TCR Motifs: from synthetic data to an interactive app](hla_tcr_motifs.html) — the single-cell workflow (Seurat → `.crb` → app) and a full tour of the page.
 - [A real antigen-selected single-cell TCR demo, end to end](hla_tcr_antigen_selected.html) — how the shipped single-cell HLA demo is built from public 10x data.
-- `data-raw/build_hla_tcr_bulk_demo.R` — the real pubtcrs → `.crb` pipeline.
+- `data-raw/bundled/hla_tcr_bulk.R` — the real pubtcrs → `.crb` pipeline.
 - `data-raw/DATASETS.md` — provenance for the shipped HLA demo, and for the two demos this package no longer ships.
 
 # Getting help

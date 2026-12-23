@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Offline synthetic Trekker input for Builder, distinct from the real Viewer Trekker demo.
-# Rscript data-raw/build_builder_spatial_fixtures.R [--fixture all|trekker] [--output DIR]
-# The Spatial alignment example is real data: data-raw/build_builder_visium_fixture.R.
+# Rscript data-raw/fixtures/builder_spatial.R [--fixture all|trekker] [--output DIR]
+# The Spatial alignment example is real data: data-raw/fixtures/builder_visium.R.
 
 builder_fixture_stabilize <- function(object) {
   for (name in names(object@commands)) {

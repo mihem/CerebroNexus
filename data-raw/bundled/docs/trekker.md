@@ -1,11 +1,11 @@
 # Trekker demo — from download to `.crb`
 
 Design + build notes for the **Trekker** tab's demo dataset. This is the
-end-to-end record the registry ([`DATASETS.md`](DATASETS.md)) points to:
+end-to-end record the registry ([`DATASETS.md`](../../DATASETS.md)) points to:
 where the raw data comes from, what is inside it, which files we read, how the
 shipped subset is sampled, and how `demo_trekker.crb` is generated.
 
-Everything here is produced by [`build_trekker_demo.R`](build_trekker_demo.R).
+Everything here is produced by [`trekker.R`](../trekker.R).
 The raw bundle is gitignored and **not redistributable**; only the derived,
 down-sampled `.crb` ships.
 
@@ -76,7 +76,7 @@ The Trekker example bundles are **not public downloads**. Access is gated:
    export TREKKER_OUTPUT_DIR=/path/to/Mouse_Brain_TrekkerU_C_Sept2025/output
    ```
 
-`build_trekker_demo.R` reads only from `$TREKKER_OUTPUT_DIR`; it never phones
+`trekker.R` reads only from `$TREKKER_OUTPUT_DIR`; it never phones
 home and cannot auto-download (the source is access-gated).
 
 ---
@@ -128,7 +128,7 @@ builder takes coordinates from the **Location CSV only**, and the Trekker page's
 
 ## 4. Extraction (which files, why)
 
-`build_trekker_demo.R` reads exactly five things from `$TREKKER_OUTPUT_DIR`:
+`trekker.R` reads exactly five things from `$TREKKER_OUTPUT_DIR`:
 
 | file | used for |
 | --- | --- |
@@ -152,10 +152,10 @@ The source has **21,374 genes × 7,420 nuclei**. The builder keeps
 **2,536 nuclei**, including the 50 evidence-image cells.
 The existing seeded, stratified cell-sampling code below is unchanged.
 The shipped file is then cut to 1,000 of these nuclei with
-`subsample_demos.R`: the 50 evidence nuclei and a random 950 others.
+`subsample.R`: the 50 evidence nuclei and a random 950 others.
 
 After computing the full-input scores and attaching the Trekker slot, the builder
-exports at most **100 genes** through `demo_gene_panel.R`. It protects the
+exports at most **100 genes** through `gene_panel.R`. It protects the
 Trekker picker markers, myelination signature and upstream Moran genes present in
 the matrix, then fills the budget by normalized-expression variance. The matrix
 stays sparse; retained values and cell/gene order do not change. This is a selected
@@ -201,7 +201,7 @@ over-called.
 
 ## 6. How `demo_trekker.crb` is generated
 
-Two stages in `build_trekker_demo.R`:
+Two stages in `trekker.R`:
 
 **(a) a proper Cerebro object** — the down-sampled Seurat (SCT `data` + UMAP +
 `cluster`/`celltype` groups) goes through `exportFromSeurat()`, giving a normal
@@ -259,12 +259,12 @@ expression + evidence — is one self-contained `.crb`.
 Build:
 
 ```
-TREKKER_OUTPUT_DIR=/path/to/.../output Rscript data-raw/build_trekker_demo.R
+TREKKER_OUTPUT_DIR=/path/to/.../output Rscript data-raw/bundled/trekker.R
 # → inst/extdata/examples/demo_trekker.crb  (2,536 nuclei × 100 genes, 50 evidence imgs)
 ```
 
-The shipped file is then cut to 1,000 nuclei with `subsample_demos.R`
-(~931 KiB, see [`README.md`](README.md)).
+The shipped file is then cut to 1,000 nuclei with `subsample.R`
+(~931 KiB, see [`README.md`](../README.md)).
 
 `magick` and `base64enc` are **build-time only** (data-raw is `.Rbuildignore`d);
 they are not package Imports.
@@ -291,6 +291,6 @@ they are not package Imports.
 
 ## 8. Registry
 
-The one-line provenance entry lives in [`DATASETS.md`](DATASETS.md) under
+The one-line provenance entry lives in [`DATASETS.md`](../../DATASETS.md) under
 **## Trekker**. The dropdown label is `Mouse brain (Trekker)` (`inst/app.R`); the
 tab appears only when the loaded `.crb` carries a `trekker` slot.

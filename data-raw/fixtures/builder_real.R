@@ -16,12 +16,12 @@
 #' scRepertoire columns (CTgene, CTnt, CTaa, CTstrict) in its metadata.
 #'
 #' Usage (from the repository root):
-#'   Rscript data-raw/build_builder_real_fixtures.R            # both
-#'   Rscript data-raw/build_builder_real_fixtures.R xenium     # one of them
+#'   Rscript data-raw/fixtures/builder_real.R            # both
+#'   Rscript data-raw/fixtures/builder_real.R xenium     # one of them
 #'
 #' Downloads go to RAW_DIR (default data-raw/builder_fixtures_raw, ignored by
 #' git); the fixtures go to OUT_DIR (default inst/builder/fixtures). See
-#' data-raw/builder_fixtures.md.
+#' data-raw/fixtures/README.md.
 
 suppressMessages({
   library(Seurat)
@@ -124,7 +124,7 @@ build_xenium <- function() {
 
   ## The DAPI image: channel 1 of the OME-TIFF, 1,400 px on the long edge. The
   ## OME-TIFF is JPEG2000-compressed, which needs RBioFormats, so the image that
-  ## data-raw/build_spatial_demos.R made from the same file is copied. Its size
+  ## data-raw/bundled/spatial.R made from the same file is copied. Its size
   ## in pixels (and so its extent in microns, the unit of the cell positions) is
   ## in the OME-XML header; the Builder example (inst/builder/io.R) uses the
   ## printed extent, 5448.5 x 3538.55 um.

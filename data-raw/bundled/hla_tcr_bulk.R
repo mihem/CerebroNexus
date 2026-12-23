@@ -57,7 +57,7 @@
 # downloads it on demand. Only the built .crb ships.
 #
 # Run from the package root:
-#   Rscript data-raw/build_hla_tcr_bulk_demo.R
+#   Rscript data-raw/bundled/hla_tcr_bulk.R
 # ============================================================================
 
 suppressMessages(library(CerebroNexus))

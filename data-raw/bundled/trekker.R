@@ -1,5 +1,5 @@
 ##----------------------------------------------------------------------------##
-## build_trekker_demo.R
+## trekker.R
 ##
 ## Reproducible build of the Trekker single-cell spatial-mapping demo `.crb`
 ## shipped in inst/extdata/examples/ for the **Trekker** tab.
@@ -19,7 +19,7 @@
 ##   Takara account and request access to the Trekker example data, then
 ##   download the per-sample `.tar.gz`. This demo uses the SMALLEST bundle:
 ##       Mouse_Brain_TrekkerU_C_Sept2025.tar.gz   (~1.3 GB compressed)
-##   See data-raw/trekker.md for the full download / extraction walk-through.
+##   See data-raw/bundled/docs/trekker.md for the full download / extraction walk-through.
 ##   The bundle is gitignored; only the derived, down-sampled .crb ships.
 ##
 ## WHAT THIS SCRIPT PRODUCES
@@ -41,7 +41,7 @@
 ##
 ## Run from the package root, after extracting the bundle (see trekker.md):
 ##   TREKKER_OUTPUT_DIR=/path/to/Mouse_Brain_TrekkerU_C_Sept2025/output \
-##     Rscript data-raw/build_trekker_demo.R
+##     Rscript data-raw/bundled/trekker.R
 ##
 ## data-raw/ is excluded from the built package via .Rbuildignore; it lives in
 ## the repo for reproducibility only. Build-only dependencies (not package
@@ -86,7 +86,7 @@ if (!dir.exists(BASE)) {
   stop(
     "Trekker bundle output dir not found: ",
     BASE,
-    "\nDownload + extract the bundle first (see data-raw/trekker.md), then set ",
+    "\nDownload + extract the bundle first (see data-raw/bundled/docs/trekker.md), then set ",
     "TREKKER_OUTPUT_DIR to <bundle>/output.",
     call. = FALSE
   )

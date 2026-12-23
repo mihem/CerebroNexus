@@ -11,10 +11,10 @@
 # script can be run again and again with the same result.
 #
 # The shipped examples are the result of running this script and then
-# data-raw/shrink_demos.R on the examples of release 5.2.0 (tag v5.2.0), from
+# data-raw/bundled/shrink.R on the examples of release 5.2.0 (tag v5.2.0), from
 # the package root:
-#   Rscript data-raw/subsample_demos.R
-#   Rscript data-raw/shrink_demos.R
+#   Rscript data-raw/bundled/subsample.R
+#   Rscript data-raw/bundled/shrink.R
 devtools::load_all(".", quiet = TRUE)
 source("data-raw/bundled/gene_panel.R")
 

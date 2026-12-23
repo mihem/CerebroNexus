@@ -2,7 +2,7 @@
 #' Build two optional immune-repertoire subsets of the PBMC example.
 #'
 #' The shipped PBMC data set is `example.crb` itself ("PBMC - Full (T+B)" in the
-#' bundled app): it carries TCR + BCR and, via build_trajectory_demo.R, a
+#' bundled app): it carries TCR + BCR and, via trajectory.R, a
 #' monocle2 trajectory, so one data set covers everything. This script builds
 #' two narrower subsets for a multi-sample switcher demo. They are NOT shipped:
 #'
@@ -10,12 +10,12 @@
 #'   demo_bcell_rich.crb  "PBMC - B-cell rich"      B + some T subset, BCR only
 #'
 #' Receptor source: none to download. The receptors are the ones the cells carry
-#' in the input `example.crb`, which data-raw/build_pbmc10k_example.R builds from
+#' in the input `example.crb`, which data-raw/bundled/pbmc10k.R builds from
 #' the 10x Genomics dataset sc5p_v2_hs_PBMC_10k, where the TCR/BCR libraries come
 #' from the SAME cells as the gene expression. This script only restricts the
 #' cells, and with them their receptors, to each subset; it assigns nothing.
 #'
-#' Pipeline: full-size example.crb (build_pbmc10k_example.R) -> a fresh Cerebro
+#' Pipeline: full-size example.crb (pbmc10k.R) -> a fresh Cerebro
 #' restricted to the cells of the subset, with the receptor rows of exactly those
 #' cells.
 

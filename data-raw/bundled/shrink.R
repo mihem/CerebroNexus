@@ -4,7 +4,7 @@
 # are subset by demo_gene_panel(). Every file keeps at most 100 genes; a file
 # that already has no more is left untouched, so the script can be run again.
 # Run from the package root:
-#   Rscript data-raw/shrink_demos.R
+#   Rscript data-raw/bundled/shrink.R
 devtools::load_all(".", quiet = TRUE)
 source("data-raw/bundled/gene_panel.R")
 
