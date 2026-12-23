@@ -25,6 +25,23 @@
 
 <table>
   <tr>
+    <td width="50%" align="center" valign="middle"><a href="https://www.youtube.com/shorts/AtulSEMGS1I"><img src="man/figures/video-short.png" alt="Watch CerebroNexus in 25 seconds on YouTube" width="100%"></a></td>
+    <td width="50%" align="center" valign="middle"><a href="https://www.youtube.com/watch?v=ZhLj6xl3hIU"><img src="man/figures/video.png" alt="Watch the full CerebroNexus video on YouTube" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="https://www.youtube.com/shorts/AtulSEMGS1I"><b>Watch the short video →</b></a><br>
+      <sub>25 seconds, with music, on YouTube.</sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="https://www.youtube.com/watch?v=ZhLj6xl3hIU"><b>Watch the full video →</b></a><br>
+      <sub>98 seconds, with explanations, on YouTube.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td width="50%" align="center" valign="middle"><a href="https://osmzhlab.uni-muenster.de/shiny/demo/"><img src="man/figures/featured.png" alt="The CerebroNexus Viewer, spatial data view" width="100%"></a></td>
     <td width="50%" align="center" valign="middle"><a href="https://osmzhlab.uni-muenster.de/shiny/builder/"><img src="man/figures/builder.png" alt="The CerebroNexus Builder" width="100%"></a></td>
   </tr>
