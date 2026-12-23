@@ -427,4 +427,15 @@ render();
 out.pointsWhileDrawingAgain = window.__builderSpatialCanvasMetrics.visiblePoints;
 out.sectionWhileDrawingAgain = select.value;
 
+// 10. A page built after the scene arrived shows the stored subset as well.
+const rows = [];
+elements["builder-region-subset-list"] = {
+  dataset: {},
+  innerHTML: "",
+  appendChild: function (row) { rows.push(row); },
+};
+custom.builder_region_waiting({waiting: false});
+custom.builder_region_waiting({waiting: false});
+out.rowsInNewList = rows.length;
+
 console.log(JSON.stringify(out));

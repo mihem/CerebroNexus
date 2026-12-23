@@ -176,6 +176,15 @@ test_that("a region keeps one tissue of a slide and reports what is left", {
     ),
     "contains no cells"
   )
+  ## Finite vertices can still overflow; that is no reason to keep every cell.
+  extreme <- list(x = c(-1e308, 1e308, -1e308), y = c(-1e308, 1e308, 1e308))
+  expect_error(
+    builder_region_subset_resolve(
+      object,
+      list(slice1 = list(polygons = list(extreme)))
+    ),
+    "too large"
+  )
   expect_error(
     builder_region_subset_resolve(
       object,
@@ -581,6 +590,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$previewInside, rep(list(3L), 6L))
   expect_identical(result$pointsWhileDrawingAgain, 7L)
   expect_identical(result$sectionWhileDrawingAgain, "slice1")
+  expect_identical(result$rowsInNewList, 1L)
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {

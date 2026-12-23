@@ -132,6 +132,17 @@ test_that("drawn regions go to the worker with the polygons of the section", {
       session$flushReact()
       expect_length(requests, 0L)
 
+      ## A message without exactly one known action is ignored; it must not
+      ## end the session.
+      for (action in list(NULL, list(), list("apply", "clear"), 1, "draw")) {
+        session$setInputs(
+          builder_region_event = region_server_event(contract, action, square)
+        )
+        session$flushReact()
+        expect_false(session$isClosed())
+      }
+      expect_length(requests, 0L)
+
       session$setInputs(
         builder_region_event = region_server_event(contract, "apply", square)
       )

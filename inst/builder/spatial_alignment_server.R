@@ -1129,6 +1129,8 @@ builder_spatial_alignment_server <- function(
           ) ||
           !identical(shiny::isolate(active_section()), contract$section) ||
           !identical(event$viewKey, contract$viewKey) ||
+          !is.character(event$action) ||
+          length(event$action) != 1L ||
           !event$action %in% c("apply", "clear", "clear_all") ||
           (identical(event$action, "apply") &&
             !identical(shiny::isolate(roi_view()), ""))

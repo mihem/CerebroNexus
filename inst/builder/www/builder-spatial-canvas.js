@@ -907,6 +907,13 @@
     var drawable = regionSceneDrawable(scene);
     var status = document.getElementById("builder-region-status");
     if (status) status.textContent = regionStatusText(scene);
+    // A page built after the scene arrived, as after "Undo remove", has
+    // a new, empty list of subsets.
+    var list = document.getElementById("builder-region-subset-list");
+    if (scene && list && list.dataset.builderSubsetList !== "true") {
+      list.dataset.builderSubsetList = "true";
+      syncSubsetSectionOption(scene, false);
+    }
     var enabled = {
       draw: drawable,
       undo: drawable && (region.current.length > 0 || region.polygons.length > 0),
@@ -1471,9 +1478,10 @@
       row.className = "spatial-subset-item" + (state.subsetPreview ? " is-active" : "");
       var lbl = document.createElement("span");
       lbl.textContent = sec + "_subset_1";
+      // Not `scene`: the row would keep the points of a removed dataset.
       lbl.addEventListener("click", function () {
         ensureOption(true);
-        syncSubsetSectionOption(scene, false);
+        syncSubsetSectionOption(state.scene, false);
       });
       var del = document.createElement("button");
       del.type = "button";

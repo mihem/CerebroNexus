@@ -999,6 +999,15 @@ builder_region_subset_cells <- function(object, sections) {
       )
     }
     inside <- builder_region_points_inside(frame$x, frame$y, polygons)
+    ## Finite but extreme vertices, as in a damaged Project file, overflow.
+    if (anyNA(inside)) {
+      stop(
+        "The region drawn in section ",
+        section,
+        " has coordinates that are too large to cut cells with.",
+        call. = FALSE
+      )
+    }
     if (!any(inside)) {
       stop(
         "The region drawn in section ",

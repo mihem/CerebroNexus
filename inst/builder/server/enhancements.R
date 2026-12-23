@@ -762,10 +762,21 @@ current_region_waiting <- reactiveVal(FALSE)
 observe(current_region_waiting(region_waiting(current())))
 observeEvent(
   current_region_waiting(),
-  session$sendCustomMessage(
-    "builder_region_waiting",
-    list(waiting = current_region_waiting())
-  ),
+  {
+    send <- function() {
+      session$sendCustomMessage(
+        "builder_region_waiting",
+        list(waiting = isolate(current_region_waiting()))
+      )
+    }
+    ## The end is told after the canvas has got the stored region: until then
+    ## the shape would look as if it still had to be applied.
+    if (current_region_waiting()) {
+      send()
+    } else {
+      session$onFlushed(send, once = TRUE)
+    }
+  },
   ignoreInit = TRUE
 )
 
