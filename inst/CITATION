@@ -8,5 +8,6 @@ bibentry(
   ),
   year = "2026",
   note = paste("R package version", meta$Version),
+  doi = "10.5281/zenodo.20114172",
   url = "https://www.mheming.com/CerebroNexus/"
 )

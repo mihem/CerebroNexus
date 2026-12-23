@@ -17,6 +17,31 @@ test_that("About renders configured versions and an explicit missing-version fal
   }
 })
 
+test_that("About gives the same citation as citation()", {
+  description <- system.file("DESCRIPTION", package = "CerebroNexus")
+  citation_file <- system.file("CITATION", package = "CerebroNexus")
+  meta <- as.list(read.dcf(description)[1, ])
+  entry <- utils::readCitationFile(citation_file, meta)
+  shiny::testServer(
+    function(input, output, session) {
+      Cerebro.options <- list(cerebro_version = meta$Version)
+      sys.source(viewer_test_path("about", "server.R"), environment())
+    },
+    {
+      authors <- format(entry$author, include = c("given", "family"))
+      expected <- c(
+        paste0(paste(authors, collapse = ", "), " (", entry$year, ")"),
+        paste0("<i>", entry$title, "</i>"),
+        entry$note,
+        paste0("https://doi.org/", entry$doi)
+      )
+      for (part in expected) {
+        expect_match(output$about, part, fixed = TRUE)
+      }
+    }
+  )
+})
+
 test_that("CerebroNexus releases use major.minor.patch versions", {
   description_path <- system.file("DESCRIPTION", package = "CerebroNexus")
   if (!nzchar(description_path)) {

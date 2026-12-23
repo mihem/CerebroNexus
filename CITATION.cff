@@ -9,5 +9,6 @@ authors:
     given-names: Michael
     orcid: "https://orcid.org/0000-0002-9568-2790"
 license: MIT
+doi: 10.5281/zenodo.20114172
 url: "https://www.mheming.com/CerebroNexus/"
 repository-code: "https://github.com/mihem/CerebroNexus"
