@@ -82,7 +82,11 @@ test_that("a SpatialData table with obsm['spatial'] keeps its coordinates and se
   )
   coordinates <- SingleCellExperiment::reducedDim(sce, "spatial")
   expect_identical(dim(coordinates), c(54L, 2L))
-  expect_true(all(coordinates > 0 & coordinates < 400))
+  ## every section has its picture, so the rows are negated (the frame of the
+  ## pictures, R/spatial_image_frame.R): x runs up from 0, y down from 0
+  expect_true(all(abs(coordinates) > 0 & abs(coordinates) < 400))
+  expect_true(all(coordinates[, 1L] > 0 & coordinates[, 2L] < 0))
+  expect_identical(sce@metadata$spatial_coordinate_frame, .spatialPixelFrame())
 })
 
 test_that("pictures are placed in the shape coordinates of their section", {
@@ -92,14 +96,15 @@ test_that("pictures are placed in the shape coordinates of their section", {
   expect_identical(names(images), c("sec1", "sec2"))
   expect_identical(names(images$sec1), "hires")
   ## the picture is 36 px wide and 40 px high; the shapes are scaled 0.1 into the
-  ## coordinate system the picture sits in, so it spans 360 x 400 shape units
+  ## coordinate system the picture sits in, so it spans 360 x 400 shape units,
+  ## hanging below y = 0 as the spots do
   expect_equal(
     images$sec1$hires$histology_image_bounds,
-    c(xmin = 0, xmax = 360, ymin = 0, ymax = 400)
+    c(xmin = 0, xmax = 360, ymin = -400, ymax = 0)
   )
   expect_equal(
     images$sec2$hires$histology_image_bounds,
-    c(xmin = 0, xmax = 320, ymin = 0, ymax = 360)
+    c(xmin = 0, xmax = 320, ymin = -360, ymax = 0)
   )
   array <- png::readPNG(base64enc::base64decode(sub(
     "^data:image/png;base64,",
@@ -107,12 +112,39 @@ test_that("pictures are placed in the shape coordinates of their section", {
     images$sec1$hires$histology_image
   )))
   expect_identical(dim(array)[1:2], c(40L, 36L))
-  expect_null(
-    quiet(readSpatialDataAsSCE(
-      fixture("small_sd_visium.zarr"),
-      spatial_images = FALSE
-    ))@metadata$spatial_images
+  bare <- quiet(readSpatialDataAsSCE(
+    fixture("small_sd_visium.zarr"),
+    spatial_images = FALSE
+  ))
+  expect_null(bare@metadata$spatial_images)
+  expect_identical(
+    SingleCellExperiment::reducedDim(bare, "spatial"),
+    SingleCellExperiment::reducedDim(sce, "spatial")
   )
+})
+
+test_that("the frame of the spots does not depend on which pictures are read", {
+  spots <- function(...) {
+    sce <- quiet(readSpatialDataAsSCE(fixture("small_sd_visium.zarr"), ...))
+    list(
+      xy = SingleCellExperiment::reducedDim(sce, "spatial"),
+      frame = sce@metadata$spatial_coordinate_frame
+    )
+  }
+  with_pictures <- spots()
+  expect_identical(with_pictures$frame, "pixels_y_negated")
+  expect_identical(spots(spatial_images = FALSE), with_pictures)
+  expect_identical(spots(spatial_images = "no such picture"), with_pictures)
+
+  ## Without the png package no picture can be embedded.
+  available <- base::requireNamespace
+  local_mocked_bindings(
+    requireNamespace = function(package, ...) {
+      !identical(package, "png") && available(package, ...)
+    },
+    .package = "base"
+  )
+  expect_identical(spots(), with_pictures)
 })
 
 test_that("cell coordinates come from the shapes the table annotates, matched by instance id", {

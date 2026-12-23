@@ -790,7 +790,13 @@
 #'   Supported file extensions are png, jpg, jpeg, and svg. Missing bounds are
 #'   derived from the exported x/y coordinate range. An object whose
 #'   \code{@images} hold a Seurat v4 \code{VisiumV1} image is rejected;
-#'   rebuild it as \code{VisiumV2} with \code{Seurat::Load10X_Spatial()}.
+#'   rebuild it as \code{VisiumV2} with \code{Seurat::Load10X_Spatial()}. A
+#'   \code{VisiumV2} slice is exported with its spots as (column, minus row) of
+#'   the full-resolution picture, and with the picture it holds placed by the
+#'   scale factor that fits its spots, unless pictures are given here.
+#'   Supply declared bounds in slide pixels (rows increasing downwards).
+#'   Export negates and swaps the y bounds to match the spots. Rotation or
+#'   rescaling skips the automatic picture and its native pixel frame.
 #' @param verbose Set this to \code{TRUE} if you want additional log messages;
 #' defaults to \code{FALSE}.
 #' @param .expression_resolution Internal handoff used by
@@ -1221,6 +1227,26 @@ exportFromSeurat <- function(
             extracted
           }
 
+          ## A Visium slice has its spots in pixels counting rows downwards:
+          ## negating the rows draws the section the way up it was imaged,
+          ## before applying any user-specified transform.
+          visium_slice <- !image_name %in% reduction_names &&
+            .isSeuratVisiumImage(object[[image_name]])
+          frames <- object@misc$spatial_coordinate_frame
+          if (visium_slice) {
+            spatial_data$coordinates$y <- -spatial_data$coordinates$y
+            if ("y" %in% names(spatial_data$boundaries)) {
+              spatial_data$boundaries$y <- -spatial_data$boundaries$y
+            }
+          }
+          if (visium_slice || (
+            !image_name %in% reduction_names &&
+            is.character(frames) && image_name %in% names(frames) &&
+            .isSpatialPixelFrame(frames[[image_name]])
+          )) {
+            spatial_data$coordinate_frame <- .spatialPixelFrame()
+          }
+
           # Also add coordinates as a projection for compatibility with existing visualization functions
           coords_df <- spatial_data$coordinates
 
@@ -1276,6 +1302,11 @@ exportFromSeurat <- function(
             coordinate_transform$coordinate_fingerprint_version <- 2L
             coordinate_transform$source_coordinate_fingerprint <-
               source_coordinate_fingerprint
+            if (coordinate_transform$rotation_degrees %% 360 != 0 ||
+                coordinate_transform$scale != 1) {
+              spatial_data$coordinate_frame <- NULL
+              if (visium_slice && verbose) message("[INFO] Skipping the native Visium picture for transformed slice ", image_name, ".")
+            }
             spatial_data$coordinate_transform <- coordinate_transform
           }
           spatial_data$coordinates <- coords_df
@@ -1310,13 +1341,51 @@ exportFromSeurat <- function(
       if (is.null(spatial_data)) {
         next
       }
+      declared_images <- misc_spatial_images[intersect(
+        image_name,
+        names(misc_spatial_images)
+      )]
+      argument_images <- path_spatial_images[image_name]
+      if (isTRUE(visium_slice)) {
+        flip_bounds <- function(image, key) {
+          bounds <- image[[key]]
+          if (all(c("ymin", "ymax") %in% names(bounds))) {
+            image[[key]][["ymin"]] <- -bounds[["ymax"]]
+            image[[key]][["ymax"]] <- -bounds[["ymin"]]
+          }
+          image
+        }
+        declared_images[[image_name]] <- lapply(
+          declared_images[[image_name]], flip_bounds, "histology_image_bounds"
+        )
+        argument_images[[image_name]] <- lapply(
+          argument_images[[image_name]], flip_bounds, "bounds"
+        )
+      }
+      ## A Visium slice brings its own tissue picture, unless the caller
+      ## declared pictures for it.
+      if (
+        identical(spatial_data$coordinate_frame, .spatialPixelFrame()) &&
+          !image_name %in% reduction_names &&
+          .isSeuratVisiumImage(object[[image_name]]) &&
+          !length(declared_images[[image_name]]) &&
+          !length(path_spatial_images[[image_name]])
+      ) {
+        picture <- .seuratVisiumPicture(
+          object[[image_name]],
+          spatial_data$coordinates$x,
+          -spatial_data$coordinates$y
+        )
+        if (!is.null(picture)) {
+          declared_images[[image_name]] <- picture
+        }
+      }
       merged_images <- .mergeSpatialImageDeclarations(
-        misc_spatial_images[image_name],
-        path_spatial_images[image_name],
+        declared_images,
+        argument_images,
         setNames(list(spatial_data$coordinates), image_name)
       )
       spatial_data$histology_images <- merged_images[[image_name]]
-
       export$addSpatialData(image_name, spatial_data)
 
       if (verbose) {

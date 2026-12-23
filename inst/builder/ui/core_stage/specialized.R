@@ -320,11 +320,14 @@ builder_acknowledgement_button <- function(
   )
 }
 
+## Content that needs attention can be excluded; `optional` content can be
+## excluded while it is fine as well.
 builder_content_disposition_action <- function(
   record,
   dataset,
   id,
-  owner = NULL
+  owner = NULL,
+  optional = FALSE
 ) {
   if (
     !is.list(record) ||
@@ -348,8 +351,9 @@ builder_content_disposition_action <- function(
   }
   if (
     isTRUE(record$evidence$detected) &&
-      ((record$status %||% "") %in%
-        c("attention", "blocking") ||
+      (isTRUE(optional) ||
+        (record$status %||% "") %in%
+          c("attention", "blocking") ||
         identical(disposition, "rejected"))
   ) {
     return(list(
@@ -453,6 +457,14 @@ builder_specialized_content_model <- function(model) {
     character()
   dataset <- model$id %||% NULL
   action_owner <- model$content_action_owner %||% NULL
+  ## A region kept on a spatial section rules these two out, so a dataset with
+  ## sections lets the user leave them out.
+  optional_content <- if (
+    isTRUE(manifest$spatial$evidence$detected) ||
+      isTRUE(manifest$trekker$evidence$detected)
+  ) {
+    c("immune_repertoire", "hla_tcr_motifs")
+  }
   count_value <- function(value) {
     if (
       is.numeric(value) &&
@@ -560,7 +572,8 @@ builder_specialized_content_model <- function(model) {
         record,
         dataset,
         action_capability,
-        action_owner
+        action_owner,
+        optional = id %in% optional_content
       )
     )
   }

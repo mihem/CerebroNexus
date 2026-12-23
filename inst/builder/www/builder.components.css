@@ -10,8 +10,9 @@
 /* ---- resumable Builder projects --------------------------------------- */
 
 .builder-worker-status {
-  /* Inline in the header beside the project status, not a floating card. */
-  display: inline-flex;
+  /* Hidden during normal startup so the header never flashes or shifts;
+     only shown when the background worker actually fails to start. */
+  display: none;
   min-width: 0;
   max-width: 24rem;
   align-items: center;
@@ -57,6 +58,7 @@
   display: none;
 }
 .builder-worker-status.is-error {
+  display: inline-flex;
   color: var(--c-error);
   border-color: color-mix(in srgb, var(--c-error) 30%, var(--c-border));
 }
@@ -3432,4 +3434,144 @@ input.is-invalid {
     padding-inline: .15rem;
   }
   .builder-workflow-step-copy { display: none; }
+}
+
+
+/* ---- Data stage 2-column cards (Import + Built-in demos) ------------------ */
+.cnx-data-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cnx-data-grid {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 16px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.cnx-data-card {
+  background: var(--cnx-surface);
+  border: 1px solid var(--cnx-line);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cnx-data-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cnx-data-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cnx-ink);
+}
+
+.cnx-data-card-meta {
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--cnx-ink-3);
+}
+
+.cnx-dropzone.builder-dataset-dropzone {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 210px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  background: var(--cnx-canvas);
+  border: 1px dashed var(--cnx-line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 150ms var(--cnx-ease), border-color 150ms var(--cnx-ease);
+}
+
+.cnx-dropzone.builder-dataset-dropzone:hover {
+  background: var(--cnx-amber-soft);
+  border-color: var(--cnx-amber);
+}
+
+.cnx-dropzone-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: var(--cnx-surface);
+  border: 1px solid var(--cnx-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cnx-amber);
+  font-size: 18px;
+}
+
+.cnx-dropzone-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cnx-dropzone-heading {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cnx-ink);
+}
+
+.cnx-dropzone-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cnx-ink-2);
+}
+
+.cnx-format-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.cnx-format-pill {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--cnx-surface);
+  border: 1px solid var(--cnx-line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--cnx-ink-2);
+}
+
+.cnx-browse-btn {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--cnx-surface);
+  border: 1px solid var(--cnx-line);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--cnx-ink);
+}
+
+@media (max-width: 900px) {
+  .cnx-data-grid {
+    grid-template-columns: 1fr;
+  }
 }

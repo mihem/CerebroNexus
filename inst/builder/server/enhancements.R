@@ -751,6 +751,35 @@ alignment_server <- builder_spatial_alignment_server(
 )
 active_slice <- alignment_server$active_section
 
+## The region panel says so while a drawn region is still being cut.
+region_waiting <- function(id) {
+  current_protocol <- protocol()
+  !is.null(id) &&
+    !is.null(current_protocol) &&
+    builder_protocol_waiting(current_protocol, "region_resolve", id)
+}
+current_region_waiting <- reactiveVal(FALSE)
+observe(current_region_waiting(region_waiting(current())))
+observeEvent(
+  current_region_waiting(),
+  {
+    send <- function() {
+      session$sendCustomMessage(
+        "builder_region_waiting",
+        list(waiting = isolate(current_region_waiting()))
+      )
+    }
+    ## The end is told after the canvas has got the stored region: until then
+    ## the shape would look as if it still had to be applied.
+    if (current_region_waiting()) {
+      send()
+    } else {
+      session$onFlushed(send, once = TRUE)
+    }
+  },
+  ignoreInit = TRUE
+)
+
 run_result_action <- function(action) {
   ## An examples-only Builder starts no App and opens no folder on the
   ## server; its result is downloaded instead (server/build.R).
@@ -919,7 +948,9 @@ observeEvent(
 output[["enhance-has_any_image"]] <- reactive({
   id <- current()
   entry <- if (builder_has_text(id)) entry_of(id) else NULL
-  length(entry$settings$images %||% list()) > 0L
+  imgs <- entry$settings$images %||% list()
+  embeddable <- imgs[setdiff(names(imgs), "trekker")]
+  length(embeddable) > 0L
 })
 outputOptions(output, "enhance-has_any_image", suspendWhenHidden = FALSE)
 
@@ -948,18 +979,24 @@ observeEvent(
 )
 
 ## The control is drawn once; keep it on the stored choice of whichever
-## dataset is open.
+## dataset is open without firing on unrelated slider/setting edits.
+current_image_storage_choice <- reactive({
+  id <- current()
+  entry <- if (builder_has_text(id)) entry_of(id) else NULL
+  if (is.null(entry)) {
+    return(NULL)
+  }
+  if (identical(entry$settings$spatial_image_storage, "embedded")) {
+    "embedded"
+  } else {
+    "external"
+  }
+})
 observeEvent(
-  list(current(), sets()),
+  current_image_storage_choice(),
   {
-    id <- current()
-    entry <- if (builder_has_text(id)) entry_of(id) else NULL
-    req(entry)
-    stored <- if (identical(entry$settings$spatial_image_storage, "embedded")) {
-      "embedded"
-    } else {
-      "external"
-    }
+    stored <- current_image_storage_choice()
+    req(stored)
     if (!identical(isolate(input[["enhance-image_storage"]]), stored)) {
       updateRadioButtons(session, "enhance-image_storage", selected = stored)
     }

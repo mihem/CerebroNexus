@@ -841,6 +841,68 @@ test_that("duplicate spatial image names open a usable naming modal", {
     ),
     c(initial_images, basename(image_path), "Repeated tissue image")
   )
+
+  ## Keeping a region: the shape goes to the worker and comes back as a count.
+  ## "Clear" pressed while the worker still cuts must win over that cut.
+  draw_and_press <- function(actions) {
+    app$run_js(sprintf(
+      paste0(
+        "(() => { const press = name => document.querySelector(",
+        "`#builder-region-panel [data-region-action=${name}]`).click(); ",
+        "const plot = document.getElementById(",
+        "'enhance-alignment_spatial_plot'); press('draw'); ",
+        "const box = plot.getBoundingClientRect(); ",
+        "[[0.05, 0.05], [0.5, 0.05], [0.5, 0.95], [0.05, 0.95], [0.05, 0.05]]",
+        ".forEach(([x, y]) => plot.dispatchEvent(new MouseEvent('click', { ",
+        "bubbles: true, detail: 1, clientX: box.left + box.width * x, ",
+        "clientY: box.top + box.height * y }))); ",
+        "%s.forEach(press); })()"
+      ),
+      jsonlite::toJSON(actions)
+    ))
+  }
+  region_status <- "document.getElementById('builder-region-status').textContent"
+  app$run_js("document.querySelector('[data-spatial-tab=region]').click()")
+  expect_identical(
+    app$get_js(
+      "document.querySelector('[role=tab][aria-selected=true]').textContent"
+    ),
+    "Region"
+  )
+  draw_and_press(c("apply", "clear"))
+  app$wait_for_js(
+    "document.body.textContent.includes('All cells are kept again.')",
+    timeout = 60000
+  )
+  app$wait_for_idle(timeout = 30000)
+  expect_match(app$get_js(region_status), "^All cells are kept")
+  app$run_js(paste0(
+    "window.regionTexts = []; new MutationObserver(() => regionTexts.push(",
+    region_status,
+    ")).observe(document.getElementById('builder-region-status'), ",
+    "{ childList: true, characterData: true, subtree: true })"
+  ))
+  draw_and_press("apply")
+  app$wait_for_js(
+    paste0("/^Keeping [0-9]+ of [0-9]+ cells/.test(", region_status, ")"),
+    timeout = 60000
+  )
+  ## From the cut to its count, never as if the shape still had to be applied.
+  texts <- unlist(app$get_js("regionTexts"))
+  cutting <- match(TRUE, startsWith(texts, "Counting the cells"))
+  expect_false(is.na(cutting))
+  expect_false(any(grepl("Choose \"Create subset\"", texts[-seq_len(cutting)])))
+  ## This dataset has a trajectory, which a kept region rules out. The step that
+  ## can change it says so, not the Build.
+  app$wait_for_idle(timeout = 30000)
+  builder_browser_click_dynamic(app, "#complete_dataset_check")
+  app$wait_for_js(
+    "document.body.textContent.includes('cannot be combined with trajectories')",
+    timeout = 30000
+  )
+  expect_true(app$get_js(
+    "document.getElementById('continue_to_review') === null"
+  ))
   builder_expect_clean_browser_logs(app)
 })
 

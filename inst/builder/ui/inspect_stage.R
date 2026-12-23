@@ -19,11 +19,13 @@ builder_viewer_card <- function(
   count = NULL,
   count_attrs = list(),
   id = NULL,
-  body_class = "builder-viewer-card-body"
+  body_class = "builder-viewer-card-body",
+  open = FALSE
 ) {
   tags$details(
     id = id,
     class = class,
+    open = if (isTRUE(open)) "open" else NULL,
     `data-disclosure-key` = key,
     tags$summary(
       span(class = "builder-viewer-card-title", title),

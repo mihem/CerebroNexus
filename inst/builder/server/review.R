@@ -739,7 +739,7 @@ observe({
     builder_configure_check_message(
       length(ids) - length(unchecked),
       length(ids),
-      length(imports()$entries %||% list())
+      sum(workbench_import_counts())
     )
   } else {
     readiness$message
@@ -870,6 +870,17 @@ observeEvent(input$complete_dataset_check, {
     open_next_unchecked_dataset(id, entries, checked)
     return()
   }
+  ## The cut decides which cells the dataset keeps, so it comes first.
+  if (isolate(region_waiting(id))) {
+    builder_notify(
+      "warning",
+      "The region is still being cut. Try again when the cells are counted.",
+      target = list(
+        selector = ".builder-viewer-spatial-alignment .builder-viewer-card-body"
+      )
+    )
+    return()
+  }
   materialized <- isolate(alignment_server$materialize_coordinate_drafts(
     dataset = id,
     notify = TRUE,
@@ -949,6 +960,22 @@ observeEvent(input$complete_dataset_check, {
         dataset = id,
         generation = as.integer(entries[[index]]$revision %||% 0L),
         blocker = unresolved[[1L]]
+      )
+    )
+    return()
+  }
+  ## What Build would refuse for a kept region is said here, where the
+  ## trajectories, the tables and the region can still be changed.
+  region_error <- .builder_plan_region_error(
+    entries[[index]],
+    manifest = dataset_state$manifest
+  )
+  if (!is.null(region_error)) {
+    builder_notify(
+      "error",
+      region_error$error,
+      target = list(
+        selector = ".builder-viewer-spatial-alignment .builder-viewer-card-body"
       )
     )
     return()

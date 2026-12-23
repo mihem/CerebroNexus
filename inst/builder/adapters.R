@@ -400,7 +400,8 @@ builder_example_adapter <- function(id, object) {
   }
   cache <- .builder_saved_cache(object)
   ## Only a Seurat serialization can be copied as the snapshot; an h5ad, h5mu or
-  ## SpatialData source is converted, so the file itself still needs its md5.
+  ## SpatialData source is converted, and so is a Seurat object whose Visium
+  ## slices became sections, so the file itself still needs its md5.
   snapshot_reusable <- identical(adapter$type, "file") &&
     isTRUE(adapter$snapshot_reusable) &&
     !isTRUE(read$converted) &&
@@ -586,7 +587,15 @@ builder_dataset_group_colors <- function(object, groups) {
   if (is.function(progress)) {
     progress("inspecting")
   }
-  profile <- builder_dataset_profile(object, source)
+  ## The profile code makes many tiny one-off closures. At the default JIT
+  ## level 3 R spends ~0.4-1.1 s byte-compiling them on the first import while
+  ## the actual profile is a few milliseconds. Disable JIT only for this call;
+  ## the level is restored even if profiling fails.
+  jit_level <- compiler::enableJIT(0)
+  profile <- tryCatch(
+    builder_dataset_profile(object, source),
+    finally = compiler::enableJIT(jit_level)
+  )
   if (is.function(progress)) {
     progress("validating")
   }
@@ -926,22 +935,12 @@ builder_adapter_inspect <- function(adapter) {
     if (!grepl("^[A-Za-z]$", drive)) {
       .builder_adapter_abort("Builder could not identify the snapshot drive.")
     }
-    expression <- paste0("(Get-PSDrive -Name '", drive, "').Free")
-    powershell <- if (nzchar(Sys.which("powershell"))) {
-      "powershell"
-    } else if (nzchar(Sys.which("pwsh"))) {
-      "pwsh"
-    } else {
-      "powershell"
-    }
+    ## cmd's built-in directory listing reports free bytes and starts in
+    ## about 0.1-0.2 s with system2; a fresh PowerShell process takes 0.4 s.
+    root <- paste0(drive, ":\\")
     return(list(
-      command = powershell,
-      args = c(
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        shQuote(expression)
-      ),
+      command = "cmd",
+      args = c("/d", "/c", sprintf('dir /-c "%s"', root)),
       multiplier = 1
     ))
   }
@@ -975,7 +974,15 @@ builder_adapter_inspect <- function(adapter) {
     ))
   }
   if (identical(os_type, "windows")) {
-    value <- suppressWarnings(as.numeric(trimws(output[[length(output)]])))
+    lines <- trimws(output)
+    lines <- lines[nzchar(lines)]
+    last <- if (length(lines)) lines[[length(lines)]] else ""
+    fields <- regmatches(last, gregexpr("[0-9]+", last))[[1L]]
+    value <- if (length(fields)) {
+      suppressWarnings(as.numeric(fields[[length(fields)]]))
+    } else {
+      NA_real_
+    }
   } else {
     fields <- strsplit(trimws(output[[length(output)]]), "[[:space:]]+")[[1L]]
     value <- if (length(fields) >= 4L) {
@@ -991,6 +998,44 @@ builder_adapter_inspect <- function(adapter) {
     ))
   }
   value * query$multiplier
+}
+
+.builder_snapshot_available_cache <- new.env(parent = emptyenv())
+
+## The Windows free-space query starts cmd /c dir for each
+## snapshot, while three example imports hit it seconds apart. Reuse a recent
+## answer per root for a short time; the snapshot still checks its own budget
+## against the (at most five-second-old) free-space figure.
+.builder_snapshot_available_bytes_cached <- function(
+  path,
+  ttl = 5,
+  now = proc.time()[["elapsed"]],
+  query = .builder_snapshot_available_bytes
+) {
+  key <- tryCatch(
+    normalizePath(path, winslash = "/", mustWork = FALSE),
+    error = function(error) path
+  )
+  cached <- get0(key, envir = .builder_snapshot_available_cache, inherits = FALSE)
+  if (
+    is.list(cached) &&
+      is.numeric(cached$at) &&
+      is.numeric(cached$value) &&
+      length(cached$at) == 1L &&
+      length(cached$value) == 1L &&
+      is.finite(now - cached$at) &&
+      now - cached$at >= 0 &&
+      now - cached$at < ttl
+  ) {
+    return(cached$value)
+  }
+  value <- query(path)
+  assign(
+    key,
+    list(at = now, value = value),
+    envir = .builder_snapshot_available_cache
+  )
+  value
 }
 
 .builder_snapshot_check_budget <- function(closure_bytes, available_bytes) {
@@ -1582,7 +1627,7 @@ builder_adapter_inspect <- function(adapter) {
     NULL
   }
   if (is.null(available_bytes)) {
-    available_bytes <- .builder_snapshot_available_bytes(parent)
+    available_bytes <- .builder_snapshot_available_bytes_cached(parent)
   }
   .builder_snapshot_check_budget(
     if (is.null(reusable_source)) {
@@ -1619,20 +1664,80 @@ builder_adapter_inspect <- function(adapter) {
   # This is a stable, format-neutral slot; serialization selects its reader.
   stub_path <- file.path(stage, "object.rds")
   verified_source <- NULL
+  snapshot_serialization <- "rds"
   if (is.null(reusable_source)) {
-    .builder_snapshot_save_stub(object, stub_path)
-  } else {
-    verified_source <- tryCatch(
-      builder_copy_file_verified(
-        reusable_source$location,
-        stub_path,
-        expected_md5 = reusable_source$expected_md5,
-        on_progress = progress
-      ),
-      error = function(error) {
-        .builder_adapter_abort(conditionMessage(error))
+    ## For a plain in-memory Seurat object qs2 is both smaller and faster to
+    ## serialize and read than uncompressed RDS (the 815 MB Visium prostate
+    ## snapshot becomes ~144 MB and its md5 takes 0.36 s instead of 2.5 s).
+    ## Objects with on-disk layers still need SaveSeuratRds to rewrite paths.
+    snapshot_min <- suppressWarnings(as.numeric(getOption(
+      "builder.snapshot.qs2.min.bytes",
+      32 * 1024^2
+    )))[1L]
+    snapshot_bytes <- as.numeric(object.size(object))
+    if (
+      !has_on_disk_layers &&
+        is.finite(snapshot_min) &&
+        is.finite(snapshot_bytes) &&
+        snapshot_bytes >= snapshot_min &&
+        requireNamespace("qs2", quietly = TRUE)
+    ) {
+      .builder_io_require_package()
+      threads <- .builder_io_package_function(".cerebroReadThreads")()
+      saved <- try(
+        qs2::qs_save(object, stub_path, nthreads = threads),
+        silent = TRUE
+      )
+      if (inherits(saved, "try-error")) {
+        ## qs2 builds without TBB cannot save on several threads.
+        unlink(stub_path, force = TRUE)
+        qs2::qs_save(object, stub_path, nthreads = 1L)
       }
+      snapshot_serialization <- "qs2"
+    } else {
+      .builder_snapshot_save_stub(object, stub_path)
+    }
+  } else {
+    linked_md5 <- NULL
+    src_norm <- tryCatch(
+      normalizePath(reusable_source$location, winslash = "/", mustWork = FALSE),
+      error = function(e) ""
     )
+    root_norm <- tryCatch(
+      normalizePath(root, winslash = "/", mustWork = FALSE),
+      error = function(e) ""
+    )
+    same_managed_root <- nzchar(src_norm) &&
+      nzchar(root_norm) &&
+      startsWith(tolower(src_norm), paste0(tolower(root_norm), "/"))
+    if (same_managed_root && isTRUE(suppressWarnings(file.link(reusable_source$location, stub_path)))) {
+      linked_bytes <- suppressWarnings(as.double(file.info(stub_path)$size[[1L]]))
+      linked_md5 <- tolower(unname(as.character(tools::md5sum(stub_path))))
+      if (
+        !is.na(linked_md5) &&
+          grepl("^[[:xdigit:]]{32}$", linked_md5) &&
+          identical(linked_bytes, as.double(reusable_source$source_state$bytes)) &&
+          (is.null(reusable_source$expected_md5) ||
+            identical(linked_md5, tolower(reusable_source$expected_md5)))
+      ) {
+        verified_source <- list(bytes = linked_bytes, md5 = linked_md5)
+      } else {
+        unlink(stub_path, force = TRUE)
+      }
+    }
+    if (is.null(verified_source)) {
+      verified_source <- tryCatch(
+        builder_copy_file_verified(
+          reusable_source$location,
+          stub_path,
+          expected_md5 = reusable_source$expected_md5,
+          on_progress = progress
+        ),
+        error = function(error) {
+          .builder_adapter_abort(conditionMessage(error))
+        }
+      )
+    }
     if (
       !identical(
         verified_source$bytes,
@@ -1730,7 +1835,7 @@ builder_adapter_inspect <- function(adapter) {
     verified_source$md5
   }
   serialization <- if (is.null(reusable_source)) {
-    "rds"
+    snapshot_serialization
   } else {
     reusable_source$serialization
   }

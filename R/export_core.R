@@ -620,7 +620,8 @@
   expression_data,
   assay,
   requested_layer,
-  layer
+  layer,
+  reference_expression = FALSE
 ) {
   cells <- intersect(rownames(embedding), colnames(expression_data))
   coordinates <- data.frame(
@@ -642,7 +643,13 @@
   }
   list(
     coordinates = coordinates,
-    expression = expression_data[, cells, drop = FALSE],
+    ## The H5 sidecar already contains this exact matrix. The section uses
+    ## all genes and its coordinate row names select the cells in order.
+    expression = if (reference_expression) {
+      .spatialExpressionRef()
+    } else {
+      expression_data[, cells, drop = FALSE]
+    },
     assay = assay,
     requested_layer = requested_layer,
     layer = layer,
@@ -660,6 +667,8 @@
 #' reduction. `images` holds tissue images per library (see
 #' .h5adReadSpatialImages): the single library's images go to an unsplit entry,
 #' and with `split` each section takes the images of the library of that name.
+#' `coordinate_frame` (`metadata(sce)$spatial_coordinate_frame`) is recorded on
+#' the entries of the "spatial" embedding, the one it describes.
 #' @keywords internal
 #' @noRd
 .exportAddSpatialFromEmbeddings <- function(
@@ -670,6 +679,7 @@
   layer,
   split = NULL,
   images = NULL,
+  coordinate_frame = NULL,
   verbose = FALSE
 ) {
   add_entry <- function(
@@ -687,7 +697,8 @@
           expression_data,
           assay,
           requested_layer = layer,
-          layer = layer
+          layer = layer,
+          reference_expression = identical(export$expression_backend$type, "h5")
         )
         projection <- .spx_export_projection_coordinates(
           spatial_data$coordinates
@@ -714,6 +725,12 @@
     }
     if (length(entry_images)) {
       spatial_data$histology_images <- entry_images
+    }
+    if (
+      .isSpatialPixelFrame(coordinate_frame) &&
+        identical(tolower(source_name), "spatial")
+    ) {
+      spatial_data$coordinate_frame <- coordinate_frame
     }
     export$addSpatialData(entry_name, spatial_data)
     if (verbose) {

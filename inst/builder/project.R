@@ -1235,6 +1235,7 @@ builder_project_verification_cache_key <- function(
   ) {
     return(NULL)
   }
+  ## An in-process verification-cache key: not a persisted content digest.
   unclass(as.character(digest::digest(
     serialize(
       list(
@@ -1247,7 +1248,7 @@ builder_project_verification_cache_key <- function(
       NULL,
       version = 3L
     ),
-    algo = "md5",
+    algo = "xxhash64",
     serialize = FALSE
   )))
 }
@@ -2777,6 +2778,7 @@ builder_project_configuration_entry <- function(entry) {
   list(
     id = as.character(entry$id),
     revision = as.integer(entry$revision %||% 0L),
+    coordinate_frame = entry$dataset_profile$spatial$coordinate_frame %||% entry$coordinate_frame,
     settings = entry$settings %||% list(),
     acknowledgements = entry$acknowledgements %||% character(),
     spatial_drafts = entry$spatial_drafts %||% list()
@@ -4788,8 +4790,10 @@ builder_project_configuration_digest <- function(
   # serializeJSON() dominates a Save (tens of ms per dataset, several times
   # per dataset and transaction). The digest is a pure function of `value`,
   # so key it by the much cheaper in-process R serialization of that value.
+  ## The memo key is in-process only; xxhash64 is faster than MD5 here and
+  ## nothing persisted or compared with a recorded digest depends on it.
   key <- if (is.environment(memo)) {
-    digest::digest(value, algo = "md5")
+    digest::digest(value, algo = "xxhash64")
   } else {
     NULL
   }
@@ -5190,6 +5194,47 @@ builder_project_finalize_loaded_entry <- function(loaded, record, root) {
       loaded
     )
     return(loaded)
+  }
+  # Reflecting Visium pixel rows reverses both point and picture rotations.
+  frames <- loaded$dataset_profile$spatial$coordinate_frame
+  sections <- names(frames)[frames == "pixels_y_negated"]
+  if (is.null(saved$coordinate_frame) && length(sections)) {
+    reverse_rotation <- function(spec) {
+      if (!is.null(spec$rotation_degrees)) {
+        spec$rotation_degrees <- -spec$rotation_degrees
+      }
+      spec
+    }
+    for (section in sections) {
+      transform <- saved$settings$spatial_coordinate_transforms[[section]]
+      if (!is.null(transform)) {
+        saved$settings$spatial_coordinate_transforms[[section]] <- reverse_rotation(transform)
+      }
+      rois <- saved$settings$spatial_roi_settings[[section]]
+      if (length(rois)) {
+        saved$settings$spatial_roi_settings[[section]] <- lapply(rois, reverse_rotation)
+      }
+    }
+    mirror <- function(record) {
+      for (key in intersect(c("base_bounds", "viewport_bounds", "bounds"), names(record))) {
+        bounds <- record[[key]]
+        record[[key]]$ymin <- -bounds$ymax
+        record[[key]]$ymax <- -bounds$ymin
+      }
+      record$flip_y <- !isTRUE(record$flip_y)
+      record
+    }
+    saved <- .builder_project_map_spatial_images(saved, function(image, section, label) {
+      if (!section %in% sections) {
+        return(image)
+      }
+      image$dy <- -(image$dy %||% 0)
+      image$rotation <- -(image$rotation %||% 0)
+      if (!is.null(image$source_registration)) {
+        image$source_registration <- mirror(image$source_registration)
+      }
+      mirror(image)
+    })
   }
   loaded$settings <- saved$settings
   loaded$acknowledgements <- saved$acknowledgements %||% NULL

@@ -678,3 +678,701 @@ builder_spatial_contract <- function(
     image = selected_image
   )
 }
+
+##----------------------------------------------------------------------------##
+## Region subset: keep only the cells inside drawn regions of a section.
+##
+## A region is a polygon in the section's raw coordinate space (the space the
+## preview and the exported coordinates start from, before any rotation or
+## scale of the Viewer). A section with regions keeps the cells of that section
+## that fall inside at least one polygon; cells of other sections are not
+## touched. The Builder resolves the regions once, in the worker, and freezes
+## the identity of the cells that remain; the build repeats the same cut and
+## refuses to continue when it does not reproduce that identity.
+##----------------------------------------------------------------------------##
+
+BUILDER_REGION_MAX_POLYGONS <- 32L
+BUILDER_REGION_MAX_VERTICES <- 2000L
+BUILDER_REGION_CLEARED_CONTENT <- c(
+  "most_expressed_genes",
+  "marker_genes",
+  "enriched_pathways",
+  "mean_expression",
+  "trees"
+)
+
+builder_region_section_supported <- function(kind) {
+  is.character(kind) &&
+    length(kind) == 1L &&
+    kind %in% c("spatial", "spatial_reduction", "trekker")
+}
+
+builder_region_has_immune <- function(manifest) {
+  is.list(manifest) &&
+    any(vapply(
+      c("immune_repertoire", "hla_tcr_motifs"),
+      function(key) {
+        (manifest[[key]]$disposition %||% "") %in%
+          c("preserved", "converted", "attached")
+      },
+      logical(1)
+    ))
+}
+
+.builder_region_plain_names <- function(value) {
+  is.list(value) &&
+    !is.object(value) &&
+    (!length(value) ||
+      (is.character(names(value)) &&
+        !anyNA(names(value)) &&
+        all(nzchar(names(value))) &&
+        !anyDuplicated(names(value))))
+}
+
+.builder_region_number_vector <- function(value) {
+  is.numeric(value) &&
+    !is.object(value) &&
+    !anyNA(value) &&
+    all(is.finite(value))
+}
+
+#' Validate the polygons drawn for one section.
+#'
+#' Returns a plain list of `list(x = numeric, y = numeric)`; every polygon has
+#' at least three vertices and is stored without attributes.
+builder_region_polygons_normalize <- function(value, context = "region") {
+  fail <- function(reason) {
+    stop(
+      "Region polygons for ",
+      context,
+      " are invalid: ",
+      reason,
+      ".",
+      call. = FALSE
+    )
+  }
+  if (!is.list(value) || is.object(value) || !length(value)) {
+    fail("at least one polygon is required")
+  }
+  if (length(value) > BUILDER_REGION_MAX_POLYGONS) {
+    fail(paste0(
+      "at most ",
+      BUILDER_REGION_MAX_POLYGONS,
+      " polygons are allowed"
+    ))
+  }
+  lapply(unname(value), function(polygon) {
+    x <- if (is.list(polygon)) polygon[["x"]] else NULL
+    y <- if (is.list(polygon)) polygon[["y"]] else NULL
+    x <- if (is.list(x)) unlist(x, use.names = FALSE) else x
+    y <- if (is.list(y)) unlist(y, use.names = FALSE) else y
+    if (
+      !.builder_region_number_vector(x) || !.builder_region_number_vector(y)
+    ) {
+      fail("vertices must be finite numbers")
+    }
+    if (length(x) != length(y) || length(x) < 3L) {
+      fail("a polygon needs at least three vertices")
+    }
+    if (length(x) > BUILDER_REGION_MAX_VERTICES) {
+      fail(paste0(
+        "a polygon may have at most ",
+        BUILDER_REGION_MAX_VERTICES,
+        " vertices"
+      ))
+    }
+    list(x = as.numeric(x), y = as.numeric(y))
+  })
+}
+
+#' The drawn regions after one action of the region panel.
+#'
+#' @param sections The stored regions: section -> `list(polygons = )`.
+#' @param change `list(action, section, polygons)`; `action` is "apply" (the
+#'   polygons replace those of the section), "clear" or "clear_all".
+builder_region_sections_update <- function(sections, change) {
+  sections <- sections %||% list()
+  switch(
+    change$action,
+    apply = sections[[change$section]] <- list(polygons = change$polygons),
+    clear = sections[[change$section]] <- NULL,
+    clear_all = sections <- list(),
+    stop("Unknown region action: ", change$action, call. = FALSE)
+  )
+  sections
+}
+
+#' Which points lie inside at least one polygon (even-odd rule).
+builder_region_points_inside <- function(x, y, polygons) {
+  inside <- rep(FALSE, length(x))
+  for (polygon in polygons) {
+    px <- polygon$x
+    py <- polygon$y
+    count <- length(px)
+    within <- rep(FALSE, length(x))
+    previous <- count
+    for (current in seq_len(count)) {
+      crossing <- (py[[current]] > y) != (py[[previous]] > y)
+      if (any(crossing)) {
+        slope <- (px[[previous]] - px[[current]]) /
+          (py[[previous]] - py[[current]])
+        at <- slope * (y - py[[current]]) + px[[current]]
+        within <- xor(within, crossing & x < at)
+      }
+      previous <- current
+    }
+    inside <- inside | within
+  }
+  inside
+}
+
+#' Raw coordinates of one section's cells, or `NULL` when it has none.
+builder_region_section_coordinates <- function(object, section) {
+  sections <- builder_spatial_alignment_sections(object)
+  ids <- vapply(sections, `[[`, character(1), "id")
+  if (!section %in% ids) {
+    return(NULL)
+  }
+  kind <- sections[[match(section, ids)]]$kind
+  frame <- tryCatch(
+    if (identical(kind, "trekker")) {
+      payload <- object@misc$trekker
+      data.frame(
+        cell_barcode = as.character(payload$barcodes),
+        x = as.numeric(payload$x),
+        y = as.numeric(payload$y),
+        stringsAsFactors = FALSE
+      )
+    } else if (identical(kind, "spatial_reduction")) {
+      embeddings <- SeuratObject::Embeddings(object[[section]])
+      data.frame(
+        cell_barcode = rownames(embeddings),
+        x = as.numeric(embeddings[, 1L]),
+        y = as.numeric(embeddings[, 2L]),
+        stringsAsFactors = FALSE
+      )
+    } else {
+      builder_spatial_contract(
+        object,
+        cells = SeuratObject::Cells(object),
+        image = section
+      )$coordinates[, c("cell_barcode", "x", "y")]
+    },
+    error = function(error) NULL
+  )
+  if (
+    is.null(frame) ||
+      !nrow(frame) ||
+      anyNA(frame$cell_barcode) ||
+      !all(is.finite(frame$x)) ||
+      !all(is.finite(frame$y))
+  ) {
+    return(NULL)
+  }
+  frame
+}
+
+#' Validate the stored region subset of one dataset (or `NULL`/empty).
+builder_region_subset_normalize <- function(value) {
+  if (is.null(value) || (is.list(value) && !length(value))) {
+    return(list())
+  }
+  fail <- function(reason) {
+    stop("Region subset is invalid: ", reason, ".", call. = FALSE)
+  }
+  if (
+    !.builder_region_plain_names(value) ||
+      !identical(sort(names(value)), c("resolved", "sections"))
+  ) {
+    fail("expected sections and resolved")
+  }
+  sections <- value$sections
+  if (!.builder_region_plain_names(sections) || !length(sections)) {
+    fail("sections must be a non-empty named list")
+  }
+  sections <- stats::setNames(
+    lapply(names(sections), function(name) {
+      record <- sections[[name]]
+      if (!.builder_region_plain_names(record)) {
+        fail(paste0("section ", name, " is not a record"))
+      }
+      list(
+        polygons = builder_region_polygons_normalize(
+          record$polygons,
+          paste0("section ", name)
+        )
+      )
+    }),
+    names(sections)
+  )
+  resolved <- value$resolved
+  scalar_count <- function(number) {
+    is.numeric(number) &&
+      length(number) == 1L &&
+      !is.na(number) &&
+      is.finite(number) &&
+      number >= 0 &&
+      number == floor(number)
+  }
+  cells <- builder_axis_identity_normalize(resolved$cells)
+  source_md5 <- resolved$source_md5
+  if (
+    !.builder_region_plain_names(resolved) ||
+      is.null(cells) ||
+      !is.character(source_md5) ||
+      length(source_md5) != 1L ||
+      is.na(source_md5) ||
+      !grepl("^[[:xdigit:]]{32}$", source_md5) ||
+      !scalar_count(resolved$kept) ||
+      !scalar_count(resolved$total) ||
+      resolved$kept < 1 ||
+      resolved$kept > resolved$total ||
+      !identical(as.numeric(cells$count), as.numeric(resolved$kept))
+  ) {
+    fail("the resolved cell identity is incomplete")
+  }
+  levels <- resolved$group_levels %||% list()
+  ## A Project file reads arrays back as lists.
+  if (.builder_region_plain_names(levels)) {
+    levels <- lapply(levels, function(entry) {
+      if (is.list(entry)) {
+        as.character(unlist(entry, use.names = FALSE))
+      } else {
+        entry
+      }
+    })
+  }
+  if (
+    !.builder_region_plain_names(levels) ||
+      !all(vapply(
+        levels,
+        function(entry) is.character(entry) && !anyNA(entry),
+        logical(1)
+      ))
+  ) {
+    fail("group levels must be named character vectors")
+  }
+  counts <- resolved$sections %||% list()
+  if (
+    !.builder_region_plain_names(counts) ||
+      !all(vapply(counts, .builder_region_plain_names, logical(1)))
+  ) {
+    fail("section counts must be a named list of records")
+  }
+  list(
+    sections = sections,
+    resolved = list(
+      source_md5 = tolower(source_md5),
+      cells = cells,
+      kept = as.integer(resolved$kept),
+      total = as.integer(resolved$total),
+      group_levels = lapply(levels, unname),
+      sections = lapply(counts, function(entry) {
+        list(
+          kept = as.integer(entry$kept %||% 0L),
+          total = as.integer(entry$total %||% 0L)
+        )
+      })
+    )
+  )
+}
+
+#' The cells that remain after cutting every section that has regions.
+#'
+#' @return `list(kept, total, sections)`; `kept` keeps the object's cell order.
+builder_region_subset_cells <- function(object, sections) {
+  cells <- SeuratObject::Cells(object)
+  dropped <- character()
+  counts <- list()
+  for (section in names(sections)) {
+    polygons <- builder_region_polygons_normalize(
+      sections[[section]]$polygons,
+      paste0("section ", section)
+    )
+    frame <- builder_region_section_coordinates(object, section)
+    if (is.null(frame)) {
+      stop(
+        "Section ",
+        section,
+        " has no spatial coordinates to cut a region from.",
+        call. = FALSE
+      )
+    }
+    inside <- builder_region_points_inside(frame$x, frame$y, polygons)
+    ## Finite but extreme vertices, as in a damaged Project file, overflow.
+    if (anyNA(inside)) {
+      stop(
+        "The region drawn in section ",
+        section,
+        " has coordinates that are too large to cut cells with.",
+        call. = FALSE
+      )
+    }
+    if (!any(inside)) {
+      stop(
+        "The region drawn in section ",
+        section,
+        " contains no cells.",
+        call. = FALSE
+      )
+    }
+    dropped <- c(dropped, frame$cell_barcode[!inside])
+    counts[[section]] <- list(
+      kept = as.integer(sum(inside)),
+      total = as.integer(length(inside))
+    )
+  }
+  kept <- cells[!cells %in% dropped]
+  if (!length(kept)) {
+    stop("The drawn regions leave no cells to keep.", call. = FALSE)
+  }
+  list(
+    kept = kept,
+    total = length(cells),
+    sections = counts
+  )
+}
+
+#' Resolve drawn regions against the open object (runs in the worker).
+#'
+#' Returns what the plan needs without the cell names: the identity of the
+#' remaining cells, the counts, and the group levels still present.
+builder_region_subset_resolve <- function(object, sections, levels = list()) {
+  cut <- builder_region_subset_cells(object, sections)
+  metadata <- object@meta.data
+  present <- lapply(names(levels %||% list()), function(group) {
+    full <- as.character(levels[[group]])
+    if (!group %in% colnames(metadata)) {
+      return(full)
+    }
+    values <- as.character(metadata[cut$kept, group])
+    full[full %in% values]
+  })
+  names(present) <- names(levels %||% list())
+  list(
+    cells = builder_axis_identity(cut$kept),
+    kept = length(cut$kept),
+    total = cut$total,
+    group_levels = present,
+    sections = cut$sections
+  )
+}
+
+#' Cut the Trekker payload down to the kept cells.
+#'
+#' Per-cell vectors, confidence, fields and evidence follow the kept cells.
+#' Summaries computed on the whole slide (Moran's I, per-type field medians,
+#' the QC table) are kept as they were.
+builder_region_subset_trekker <- function(trekker, keep) {
+  barcodes <- as.character(trekker$barcodes)
+  index <- which(barcodes %in% keep)
+  if (!length(index)) {
+    stop("The drawn regions leave no Trekker cells to keep.", call. = FALSE)
+  }
+  pick <- function(values) values[index]
+  for (name in c("barcodes", "x", "y", "ux", "uy", "clusters")) {
+    if (!is.null(trekker[[name]])) {
+      trekker[[name]] <- pick(trekker[[name]])
+    }
+  }
+  if (is.list(trekker$conf)) {
+    trekker$conf <- lapply(trekker$conf, pick)
+  }
+  if (is.list(trekker$fields)) {
+    trekker$fields <- lapply(trekker$fields, function(field) {
+      field$v <- pick(field$v)
+      field
+    })
+  }
+  kept_positions <- index - 1L
+  evidence <- list()
+  for (entry in trekker$evidence %||% list()) {
+    old_cell <- suppressWarnings(as.integer(entry$cell))
+    pos <- if (length(old_cell) == 1L && !is.na(old_cell)) {
+      match(old_cell, kept_positions)
+    } else {
+      NA_integer_
+    }
+    if (!is.na(pos)) {
+      entry$cell <- as.integer(pos - 1L)
+      evidence[[length(evidence) + 1L]] <- entry
+    }
+  }
+  trekker$evidence <- evidence
+  if (is.list(trekker$meta)) {
+    trekker$meta$n_cells <- length(index)
+  }
+  trekker
+}
+
+#' Cut a Seurat object down to the cells inside the frozen regions.
+builder_region_subset_apply <- function(
+  object,
+  region_subset,
+  expected = NULL
+) {
+  cut <- builder_region_subset_cells(object, region_subset$sections)
+  if (!is.null(expected)) {
+    observed <- builder_axis_identity(cut$kept)
+    if (!identical(observed, builder_axis_identity_normalize(expected))) {
+      stop(
+        "The cells inside the drawn regions differ from the frozen plan. ",
+        "Draw the regions again.",
+        call. = FALSE
+      )
+    }
+  }
+  if (exists("builder_normalize_legacy_seurat_images", mode = "function")) {
+    object <- builder_normalize_legacy_seurat_images(object)$object
+  }
+  trekker <- object@misc$trekker
+  object <- subset(object, cells = cut$kept)
+  ## Drop precomputed whole-slide summaries so they are never exported out of
+  ## step with the kept cells; any analyses selected in the Builder run fresh
+  ## on the kept cells after this cut.
+  for (slot in BUILDER_REGION_CLEARED_CONTENT) {
+    object@misc[[slot]] <- NULL
+  }
+  if (is.list(trekker) && length(trekker$barcodes %||% character())) {
+    object@misc$trekker <- builder_region_subset_trekker(trekker, cut$kept)
+  }
+  object
+}
+
+#' Crop aligned spatial background images to the drawn region polygons during
+#' Build. Returns an updated image collection (falling back to the original
+#' record if an image cannot be decoded or is rotated).
+builder_region_crop_images <- function(
+  images,
+  region_subset,
+  crop_dir,
+  coordinate_transforms = list(),
+  transform_pivots = list()
+) {
+  if (
+    !length(images %||% list()) ||
+      !length(region_subset$sections %||% list())
+  ) {
+    return(images)
+  }
+  collection <- builder_image_collection_normalize(images)
+  target_sections <- intersect(
+    names(collection),
+    names(region_subset$sections)
+  )
+  if (!length(target_sections)) {
+    return(images)
+  }
+  if (!requireNamespace("png", quietly = TRUE)) {
+    warning(
+      "Keeping the full images: cutting them needs the 'png' package.",
+      call. = FALSE
+    )
+    return(images)
+  }
+  ## An image that is not cut still shows the tissue outside the region, so
+  ## say which one and why.
+  keep_full <- function(what, section, label) {
+    warning("Keeping the full ", what, ": ", section, "/", label, call. = FALSE)
+  }
+  dir.create(crop_dir, recursive = TRUE, mode = "0700", showWarnings = FALSE)
+  transform_polygons <- function(polygons, section) {
+    spec <- coordinate_transforms[[section]]
+    pivot <- transform_pivots[[section]]
+    if (!is.list(spec) || !is.numeric(pivot) || length(pivot) != 2L) {
+      return(polygons)
+    }
+    angle <- as.numeric(spec$rotation_degrees %||% 0) * pi / 180
+    sc <- as.numeric(spec$scale %||% 1)
+    if (!is.finite(angle)) angle <- 0
+    if (!is.finite(sc) || sc <= 0) sc <- 1
+    if (angle == 0 && sc == 1) {
+      return(polygons)
+    }
+    co <- cos(angle)
+    si <- sin(angle)
+    px <- pivot[[1L]]
+    py <- pivot[[2L]]
+    lapply(polygons, function(poly) {
+      dx <- poly$x - px
+      dy <- poly$y - py
+      list(
+        x = px + sc * (dx * co - dy * si),
+        y = py + sc * (dx * si + dy * co)
+      )
+    })
+  }
+  read_rgba <- function(path) {
+    ext <- tolower(tools::file_ext(path))
+    arr <- if (ext == "png") {
+      suppressWarnings(png::readPNG(path))
+    } else if (ext %in% c("jpg", "jpeg") && requireNamespace("jpeg", quietly = TRUE)) {
+      suppressWarnings(jpeg::readJPEG(path))
+    } else {
+      NULL
+    }
+    if (is.null(arr) || !is.numeric(arr)) {
+      return(NULL)
+    }
+    d <- dim(arr)
+    if (length(d) == 2L) {
+      out <- array(1, dim = c(d[[1L]], d[[2L]], 4L))
+      out[, , 1L] <- arr
+      out[, , 2L] <- arr
+      out[, , 3L] <- arr
+      out
+    } else if (length(d) == 3L && d[[3L]] == 2L) {
+      ## Grey with transparency
+      arr[,, c(1L, 1L, 1L, 2L), drop = FALSE]
+    } else if (length(d) == 3L && d[[3L]] == 3L) {
+      out <- array(1, dim = c(d[[1L]], d[[2L]], 4L))
+      out[, , 1L:3L] <- arr
+      out
+    } else if (length(d) == 3L && d[[3L]] == 4L) {
+      arr
+    } else {
+      NULL
+    }
+  }
+  idx <- 0L
+  for (section in target_sections) {
+    raw_polygons <- region_subset$sections[[section]]$polygons
+    if (!length(raw_polygons %||% list())) {
+      next
+    }
+    world_polygons <- transform_polygons(raw_polygons, section)
+    px_all <- unlist(lapply(world_polygons, `[[`, "x"), use.names = FALSE)
+    py_all <- unlist(lapply(world_polygons, `[[`, "y"), use.names = FALSE)
+    if (!length(px_all) || !length(py_all)) {
+      next
+    }
+    poly_xmin <- min(px_all)
+    poly_xmax <- max(px_all)
+    poly_ymin <- min(py_all)
+    poly_ymax <- max(py_all)
+    sec_images <- collection[[section]]
+    for (label in names(sec_images)) {
+      record <- sec_images[[label]]
+      if (
+        !is.list(record) ||
+          !is.list(record$base_bounds) ||
+          is.null(record$source_path) ||
+          !isTRUE(file_test("-f", record$source_path))
+      ) {
+        next
+      }
+      rot <- as.numeric(record$rotation %||% 0)
+      if (!is.finite(rot)) rot <- 0
+      if (abs(rot) > 1e-6) {
+        keep_full("rotated image", section, label)
+        next
+      }
+      b <- record$base_bounds
+      bw <- as.numeric(b$xmax) - as.numeric(b$xmin)
+      bh <- as.numeric(b$ymax) - as.numeric(b$ymin)
+      if (!is.finite(bw) || !is.finite(bh) || bw <= 0 || bh <= 0) {
+        next
+      }
+      sc <- as.numeric(record$scale %||% 1)
+      if (!is.finite(sc) || sc <= 0) sc <- 1
+      dx <- as.numeric(record$dx %||% 0)
+      dy <- as.numeric(record$dy %||% 0)
+      if (!is.finite(dx)) dx <- 0
+      if (!is.finite(dy)) dy <- 0
+      cx <- (as.numeric(b$xmin) + as.numeric(b$xmax)) / 2 + dx
+      cy <- (as.numeric(b$ymin) + as.numeric(b$ymax)) / 2 + dy
+      ixmin <- cx - bw * sc / 2
+      ixmax <- cx + bw * sc / 2
+      iymin <- cy - bh * sc / 2
+      iymax <- cy + bh * sc / 2
+      rgba <- tryCatch(read_rgba(record$source_path), error = function(e) NULL)
+      if (is.null(rgba)) {
+        keep_full("image, which could not be read to cut it", section, label)
+        next
+      }
+      H <- dim(rgba)[[1L]]
+      W <- dim(rgba)[[2L]]
+      u1 <- (poly_xmin - ixmin) / (ixmax - ixmin)
+      u2 <- (poly_xmax - ixmin) / (ixmax - ixmin)
+      v1 <- (iymax - poly_ymax) / (iymax - iymin)
+      v2 <- (iymax - poly_ymin) / (iymax - iymin)
+      c1 <- max(1L, as.integer(floor(u1 * W)) + 1L)
+      c2 <- min(W, as.integer(ceiling(u2 * W)))
+      r1 <- max(1L, as.integer(floor(v1 * H)) + 1L)
+      r2 <- min(H, as.integer(ceiling(v2 * H)))
+      if (c2 < c1 || r2 < r1) {
+        keep_full("image, which lies outside the region", section, label)
+        next
+      }
+      rows <- if (isTRUE(record$flip_y)) H + 1L - (r1:r2) else r1:r2
+      cols <- if (isTRUE(record$flip_x)) W + 1L - (c1:c2) else c1:c2
+      cropped <- rgba[rows, cols, , drop = FALSE]
+      ch <- dim(cropped)[[1L]]
+      cw <- dim(cropped)[[2L]]
+      if (as.numeric(ch) * as.numeric(cw) <= 4000000) {
+        col_x <- ixmin + ((c1:c2) - 0.5) / W * (ixmax - ixmin)
+        row_y <- iymax - ((r1:r2) - 0.5) / H * (iymax - iymin)
+        gx <- rep(col_x, each = ch)
+        gy <- rep(row_y, times = cw)
+        inside <- builder_region_points_inside(gx, gy, world_polygons)
+        alpha <- cropped[, , 4L]
+        alpha[!inside] <- 0
+        cropped[, , 4L] <- alpha
+      }
+      idx <- idx + 1L
+      out_path <- file.path(crop_dir, sprintf("region-crop-%03d.png", idx))
+      ok <- tryCatch(
+        {
+          png::writePNG(cropped, out_path)
+          TRUE
+        },
+        error = function(e) FALSE
+      )
+      if (!isTRUE(ok) || !isTRUE(file_test("-f", out_path))) {
+        next
+      }
+      out_path <- normalizePath(out_path, winslash = "/", mustWork = TRUE)
+      new_xmin <- ixmin + (c1 - 1) / W * (ixmax - ixmin)
+      new_xmax <- ixmin + c2 / W * (ixmax - ixmin)
+      new_ymax <- iymax - (r1 - 1) / H * (iymax - iymin)
+      new_ymin <- iymax - r2 / H * (iymax - iymin)
+      record$flip_x <- record$flip_y <- FALSE
+      record$source_path <- out_path
+      record$source_content_md5 <- tolower(unname(as.character(
+        tools::md5sum(out_path)
+      )))
+      record$bytes <- unname(file.size(out_path))
+      record$mime <- "image/png"
+      record$width <- cw
+      record$height <- ch
+      record$source_width <- cw
+      record$source_height <- ch
+      record$extent_width <- cw
+      record$extent_height <- ch
+      record$display_width <- cw
+      record$display_height <- ch
+      if (is.list(record$source)) {
+        record$source$name <- sub(
+          "\\.[^.]+$",
+          ".png",
+          record$source$name %||% "cropped.png"
+        )
+        record$source$type <- "image/png"
+        record$source$mime <- "image/png"
+      }
+      record$base_bounds <- list(
+        xmin = new_xmin,
+        xmax = new_xmax,
+        ymin = new_ymin,
+        ymax = new_ymax
+      )
+      record$bounds <- record$viewport_bounds <- record$base_bounds
+      record$dx <- 0
+      record$dy <- 0
+      record$scale <- 1
+      sec_images[[label]] <- record
+    }
+    collection[[section]] <- sec_images
+  }
+  collection
+}

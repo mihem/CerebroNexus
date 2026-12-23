@@ -114,13 +114,6 @@ body {
   color: var(--c-text-3);
 }
 
-#workflow_progress .builder-workflow-progress {
-  min-height: 3.6rem;
-  padding-inline: clamp(1rem, 3vw, 2.25rem);
-  border-color: var(--c-border-2);
-  background: var(--c-surface);
-}
-
 #workflow_progress.is-workflow-compact .builder-workflow-progress {
   border-color: var(--c-border-2);
   border-top-color: transparent;
@@ -409,7 +402,6 @@ body {
   min-height: 2rem;
   padding: 0 var(--space-3) var(--space-2);
   opacity: 1;
-  transition: visibility var(--duration-fast), opacity var(--duration-fast);
 }
 
 .ds[data-load-state="ready"] .ds-actions {
@@ -436,13 +428,6 @@ body {
 .ds[data-load-state="ready"] .ds-action-label {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.ds:not(:hover):not(:focus-within) .ds-actions {
-  display: none;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .ds-move,
@@ -864,15 +849,6 @@ label,
 
   .builder-stage-header h2 {
     font-size: 1.75rem;
-  }
-}
-
-@media (hover: none) {
-  .ds-actions {
-    display: flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
   }
 }
 

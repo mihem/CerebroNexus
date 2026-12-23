@@ -292,21 +292,27 @@ observeEvent(
       dispositions <- list()
     }
     state <- try(builder_dataset_state(entry), silent = TRUE)
-    record <- if (inherits(state, "try-error")) {
-      list()
-    } else {
-      state$manifest[[request$capability]] %||% list()
+    detected <- function(capability) {
+      !inherits(state, "try-error") &&
+        isTRUE(state$manifest[[capability]]$evidence$detected)
     }
-    if (
-      identical(request$disposition, "filtered") &&
-        (!is.list(record) || !isTRUE(record$evidence$detected))
-    ) {
+    filtered <- identical(request$disposition, "filtered")
+    if (filtered && !detected(request$capability)) {
       return()
     }
-    if (identical(request$disposition, "auto")) {
-      dispositions[[request$capability]] <- NULL
+    ## These two share one payload and one card: they go in or out together.
+    shared <- c("immune_repertoire", "hla_tcr_motifs")
+    capabilities <- if (request$capability %in% shared) {
+      shared
     } else {
-      dispositions[[request$capability]] <- request$disposition
+      request$capability
+    }
+    for (capability in capabilities) {
+      if (!filtered) {
+        dispositions[[capability]] <- NULL
+      } else if (detected(capability)) {
+        dispositions[[capability]] <- request$disposition
+      }
     }
     entry$settings$content_dispositions <- dispositions
     if (isTRUE(replace_entry(entry))) {

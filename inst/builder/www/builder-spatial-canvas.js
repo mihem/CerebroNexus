@@ -42,6 +42,23 @@
     observedCanvas: null,
     viewportSignature: null,
     viewportGeometry: null,
+    // Region drawing: polygons are kept in the section's raw coordinates, the
+    // space points are stored in, so rotating or scaling the points afterwards
+    // never moves a shape off its cells.
+    regionView: null,
+    subsetPreview: false,
+    subsetSection: null,
+    region: {
+      drawing: false,
+      current: [],
+      polygons: [],
+      cursor: null,
+      savedSignature: "",
+      // Shapes sent to the worker whose cut has not come back yet.
+      applied: 0,
+      // The worker is cutting (or clearing) a region of this dataset.
+      waiting: false,
+    },
     pendingViewportPayload: null,
   };
   window.__builderSpatialCanvasMetrics = window.__builderSpatialCanvasMetrics || {
@@ -147,7 +164,11 @@
     // A scene arriving after clear() is a new activation even though clear()
     // deliberately retired the previous viewKey. Treat null -> view as a view
     // change so the ROI's authoritative point controls are always adopted.
-    var viewChanged = state.scene === null || message.viewKey !== state.viewKey;
+    var previousScene = state.scene;
+    var viewChanged = previousScene === null || message.viewKey !== state.viewKey;
+    var sameSection = !!previousScene &&
+      previousScene.dataset === message.dataset &&
+      previousScene.section === message.section;
     if (viewChanged) flushControlCommit();
     state.scene = message;
     state.colorGroups = groupPointColors(message.points || {x: [], color: []});
@@ -171,6 +192,24 @@
         controlsAdopted = true;
       }
     }
+    // Shapes not yet applied belong to the view they were drawn on; once the
+    // stored regions change (applied or cleared) they have become those, unless
+    // the user went on drawing while the worker was cutting.
+    var region = state.region;
+    var savedSignature = JSON.stringify(message.regions || []);
+    var regionsChanged = savedSignature !== region.savedSignature;
+    var drawingOn = !viewChanged && region.applied > 0 &&
+      (region.current.length > 0 || region.polygons.length !== region.applied);
+    var regionsAdded = sameSection && regionsChanged && !drawingOn &&
+      Array.isArray(message.regions) && message.regions.length > 0;
+    if (viewChanged || (regionsChanged && !drawingOn)) resetRegionDraft();
+    if (regionsChanged) region.applied = 0;
+    region.savedSignature = savedSignature;
+    if (!sameSection) {
+      state.subsetPreview = false;
+      state.subsetSection = null;
+    }
+    syncSubsetSectionOption(message, regionsAdded);
     if (viewChanged) {
       // A drag on the previous view must not publish its viewports later.
       state.pendingViewportPayload = null;
@@ -213,7 +252,6 @@
     state.viewportSignature = null;
     state.viewportGeometry = null;
     state.pendingViewportPayload = null;
-    evictDecodedImages({});
     if (state.hoverFrame) window.cancelAnimationFrame(state.hoverFrame);
     state.hoverFrame = 0;
     state.viewKey = null;
@@ -226,7 +264,10 @@
     state.pendingAuthoritativeControls = null;
     state.pendingControlDirty = false;
     state.activeTransform = "points";
-    if (node) node.getContext("2d").clearRect(0, 0, node.width, node.height);
+    state.regionView = null;
+    state.region.savedSignature = "";
+    resetRegionDraft();
+    updateRegionPanel();
   }
   function imageKey(image) {
     return image && (image.sourceKey || image.uri);
@@ -483,6 +524,12 @@
           y: offsetY + plotHeight - (point.y - view.ymin) * scale,
         };
       },
+      unscreen: function (at) {
+        return {
+          x: view.xmin + (at.x - offsetX) / scale,
+          y: view.ymin + (offsetY + plotHeight - at.y) / scale,
+        };
+      },
     };
   }
   function publishViewports(scene, viewports, imageFitViewports) {
@@ -548,6 +595,7 @@
     if (!node || !scene) return;
     observeCanvas(node);
     setupCanvasHover(node);
+    setupRegionDrawing(node);
     window.__builderSpatialCanvasMetrics.renders += 1;
     var now = performance.now();
     pushMetric("renderTimes", now);
@@ -576,8 +624,12 @@
     ctx.fillStyle = "#fafbfa"; ctx.fillRect(0, 0, cssWidth, cssHeight);
     state.screenPoints = [];
     state.visiblePointCount = 0;
+    state.regionView = null;
     window.__builderSpatialCanvasMetrics.viewerFrames = [];
-    if (!scene.available || !scene.bounds) return;
+    if (!scene.available || !scene.bounds) {
+      updateRegionPanel();
+      return;
+    }
     if (scene.layout === "separate") {
       drawSeparate(
         ctx,
@@ -588,11 +640,36 @@
         viewportHeight
       );
       updateSummary(node, scene, " across separate ROI panels.");
+      updateRegionPanel();
       return;
     }
-    var pad = VIEWER_FRAME_PADDING;
+    var saved = savedRegions(scene);
+    var inSubset = state.subsetPreview && saved.length > 0;
+    if (inSubset && scene && scene.section && typeof document.querySelector === "function") {
+      var subSel = document.querySelector('select[id$="active_section"]');
+      var wantVal = "__subset__:" + String(scene.section);
+      if (subSel && subSel.querySelector('option[value="' + wantVal.replace(/"/g, '\\"') + '"]') && subSel.value !== wantVal) {
+        subSel.value = wantVal;
+      }
+    }
+    var pad = inSubset ? 18 : VIEWER_FRAME_PADDING;
     var angle = finite(state.controls && state.controls.coordinateRotation, 0);
     var pointScale = coordinateScale(state.controls);
+    var radians = angle * Math.PI / 180;
+    var regionView = {
+      cx: (scene.bounds.xmin + scene.bounds.xmax) / 2,
+      cy: (scene.bounds.ymin + scene.bounds.ymax) / 2,
+      cos: Math.cos(radians),
+      sin: Math.sin(radians),
+      pointScale: pointScale,
+    };
+    // The subset preview frames the shapes where they are drawn, which is
+    // turned and scaled with the points.
+    var activeBounds = inSubset ? regionBounds(saved.map(function (polygon) {
+      return polygon.map(function (vertex) {
+        return regionToWorld(vertex, regionView);
+      });
+    }), scene.bounds) : scene.bounds;
     var persistedLayout = viewportLayout(
       scene.bounds,
       angle,
@@ -603,8 +680,7 @@
       pointScale
     );
     var persistedView = persistedLayout.imageFitView;
-    // What is saved and published (the Viewer's first view, and the view an
-    // image is fitted to) still follows the rotation; what is drawn does not.
+    // The View area rotates with the points. The camera stays fixed.
     var publishedLayout = viewportLayout(
       persistedView,
       0,
@@ -615,15 +691,17 @@
       1
     );
     var layout = viewportLayout(
-      cameraView(scene.bounds, viewportWidth, viewportHeight, pointScale),
+      cameraView(activeBounds, viewportWidth, viewportHeight, inSubset ? 1 : pointScale),
       0,
       cssWidth,
       cssHeight,
-      pad,
-      IMAGE_EDGE_PADDING,
+      inSubset ? 8 : pad,
+      inSubset ? 0 : IMAGE_EDGE_PADDING,
       1
     );
     var scale = layout.scale, screen = layout.screen;
+    regionView.layout = layout;
+    state.regionView = regionView;
     window.__builderSpatialCanvasMetrics.latestViewport = {
       centerX: layout.offsetX + (layout.view.xmax - layout.view.xmin) * scale / 2,
       centerY: layout.offsetY + (layout.view.ymax - layout.view.ymin) * scale / 2,
@@ -636,19 +714,379 @@
     imageFitViewports[viewportKey] = publishedLayout.imageFitView;
     publishViewports(scene, viewports, imageFitViewports);
     drawGrid(ctx, cssWidth, cssHeight, pad);
-    var imageGeometry = drawImage(ctx, scene, screen);
+    var imageGeometry = null;
+    if (inSubset) {
+      ctx.save();
+      clipRegions(ctx, saved);
+      imageGeometry = drawImage(ctx, scene, screen);
+      ctx.restore();
+    } else {
+      imageGeometry = drawImage(ctx, scene, screen);
+    }
     drawPoints(ctx, scene, screen);
-    if (imageGeometry) {
+    drawRegions(ctx, scene);
+    if (!inSubset && imageGeometry) {
       drawImageFrame(ctx, imageGeometry, state.activeTransform === "image");
     }
-    drawFrame(ctx, scene.bounds, screen, 0, "#9a958d", [4, 4], 1, 1);
-    drawFrame(ctx, scene.bounds, screen, angle, "#5f5a54", [], 1.5, pointScale);
-    drawViewerFrame(ctx, persistedView, screen);
-    if (state.activeTransform === "points") {
-      drawReference(ctx, scene.bounds, screen, angle, "Points", pointScale);
+    if (!inSubset) {
+      drawFrame(ctx, scene.bounds, screen, 0, "#9a958d", [4, 4], 1, 1);
+      drawFrame(ctx, scene.bounds, screen, angle, "#5f5a54", [], 1.5, pointScale);
+      drawViewerFrame(ctx, persistedView, screen);
+      if (state.activeTransform === "points") {
+        drawReference(ctx, scene.bounds, screen, angle, "Points", pointScale);
+      }
     }
     updateSummary(node, scene, ".");
+    updateRegionPanel();
   }
+
+  // ---- Region subset -------------------------------------------------------
+  // Raw section coordinates -> screen, and back, through the same rotation and
+  // scale the points get, so a shape drawn on rotated points is stored where
+  // the cells really are.
+  function regionToWorld(point, v) {
+    var x = point.x - v.cx, y = point.y - v.cy;
+    return {
+      x: v.cx + v.pointScale * (x * v.cos - y * v.sin),
+      y: v.cy + v.pointScale * (x * v.sin + y * v.cos),
+    };
+  }
+  function regionToScreen(point) {
+    var v = state.regionView;
+    return v ? v.layout.screen(regionToWorld(point, v)) : null;
+  }
+  function regionToRaw(at) {
+    var v = state.regionView;
+    if (!v) return null;
+    var world = v.layout.unscreen(at);
+    var x = (world.x - v.cx) / v.pointScale;
+    var y = (world.y - v.cy) / v.pointScale;
+    return {
+      x: v.cx + x * v.cos + y * v.sin,
+      y: v.cy - x * v.sin + y * v.cos,
+    };
+  }
+  function regionSceneDrawable(scene) {
+    // Only the overlay of one section has raw coordinates on screen; a single
+    // ROI or the separate panels show section-transformed points.
+    return !!scene && scene.available && scene.layout !== "separate" &&
+      !scene.activeRoi;
+  }
+  function paintPolygon(ctx, polygon, style) {
+    ctx.beginPath();
+    polygon.forEach(function (vertex, index) {
+      var at = regionToScreen(vertex);
+      if (!at) return;
+      if (index) ctx.lineTo(at.x, at.y);
+      else ctx.moveTo(at.x, at.y);
+    });
+    if (style.closed) ctx.closePath();
+    if (style.fill) {
+      ctx.fillStyle = style.fill;
+      ctx.fill();
+    }
+    ctx.strokeStyle = style.stroke;
+    ctx.lineWidth = style.width;
+    ctx.setLineDash(style.dash);
+    ctx.stroke();
+  }
+  function savedRegions(scene) {
+    return ((scene && scene.regions) || []).map(function (shape) {
+      return (shape.x || []).map(function (x, index) {
+        return {x: x, y: shape.y[index]};
+      });
+    });
+  }
+  function drawRegions(ctx, scene) {
+    var saved = savedRegions(scene);
+    var drafts = state.region.polygons;
+    var current = state.region.current;
+    if (!saved.length && !drafts.length && !current.length) return;
+    var replacing = drafts.length > 0 || current.length > 0;
+    ctx.save();
+    ctx.lineJoin = "round";
+    saved.forEach(function (polygon) {
+      paintPolygon(ctx, polygon, {
+        closed: true,
+        fill: replacing ? "rgba(22,124,120,.05)" : "rgba(22,124,120,.12)",
+        stroke: replacing ? "rgba(22,124,120,.45)" : "#167c78",
+        width: replacing ? 1.5 : 2,
+        dash: replacing ? [4, 4] : [],
+      });
+    });
+    drafts.forEach(function (polygon) {
+      paintPolygon(ctx, polygon, {
+        closed: true,
+        fill: "rgba(201,114,28,.14)",
+        stroke: "#c9721c",
+        width: 2,
+        dash: [6, 4],
+      });
+    });
+    if (current.length) {
+      paintPolygon(ctx, current, {
+        closed: false,
+        stroke: "#c9721c",
+        width: 2,
+        dash: [],
+      });
+      if (state.region.drawing && state.region.cursor) {
+        var last = regionToScreen(current[current.length - 1]);
+        if (last) {
+          ctx.beginPath();
+          ctx.moveTo(last.x, last.y);
+          ctx.lineTo(state.region.cursor.x, state.region.cursor.y);
+          ctx.strokeStyle = "rgba(201,114,28,.65)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+        }
+      }
+      current.forEach(function (vertex, index) {
+        var at = regionToScreen(vertex);
+        if (!at) return;
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, index === 0 ? 5 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = index === 0 ? "#fff" : "#c9721c";
+        ctx.fill();
+        ctx.strokeStyle = "#c9721c";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
+  function plural(count, word) {
+    return count + " " + word + (count === 1 ? "" : "s");
+  }
+  function regionStatusText(scene) {
+    var region = state.region;
+    if (!scene || !scene.available) return "";
+    if (!regionSceneDrawable(scene)) {
+      return "Choose \"All ROIs\" to draw a region on this section.";
+    }
+    var hasStored = !!(scene.regions && scene.regions.length);
+    if (
+      region.waiting && !region.drawing &&
+      region.polygons.length === region.applied
+    ) {
+      return "Counting the cells to keep\u2026";
+    }
+    if (region.drawing && region.current.length) {
+      return plural(region.current.length, "point") +
+        ". Double-click or click the first point to close the shape.";
+    }
+    if (region.polygons.length) {
+      var prefix = plural(region.polygons.length, "shape") + " drawn. ";
+      if (region.drawing) {
+        return prefix + "Click to start another, or choose \"Create subset\"" +
+          (hasStored ? " to replace the stored region." : ".");
+      }
+      return prefix + "Choose \"Create subset\" to " +
+        (hasStored ? "replace the stored region." : "apply.");
+    }
+    if (region.drawing) {
+      return "Click on the canvas to place the first point.";
+    }
+    var summary = scene.regionSummary;
+    if (summary) {
+      var text = "Keeping " + summary.kept.toLocaleString() + " of " +
+        summary.total.toLocaleString() + " cells";
+      if (summary.sectionTotal) {
+        text += " (" + summary.sectionKept.toLocaleString() + " of " +
+          summary.sectionTotal.toLocaleString() + " in this section)";
+      }
+      return text + ".";
+    }
+    return "All cells are kept. Draw a shape around the cells to keep.";
+  }
+  function updateRegionPanel() {
+    var panel = document.getElementById("builder-region-panel");
+    if (!panel) return;
+    var scene = state.scene, region = state.region;
+    var drawable = regionSceneDrawable(scene);
+    var status = document.getElementById("builder-region-status");
+    if (status) status.textContent = regionStatusText(scene);
+    // A page built after the scene arrived, as after "Undo remove", has
+    // a new, empty list of subsets.
+    var list = document.getElementById("builder-region-subset-list");
+    if (scene && list && list.dataset.builderSubsetList !== "true") {
+      list.dataset.builderSubsetList = "true";
+      syncSubsetSectionOption(scene, false);
+    }
+    var enabled = {
+      draw: drawable,
+      undo: drawable && (region.current.length > 0 || region.polygons.length > 0),
+      apply: drawable && (region.polygons.length > 0 || region.current.length >= 3),
+      clear: !!(scene && scene.regions && scene.regions.length) ||
+        region.polygons.length > 0 || region.current.length > 0,
+      clear_all: !!(scene && scene.regionSummary),
+    };
+    panel.querySelectorAll("[data-region-action]").forEach(function (button) {
+      var action = button.getAttribute("data-region-action");
+      button.disabled = enabled[action] === false;
+      if (action === "draw") {
+        button.setAttribute("aria-pressed", region.drawing ? "true" : "false");
+        button.classList.toggle("is-active", region.drawing);
+      }
+    });
+    var isDrawingOrDraft = Boolean(region.drawing || region.current.length || region.polygons.length);
+    if (typeof panel.setAttribute === "function") {
+      panel.setAttribute("data-region-mode", isDrawingOrDraft ? "drawing" : "idle");
+    }
+    var node = canvas();
+    if (node) {
+      node.style.cursor = region.drawing && drawable ? "crosshair" : "";
+      if (region.drawing && drawable) {
+        var tip = document.getElementById(node.id + "-tooltip");
+        if (tip) tip.hidden = true;
+      }
+    }
+  }
+  function resetRegionDraft() {
+    state.region.drawing = false;
+    state.region.current = [];
+    state.region.polygons = [];
+    state.region.cursor = null;
+    state.region.applied = 0;
+  }
+  function closeRegionShape() {
+    var region = state.region;
+    if (region.current.length >= 3) region.polygons.push(region.current);
+    region.current = [];
+    region.cursor = null;
+  }
+  function sendRegionEvent(action, polygons) {
+    var scene = state.scene;
+    if (!scene || !window.Shiny || typeof Shiny.setInputValue !== "function") return;
+    Shiny.setInputValue("builder_region_event", {
+      action: action,
+      polygons: polygons || [],
+      viewKey: scene.viewKey,
+      nonce: Date.now(),
+    }, {priority: "event"});
+  }
+  function handleRegionAction(action) {
+    var scene = state.scene, region = state.region;
+    if (action === "draw") {
+      if (!regionSceneDrawable(scene)) return;
+      if (region.drawing) closeRegionShape();
+      else leaveSubsetPreview();
+      region.drawing = !region.drawing;
+      if (!region.drawing) region.cursor = null;
+    } else if (action === "undo") {
+      if (region.current.length) region.current.pop();
+      else if (region.polygons.length) {
+        region.current = region.polygons.pop();
+        region.drawing = true;
+      }
+    } else if (action === "apply") {
+      closeRegionShape();
+      if (!region.polygons.length) return;
+      sendRegionEvent("apply", region.polygons.map(function (polygon) {
+        return {
+          x: polygon.map(function (vertex) { return vertex.x; }),
+          y: polygon.map(function (vertex) { return vertex.y; }),
+        };
+      }));
+      region.applied = region.polygons.length;
+      region.drawing = false;
+      region.cursor = null;
+    } else if (action === "clear") {
+      // Applied shapes whose cut has not come back yet are cleared like stored
+      // ones; shapes that were only drawn are the page's own.
+      var hadDraft = region.current.length || region.polygons.length;
+      var waiting = region.applied > 0;
+      resetRegionDraft();
+      if (!hadDraft || waiting || (scene && scene.regions && scene.regions.length)) {
+        sendRegionEvent("clear");
+      }
+    } else if (action === "clear_all") {
+      resetRegionDraft();
+      sendRegionEvent("clear_all");
+    }
+    schedule();
+    updateRegionPanel();
+  }
+  function setupRegionDrawing(node) {
+    if (node.dataset.builderRegionDrawing === "true") return;
+    node.dataset.builderRegionDrawing = "true";
+    node.addEventListener("pointermove", function (event) {
+      var region = state.region;
+      if (!region.drawing || !region.current.length || !regionSceneDrawable(state.scene)) {
+        if (region.cursor) {
+          region.cursor = null;
+          schedule();
+        }
+        return;
+      }
+      var rect = node.getBoundingClientRect();
+      region.cursor = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+      schedule();
+    });
+    node.addEventListener("pointerleave", function () {
+      if (!state.region.cursor) return;
+      state.region.cursor = null;
+      schedule();
+    });
+    node.addEventListener("click", function (event) {
+      var region = state.region;
+      if (!region.drawing || !regionSceneDrawable(state.scene)) return;
+      var rect = node.getBoundingClientRect();
+      var at = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+      if (event.detail >= 2) {
+        closeRegionShape();
+      } else {
+        var first = region.current.length ? regionToScreen(region.current[0]) : null;
+        var last = region.current.length
+          ? regionToScreen(region.current[region.current.length - 1])
+          : null;
+        if (
+          first && region.current.length >= 3 &&
+          Math.hypot(first.x - at.x, first.y - at.y) <= 8
+        ) {
+          closeRegionShape();
+        } else if (last && Math.hypot(last.x - at.x, last.y - at.y) <= 2) {
+          // Ignore a duplicate click on the previous vertex (for example,
+          // the first click of a double-click that closes the shape).
+          return;
+        } else {
+          var raw = regionToRaw(at);
+          if (raw) region.current.push(raw);
+        }
+      }
+      schedule();
+      updateRegionPanel();
+    });
+  }
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-region-action]");
+    if (!button || button.disabled) return;
+    handleRegionAction(button.getAttribute("data-region-action"));
+  });
+  document.addEventListener("keydown", function (event) {
+    if (
+      !state.region.drawing &&
+      !state.region.polygons.length &&
+      !state.region.current.length
+    ) return;
+    var tag = event.target && event.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (event.key === "Escape") {
+      if (state.region.current.length) {
+        state.region.current = [];
+        state.region.cursor = null;
+      } else {
+        resetRegionDraft();
+      }
+    } else if (event.key === "Enter" && state.region.drawing) {
+      closeRegionShape();
+    } else {
+      return;
+    }
+    schedule();
+    updateRegionPanel();
+  });
   function updateSummary(node, scene, suffix) {
     window.__builderSpatialCanvasMetrics.visiblePoints = state.visiblePointCount;
     var summary = document.getElementById(node.id + "-summary");
@@ -903,6 +1341,163 @@
       degrees: finite(c.rotation, 0),
     };
   }
+  function regionBounds(regions, fallback) {
+    var xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    (regions || []).forEach(function (poly) {
+      (poly || []).forEach(function (pt) {
+        var x = Number(pt.x), y = Number(pt.y);
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          if (x < xmin) xmin = x;
+          if (x > xmax) xmax = x;
+          if (y < ymin) ymin = y;
+          if (y > ymax) ymax = y;
+        }
+      });
+    });
+    if (!Number.isFinite(xmin) || xmax <= xmin || ymax <= ymin) return fallback;
+    var dx = (xmax - xmin) * 0.08, dy = (ymax - ymin) * 0.08;
+    return {xmin: xmin - dx, xmax: xmax + dx, ymin: ymin - dy, ymax: ymax + dy};
+  }
+  function pointInPolygon(x, y, poly) {
+    if (!Array.isArray(poly) || poly.length < 3) return false;
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = Number(poly[i].x), yi = Number(poly[i].y);
+      var xj = Number(poly[j].x), yj = Number(poly[j].y);
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+  function pointInPolygons(x, y, regions) {
+    if (!Array.isArray(regions) || !regions.length) return true;
+    for (var i = 0; i < regions.length; i++) {
+      if (pointInPolygon(x, y, regions[i])) return true;
+    }
+    return false;
+  }
+  function clipRegions(ctx, regions) {
+    ctx.beginPath();
+    (regions || []).forEach(function (polygon) {
+      if (!Array.isArray(polygon) || polygon.length < 3) return;
+      polygon.forEach(function (vertex, index) {
+        var at = regionToScreen(vertex);
+        if (!at) return;
+        if (index) ctx.lineTo(at.x, at.y);
+        else ctx.moveTo(at.x, at.y);
+      });
+      ctx.closePath();
+    });
+    ctx.clip();
+  }
+  if (!window.__cnxSubsetSelectInterceptBound) {
+    window.__cnxSubsetSelectInterceptBound = true;
+    document.addEventListener("change", function (event) {
+      var sel = event.target;
+      if (!sel || sel.tagName !== "SELECT" || !/active_section$/.test(sel.id || "")) return;
+      var val = String(sel.value || "");
+      if (val.indexOf("__subset__:") === 0) {
+        event.stopImmediatePropagation();
+        state.subsetPreview = true;
+        state.subsetSection = val.slice("__subset__:".length);
+        schedule();
+        if (state.scene) syncSubsetSectionOption(state.scene, false);
+      } else {
+        state.subsetPreview = false;
+        state.subsetSection = null;
+        schedule();
+        if (state.scene) syncSubsetSectionOption(state.scene, false);
+      }
+    }, true);
+  }
+  // Back to all cells of the section, for example to draw a larger shape.
+  function leaveSubsetPreview() {
+    if (!state.subsetPreview) return;
+    var section = state.subsetSection;
+    state.subsetPreview = false;
+    state.subsetSection = null;
+    var sel = typeof document.querySelector === "function" &&
+      document.querySelector('select[id$="active_section"]');
+    if (sel && section) sel.value = section;
+    if (state.scene) syncSubsetSectionOption(state.scene, false);
+  }
+  function syncSubsetSectionOption(scene, autoSelect) {
+    if (typeof document.querySelector !== "function") return;
+    var sel = document.querySelector('select[id$="active_section"]');
+    if (!sel || !scene || !scene.section) return;
+    var sec = String(scene.section);
+    var subVal = "__subset__:" + sec;
+    var existing = sel.querySelector('option[data-builder-subset="true"]');
+    var hasRegions = Array.isArray(scene.regions) && scene.regions.length > 0;
+    if (!hasRegions) {
+      if (existing) existing.remove();
+      if (state.subsetPreview && state.subsetSection === sec) {
+        state.subsetPreview = false;
+        state.subsetSection = null;
+        if (sel.value !== sec) sel.value = sec;
+      }
+      var listEmpty = document.getElementById("builder-region-subset-list");
+      if (listEmpty) {
+        listEmpty.innerHTML = '<span class="hint">' +
+          (scene.regionSummary ? "None in this section." : "No subsets yet.") +
+          "</span>";
+      }
+      return;
+    }
+    var ensureOption = function (selectIt) {
+      var curOpt = sel.querySelector('option[data-builder-subset="true"]');
+      if (!curOpt || curOpt.value !== subVal) {
+        if (curOpt) curOpt.remove();
+        curOpt = document.createElement("option");
+        curOpt.value = subVal;
+        curOpt.textContent = sec + "_subset_1";
+        curOpt.setAttribute("data-builder-subset", "true");
+        sel.appendChild(curOpt);
+      }
+      if (selectIt) {
+        sel.value = subVal;
+        state.subsetPreview = true;
+        state.subsetSection = sec;
+        schedule();
+      }
+    };
+    var shouldSelect = autoSelect || (state.subsetPreview && state.subsetSection === sec);
+    ensureOption(shouldSelect);
+    if (shouldSelect) {
+      window.setTimeout(function () {
+        if (state.subsetPreview && state.subsetSection === sec) {
+          ensureOption(true);
+        }
+      }, 60);
+    }
+    var listEl = document.getElementById("builder-region-subset-list");
+    if (listEl) {
+      listEl.innerHTML = "";
+      var row = document.createElement("div");
+      row.className = "spatial-subset-item" + (state.subsetPreview ? " is-active" : "");
+      var lbl = document.createElement("span");
+      lbl.textContent = sec + "_subset_1";
+      // Not `scene`: the row would keep the points of a removed dataset.
+      lbl.addEventListener("click", function () {
+        ensureOption(true);
+        syncSubsetSectionOption(state.scene, false);
+      });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "spatial-subset-delete";
+      del.title = "Delete subset";
+      del.textContent = "\u00d7";
+      del.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        leaveSubsetPreview();
+        handleRegionAction("clear");
+      });
+      row.appendChild(lbl);
+      row.appendChild(del);
+      listEl.appendChild(row);
+    }
+  }
   function drawPoints(ctx, scene, screen) {
     var p = scene.points, c = state.controls || {};
     ctx.globalAlpha = finite(c.point_opacity, .85);
@@ -913,11 +1508,13 @@
     var angle = finite(c.coordinateRotation, 0) * Math.PI / 180;
     var pointScale = coordinateScale(c);
     var cosine = Math.cos(angle), sine = Math.sin(angle);
+    var subsetFilter = state.subsetPreview && scene.regions && scene.regions.length ? savedRegions(scene) : null;
     state.screenPoints = new Array(p.x.length);
     Object.keys(state.colorGroups).forEach(function (color) {
       ctx.beginPath(); ctx.fillStyle = color;
       state.colorGroups[color].forEach(function (index) {
         if (!pointIncluded(index, c)) return;
+        if (subsetFilter && !pointInPolygons(p.x[index], p.y[index], subsetFilter)) return;
         var x = p.x[index] - cx, y = p.y[index] - cy;
         var at = screen({x: cx + pointScale * (x * cosine - y * sine),
           y: cy + pointScale * (x * sine + y * cosine)});
@@ -1423,6 +2020,10 @@
     ) return;
     var tip = document.getElementById(node.id + "-tooltip");
     if (!tip) return;
+    if (state.region.drawing) {
+      tip.hidden = true;
+      return;
+    }
     var rect = node.getBoundingClientRect(), best = -1, bestDistance = 64;
     var pointerX = point.clientX - rect.left;
     var pointerY = point.clientY - rect.top;
@@ -1510,6 +2111,10 @@
   }
   if (window.Shiny) {
     Shiny.addCustomMessageHandler("builder_spatial_canvas_scene", setScene);
+    Shiny.addCustomMessageHandler("builder_region_waiting", function (message) {
+      state.region.waiting = !!(message && message.waiting);
+      updateRegionPanel();
+    });
     Shiny.addCustomMessageHandler("builder_spatial_canvas_clear", function (message) {
       var generation = finite(message && message.generation, -1);
       if (generation < state.generation) return;
