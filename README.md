@@ -23,6 +23,11 @@
 
 <br clear="right">
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=ZhLj6xl3hIU"><img src="man/figures/video.png" alt="Watch the CerebroNexus video on YouTube" width="80%"></a><br>
+  <sub>CerebroNexus in 98 seconds, or <a href="https://www.youtube.com/shorts/AtulSEMGS1I">in 25 seconds</a></sub>
+</p>
+
 <table>
   <tr>
     <td width="50%" align="center" valign="middle"><a href="https://osmzhlab.uni-muenster.de/shiny/demo/"><img src="man/figures/featured.png" alt="The CerebroNexus Viewer, spatial data view" width="100%"></a></td>
