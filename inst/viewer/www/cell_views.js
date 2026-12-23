@@ -10615,6 +10615,9 @@
     // be reused, even when the same dataset is selected again.
     assetCache = Object.create(null);
     pendingAssets.clear();
+    if (trekkerDetails && trekkerDetails.key !== currentDatasetContextKey()) {
+      trekkerDetails = null;
+    }
     _fldCacheD = null; _fldCacheVal = null;
     Object.keys(spaceById || {}).forEach(function (spaceId) {
       var space = spaceById[spaceId];
