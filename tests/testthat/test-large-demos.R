@@ -191,7 +191,7 @@ test_that("a download that fails its check is removed so the next run starts ane
   expect_false(file.exists(partial))
 })
 
-test_that("demo_registry covers all 12 demos and every dataset script parses cleanly", {
+test_that("demo_registry covers all demos and every dataset script parses cleanly", {
   env <- demos_env()
   reg <- env$demo_registry()
   expected_ids <- c(
@@ -203,6 +203,7 @@ test_that("demo_registry covers all 12 demos and every dataset script parses cle
     "eae",
     "ms",
     "xenium-prime",
+    "slide-tags-melanoma",
     "dlpfc",
     "mouse_brain",
     "breast",
@@ -643,4 +644,41 @@ test_that("CosMx Viewer preserves the field and mirrors the source pixel rows", 
   out <- env$.cosmx_viewer_object(obj)
   expect_equal(unname(out$fov), rep("Lung5_F03", 2))
   expect_equal(SeuratObject::GetTissueCoordinates(out[["lung"]])$y, -(3:4))
+})
+
+test_that("Slide-tags joins only matching nuclei and uses assayed denominators", {
+  env <- demos_env()
+  sys.source(
+    testthat::test_path(
+      "..",
+      "..",
+      "data-raw",
+      "external",
+      "datasets",
+      "slide_tags_melanoma.R"
+    ),
+    envir = env
+  )
+  expect_equal(env$.st_order(c("a", "b"), c("b", "a")), 2:1)
+  expect_error(env$.st_order("a", c("a", "a")), "duplicate")
+  expect_error(env$.st_order("a", "b"), "mismatch")
+  tcr <- data.frame(
+    lobe = rep(c("Tumour 1", "Tumour 2"), each = 4),
+    alpha = rep(c(env$.st_alpha, NA, "other", "other"), 2),
+    beta = c(
+      env$.st_beta,
+      "other",
+      NA,
+      "other",
+      env$.st_beta,
+      env$.st_beta,
+      NA,
+      "other"
+    )
+  )
+  out <- env$.st_enrichment(tcr)
+  expect_equal(out$n1, c(3, 2))
+  expect_equal(out$n2, c(3, 2))
+  expect_equal(out$hit1, c(1, 1))
+  expect_equal(out$hit2, c(2, 1))
 })

@@ -203,7 +203,14 @@ Cerebro.options <- Cerebro.options |>
   viewerAddEaeDemo() |>
   viewerAddMsDemo() |>
   viewerAddVisiumDemos() |>
-  viewerAddXeniumPrimeDemo()
+  viewerAddXeniumPrimeDemo() |>
+  viewerAddLargeDemo(
+    Sys.getenv("CEREBRO_SLIDE_TAGS_DEMO_CRB"),
+    "CEREBRO_SLIDE_TAGS_DEMO_CRB",
+    "Slide-tags melanoma (RNA, spatial and TCR)",
+    point_size = 4,
+    point_opacity = 0.9
+  )
 
 options(shiny.maxRequestSize = 6 * 1024^2)
 

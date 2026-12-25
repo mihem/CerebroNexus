@@ -9,7 +9,7 @@
 ##   --data=IDS          Comma-separated demo IDs (default: 1m)
 ##                       Single-cell:   1m, ren, tcell
 ##                       Spatial multi: cosmx, allen, eae, ms
-##                       Spatial 1-sec: xenium-prime
+##                       Spatial 1-sec: xenium-prime, slide-tags-melanoma
 ##                       Visium multi:  dlpfc, mouse_brain, breast, prostate
 ##   --stage=STAGE       Stop after preparing stage: source | builder | viewer
 ##                       (omitting --stage prepares viewer/ and launches the app)
@@ -58,12 +58,15 @@
     data_dir = NULL,
     export_app = NULL,
     force = FALSE,
+    check_immune = FALSE,
     list_only = FALSE,
     help_only = FALSE
   )
   for (arg in args) {
     if (arg %in% c("-h", "--help")) {
       opts$help_only <- TRUE
+    } else if (identical(arg, "--check-immune")) {
+      opts$check_immune <- TRUE
     } else if (identical(arg, "--list")) {
       opts$list_only <- TRUE
     } else if (identical(arg, "--force")) {
@@ -139,15 +142,24 @@
 
 repo_root <- .run_demo_repo_root()
 demos_dir <- file.path(repo_root, "data-raw", "external")
-source(file.path(demos_dir, "helpers.R"), local = TRUE)
-source(file.path(demos_dir, "registry.R"), local = TRUE)
+source(file.path(demos_dir, "helpers.R"), local = TRUE, encoding = "UTF-8")
+source(file.path(demos_dir, "registry.R"), local = TRUE, encoding = "UTF-8")
 registry <- demo_registry()
 opts <- .run_demo_parse_args(commandArgs(trailingOnly = TRUE), names(registry))
+if (opts$check_immune && !opts$help_only && !opts$list_only) {
+  if (any(!grepl("^--(check-immune$|force$|data-dir=)", commandArgs(trailingOnly = TRUE)))) {
+    stop("--check-immune accepts only --data-dir and --force")
+  }
+  source(file.path(demos_dir, "immune_checks.R"), local = TRUE, encoding = "UTF-8")
+  check_immune_inputs(demo_data_dir(opts$data_dir), demos_dir, opts$force)
+  quit(status = 0L)
+}
 
 if (opts$help_only) {
   cat(
     "Usage: Rscript run-demo.R [options]\n\n",
     "Options:\n",
+    "  --check-immune      Download and verify immune input reference data only\n",
     "  --data=IDS          Comma-separated demo IDs (default: 1m)\n",
     "  --stage=STAGE       Stop after stage: source | builder | viewer\n",
     "  --app=APP           App to launch: viewer (default) | builder\n",
@@ -220,7 +232,7 @@ needed_scripts <- unique(vapply(
   character(1)
 ))
 for (sc in needed_scripts) {
-  source(file.path(demos_dir, "datasets", sc), local = TRUE)
+  source(file.path(demos_dir, "datasets", sc), local = TRUE, encoding = "UTF-8")
 }
 
 ## Clear all demo viewer env vars first so only selected demos appear in Viewer
