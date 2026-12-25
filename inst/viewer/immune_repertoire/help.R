@@ -96,7 +96,7 @@ ir_tab_help <- list(
     detail = paste(
       "Some clonotypes appear in only one sample; others are found in several, and a few are shared across different conditions. This plot summarises that sharing.",
       "",
-      "Each clonotype (V+J+CDR3 of the selected chain) is labelled:",
+      "Each clonotype (current receptor definition and chain) is labelled:",
       "• Private — seen in only one 'sharing unit' (default: sample).",
       "• Public (within-group) — in ≥ 2 units, all in the same 'Group by' group.",
       "• Public (cross-group) — spanning ≥ 2 groups.",

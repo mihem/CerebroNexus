@@ -5308,7 +5308,7 @@ viewerImmuneRepertoireSummary <- function(ds) {
   }
   plan <- if (is.function(ds$getParameters)) ds$getParameters()[["receptor_group_plan"]]
   if (is.list(plan) && identical(plan$version, 1L) && isTRUE(plan$denominator > 0L)) {
-    return(list(available = TRUE, samples = character(), chains = character(), exact_only = !length(ds$immune_repertoire)))
+    return(list(available = TRUE, samples = character(), chains = character(), mapped = TRUE, exact_only = !length(ds$immune_repertoire)))
   }
   repertoire <- tryCatch(ds$getImmuneRepertoire(), error = function(e) list())
   list(

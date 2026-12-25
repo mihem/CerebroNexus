@@ -1,19 +1,74 @@
-# Only exact, explicitly assigned groups. Avoid scRepertoire's CTgene defaults
-# and do not synthesize gene annotations for single-field input.
+# Shared receptor definitions and Linked views membership.
 ir_explicit_plan <- active_receptor_plan
-output$ir_has_explicit_groups <- reactive(!is.null(ir_explicit_plan()))
-outputOptions(output, "ir_has_explicit_groups", suspendWhenHidden = FALSE)
+ir_mapped <- reactive({
+  !is.null(data_set()$getParameters()[["receptor_group_plan"]])
+})
+ir_call <- reactive({
+  p <- active_receptor_plan()
+  if (ir_mapped()) p$field else p$call %||% input$ir_cloneCall %||% "gene"
+})
+
+# Adapt exact groups to the same integer arrays as the native plots. Never
+# manufacture CTgene, a donor or an isotype. Keep only the eligible rows.
+ir_encode_mapped <- function(md, plan) {
+  id <- md[[plan$field]]
+  rows <- which(!is.na(id))
+  stopifnot(length(rows) == plan$denominator, length(id) == plan$total)
+  eligible <- as.character(id[rows])
+  keys <- unique(eligible)
+  code <- match(eligible, keys)
+  named <- function(x) stats::setNames(list(x), plan$field)
+  list(
+    version = IR_ENCODING_VERSION,
+    cell = rows,
+    sample = rep.int(1L, length(rows)),
+    samples = "All eligible cells",
+    receptor = rep.int(if (plan$receptor == "TCR") 1L else 2L, length(rows)),
+    receptors = plan$receptor,
+    chains = plan$definition$chains,
+    clones = named(list(both = code)),
+    blank = named(NA_integer_),
+    names = named(list(both = keys)),
+    columns = list(),
+    sharing = list(both = code),
+    isotype_levels = character()
+  )
+}
 
 ir_explicit_members <- reactive({
   plan <- req(ir_explicit_plan())
-  md <- data_set()$getMetaData()
-  id <- as.character(md[[plan$field]])
-  validate(need(
-    length(id) == nrow(md) && sum(!is.na(id)) == plan$denominator,
-    "Receptor assignments no longer match their source definition."
-  ))
-  keys <- unique(id[!is.na(id)])
-  codes <- match(id, keys)
+  md <- ir_cell_metadata()
+  encoded <- req(ir_encoded())
+  if (isTRUE(plan$native)) {
+    col <- plan$definition$fields
+    code <- encoded$clones[[col]]$both
+    blank <- encoded$blank[[col]]
+    bit <- if (plan$receptor == "TCR") 1L else 2L
+    rows <- which(
+      !is.na(encoded$cell) &
+        !is.na(code) &
+        (is.na(blank) | code != blank) &
+        bitwAnd(encoded$receptor, bit) > 0L
+    )
+    rows <- rows[!duplicated(encoded$cell[rows])]
+    id <- rep(NA_character_, nrow(md))
+    distinct <- unique(code[rows])
+    id[encoded$cell[rows]] <- ir_clone_names(
+      encoded,
+      col,
+      "both",
+      distinct
+    )[match(code[rows], distinct)]
+    keys <- unique(id[!is.na(id)])
+    codes <- match(id, keys)
+  } else {
+    # Reuse the canonical integer encoding. No second match of millions of
+    # (potentially scoped, long) strings just to build a paged table.
+    id <- md[[plan$field]]
+    keys <- encoded$names[[plan$field]]$both
+    codes <- rep.int(NA_integer_, plan$total)
+    codes[encoded$cell] <- encoded$clones[[plan$field]]$both
+  }
   counts <- tabulate(codes, nbins = length(keys))
   # Display source values in separate columns, never parse a compound key.
   # Work on one representative per group and cache this across selection changes.
@@ -21,7 +76,7 @@ ir_explicit_members <- reactive({
   fields <- c(def$scope, unname(unlist(def$mapping)))
   labels <- data.frame(Group = keys)
   if (length(def$mapping) && all(fields %in% names(md))) {
-    labels <- md[match(keys, id), fields, drop = FALSE]
+    labels <- md[match(seq_along(keys), codes), fields, drop = FALSE]
     names(labels) <- make.unique(c(
       paste("Within", def$scope)[seq_along(def$scope)],
       if (is.null(def$chains)) "Author ID" else names(def$mapping)
@@ -29,12 +84,16 @@ ir_explicit_members <- reactive({
   }
   list(
     labels = labels,
-    cells = md$cell_barcode,
+    total = length(id),
     id = id,
     code = codes,
     counts = counts,
     keys = keys,
-    status = md[[plan$status_field %||% "receptor_status"]]
+    status = if (isTRUE(plan$native)) {
+      ifelse(is.na(id), "incomplete", "assigned")
+    } else {
+      md[[plan$status_field %||% "receptor_status"]]
+    }
   )
 })
 
@@ -46,7 +105,7 @@ ir_explicit_selection <- reactive({
     return(integer())
   }
   rows <- unique(as.integer(coordviews_selected_rows()))
-  rows[!is.na(rows) & rows > 0L & rows <= ir_explicit_plan()$total]
+  rows[!is.na(rows) & rows > 0L & rows <= getNumberOfCells()]
 })
 
 ir_explicit_stats <- reactive({
@@ -62,6 +121,34 @@ ir_explicit_stats <- reactive({
   )
 })
 
+ir_switch_definition <- function(i) {
+  req(!is.na(i), i != receptor_choice())
+  if (
+    exists("cv_switch_receptor", mode = "function") &&
+      coordviews_sent_primary() > 0L
+  ) {
+    cv_switch_receptor(i)
+  } else {
+    receptor_choice(i)
+  }
+}
+observeEvent(
+  input$ir_cloneCall,
+  {
+    req(
+      !ir_mapped(),
+      identical(input$sidebar, "immune_repertoire"),
+      ir_global_control_visible("ir_cloneCall", ir_tab())
+    )
+    calls <- vapply(
+      receptor_choices(),
+      function(z) z$call %||% "",
+      character(1)
+    )
+    ir_switch_definition(match(input$ir_cloneCall, calls))
+  },
+  ignoreInit = TRUE
+)
 observeEvent(
   input$ir_receptor_mode,
   {
@@ -69,78 +156,85 @@ observeEvent(
       input$ir_receptor_mode,
       as.character(seq_along(receptor_choices()))
     )
-    req(!is.na(i), i != receptor_choice())
-    if (
-      exists("cv_switch_receptor", mode = "function") &&
-        coordviews_sent_primary() > 0L
-    ) {
-      cv_switch_receptor(i)
-    } else {
-      receptor_choice(i)
-    }
+    ir_switch_definition(i)
   },
   ignoreInit = TRUE
 )
 
 output$ir_explicit_groups <- renderUI({
-  p <- ir_explicit_plan()
+  p <- active_receptor_plan()
   if (is.null(p)) {
     return(NULL)
   }
-  tagList(
-    tags$style(HTML(
-      "
-      #ir_explicit_groups {padding:16px;background:var(--cnx-card-bg, #fff);border:1px solid #e8e5de;border-radius:12px}
-      #ir_explicit_groups .ir-head {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-      #ir_explicit_groups .ir-head .form-group {margin:0}
-      #ir_explicit_groups .ir-meta {font-size:12px;margin:10px 0}
-      #ir_explicit_summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;margin:14px 0}
-      #ir_explicit_summary div {padding:10px 14px;background:#faf9f6;color:#41392c;border-radius:8px;font-size:12px}
-      #ir_explicit_summary div:nth-child(3) {background:#fff1dc;color:#994600}
-      #ir_explicit_summary strong {display:block;font-size:19px;font-variant-numeric:tabular-nums}
-      #ir_explicit_table td:first-child {font-family:monospace;overflow-wrap:anywhere}
-    "
-    )),
-    div(
-      class = "ir-head",
-      if (length(receptor_choices()) > 1L) {
-        labels <- vapply(receptor_choices(), function(z) z$label, character(1))
-        selectInput(
-          "ir_receptor_mode",
-          "Receptor definition",
-          stats::setNames(seq_along(labels), labels),
-          selected = receptor_choice(),
-          selectize = FALSE,
-          width = "260px"
-        )
+  choices <- receptor_choices()
+  tags$div(
+    class = "ir-linked-summary",
+    if (
+      isTRUE(p$native) &&
+        ir_global_control_visible("ir_cloneCall", ir_tab()) &&
+        !identical(ir_tab(), "Assignments")
+    ) {
+      NULL
+    } else if (length(choices) > 1L) {
+      labels <- vapply(choices, function(z) z$label, character(1))
+      selectInput(
+        "ir_receptor_mode",
+        "Receptor definition",
+        stats::setNames(seq_along(labels), labels),
+        selected = receptor_choice(),
+        selectize = FALSE,
+        width = "230px"
+      )
+    } else {
+      tags$strong(p$label)
+    },
+    tags$div(
+      class = "ir-linked-meta",
+      tags$strong(p$receptor),
+      " · ",
+      if (isTRUE(p$native)) {
+        "Native repertoire"
+      } else if (length(p$definition$scope)) {
+        paste("Within", paste(p$definition$scope, collapse = " + "))
       } else {
-        tags$strong(p$label)
+        "Pooled exact matches"
       },
-      downloadButton("ir_explicit_download", "Download cell assignments")
+      textOutput("ir_linked_count", inline = FALSE)
     ),
-    tags$p(
-      class = "ir-meta",
-      sprintf(
-        "%s | %s | %s | %s",
-        p$receptor,
-        p$label,
-        if (length(p$definition$scope)) {
-          paste("within", paste(p$definition$scope, collapse = " + "))
-        } else {
-          "pooled"
-        },
-        if (p$definition$productive_only) {
-          "productive only"
-        } else {
-          "no productivity filter"
-        }
+    conditionalPanel(
+      "input.ir_tabs == 'Clonal UMAP' && output.ir_linked_active",
+      checkboxInput(
+        "ir_linked_only",
+        "Show Linked views selection only",
+        isTRUE(isolate(input$ir_linked_only))
       )
     ),
-    tags$p(
-      "Cells and percentages refer to the full eligible population. Selected counts follow Linked views. Exact matches do not establish lineage."
-    ),
-    uiOutput("ir_explicit_summary"),
-    DT::DTOutput("ir_explicit_table")
+    downloadButton("ir_explicit_download", "Download assignments")
+  )
+})
+output$ir_linked_active <- reactive(length(ir_explicit_selection()) > 0L)
+outputOptions(output, "ir_linked_active", suspendWhenHidden = FALSE)
+ir_eligible_cells <- reactive({
+  enc <- ir_encoded()
+  col <- ir_clonecall_col(ir_call())
+  ids <- enc$clones[[col]]$both
+  bit <- if (ir_explicit_plan()$receptor == "TCR") 1L else 2L
+  valid <- !is.na(ids) &
+    !ids %in% enc$blank[[col]] &
+    bitwAnd(enc$receptor, bit) > 0L
+  eligible <- logical(getNumberOfCells())
+  eligible[enc$cell[which(valid & !is.na(enc$cell))]] <- TRUE
+  eligible
+})
+output$ir_linked_count <- renderText({
+  rows <- ir_explicit_selection()
+  if (!length(rows)) {
+    return("Select cells in Linked views to compare groups")
+  }
+  sprintf(
+    "%s selected in Linked views · %s eligible",
+    format(length(rows), big.mark = ","),
+    sum(ir_eligible_cells()[rows])
   )
 })
 output$ir_explicit_summary <- renderUI({
@@ -163,7 +257,10 @@ output$ir_explicit_summary <- renderUI({
   }
   metric <- function(label, value) div(label, tags$strong(value))
   tagList(
-    metric("Eligible cells", sprintf("%d / %d", sum(t$Cells), p$total)),
+    metric(
+      "Eligible cells",
+      sprintf("%d / %d", sum(t$Cells), getNumberOfCells())
+    ),
     metric("Exact groups", nrow(t)),
     metric("Eligible selected", sum(a)),
     metric("Shannon · all / selected", paste(h(t$Cells), h(a), sep = " / ")),
@@ -174,6 +271,8 @@ output$ir_explicit_table <- DT::renderDT({
   DT::datatable(
     ir_explicit_stats(),
     rownames = FALSE,
+    extensions = "ColReorder",
+    selection = "none",
     escape = TRUE,
     options = list(
       order = list(list(ncol(ir_explicit_members()$labels), "desc")),
@@ -190,13 +289,13 @@ output$ir_explicit_download <- downloadHandler(
     p <- ir_explicit_plan()
     utils::write.csv(
       data.frame(
-        cell_barcode = m$cells,
+        cell_barcode = data_set()$getMetaData()$cell_barcode,
         group = m$id,
         status = m$status,
         size = m$counts[m$code],
         selected = seq_along(m$id) %in% ir_explicit_selection(),
-        eligible = p$denominator,
-        total = p$total,
+        eligible = sum(m$counts),
+        total = m$total,
         receptor = p$receptor,
         label = p$label,
         definition = as.character(jsonlite::toJSON(

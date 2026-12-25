@@ -14,6 +14,9 @@ file, variable, keyword = {
 out = root / 'immune-checks' / ('performance' if dataset=='ren' else 'performance-'+dataset)
 same = '--same-pack' in sys.argv
 profile = '--profile' in sys.argv
+brush_only = '--brush-only' in sys.argv
+if brush_only and (not same or profile or '--assignments' in sys.argv or '--cache' in sys.argv):
+    raise ValueError('Use --brush-only with mapped --same-pack alone')
 if same:
     assert dataset == 'mapped'
     out = out / ('profile' if profile else 'same-pack') / time.strftime('%Y%m%d-%H%M%S')
@@ -85,7 +88,12 @@ def run(browser, name, cwd, rep):
                     assert (box['width'],box['height'])==(520,530), box
                     assert box['x']%1==0 and box['y']%1==0, box
                 brushes=((.25,.62),(.49,.54))
+            if brush_only:
+                brushes *= 6
             for i,(lo,hi) in enumerate(brushes):
+                if brush_only and i:
+                    # Let the previous selection reach Shiny outside the timer.
+                    page.wait_for_timeout(500)
                 box=page.locator('#cv-cv-a').bounding_box()
                 def move(x,y):
                     page.mouse.move(box['x']+box['width']*x,box['y']+box['height']*y,steps=4)
@@ -98,6 +106,10 @@ def run(browser, name, cwd, rep):
                 page.wait_for_function("""old=>{let s=document.querySelector('#cv-description-a').textContent;return s!==old && /[1-9][0-9]* selected/.test(s)}""",arg=old,timeout=20000)
                 result[f'select{i+1}_ms']=(clock()-t)*1000
                 result[f'n{i+1}']=int(re.search(r'(\d+) selected',desc.text_content())[1])
+            if brush_only:
+                for i in range(3, len(brushes) + 1):
+                    assert result[f'n{i}'] == result[f'n{i-2}']
+                return result
             if dataset=='mapped':
                 result.update(first_export_s='',rank_ready_s=result.get("rank_ready_s",""),paired_ms="",back_ms="")
                 if same or name=="candidate":
@@ -124,6 +136,19 @@ def run(browser, name, cwd, rep):
                         result[key]=(clock()-t)*1000
                         assert before==snapshot(label)
             result['peak_r_mib']=psutil.Process(proc.pid).memory_info().peak_wset/2**20
+            if same and "--assignments" in sys.argv:
+                t = clock()
+                page.locator('a[data-value=immune_repertoire]').click()
+                # Legacy builds land directly on the assignment table.
+                tab_link = page.locator('#ir_tabs a[data-value="Assignments"]')
+                table = page.locator('#ir_explicit_table tbody tr td:first-child')
+                tab_link.or_(table.first).first.wait_for()
+                if tab_link.is_visible():
+                    tab_link.click()
+                table.first.wait_for()
+                page.locator('#ir_explicit_summary').filter(has_text='220968').wait_for()
+                result["assignments_s"] = clock() - t
+                result["peak_with_ir_mib"] = psutil.Process(proc.pid).memory_info().peak_wset / 2**20
             if cache_probe:
                 t=clock()
                 page.reload()
@@ -170,7 +195,11 @@ with sync_playwright() as pw:
                 if f.tell()==0:w.writeheader()
                 w.writerow(row)
         order.reverse()
-    if same:
+    if brush_only:
+        with (out / 'results.csv').open() as stream:
+            counts = {(r['n1'], r['n2']) for r in csv.DictReader(stream)}
+        assert len(counts) == 1
+    elif same:
         snapshots = [p.read_bytes() for p in out.glob("*.json")]
         assert len(snapshots)==rep*len(order) and len(set(snapshots))==1
     browser.close()

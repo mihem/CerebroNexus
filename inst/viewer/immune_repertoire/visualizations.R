@@ -114,6 +114,10 @@ output$ir_visualizations_UI <- renderUI({
       value = "Clonal UMAP"
       # Drawn by the shared cell-view host in UI.R, grouped or not.
     ),
+    "Assignments" = tabPanel("Assignments",
+      uiOutput("ir_explicit_summary"),
+      tags$p("Counts use all eligible cells. Selected counts follow Linked views. Exact matches do not establish lineage."),
+      DT::DTOutput("ir_explicit_table")),
     "Abundance" = ir_tab_panel("Abundance"),
     "Diversity" = ir_tab_panel("Diversity"),
     "Homeostasis" = ir_tab_panel("Homeostasis"),
@@ -791,9 +795,13 @@ observe(
     group_labels <- display_values$group_labels
     point_border <- display_values$draw_border
     keep_square <- display_values$keep_square
-    clone_call <- "gene"
+    clone_call <- if (exists("ir_call", mode = "function")) ir_call() else "gene"
     show_all <- isTRUE(show_all)
     cells <- ir_umap_cells_to_show()
+    if (isTRUE(input$ir_linked_only)) {
+      selected <- ir_explicit_selection()
+      if (length(selected)) cells <- if (is.null(cells)) selected else intersect(cells, selected)
+    }
     appearance <- current_scatter_defaults()
     point_size <- isolate(appearance$point_size)
     alpha <- isolate(appearance$point_opacity)
@@ -801,6 +809,7 @@ observe(
     identity <- tryCatch(viewerDatasetIdentity(), error = function(e) list())
     request_signature <- list(
       render_request = render_request,
+      clone_call = clone_call,
       dataset_fingerprint = as.character(identity$fingerprint %||% ""),
       cell_order_fingerprint = as.character(identity$order_fingerprint %||% ""),
       receptor = as.character(receptor),
@@ -816,7 +825,7 @@ observe(
     ## same pixels, legend and hover, 5.1 MB less over the websocket). A file
     ## the browser could not read draws the frame from R; the option
     ## cerebro.viewer.ir_clonal_frame_resource = FALSE always does.
-    pack_frame <- !isFALSE(getOption(
+    pack_frame <- identical(clone_call, "gene") && !isFALSE(getOption(
       "cerebro.viewer.ir_clonal_frame_resource",
       TRUE
     ))
@@ -1011,6 +1020,7 @@ observe(
     data_key <- c(
       list(dataset_context = dataset_context),
       request_signature[c(
+        "clone_call",
         "dataset_fingerprint",
         "cell_order_fingerprint",
         "receptor",
@@ -1041,6 +1051,7 @@ observe(
         viewerProcessDatasetKey(data_set())
       },
       request_signature[c(
+        "clone_call",
         "dataset_fingerprint",
         "cell_order_fingerprint",
         "receptor",
@@ -1104,6 +1115,10 @@ observe(
         flat_barcodes,
         rep(seq_along(key_lengths), key_lengths)
       ))
+      # Preserve one-element traces as arrays across JSON auto-unboxing.
+      barcodes_by_trace <- lapply(barcodes_by_trace, function(ids) {
+        if (length(ids) == 1L) I(ids) else ids
+      })
       list(selection_key = barcodes_by_trace, hover = hover)
     }
 
@@ -2426,10 +2441,14 @@ ir_define_with_tab("Clone Sharing", function() {
     req(pars$chain, unit)
     encoded <- ir_encoded()
     req(!is.null(encoded))
+    col <- ir_clonecall_col(ir_call())
+    ids <- encoded$clones[[col]][[pars$chain]]
+    ids[ids %in% encoded$blank[[col]]] <- NA_integer_
+    encoded$sharing <- stats::setNames(list(ids), pars$chain)
     fig <- ir_render_ggplotly(
       ir_build_sharing_plot(
         encoded,
-        specific_chain(),
+        pars$chain,
         unit,
         pars$groupBy,
         ir_cell_metadata()

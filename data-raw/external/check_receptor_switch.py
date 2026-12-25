@@ -31,6 +31,7 @@ with sync_playwright() as pw:
     assert picker.input_value() == "2"
     page.screenshot(path=out / "switched.png")
     page.locator("a[data-value=immune_repertoire]").click()
+    page.locator('#ir_tabs a[data-value="Assignments"]').click()
     page.locator("#ir_explicit_table tbody tr").first.filter(has_text="CASRASNEQFF").wait_for()
     page.screenshot(path=out / "repertoire.png")
     with page.expect_download() as downloaded:

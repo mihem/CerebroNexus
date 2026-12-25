@@ -14,8 +14,17 @@ tab_immune_repertoire <- tabItem(
     "ir_visualizations_info",
     "Explore clonotype abundance, diversity, overlap, and clonal structure."
   ),
-  uiOutput("ir_explicit_groups"),
-  conditionalPanel(condition = "!output.ir_has_explicit_groups",
+  tags$style(HTML("
+    .ir-linked-summary,#ir_explicit_summary {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    #ir_explicit_groups {display:block;flex:1 0 100%;width:100%;order:99}
+    .ir-linked-summary {padding:6px 0;font-size:12px;border-top:1px solid #eee9df}
+    .ir-linked-summary .form-group {margin:0}
+    .ir-linked-meta {flex:1;min-width:180px}
+    #ir_linked_count {color:#925309}
+    #ir_explicit_summary {margin:10px 0}
+    #ir_explicit_summary div {padding:10px 14px;background:#fff3df;color:#714212;border-radius:8px;font-size:12px}
+    #ir_explicit_summary strong {display:block;font-size:17px}
+  ")),
   fluidRow(
     class = "cerebro-viz-row cerebro-viz-top-layout",
     column(
@@ -52,6 +61,7 @@ tab_immune_repertoire <- tabItem(
           ),
           `data-cerebro-drawer-sticky-in-page` = ""
         ),
+        uiOutput("ir_explicit_groups"),
         uiOutput("ir_selection_status_UI")
       )
     ),
@@ -67,4 +77,4 @@ tab_immune_repertoire <- tabItem(
       )
     )
   )
-))
+)

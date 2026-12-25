@@ -145,7 +145,7 @@ cv_group_colors <- function(group_name, levels) {
 ## disagreed about which cells share a clone, and the stricter column split
 ## clones the other page reported as one. `receptor` defaults to whichever class
 ## the Clonal UMAP would offer first, so the default views match.
-cv_clone_per_cell <- function(ir, cells, receptor = NULL) {
+cv_clone_per_cell <- function(ir, cells, receptor = NULL, clone_col = cerebro_clonecall_col()) {
   if (is.null(ir) || !length(ir)) {
     return(NULL)
   }
@@ -153,7 +153,6 @@ cv_clone_per_cell <- function(ir, cells, receptor = NULL) {
   if (is.null(receptor)) {
     receptor <- if (length(present)) present[1] else "TCR"
   }
-  clone_col <- cerebro_clonecall_col()
   rows <- do.call(
     rbind,
     lapply(ir, function(df) {
@@ -164,7 +163,7 @@ cv_clone_per_cell <- function(ir, cells, receptor = NULL) {
       ) {
         return(NULL)
       }
-      keep <- cerebro_rows_in_receptor(df, receptor, clone_col)
+      keep <- cerebro_rows_in_receptor(df, receptor, "CTgene")
       df <- df[keep, , drop = FALSE]
       if (!nrow(df)) {
         return(NULL)
@@ -1816,14 +1815,70 @@ cv_explicit_clone <- function(md, plan, cells, n, sparse) {
   if (!field %in% names(md)) stop("Missing receptor group metadata")
   if (!length(cells)) return(NULL)
   idx <- if (is.numeric(cells)) cells else match(cells, md$cell_barcode)
-  seqs <- as.character(md[[field]][idx])
-  keep <- which(!is.na(seqs) & nzchar(seqs))
+  seqs <- md[[field]]
+  if (!identical(idx, seq_len(nrow(md)))) seqs <- seqs[idx]
+  keep <- which(!is.na(seqs))
+  values <- as.character(seqs[keep])
+  if (any(!nzchar(values))) {
+    keep <- keep[nzchar(values)]
+    values <- values[nzchar(values)]
+  }
   if (!length(keep)) {
     return(NULL)
   }
-  out <- cv_build_clone_rows(seqs[keep], rep(NA_character_,length(keep)), plan$receptor, keep, n, sparse)
+  out <- cv_build_clone_rows(values, rep(NA_character_,length(keep)), plan$receptor, keep, n, sparse)
   out$space$label <- paste0("Clonal expansion (",plan$label,")")
   out$group$levels[1] <- "Unassigned"
+  out
+}
+
+# Version 2 has canonical cell indices and dictionaries for both-chain calls.
+# Older packs and packs without a verified dictionary take the raw path.
+cv_native_index <- function(pack, plan, n) {
+  if (!viewerPackCanonical(pack) || !isTRUE(pack$manifest$n_cells == n)) {
+    return(NULL)
+  }
+  if (identical(plan$call, "gene")) {
+    return(viewerPackImmuneIndex(pack, plan$receptor))
+  }
+  enc <- viewerPackImmuneEncoded(pack, 2L)
+  col <- plan$definition$fields
+  code <- enc$clones[[col]]$both
+  if (!length(code)) return(NULL)
+  bit <- if (plan$receptor == "TCR") 1L else 2L
+  rows <- which(!is.na(enc$cell) & !is.na(code) &
+    !code %in% enc$blank[[col]] & bitwAnd(enc$receptor, bit) > 0L)
+  rows <- rows[!duplicated(enc$cell[rows])]
+  rows <- rows[order(enc$cell[rows], method = "radix")]
+  lookup <- function(field) {
+    ids <- enc$clones[[field]]$both[rows]
+    keys <- unique(ids[!is.na(ids)])
+    if (!length(keys)) return(rep(NA_character_, length(rows)))
+    labels <- viewerPackImmuneCloneNames(pack, field, "both", keys, enc$name_blocks)
+    if (length(labels) == length(keys)) labels[match(ids, keys)]
+  }
+  clone <- lookup(col)
+  aa <- if (col == "CTaa") clone else lookup("CTaa")
+  if (is.null(clone) || is.null(aa)) return(NULL)
+  list(clone = clone, ctaa = aa, receptor = plan$receptor, cell_index = enc$cell[rows])
+}
+
+cv_native_clone <- function(crb, plan, n) {
+  pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
+  idx <- cv_native_index(pack, plan, n)
+  if (!is.null(idx)) {
+    out <- cv_build_clone_rows(idx$clone, idx$ctaa, idx$receptor, idx$cell_index, n, TRUE)
+    if (!is.null(out)) out$space$label <- paste0("Clonal expansion (", plan$label, ")")
+    return(out)
+  }
+  cells <- crb$getMetaData()$cell_barcode
+  stopifnot(length(cells) == n)
+  cp <- cv_clone_per_cell(crb$getImmuneRepertoire(), cells, plan$receptor,
+                          plan$definition$fields)
+  keep <- which(!is.na(cp$clone) & nzchar(cp$clone))
+  if (!length(keep)) return(NULL)
+  out <- cv_build_clone_rows(cp$clone[keep], cp$ctaa[keep], cp$receptor, keep, n, TRUE)
+  out$space$label <- paste0("Clonal expansion (", plan$label, ")")
   out
 }
 
@@ -2481,7 +2536,9 @@ cv_build_compact_supplement <- function(
     # Explicit assignments live in the frame itself. Reading H5 barcodes
     # here would hydrate every projection just to index rows by position.
     plan <- if (is.null(receptor_plan)) cv_receptor_plan(crb) else receptor_plan
-    if (!is.null(plan) && plan$field %in% names(first_frame$meta_data)) {
+    if (isTRUE(plan$native)) {
+      cv_native_clone(crb, plan, primary$n)
+    } else if (!is.null(plan) && plan$field %in% names(first_frame$meta_data)) {
       cv_explicit_clone(
         first_frame$meta_data, plan, seq_len(primary$n), primary$n, TRUE
       )
@@ -2550,7 +2607,9 @@ cv_build_progressive_supplement <- function(
     metadata$fields <- c(metadata$fields, trekker$fields)
   }
   clone <- if (isTRUE(include_clone)) {
-    if (is.null(receptor_plan)) {
+    if (isTRUE(receptor_plan$native)) {
+      cv_native_clone(crb, receptor_plan, nrow(md))
+    } else if (is.null(receptor_plan)) {
       cv_build_clone(crb, cells, nrow(md), sparse = TRUE)
     } else {
       cv_explicit_clone(md, receptor_plan, seq_len(nrow(md)), nrow(md), TRUE)

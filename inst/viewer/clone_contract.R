@@ -147,3 +147,34 @@ cerebro_rows_in_receptor <- function(df, receptor, clone_col) {
     lapply(keep, function(ch) grepl(ch, ref, fixed = TRUE))
   )
 }
+
+# A file-backed repertoire advertises its columns without opening the sidecar.
+# Older sidecars retain the native clone-call controls until first use.
+cerebro_native_definitions <- function(ds) {
+  fields <- c(gene = "CTgene", aa = "CTaa", nt = "CTnt", strict = "CTstrict")
+  labels <- c(gene = "V/J genes", aa = "CDR3 amino acid", nt = "CDR3 nucleotide",
+              strict = "Genes + nucleotide")
+  backend <- ds$immune_repertoire_backend
+  if (length(backend)) {
+    available <- ds$getParameters()[["repertoire_clone_fields"]]
+    if (is.null(available)) available <- unname(fields)
+    chains <- backend$chains
+    family <- if (any(chains %in% CEREBRO_TCR_CHAINS)) "TCR" else "BCR"
+  } else {
+    tables <- ds$immune_repertoire
+    if (!length(tables)) return(list(NULL))
+    family <- cerebro_receptors_present(tables)[1L]
+    available <- fields[vapply(fields, function(field) {
+      any(vapply(tables, function(x) {
+        v <- x[[field]]
+        length(v) > 0L && any(!is.na(v) & nzchar(v))
+      }, logical(1)))
+    }, logical(1))]
+  }
+  calls <- names(fields)[fields %in% available]
+  if (!length(calls) || is.na(family)) return(list(NULL))
+  lapply(calls, function(call) list(
+    native = TRUE, call = call, receptor = family, label = labels[[call]],
+    definition = list(fields = fields[[call]], scope = character(), productive_only = FALSE)
+  ))
+}

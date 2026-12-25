@@ -856,12 +856,13 @@ viewerPackImmuneCloneNames <- function(pack, column, chain, ids, blocks) {
   out <- character(length(ids))
   con <- file(asset$file, "rb")
   on.exit(close(con))
-  for (b in unique(block)) {
+  # Partition once instead of rescanning every requested ID per dictionary block.
+  for (hit in split(seq_along(block), block)) {
+    b <- block[hit[[1L]]]
     seek(con, offsets[[b]])
     values <- qs2::qs_deserialize(
       readBin(con, "raw", offsets[[b + 1L]] - offsets[[b]])
     )
-    hit <- block == b
     out[hit] <- values[(ids[hit] - 1L) %% size + 1L]
   }
   out

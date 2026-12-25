@@ -48,7 +48,11 @@ Open the RDS in Builder. Check the mapped keys, eligible cells, excluded rows an
 
 ## Interpret and migrate
 
-A project created with attachReceptorGroups has a single fixed definition. A Builder mapping with two chains stores switchable alternatives. Existing single-definition builds still open. Rebuild from source to add alternatives. The exact-group summary takes precedence on the Immune repertoire page if an explicit definition is attached. Retain the original artifact to use legacy analyses. The legacy Slide-tags preview flag is read for Linked views only. Rebuild that demo for the new summary.
+A project created with attachReceptorGroups has a single fixed definition. A Builder mapping with two chains stores switchable alternatives. Existing single-definition builds still open. Rebuild from source to add alternatives. When an explicit definition is attached it supplies the groups for the shared Immune repertoire page. The legacy Slide-tags preview flag still works in Linked views. Rebuild that demo to register its receptor definitions.
+
+The page offers Clonal projection when coordinates are available, Abundance, Diversity, Homeostasis and Assignments. Clone Sharing needs grouping units. Explicit mappings pool eligible cells for summaries and retain any scope in the group keys. A compartment label does not create independent samples. Native repertoire tables can also support sample comparisons and BCR analyses. The Builder can restrict the analyses shown.
+
+Changing **Receptor definition** in either page preserves the Linked views cohort. **Show Linked views selection only** limits points in Clonal projection while retaining expansion sizes from the full population. A local brush in Clonal projection is independent. Use **Assignments** for the selected counts and group comparisons.
 
 Open Linked views, select cells and switch to Immune repertoire. Sizes refer to all eligible cells. Selected counts refer to the current selection. Shannon entropy uses natural logarithms. Jaccard compares distinct groups in the selection and its disjoint complement. Empty comparisons are undefined. Download cell assignments to recover membership, selected status, definition and denominators. A saved definition is restored only if the target offers an exact match. Legacy files without a definition cannot establish equivalence.
 
@@ -89,6 +93,10 @@ Freeze a copy of the pre-change source outside the candidate tree. Both trees mu
     python data-raw/external/check_receptor_perf.py ROOT BEFORE mapped --same-pack --cache
 
 ROOT is the absolute large-examples directory. BEFORE is the frozen source directory. Use the same R library and Chrome installation throughout. Four paired rounds alternate AB and BA. Each process starts with the default demo, selects the identical Ren file and opens Linked views. Start includes launching R, loading source, the default demo and switching. Switch starts at Enter. Both stop at the visible canvas with the expected point count. Ranking, first JSON download, two definition changes and a reload in the same process have separate timers. Peak R working set precedes reload. No OS file cache is flushed. The script compares the exact second selection across processes and both definition changes. Keep the outputs local because the JSON files contain cell IDs.
+
+Use --assignments instead of --cache to include a visit to Immune repertoire after the two switches. The timer includes navigating to Assignments on unified builds. Older builds open the table directly. The timer stops once the first table cell and the expected eligible count for the Ren fixture are visible. The second peak includes this visit. A compatible baseline for this comparison is 36e7f8787.
+
+Use --brush-only instead of --cache for six consecutive pairs of large and small selections per process. Report the first pair separately. The probe checks counts after each gesture. It does not collect identifiers in this mode. The full same-Pack run checks exported membership.
 
 Use --profile instead of --cache to sample the BEFORE tree separately. Pass the current checkout as BEFORE for a candidate profile. Exclude instrumented runs from timing results. The compact path uses the canonical first frame only when the Pack and primary agree. Small indexed exports verify the entire name buffer against the thin CRB cell-order hash before reading the requested strings. Unavailable or inconsistent resources use the normal metadata path. Imports and expression validation retain their original checks.
 

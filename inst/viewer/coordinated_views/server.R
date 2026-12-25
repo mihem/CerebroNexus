@@ -445,7 +445,9 @@ observeEvent(
 cv_prepare_progressive_supplement <- function(primary, primary_n, modalities) {
   started <- proc.time()[["elapsed"]]
   wants_clone <- "all" %in% modalities || "clone" %in% modalities
-  clone_spec <- if (wants_clone) {
+  selected_plan <- if (wants_clone) isolate(active_receptor_plan())
+  if (identical(selected_plan$call, "gene")) selected_plan <- NULL
+  clone_spec <- if (wants_clone && is.null(selected_plan)) {
     cv_async_clone_spec(data_set(), primary)
   } else {
     NULL
@@ -468,7 +470,7 @@ cv_prepare_progressive_supplement <- function(primary, primary_n, modalities) {
         viewerProjectionFirstFrameCache(),
         include_clone = wants_clone && is.null(clone_spec),
         projection_resources = projection_resources,
-        receptor_plan = isolate(active_receptor_plan()),
+        receptor_plan = selected_plan,
         spatial_cache = cv_spatial_cache
       )
       if (is.null(value)) {
@@ -476,7 +478,7 @@ cv_prepare_progressive_supplement <- function(primary, primary_n, modalities) {
           data_set(),
           primary,
           include_clone = wants_clone && is.null(clone_spec),
-          receptor_plan = isolate(active_receptor_plan()),
+          receptor_plan = selected_plan,
           projection_resources = projection_resources
         )
       }
@@ -2120,23 +2122,27 @@ cv_switch_receptor <- function(i) {
   dataset <- data_set()
   frame <- attr(dataset, "cerebro_projection_first_frame", exact = TRUE)
   pack <- attr(dataset, "cerebro_viewer_pack", exact = TRUE)
-  md <- if (
-    viewerPackCanonical(pack) &&
-      isTRUE(nzchar(source$canonical_order_id %||% "", keepNA = TRUE)) &&
-      identical(
-        pack$manifest$cell_order_fingerprint,
-        source$canonical_order_id
-      ) &&
-      is.data.frame(frame$meta_data) &&
-      nrow(frame$meta_data) == source$n &&
-      plan$field %in% names(frame$meta_data)
-  ) {
-    frame$meta_data
+  clone <- if (isTRUE(plan$native)) {
+    cv_native_clone(dataset, plan, source$n)
   } else {
-    dataset$getMetaData()
+    md <- if (
+      viewerPackCanonical(pack) &&
+        isTRUE(nzchar(source$canonical_order_id %||% "", keepNA = TRUE)) &&
+        identical(
+          pack$manifest$cell_order_fingerprint,
+          source$canonical_order_id
+        ) &&
+        is.data.frame(frame$meta_data) &&
+        nrow(frame$meta_data) == source$n &&
+        plan$field %in% names(frame$meta_data)
+    ) {
+      frame$meta_data
+    } else {
+      dataset$getMetaData()
+    }
+    req(nrow(md) == source$n)
+    cv_explicit_clone(md, plan, seq_len(nrow(md)), nrow(md), TRUE)
   }
-  req(nrow(md) == source$n)
-  clone <- cv_explicit_clone(md, plan, seq_len(nrow(md)), nrow(md), TRUE)
   req(!is.null(clone))
   msg <- cv_supplement(
     source,

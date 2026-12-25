@@ -610,7 +610,13 @@ server <- function(input, output, session) {
   source(cerebro_root_path("viewer/clone_contract.R"), local = TRUE)
   receptor_choices <- reactive({
     params <- data_set()$getParameters()
-    params[["receptor_group_options"]] %||% list(params[["receptor_group_plan"]])
+    if (!is.null(params[["receptor_group_plan"]])) {
+      params[["receptor_group_options"]] %||% list(params[["receptor_group_plan"]])
+    } else if (!is.null(params[["linked_trb_aa"]])) {
+      list(NULL)
+    } else {
+      cerebro_native_definitions(data_set())
+    }
   })
   receptor_choice <- reactiveVal(1L)
   observeEvent(viewer_loaded_dataset_context(), {
