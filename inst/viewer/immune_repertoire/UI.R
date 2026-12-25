@@ -14,6 +14,8 @@ tab_immune_repertoire <- tabItem(
     "ir_visualizations_info",
     "Explore clonotype abundance, diversity, overlap, and clonal structure."
   ),
+  uiOutput("ir_explicit_groups"),
+  conditionalPanel(condition = "!output.ir_has_explicit_groups",
   fluidRow(
     class = "cerebro-viz-row cerebro-viz-top-layout",
     column(
@@ -65,4 +67,4 @@ tab_immune_repertoire <- tabItem(
       )
     )
   )
-)
+))

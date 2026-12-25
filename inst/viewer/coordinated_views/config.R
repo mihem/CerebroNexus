@@ -401,7 +401,8 @@ cv_config_timestamp <- function(value) {
   value
 }
 
-cv_config_dataset <- function(value, cells, fingerprint, mismatch_message) {
+cv_config_dataset <- function(value, cells, fingerprint, mismatch_message,
+                              population = NULL) {
   value <- cv_config_record(
     value,
     c("cell_count", "cell_fingerprint"),
@@ -421,7 +422,7 @@ cv_config_dataset <- function(value, cells, fingerprint, mismatch_message) {
     cv_config_string(fingerprint, "$.dataset.cell_fingerprint", 80L)
   }
   if (
-    dataset$cell_count != length(cells) ||
+    dataset$cell_count != (if (is.null(population)) length(cells) else population) ||
       !identical(dataset$cell_fingerprint, expected)
   ) {
     cv_config_abort("dataset_mismatch", mismatch_message)
@@ -586,7 +587,7 @@ cv_config_normalize_backgrounds <- function(value, path) {
   )
 }
 
-cv_config_normalize <- function(config, cells, fingerprint = NULL) {
+cv_config_normalize <- function(config, cells, fingerprint = NULL, population = NULL) {
   cv_config_check_node_limit(config)
   cells <- enc2utf8(as.character(cells))
   config <- cv_config_record(
@@ -614,7 +615,8 @@ cv_config_normalize <- function(config, cells, fingerprint = NULL) {
     config$dataset,
     cells,
     fingerprint,
-    "This configuration belongs to a different cell population."
+    "This configuration belongs to a different cell population.",
+    population = population
   )
 
   selection <- cv_config_record(
@@ -1278,7 +1280,9 @@ cv_config_prepare <- function(
   config,
   cells,
   fingerprint = NULL,
-  now = Sys.time()
+  now = Sys.time(),
+  receptor_plan = NULL,
+  population = NULL
 ) {
   if (!is.list(config)) {
     cv_config_abort("invalid_type", "The configuration must be an object.")
@@ -1305,13 +1309,16 @@ cv_config_prepare <- function(
       expected_fingerprint
     )
   } else {
-    normalized <- cv_config_normalize(config, cells, fingerprint)
+    normalized <- cv_config_normalize(config, cells, fingerprint, population)
   }
   document <- cv_config_json_document(normalized)
+  if (!specialist && !is.null(receptor_plan)) {
+    document$receptor_definition <- as.character(jsonlite::toJSON(receptor_plan, auto_unbox = TRUE))
+  }
   list(config = normalized, json = cv_config_encode_document(document))
 }
 
-cv_config_decode <- function(text, cells, fingerprint = NULL) {
+cv_config_decode <- function(text, cells, fingerprint = NULL, receptor_plan = NULL) {
   cv_config_check_json_size(text)
   value <- tryCatch(
     jsonlite::fromJSON(text, simplifyVector = FALSE),
@@ -1321,6 +1328,13 @@ cv_config_decode <- function(text, cells, fingerprint = NULL) {
   )
   if (identical(value$schema, CV_SPECIALIST_CONFIG_SCHEMA)) {
     return(cv_specialist_normalize(value, cells, fingerprint))
+  }
+  if (!is.null(value$receptor_definition)) {
+    expected <- as.character(jsonlite::toJSON(receptor_plan, auto_unbox = TRUE))
+    if (!identical(value$receptor_definition, expected)) {
+      cv_config_abort("receptor_mismatch", "The saved receptor definition differs from this dataset.")
+    }
+    value$receptor_definition <- NULL
   }
   cv_config_check_json_array_shapes(value)
   cv_config_normalize(value, cells, fingerprint)
@@ -1341,6 +1355,7 @@ cv_config_safe_message <- function(error) {
     invalid_file = "Choose one JSON file.",
     unsupported_schema = "This is not a supported saved view.",
     unsupported_version = "This configuration version is not supported.",
+    receptor_mismatch = "The saved receptor definition differs from this dataset.",
     dataset_mismatch = "This configuration belongs to a different cell population.",
     missing_cell = "The configuration selects cells that are not in this data set.",
     missing_gene = "The configuration uses a gene that is unavailable here.",

@@ -370,6 +370,7 @@ ir_bindCache <- function(x, ..., cache = "app") {
 }
 
 for (module_file in c(
+  "explicit_groups.R",
   "param_spec.R",
   "encode.R",
   "encoding_cache.R",

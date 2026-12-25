@@ -608,6 +608,20 @@ server <- function(input, output, session) {
     }
   })
   source(cerebro_root_path("viewer/clone_contract.R"), local = TRUE)
+  receptor_choices <- reactive({
+    params <- data_set()$getParameters()
+    params[["receptor_group_options"]] %||% list(params[["receptor_group_plan"]])
+  })
+  receptor_choice <- reactiveVal(1L)
+  observeEvent(viewer_loaded_dataset_context(), {
+    receptor_choice(1L)
+  }, priority = 100)
+  active_receptor_plan <- reactive({
+    plans <- receptor_choices()
+    i <- receptor_choice()
+    if (i > length(plans)) i <- 1L
+    plans[[i]]
+  })
 
   ##--------------------------------------------------------------------------##
   ## Central parameters.
@@ -2511,14 +2525,25 @@ server <- function(input, output, session) {
     )
   })
 
-  cv_saved_view_dataset <- reactive({
-    cells <- cv_saved_view_cells()
+  cv_saved_view_dataset <- function(config = NULL) {
+    identity <- viewerDatasetIdentity()
+    context <- viewer_loaded_dataset_context()
+    # Only an outbound indexed selection can use a subset for membership.
+    # Incoming portable files always validate against the complete population.
+    selected <- NULL
+    if (is.list(config) && identical(config$schema, CV_CONFIG_SCHEMA) &&
+        is.list(config$selection) && !is.null(config$selection$indices)) {
+      selected <- cv_indexed_export_cells(
+        data_set(), config$selection$indices, identity$cell_count
+      )
+    }
     list(
-      cells = cells,
-      fingerprint = viewerDatasetIdentity()$fingerprint,
-      dataset_context = viewer_loaded_dataset_context()
+      cells = if (is.null(selected)) cv_saved_view_cells() else selected,
+      population = if (!is.null(selected)) identity$cell_count,
+      fingerprint = identity$fingerprint,
+      dataset_context = context
     )
-  })
+  }
 
   ## Group levels scan every cell; resolve them once per dataset rather than on
   ## every page switch that republishes the catalogs below.
@@ -2860,7 +2885,7 @@ server <- function(input, output, session) {
       if (length(chains)) {
         return(any(chains %in% c("TRA", "TRB")))
       }
-      if (!summary$available) {
+      if (!summary$available || isTRUE(summary$exact_only)) {
         return(FALSE)
       }
       tryCatch(

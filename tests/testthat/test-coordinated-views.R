@@ -945,6 +945,36 @@ test_that("primary bundle can build canonical group codes externally", {
   expect_identical(as.integer(fallback$groups$cell_type$values), c(1L, 0L, 1L))
 })
 
+test_that("indexed exports check all rows before resolving sparse UTF-8 IDs", {
+  skip_if_not_installed("digest", minimum_version = "0.6.39")
+  env <- new.env(parent = cv_env)
+  sys.source(viewer_test_path("core", "crb_contract.R"), env)
+  sys.source(bundle_file, env)
+  ids <- paste0(intToUtf8(233L), seq_len(20))
+  schema <- list(n_cells = 20L, cell_names_hash = env$.runtimeCellNamesHash(ids))
+  dataset <- structure(list(crb_schema = schema),
+                       cerebro_viewer_pack = list(cell_count = 20L))
+  env$viewerCellNamesEntry <- function(pack) TRUE
+  env$viewerCellNamesLayout <- function(pack, entry) {
+    bytes <- writeBin(enc2utf8(ids), raw(), useBytes = TRUE)
+    ends <- which(bytes == as.raw(0))
+    list(bytes = bytes, starts = c(1L, head(ends, -1) + 1L), ends = ends)
+  }
+  resolve <- function(rows) env$cv_indexed_export_cells(dataset, rows, 20L)
+  expect_identical(resolve(c(19L, 0L)), ids[c(20L, 1L)])
+  expect_null(resolve(20L))
+  expect_null(resolve(-1L))
+  expect_null(resolve(1:5))
+  ids[2:3] <- rev(ids[2:3])
+  expect_null(resolve(0L))
+  ids[2] <- ids[3]
+  expect_null(resolve(0L))
+  ids <- ids[-1L]
+  expect_null(resolve(0L))
+  env$viewerCellNamesEntry <- function(pack) NULL
+  expect_null(resolve(0L))
+})
+
 test_that("saved-view startup identity does not materialize cell names", {
   shiny::testServer(
     function(input, output, session) {
@@ -1899,6 +1929,24 @@ test_that("compact supplement avoids full CRB hydration", {
   expect_identical(immune_index_calls, 1L)
   expect_null(metadata_only$clone)
   expect_false("clone_expansion" %in% names(metadata_only$groups))
+
+  explicit <- crb
+  plan <- list(version = 1L, field = "receptor_group", receptor = "TCR",
+               label = "TRB CDR3 AA")
+  explicit$getParameters <- function() list(receptor_group_plan = plan)
+  metadata$receptor_group <- factor(c("B", NA, "A", "B"))
+  frame <- list(meta_data = metadata, projections = list(tsne = projection))
+  compact <- cv_env$cv_build_compact_supplement(explicit, primary, frame)
+  hydrated <- explicit
+  hydrated$getMetaData <- function() data.frame(cell_barcode = letters[1:4], metadata)
+  reference <- cv_env$cv_build_clone(hydrated, letters[1:4], 4L, sparse = TRUE)
+  expect_identical(compact$clone, reference$bundle)
+  expect_identical(compact$groups$clone_expansion, reference$group)
+  stale <- primary
+  stale$canonical_order_id <- "wrong"
+  expect_null(cv_env$cv_build_compact_supplement(explicit, stale, frame))
+  frame$meta_data <- metadata[-1, ]
+  expect_null(cv_env$cv_build_compact_supplement(explicit, primary, frame))
   expect_length(metadata_only$spaces, 0L)
 })
 
@@ -3104,7 +3152,7 @@ test_that("a declared beta amino-acid field maps clone IDs by barcode in both pa
     TRB = c("CAS_A", NA, "CAS_A", "CAS_B")
   )
   crb <- list(getMetaData = function() md, getParameters = function() list())
-  expect_null(cv_env$cv_trb_field(crb))
+  expect_null(cv_env$cv_receptor_plan(crb))
   crb$getParameters <- function() list(linked_trb_aa = "TRB")
   sparse <- cv_env$cv_build_clone(crb, 1:4, 4L, TRUE)
   expect_equal(as.integer(sparse$bundle$index), c(0L, 2L, 3L))
@@ -3113,6 +3161,23 @@ test_that("a declared beta amino-acid field maps clone IDs by barcode in both pa
   expect_equal(as.integer(sparse$bundle$size), c(2L, 1L))
   dense <- cv_env$cv_build_clone(crb, c("b4", "b3", "b1", "b2"), 4L)
   expect_equal(as.integer(dense$bundle$id), c(1L, 0L, 0L, -1L))
-  expect_null(cv_env$cv_trb_clone(md, "absent", 1:4, 4L, TRUE))
-  expect_null(cv_env$cv_trb_clone(md, "TRB", "b2", 1L, FALSE))
+  expect_error(cv_env$cv_explicit_clone(md, list(field="absent"), 1:4, 4L, TRUE), "Missing")
+  expect_null(cv_env$cv_explicit_clone(md, cv_env$cv_receptor_plan(crb), "b2", 1L, FALSE))
+})
+
+test_that("a large supplement can be fetched once, only for the current frame", {
+  slots <- new.env()
+  session <- list(registerDataObj = function(name, data, filterFunc) {
+    slots$read <- function(query) filterFunc(data, list(QUERY_STRING = query))
+    "session/dataobj/linked-supplement?w=1"
+  })
+  bytes <- as.raw(c(0, 255, 1))
+  url <- cv_env$cv_supplement_url(session, bytes, 2L)
+  expect_match(url, "&frame=2$", fixed = FALSE)
+  expect_identical(slots$read("frame=1")$status, 404L)
+  expect_identical(slots$read("w=1")$status, 404L)
+  response <- slots$read("w=1&frame=2")
+  expect_identical(response$content, bytes)
+  expect_identical(response$headers[["Cache-Control"]], "private, no-store")
+  expect_identical(slots$read("frame=2")$status, 404L)
 })

@@ -15533,7 +15533,9 @@
         var hadSpatial = !!spatialTemplate;
         var merged = mergeSupplementAttrs(Object.assign({}, D, {
           projections: Object.assign({}, D.projections, extra.projections),
-          spaces: (D.spaces || []).concat(extra.spaces || []),
+          spaces: (D.spaces || []).filter(function (space) {
+            return !extra.clone || space.id !== 'clone';
+          }).concat(extra.spaces || []),
           clone: extra.clone || D.clone,
           trekker: extra.trekker || D.trekker,
           progressive: extra.progressive_complete === false
@@ -16780,6 +16782,7 @@
         dataset_id: D.dataset_id,
         dataset_fingerprint: fingerprint,
         progressive_token: D.progressive_token,
+        binary_fetch: typeof window.fetch === 'function' && typeof AbortController === 'function',
         modalities: requestedModalities(),
         nonce: Date.now()
       }, { priority: 'event' });
@@ -16976,6 +16979,24 @@
     Shiny.addCustomMessageHandler('coordviews_binary', onBinaryData);
     Shiny.addCustomMessageHandler('coordviews_attribute', onBinaryAttribute);
     Shiny.addCustomMessageHandler('coordviews_supplement', onBinarySupplement);
+    // Keep large secondary frames off the ordered Shiny socket so that
+    // input, status and selection messages can continue during transfer.
+    Shiny.addCustomMessageHandler('coordviews_supplement_url', function (message) {
+      if (!linkedSupplementFresh(message)) return;
+      var controller = new AbortController();
+      var timeout = setTimeout(function () { controller.abort(); }, 30000);
+      fetch(message.url, {credentials: 'same-origin', mode: 'same-origin',
+        cache: 'no-store', signal: controller.signal}).then(function (response) {
+        if (!response.ok) throw new Error('Supplement unavailable');
+        return response.arrayBuffer();
+      }).then(function (buffer) {
+        if (!linkedSupplementFresh(message)) return;
+        if (buffer.byteLength !== message.bytes) throw new Error('Incomplete supplement');
+        onBinarySupplement(buffer);
+      }).catch(function () {
+        if (linkedSupplementFresh(message)) fallbackCurrent();
+      }).finally(function () { clearTimeout(timeout); });
+    });
     Shiny.addCustomMessageHandler('coordviews_clone_details', function (message) {
       if (!D || !D.clone || !message || !datasetMessageFresh(message) ||
           message.dataset_fingerprint !== configFingerprint() ||

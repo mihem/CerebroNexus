@@ -931,6 +931,10 @@ viewerProjectionFirstFrameMetadata <- function() {
 viewerProjectionFirstFrameCoordinates <- function(name) {
   cache <- viewerProjectionFirstFrameCache()
   projection <- cache$projections[[name]]
+  if (!is.null(attr(projection, "viewer_full_dimensions", exact = TRUE)) &&
+      is.function(cache$full_projections)) {
+    return(cache$full_projections()[[name]])
+  }
   # Only the validated thin-CRB reader creates this identity-free cache.
   if (!is.null(projection) && name %in% cache$canonical_projections) {
     return(projection)
@@ -3997,7 +4001,10 @@ read_cerebro_file <- function(file) {
   if (!requireNamespace("qs2", quietly = TRUE)) {
     stop("A qs2 CRB requires the qs2 package.", call. = FALSE)
   }
-  qs2::qs_read(file)
+  # The standalone Viewer sources runtime_shared.R once at startup.
+  # Keep the plain reader available to callers sourcing this file alone.
+  reader <- get0(".runtimeQs2Read", mode = "function")
+  if (is.function(reader)) reader(file) else qs2::qs_read(file)
 }
 
 ##----------------------------------------------------------------------------##
@@ -4153,7 +4160,9 @@ get_or_load_crb <- function(
     message(glue::glue(
       "[{Sys.time()}] CRB cache miss, loading: {basename(path)}"
     ))
-    prototype <- read_cerebro_file(path)
+    launch_reader <- get0("viewerReadLaunch", mode = "function")
+    prototype <- if (is.function(launch_reader)) launch_reader(path)
+    if (is.null(prototype)) prototype <- read_cerebro_file(path)
     .cacheCrbPrototype(path, prototype, cache_identity)
   }
 
@@ -4161,6 +4170,7 @@ get_or_load_crb <- function(
   ## R6 clone() forces delayed fields, which would attach the H5 matrix while
   ## the user was still on Data Info and also mutate the shared prototype.
   obj <- .cloneCachedCrb(prototype)
+  attr(obj, "viewer_launch") <- attr(prototype, "viewer_launch", exact = TRUE)
   obj <- .attachExternalExpression(obj, path, effective_backend)
   obj <- .attachImmuneRepertoireBackend(obj, path)
   obj <- .attachSpatialMoleculeBackend(obj, path)
@@ -4514,10 +4524,36 @@ get_or_load_crb <- function(
   }
   metadata <- obj$meta_data
   projections <- obj$projections
+  index <- attr(obj, "viewer_launch", exact = TRUE)
   .validateThinCrbShape(metadata, projections, schema)
+  # The display frame uses the same three axes as the wire format. Raw
+  # access always restores all axes, including those not rendered.
+  full <- local({
+    restored <- NULL
+    function() {
+      if (is.null(index) || !any(index$dimensions > 3L)) return(projections)
+      if (!is.null(restored)) return(restored)
+      message("Viewer loading full CRB projections: ", basename(crb_path))
+      original <- read_cerebro_file(crb_path)
+      if (!identical(paste0("md5-crb-v1:", unname(tools::md5sum(crb_path))),
+                     index$dataset) || !identical(original$crb_schema, schema) ||
+          !identical(vapply(original$projections, ncol, integer(1)), index$dimensions)) {
+        stop("The CRB changed since the Viewer Pack was opened.")
+      }
+      .validateThinCrbShape(original$meta_data, original$projections, schema)
+      restored <<- original$projections
+      restored
+    }
+  })
+  if (!is.null(index)) {
+    for (name in names(index$dimensions)[index$dimensions > 3L]) {
+      attr(projections[[name]], "viewer_full_dimensions") <- index$dimensions[[name]]
+    }
+  }
   attr(obj, "cerebro_projection_first_frame") <- list(
     meta_data = metadata,
     projections = projections,
+    full_projections = if (!is.null(index) && any(index$dimensions > 3L)) full,
     canonical_projections = schema$projection_rownames,
     aligned_projections = new.env(parent = emptyenv()),
     gene_names = .runtimeH5Names(sidecar, "barcodes")
@@ -4545,7 +4581,18 @@ get_or_load_crb <- function(
   )
   delayedAssign(
     "projections",
-    hydrate()$projections,
+    {
+      hydrated <- hydrate()
+      if (is.null(index) || !any(index$dimensions > 3L)) {
+        hydrated$projections
+      } else {
+        values <- full()
+        for (name in schema$projection_rownames) {
+          attr(values[[name]], "row.names") <- hydrated$meta_data$cell_barcode
+        }
+        values
+      }
+    },
     eval.env = environment(),
     assign.env = obj
   )
@@ -5258,6 +5305,10 @@ viewerImmuneRepertoireSummary <- function(ds) {
       samples = as.character(backend$samples %||% character()),
       chains = as.character(backend$chains %||% character())
     ))
+  }
+  plan <- if (is.function(ds$getParameters)) ds$getParameters()[["receptor_group_plan"]]
+  if (is.list(plan) && identical(plan$version, 1L) && isTRUE(plan$denominator > 0L)) {
+    return(list(available = TRUE, samples = character(), chains = character(), exact_only = !length(ds$immune_repertoire)))
   }
   repertoire <- tryCatch(ds$getImmuneRepertoire(), error = function(e) list())
   list(

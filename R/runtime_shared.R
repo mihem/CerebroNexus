@@ -34,3 +34,8 @@
 .viewerPackSpatialPointSize <- function(coordinates, ...) {
   .runtimeShared()$.viewerPackSpatialPointSize(coordinates, ...)
 }
+
+## Builder source mode loads the implementation directly from runtime_shared.R.
+.runtimeQs2Read <- function(file, read, threads, state) {
+  .runtimeShared()$.runtimeQs2Read(file, read, threads, state)
+}

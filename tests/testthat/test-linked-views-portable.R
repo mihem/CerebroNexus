@@ -60,6 +60,24 @@ test_that("current Linked views state round-trips through the JSON validator", {
     )
   )
 
+  plan <- list(version = 1L, fields = "reported_aa", chains = "TRB")
+  scoped <- helpers$cv_config_prepare(config, cells = cells, receptor_plan = plan)
+  expect_error(helpers$cv_config_decode(scoped$json, cells = cells), "receptor definition")
+  expect_silent(helpers$cv_config_decode(scoped$json, cells = cells, receptor_plan = plan))
+  indexed <- helpers$cv_config_prepare(
+    config, cells = cells[1L], population = 2L,
+    fingerprint = config$dataset$cell_fingerprint
+  )
+  expect_identical(helpers$cv_config_decode(indexed$json, cells)$selection$cells,
+                   cells[1L])
+  expect_error(helpers$cv_config_prepare(
+    config, cells = cells[2L], population = 2L,
+    fingerprint = config$dataset$cell_fingerprint
+  ), "not in this data set")
+  expect_error(helpers$cv_config_prepare(
+    config, cells = cells[1L], population = 3L,
+    fingerprint = config$dataset$cell_fingerprint
+  ), "different cell population")
   prepared <- helpers$cv_config_prepare(config, cells = cells)
   restored <- helpers$cv_config_decode(prepared$json, cells = rev(cells))
 

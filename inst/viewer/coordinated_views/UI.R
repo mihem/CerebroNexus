@@ -307,6 +307,7 @@ tab_coordinated_views <- tabItem(
           tags$label("Background images"),
           tags$select(id = "cv-pick-bg", multiple = "multiple")
         ),
+        uiOutput("cv_receptor_choice", inline = TRUE),
         ## Clonal-panel layout switch. Shown only when the data set carries an
         ## immune axis (a "clone" space). The clone panel's X/Y are abstract, so
         ## unlike UMAP/Spatial it draws labelled axes and can be re-laid-out

@@ -1166,6 +1166,7 @@ render_configure_workbench <- function() {
       } else {
         state$manifest %||% list()
       },
+      receptor_mapping = settings$receptor_mapping,
       immune_source_fact = entry$dataset_profile$content$immune_repertoire %||%
         entry$profile$content$immune_repertoire %||%
         list(),

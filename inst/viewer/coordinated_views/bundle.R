@@ -53,6 +53,40 @@ cv_canonical_metadata <- function(metadata) {
   metadata
 }
 
+# The names file contains the same UTF-8, NUL-terminated bytes used by
+# .runtimeCellNamesHash. Verify all rows without allocating every R string.
+cv_indexed_export_cells <- function(dataset, indices, n) {
+  pack <- attr(dataset, "cerebro_viewer_pack", exact = TRUE)
+  schema <- dataset$crb_schema
+  if (!is.list(schema) || !isTRUE(schema$n_cells == n) ||
+      !isTRUE(pack$cell_count == n) || length(indices) * 4 >= n ||
+      !requireNamespace("digest", quietly = TRUE) ||
+      utils::packageVersion("digest") < "0.6.39") {
+    return(NULL)
+  }
+  tryCatch({
+    entry <- viewerCellNamesEntry(pack)
+    if (is.null(entry)) return(NULL)
+    layout <- viewerCellNamesLayout(pack, entry)
+    if (is.null(layout) || length(layout$ends) != n ||
+        layout$ends[[n]] != length(layout$bytes)) return(NULL)
+    hash <- digest::digest(layout$bytes, algo = "xxh3_128",
+                           serialize = FALSE, seed = 0L)
+    if (!identical(paste0("xxh3-128-cell-order-v1:", hash),
+                   schema$cell_names_hash)) return(NULL)
+    rows <- suppressWarnings(as.integer(indices))
+    if (anyNA(rows) || any(rows < 0L | rows >= n)) return(NULL)
+    if (!length(rows)) return(character())
+    rows <- rows + 1L
+    starts <- layout$starts[rows]
+    positions <- sequence(layout$ends[rows] - starts + 1L, from = starts)
+    ids <- readBin(layout$bytes[positions], "character", n = length(rows))
+    if (length(ids) != length(rows) || anyNA(ids) || any(!nzchar(ids))) return(NULL)
+    if (!isTRUE(layout$ascii)) Encoding(ids) <- "UTF-8"
+    ids
+  }, error = function(e) NULL)
+}
+
 cv_cells_at_indices <- function(cells, indices) {
   if (is.null(indices) || !length(indices)) {
     return(NULL)
@@ -918,7 +952,7 @@ cv_build_projections <- function(
     coordinate <- function(index) {
       if (aligned) pj[, index] else pj[pjidx, index]
     }
-    nd <- as.integer(ncol(pj))
+    nd <- as.integer(attr(pj, "viewer_full_dimensions", exact = TRUE) %||% ncol(pj))
     entry <- list(
       x = I(round(as.numeric(coordinate(1L)), 4)),
       y = I(round(as.numeric(coordinate(2L)), 4)),
@@ -1759,41 +1793,44 @@ cv_defer_clone_details <- function(clone) {
   list(value = clone, details = details)
 }
 
-## Explicit single-chain amino-acid calls for datasets without V/J calls.
-## Never infer the clone definition from a column name or split a sequence
-## on underscores. Cells without a reported beta chain have no clone.
-cv_trb_field <- function(crb) {
-  if (!is.function(crb$getParameters)) {
-    return(NULL)
+## Exact grouping is opt-in. Older preview objects declared just one beta field.
+cv_receptor_plan <- function(crb) {
+  if (!is.function(crb$getParameters)) return(NULL)
+  params <- crb$getParameters()
+  plan <- params[["receptor_group_plan"]]
+  if (!is.null(plan)) {
+    if (!is.list(plan) || !identical(plan$version, 1L) ||
+        !identical(plan$field, "receptor_group") ||
+        !isTRUE(plan$receptor %in% c("TCR","BCR")) ||
+        !is.character(plan$label) || length(plan$label)!=1L)
+      stop("Unsupported receptor group definition")
+    return(plan)
   }
-  field <- crb$getParameters()[["linked_trb_aa"]]
-  if (
-    is.character(field) && length(field) == 1L && !is.na(field) && nzchar(field)
-  ) {
-    field
-  }
+  field <- params[["linked_trb_aa"]]
+  if (is.character(field) && length(field)==1L && !is.na(field) && nzchar(field))
+    list(field=field,label="TCR beta, reported amino acid",receptor="TCR")
 }
 
-cv_trb_clone <- function(md, field, cells, n, sparse) {
-  if (!field %in% names(md) || !length(cells)) {
-    return(NULL)
-  }
+cv_explicit_clone <- function(md, plan, cells, n, sparse) {
+  field <- plan$field
+  if (!field %in% names(md)) stop("Missing receptor group metadata")
+  if (!length(cells)) return(NULL)
   idx <- if (is.numeric(cells)) cells else match(cells, md$cell_barcode)
   seqs <- as.character(md[[field]][idx])
   keep <- which(!is.na(seqs) & nzchar(seqs))
   if (!length(keep)) {
     return(NULL)
   }
-  out <- cv_build_clone_rows(seqs[keep], seqs[keep], "TCR", keep, n, sparse)
-  out$space$label <- "Clonal expansion (TCR beta, amino acid)"
-  out$group$levels[1] <- "No beta call"
+  out <- cv_build_clone_rows(seqs[keep], rep(NA_character_,length(keep)), plan$receptor, keep, n, sparse)
+  out$space$label <- paste0("Clonal expansion (",plan$label,")")
+  out$group$levels[1] <- "Unassigned"
   out
 }
 
 cv_build_clone <- function(crb, cells, n, sparse = FALSE) {
-  field <- cv_trb_field(crb)
+  field <- cv_receptor_plan(crb)
   if (!is.null(field)) {
-    return(cv_trb_clone(crb$getMetaData(), field, cells, n, sparse))
+    return(cv_explicit_clone(crb$getMetaData(), field, cells, n, sparse))
   }
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   receptors <- if (is.list(pack)) {
@@ -1955,7 +1992,7 @@ cv_progressive_modalities <- function(crb, projection_names) {
     ],
     if (
       length(manifest$immune_receptors %||% character()) ||
-        !is.null(cv_trb_field(crb))
+        !is.null(cv_receptor_plan(crb))
     ) {
       "clone"
     }
@@ -2401,7 +2438,8 @@ cv_build_compact_supplement <- function(
   first_frame,
   include_clone = TRUE,
   projection_resources = list(),
-  spatial_cache = NULL
+  spatial_cache = NULL,
+  receptor_plan = NULL
 ) {
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   valid <- is.list(pack) &&
@@ -2439,7 +2477,17 @@ cv_build_compact_supplement <- function(
     spaces[[length(spaces) + 1L]] <- spatial
   }
   clone <- if (isTRUE(include_clone)) {
-    cv_build_clone(crb, seq_len(primary$n), primary$n, sparse = TRUE)
+    # The Pack fingerprint and row count above establish canonical order.
+    # Explicit assignments live in the frame itself. Reading H5 barcodes
+    # here would hydrate every projection just to index rows by position.
+    plan <- if (is.null(receptor_plan)) cv_receptor_plan(crb) else receptor_plan
+    if (!is.null(plan) && plan$field %in% names(first_frame$meta_data)) {
+      cv_explicit_clone(
+        first_frame$meta_data, plan, seq_len(primary$n), primary$n, TRUE
+      )
+    } else {
+      cv_build_clone(crb, seq_len(primary$n), primary$n, sparse = TRUE)
+    }
   } else {
     NULL
   }
@@ -2478,7 +2526,8 @@ cv_build_progressive_supplement <- function(
   crb,
   primary,
   include_clone = TRUE,
-  projection_resources = list()
+  projection_resources = list(),
+  receptor_plan = NULL
 ) {
   md <- cv_canonical_metadata(crb$getMetaData())
   if (is.null(md) || !identical(as.integer(nrow(md)), as.integer(primary$n))) {
@@ -2501,7 +2550,11 @@ cv_build_progressive_supplement <- function(
     metadata$fields <- c(metadata$fields, trekker$fields)
   }
   clone <- if (isTRUE(include_clone)) {
-    cv_build_clone(crb, cells, nrow(md), sparse = TRUE)
+    if (is.null(receptor_plan)) {
+      cv_build_clone(crb, cells, nrow(md), sparse = TRUE)
+    } else {
+      cv_explicit_clone(md, receptor_plan, seq_len(nrow(md)), nrow(md), TRUE)
+    }
   } else {
     NULL
   }
@@ -2592,6 +2645,29 @@ cv_asset_data_uri <- function(asset) {
       fixed = TRUE
     )
   )
+}
+
+# One pending binary frame per session. A late GET must never consume the
+# next frame. The normal wire decoder still validates the dataset and token.
+cv_supplement_response <- function(slot, request) {
+  query <- shiny::parseQueryString(request$QUERY_STRING)
+  headers <- list("Cache-Control" = "private, no-store")
+  if (!identical(query$frame, slot$frame) || is.null(slot$payload)) {
+    return(shiny::httpResponse(404L, "text/plain", "Not found", headers))
+  }
+  bytes <- slot$payload
+  slot$payload <- NULL
+  shiny::httpResponse(200L, "application/octet-stream", bytes, headers)
+}
+
+cv_supplement_url <- function(session, payload, token) {
+  slot <- new.env(parent = emptyenv())
+  slot$frame <- as.character(token)
+  slot$payload <- payload
+  url <- session$registerDataObj(
+    "linked-supplement", slot, cv_supplement_response
+  )
+  paste0(url, if (grepl("?", url, fixed = TRUE)) "&" else "?", "frame=", token)
 }
 
 ## Take the pictures out of a bundle: the browser asks for each by its key once
