@@ -3608,7 +3608,7 @@
     var x = Math.round(frame.x - inset) + 0.5, y = Math.round(frame.y - inset) + 0.5;
     var side = Math.round(frame.size + 2 * inset) - 1;
     c.save();
-    c.strokeStyle = 'rgba(203, 213, 225, 0.6)';
+    c.strokeStyle = 'rgba(145, 137, 119, 0.16)';
     c.lineWidth = 1;
     c.strokeRect(x, y, side, side);
     c.restore();
@@ -5159,12 +5159,10 @@
       '<button type="button" class="cerebro-selection-composition-drag" ' +
       'aria-label="Move composition card; use arrow keys" title="Drag to move">' +
       '<span aria-hidden="true">&#10247;</span></button>' +
-      '<strong>Composition</strong><span>' + fmt(rows.length) + ' / ' + fmt(spec.total) +
+      '<strong title="' + esc(column.name) + '">' + esc(column.name) + '</strong><span>' + fmt(rows.length) + ' / ' + fmt(spec.total) +
       '</span><button type="button" class="cerebro-selection-composition-toggle" ' +
       'aria-label="Collapse or expand the composition card" title="Collapse / expand">' +
-      '</button></div><div class="cerebro-selection-composition-sub">Selected ' +
-      esc(spec.unit || 'cells') + ' · by ' + esc(column.name) +
-      '</div><div class="cerebro-selection-composition-rows">' + rowsHtml + '</div></div>';
+      '</button></div><div class="cerebro-selection-composition-rows">' + rowsHtml + '</div></div>';
   }
   // ---- where the Composition card sits ------------------------------------
   // With several panels the card sits at the bottom left of the panel the
@@ -5223,7 +5221,7 @@
     return slot;
   }
   function renderLinkedComposition() {
-    var groupName = compGroupName(), g = catOf(groupName);
+    var groupName = catOf(colorBy) ? colorBy : compGroupName(), g = catOf(groupName);
     var slot = linkedCompositionSlot(!singleActive && !!(sel && sel.size && g));
     if (!slot) return;
     if (singleActive || !sel || !sel.size || !g) {
@@ -5279,7 +5277,7 @@
     })[0];
     var colored = groups.indexOf(colorVariable) >= 0 ? colorVariable : null;
     var profileName = [spec.main_group, cellType, colored].concat(groups).filter(described)[0];
-    var compositionName = [cellType, colored].concat(groups).filter(described)[0];
+    var compositionName = [colored, cellType].concat(groups).filter(described)[0];
     var names = [profileName, compositionName].filter(Boolean);
     Promise.all(names.map(function (name) {
       return clientColumn(spec, name, view.datasetIdentity);
@@ -5473,15 +5471,13 @@
     });
   }
   // `holder` keeps whether the table is open across rebuilt boxes.
-  function mountSelectionTable(twin, n, columns, table, spec, holder) {
+  function mountSelectionTable(twin, n, columns, table, spec) {
     var formatting = $(table.formatting), highlighting = $(table.highlighting);
     window.CerebroSelectionTable.mount(twin, {
       n: n, columns: columns, fileName: table.file,
       numberFormatting: !formatting || formatting.checked,
       colorHighlighting: !highlighting || highlighting.checked,
-      colors: spec.table_colors,
-      open: !!holder._clientTableOpen,
-      onToggle: function (open) { holder._clientTableOpen = open; }
+      colors: spec.table_colors
     });
   }
   var clientTableSerial = 0;
@@ -5532,7 +5528,7 @@
         columns.push({ name: 'cell_index', kind: 'numeric',
           value: function (i) { return rows[i] + 1; } });
       }
-      mountSelectionTable(twin, rows.length, columns, table, spec, view);
+      mountSelectionTable(twin, rows.length, columns, table, spec);
     }).catch(function () { clientSummaryFailed(id); });
   }
   // Gene expression's "Expression in selected cells" for one flat panel: the
@@ -5634,7 +5630,7 @@
       var cellNames = loaded[0].names;
       mountSelectionTable(tableTwin, rows.length, [{ name: 'cell_barcode', kind: 'text',
         value: function (i) { return cellNames[rows[i]]; } }]
-        .concat(metadataTableColumns(loaded.slice(1), rows)), LINKED_SELECTION, spec, LINKED_SELECTION);
+        .concat(metadataTableColumns(loaded.slice(1), rows)), LINKED_SELECTION, spec);
     }).catch(linkedSelectionFailed);
   }
   function renderClientSelectionPlot(id) {
@@ -6237,12 +6233,78 @@
       nonce: Date.now()
     }, { priority: 'event' });
   }
+  // Keep only eight ranked entries even if every selected cell is a
+  // distinct clone. Tie-break by numeric ID as in the original stable sort.
+  function rankedClones(counts) {
+    var rows = [], distinct = 0;
+    for (var key in counts) {
+      distinct++;
+      var id = Number(key), n = counts[key], pos = rows.length;
+      while (pos && (rows[pos - 1][1] < n ||
+             (rows[pos - 1][1] === n && rows[pos - 1][0] > id))) pos--;
+      if (pos >= 8) continue;
+      rows.splice(pos, 0, [id, n]);
+      if (rows.length > 8) rows.pop();
+    }
+    return { rows: rows, distinct: distinct };
+  }
+
+  // Keep the plot stationary. The existing selection strip owns the entry
+  // point, while the top layer keeps the table clear of canvas clipping.
+  function cloneResults(html, count, distinct) {
+    var actions = $('cv-selactions'), button = $('cv-clone-results');
+    var dialog = $('cv-clone-dialog');
+    if (!html || !actions) {
+      if (button) button.remove();
+      if (dialog) { if (dialog.open) dialog.close(); dialog.remove(); }
+      return;
+    }
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'cv-clone-results';
+      button.setAttribute('aria-haspopup', 'dialog');
+      actions.insertBefore(button, actions.firstChild);
+    }
+    button.textContent = 'Clonotypes · ' + fmt(distinct) + ' ›';
+    button.title = fmt(count) + ' of ' + fmt(sel.size) + ' selected cells carry a receptor';
+    button.setAttribute('aria-label', 'View clonotypes. ' + button.title);
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'cv-clone-dialog';
+      dialog.setAttribute('aria-labelledby', 'cv-clone-heading');
+      dialog.innerHTML = '<button type="button" class="cv-clone-close" aria-label="Close">×</button><div class="cv-clone-content"></div>';
+      actions.closest('.coordviews-page').appendChild(dialog);
+      dialog.querySelector('button').onclick = function () { dialog.close(); };
+      dialog.onclick = function (event) { if (event.target === dialog) dialog.close(); };
+    }
+    var content = dialog.querySelector('.cv-clone-content');
+    function populate() {
+      content.innerHTML = html;
+      Array.prototype.forEach.call(content.querySelectorAll('.cv-crow'), function (tr) {
+        tr.onclick = function () {
+          var cid = Number(tr.dataset.clone), cells = new Set();
+          for (var i = 0; i < D.n; i++) if (D.clone.id[i] === cid) cells.add(i);
+          dialog.close();
+          clearLassos();
+          setSelection(cells, 'Clonotype table');
+        };
+      });
+    }
+    button.onclick = function () {
+      populate();
+      if (!dialog.open) dialog.showModal();
+    };
+    if (dialog.open) populate();
+  }
+
   function renderReadout() {
     renderLinkedComposition();
     var host = $('cv-readout'); if (!host) return;
     host.style.display = '';
     updateNicheEnabled();
     if (!sel || !sel.size) {
+      cloneResults(null);
       if (renderNiche(host)) return;   // Trekker: picked-nucleus niche composition
       var fieldOnly = fieldSummaryHtml();
       if (fieldOnly) { host.innerHTML = fieldOnly; return; }
@@ -6251,9 +6313,9 @@
       return;
     }
     // top clonotypes among the selection (the immune axis in the loop)
-    var cloneHtml = '';
+    var cloneHtml = '', withRcp = 0, distinct = 0;
     if (D.clone) {
-      var cc = {}, withRcp = 0;
+      var cc = Object.create(null);
       sel.forEach(function (i) {
         var ci = D.clone.id[i];
         if (ci >= 0) {
@@ -6261,15 +6323,15 @@
           withRcp++;
         }
       });
-      var crows = Object.keys(cc).map(function (k) { return [parseInt(k, 10), cc[k]]; })
-        .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8);
+      var ranked = rankedClones(cc), crows = ranked.rows;
+      distinct = ranked.distinct;
       requestCloneDetails(crows.map(function (row) { return row[0]; }));
       if (crows.length) {
-        cloneHtml = '<div class="cv-readcol cv-rise" style="--cv-rise-delay:60ms"><h4 class="cv-read-h">Top clonotypes in selection' +
+        cloneHtml = '<div class="cv-readcol cv-rise" style="--cv-rise-delay:60ms"><h4 class="cv-read-h" id="cv-clone-heading">Top clonotypes' +
           ' <span class="cv-read-sub">' + fmt(withRcp) + ' of ' + fmt(sel.size) +
           ' carry a receptor</span></h4><table class="cv-ctable"><thead><tr>' +
-          '<th>#</th><th>Clonotype</th><th class="num">in sel.</th>' +
-          '<th class="num">clone size</th><th class="num">% of sel.</th></tr></thead><tbody>' +
+          '<th>#</th><th>Clonotype</th><th class="num">Selected</th>' +
+          '<th class="num">Clone size</th><th class="num">Selection %</th></tr></thead><tbody>' +
           crows.map(function (r, k) {
             var lab = D.clone.label[r[0]] || '(clone ' + r[0] + ')';
             if (lab.length > 42) lab = lab.slice(0, 40) + '…';
@@ -6284,30 +6346,21 @@
                 ' distinct CDR3 sequences in this clone">+' + (nseq - 1) + '</span>'
               : '';
             return '<tr class="cv-crow" data-clone="' + r[0] + '"><td class="num">' + (k + 1) +
-              '</td><td class="cv-cdr3">' + esc(lab) + extra + '</td><td class="num">' + r[1] +
+              '</td><td class="cv-cdr3"><button type="button" title="' + esc(D.clone.label[r[0]] || lab) + '">' + esc(lab) + extra + '</button></td><td class="num">' + r[1] +
               '</td><td class="num">' + D.clone.size[r[0]] + '</td><td class="num">' +
+              '<span class="cv-clone-meter" style="--pct:' + (r[1] / sel.size * 100) + '%"></span>' +
               (r[1] / sel.size * 100).toFixed(1) + '%</td></tr>';
           }).join('') + '</tbody></table>' +
           '<div class="cv-hint">Click a clonotype row to select all its cells across every panel.</div></div>';
       } else {
-        cloneHtml = '<div class="cv-readcol cv-rise" style="--cv-rise-delay:60ms"><h4 class="cv-read-h">Clonotypes</h4>' +
+        cloneHtml = '<div class="cv-readcol cv-rise" style="--cv-rise-delay:60ms"><h4 class="cv-read-h" id="cv-clone-heading">Clonotypes</h4>' +
           '<div class="cv-empty-sm">No receptor-bearing cells in this selection.</div></div>';
       }
     }
 
-    host.innerHTML = fieldSummaryHtml() + cloneHtml;
+    cloneResults(cloneHtml, withRcp, distinct);
+    host.innerHTML = fieldSummaryHtml();
     if (!host.innerHTML) host.style.display = 'none';
-
-    // wire clonotype-row -> select its cells (repertoire selection into the loop)
-    Array.prototype.forEach.call(host.querySelectorAll('.cv-crow'), function (tr) {
-      tr.onclick = function () {
-        var cid = parseInt(tr.getAttribute('data-clone'), 10);
-        var s = new Set();
-        for (var i = 0; i < D.n; i++) if (D.clone.id[i] === cid) s.add(i);
-        clearLassos();   // this selection didn't come from a lasso
-        setSelection(s, 'Clonotype table');
-      };
-    });
   }
 
   // ---- legend (categorical) / colourbar (gene) ----------------------------
@@ -10319,6 +10372,10 @@
       if (gridRow) {
         width = gridRow.width; height = gridRow.height;
         paneWidth = gridRow.width + chromeX;
+        // A flush Linked views row can leave up to cols - 1 pixels after
+        // rounding. Give these to the frames, keeping canvas sizes identical.
+        if (!singleActive && !keepPlotsSquare && gridRow.count === cols &&
+            paneWidth === colW) paneWidth += extra;
       }
       // An enlarged view's grid sizes its panels (focusGridPacking()).
       if (focusPack) {
@@ -10414,6 +10471,7 @@
     }
     var L = $('cv-legend'); if (L) L.innerHTML = '';
     var C = $('cv-cbar'); if (C) C.style.display = 'none';
+    cloneResults(null);
     var R = $('cv-readout');
     if (R) {
       R.innerHTML = '';

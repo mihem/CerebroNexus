@@ -58,7 +58,7 @@
   height: var(--c-toolbar-control-height); padding: 6px 12px;
   border: 1px solid var(--c-border-2);
   border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text);
-  font-size: 14px; font-family: inherit;
+  font-size: var(--ui-size); font-family: inherit;
 }
 .coordviews-page .cv-topbar select:focus {
   outline: none; border-color: var(--c-amber);
@@ -78,7 +78,7 @@
   border-bottom: 1px solid var(--c-border);
 }
 .coordviews-page .cv-bg-display-title {
-  margin-bottom: 7px; color: var(--c-text); font-size: 12px; font-weight: 650;
+  margin-bottom: 7px; color: var(--c-text); font-size: 12px; font-weight: var(--ui-strong);
 }
 .coordviews-page .cv-bg-display .selectize-control { width: 100%; }
 .coordviews-page .cv-bg-space-tabs {
@@ -103,7 +103,7 @@
 .coordviews-page .cv-seg-btn {
   flex: 1 1 0; min-width: 0;
   border: 0; background: transparent; color: var(--c-text-2);
-  padding: 0 8px; font-size: 14px; line-height: 1.05; font-family: inherit; cursor: pointer;
+  padding: 0 8px; font-size: var(--ui-size); line-height: 1.05; font-family: inherit; cursor: pointer;
   border-left: 1px solid var(--c-border-2); white-space: normal;
 }
 .coordviews-page .cv-seg-btn:first-child { border-left: 0; }
@@ -195,7 +195,7 @@
   justify-content: center; gap: 7px; padding: 0 13px;
   border: 1px solid var(--c-border); border-radius: 8px;
   background: var(--c-surface); color: var(--c-text);
-  font-family: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2;
+  font-family: inherit; font-size: var(--ui-size); font-weight: var(--ui-strong); line-height: 1.2;
   cursor: pointer; transition: transform .16s ease, background-color .16s ease,
     border-color .16s ease, color .16s ease;
 }
@@ -255,7 +255,7 @@
 .cv-config-status.is-success {
   display: block; margin-top: 14px; padding: 10px 12px 10px 40px;
   border: 1px solid #a7d8bd; border-radius: 8px; background: #effaf3;
-  color: #176b42; font-weight: 650; position: relative;
+  color: #176b42; font-weight: var(--ui-strong); position: relative;
 }
 .cv-config-status.is-success::before {
   content: "✓"; position: absolute; left: 12px; top: 50%;
@@ -272,7 +272,7 @@
 .cv-config-status.is-error {
   display: block; margin-top: 14px; padding: 10px 12px 10px 40px;
   border: 1px solid #f5b5b5; border-radius: 8px; background: #fff1f1;
-  color: var(--c-error-700); font-weight: 650; line-height: 1.45;
+  color: var(--c-error-700); font-weight: var(--ui-strong); line-height: 1.45;
   position: relative;
 }
 .cv-config-status.is-error::before {
@@ -520,6 +520,43 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   box-shadow: 0 0 0 2px var(--c-amber-50), var(--shadow-1);
 }
 .coordviews-page .cv-pane.cv-hidden { display: none; }
+/* A continuous sheet in overview only. Keep the 1px pane border and
+   8px padding measured by cell_views.js. No clipping of floating tools. */
+.linked-views-page .cv-panes:not(.cv-has-focus):not(.cv-focus-transitioning) {
+  gap: 0;
+  background: var(--c-surface);
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 1px var(--c-border);
+}
+.linked-views-page .cv-panes:not(.cv-has-focus):not(.cv-focus-transitioning) > .cv-pane {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.linked-views-page .cv-panes:not(.cv-has-focus):not(.cv-focus-transitioning) > .cv-pane + .cv-pane::after {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px -1px;
+  width: 1px;
+  background: var(--c-border);
+  pointer-events: none;
+}
+.linked-views-page .cv-panes:not(.cv-has-focus) .cv-pane-head {
+  padding: 4px 6px;
+  margin-bottom: 4px;
+}
+/* Keep the indicator inside the active pane. An outline changes neither
+   canvas dimensions nor pointer targeting. Keyboard focus follows the same cue. */
+.cv-panes:has(> .cv-pane:not(.cv-hidden) ~ .cv-pane:not(.cv-hidden)):not(.cv-focus-transitioning)
+  > .cv-pane:is(:hover, :has(:focus-visible)) {
+  outline: 2px solid var(--c-amber);
+  outline-offset: -3px;
+  color: inherit;
+}
+.cv-panes > .cv-pane:is(:hover, :has(:focus-visible)) .cv-pane-head .cv-ptitle {
+  color: var(--c-amber-700);
+}
 /* One row: the title, its badges and Enlarge. A long title is cut short. */
 .coordviews-page .cv-pane-head {
   display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
@@ -527,7 +564,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-pane-head .cv-ptitle {
   margin-right: auto; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 13px; font-weight: 650; cursor: pointer;
+  font-size: 13px; font-weight: var(--ui-strong); cursor: pointer;
 }
 .coordviews-page .cv-pane-head .cv-ptitle .cv-ptitle-count {
   font-size: 11px; font-weight: 400; color: var(--c-text-2);
@@ -644,7 +681,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-pane.cv-pane-static { cursor: default; }
 .coordviews-page .cv-pane-head .cv-focus-btn {
   width: auto; min-width: 72px; padding: 0 9px; gap: 5px;
-  flex: none; font-size: 11.5px; font-weight: 650;
+  flex: none; font-size: 11.5px; font-weight: var(--ui-strong);
 }
 .coordviews-page .cv-focus-btn::after { top: calc(100% + 6px); }
 @media (hover: none), (pointer: coarse) {
@@ -872,7 +909,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   padding: 13px 14px 11px; border-bottom: 1px solid var(--c-border);
 }
 .coordviews-page .cv-card-title {
-  font-size: 14.5px; font-weight: 650; line-height: 1.25;
+  font-size: 14.5px; font-weight: var(--ui-strong); line-height: 1.25;
 }
 .coordviews-page .cv-card-bc {
   margin-top: 2px; font-size: 11.5px; color: var(--c-text-2);
@@ -1079,7 +1116,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   opacity: 0; transform: translateY(-4px); pointer-events: none;
 }
 .coordviews-page .cv-imgbar-title {
-  font-weight: 650; color: var(--c-text); margin-right: 2px;
+  font-weight: var(--ui-strong); color: var(--c-text); margin-right: 2px;
 }
 .coordviews-page .cv-imgbar-heading {
   display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px;
@@ -1146,7 +1183,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-cbar.cv-shared-range .cv-grad,
 .coordviews-page .cv-cbar.cv-shared-range .cv-cbar-note { display: none; }
 .coordviews-page .cv-cbar.cv-shared-range #cv-cb0 {
-  color: var(--c-text-2); font-weight: 650;
+  color: var(--c-text-2); font-weight: var(--ui-strong);
 }
 .coordviews-page .cv-panel-scale {
   display: inline-block; width: 52px; height: 6px; flex: 0 0 auto;
@@ -1169,7 +1206,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   overflow-x: auto !important; overflow-y: hidden !important; white-space: nowrap !important;
 }
 .coordviews-page .cv-topbar .selectize-control .selectize-input input,
-.coordviews-page .cv-topbar .selectize-dropdown { font-size: 14px !important; }
+.coordviews-page .cv-topbar .selectize-dropdown { font-size: var(--ui-size) !important; }
 .coordviews-page .cv-topbar .selectize-control {
   height: auto; min-height: var(--c-toolbar-control-height);
 }
@@ -1215,8 +1252,8 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .cv-saved:not([hidden]), .cv-library-chips, .cv-library-head, .cv-library-tabs,
 .cv-library-item, .cv-library-body { display:flex; align-items:center; gap:7px; }
 .coordviews-page .cv-saved {
-  order:99; flex:1 0 100%; width:100%; min-width:0; font-size:13px;
-  position:relative; gap:9px;
+  order:99; flex:1 0 100%; width:100%; min-width:0; font-size:var(--ui-size);
+  position:relative; gap:var(--ui-gap);
 }
 .cv-saved[hidden], .cv-library-dialog [hidden] { display:none !important; }
 .cv-library-chips {
@@ -1230,7 +1267,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   font:inherit; line-height:1.35; min-width:0;
 }
 .cv-saved button, .cv-library-dialog button {
-  white-space:nowrap; flex:none; cursor:pointer; font-weight:500;
+  white-space:nowrap; flex:none; cursor:pointer; font-weight:var(--ui-medium);
   transition:background var(--dur), border-color var(--dur), box-shadow var(--dur);
 }
 .cv-saved > button { height:var(--c-toolbar-control-height); }
@@ -1243,7 +1280,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 .cv-saved .cv-library-launch, .cv-library-dialog .primary {
   color:var(--c-amber-700); background:var(--c-amber-50); border-color:var(--c-amber-200);
-  font-weight:650; box-shadow:var(--shadow-1);
+  font-weight:var(--ui-strong); box-shadow:var(--shadow-1);
 }
 .cv-saved .cv-library-launch:hover, .cv-library-dialog .primary:hover,
 .cv-saved .cv-library-chip[aria-pressed=true] {
@@ -1373,7 +1410,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   display: inline-flex; align-items: center; gap: 6px;
   border: 1px solid var(--c-amber-200); border-radius: 6px;
   background: var(--c-amber-50); color: var(--c-amber-700);
-  font-family: inherit; font-size: 11.5px; font-weight: 650;
+  font-family: inherit; font-size: 11.5px; font-weight: var(--ui-strong);
 }
 .coordviews-page .cv-workspace-overview:hover { background: #fff1e6; }
 
@@ -1401,7 +1438,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 @media (max-width: 900px) { .coordviews-page .cv-readout { grid-template-columns: 1fr; } }
 .coordviews-page .cv-read-h {
-  font-size: 12.5px; font-weight: 650; margin-bottom: 9px;
+  font-size: 12.5px; font-weight: var(--ui-strong); margin-bottom: 9px;
 }
 .coordviews-page .cv-read-sub { font-weight: 400; color: var(--c-text-2); font-size: 11px; }
 .coordviews-page .cv-empty-sm {
@@ -1427,7 +1464,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 }
 .coordviews-page .cv-ctable th {
   font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em;
-  color: var(--c-text-2); font-weight: 650;
+  color: var(--c-text-2); font-weight: var(--ui-strong);
 }
 .coordviews-page .cv-ctable td.num, .coordviews-page .cv-ctable th.num {
   text-align: right; font-variant-numeric: tabular-nums;
@@ -1452,7 +1489,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   margin: -2px 0 12px; color: var(--c-text-2); font-size: 11.5px; line-height: 1.45;
 }
 .coordviews-page .cv-field-table-title {
-  margin-bottom: 7px; color: var(--c-text-2); font-size: 11px; font-weight: 650;
+  margin-bottom: 7px; color: var(--c-text-2); font-size: 11px; font-weight: var(--ui-strong);
 }
 .coordviews-page .cv-field-table-title span { margin-left: 6px; font-weight: 400; color: var(--c-text-2); }
 .coordviews-page .cv-field-table { display: grid; gap: 6px; }
@@ -1467,7 +1504,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-field-track.is-selected span { background: var(--c-amber); }
 .coordviews-page .cv-field-values { display: flex; gap: 8px; min-width: 70px; justify-content: flex-end; font-variant-numeric: tabular-nums; }
 .coordviews-page .cv-field-values span { color: var(--c-text-2); }
-.coordviews-page .cv-field-values b { color: var(--c-amber-700); font-weight: 650; }
+.coordviews-page .cv-field-values b { color: var(--c-amber-700); font-weight: var(--ui-strong); }
 
 /* Trekker's depth views: one region above the plots, opened by a button at the
    end of the page's status row (the Trekker page has the same button). It is
@@ -1478,7 +1515,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   display: inline-flex; align-items: center; gap: 7px;
   border: 1px solid var(--c-amber-200); border-radius: 6px;
   background: var(--c-amber-50); color: var(--c-amber-700);
-  cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 650;
+  cursor: pointer; font-family: inherit; font-size: 12px; font-weight: var(--ui-strong);
   white-space: nowrap;
 }
 .cv-tk-insights-toggle:hover { background: #fff1e6; }
@@ -1627,3 +1664,42 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
 .coordviews-page .cv-imgbar-reset:hover {
   background: var(--c-surface-2); color: var(--c-text);
 }
+
+.coordviews-page .cv-saved button, .coordviews-page .cv-linked-hover label,
+.coordviews-page .cv-ctl > label, .coordviews-page .cv-pane-head .cv-ptitle,
+.coordviews-page .cv-selactions .btn { font-size: var(--ui-size); }
+.coordviews-page .cv-saved button:not(.cv-chip-remove) { padding: 3px 9px; }
+#cv-clone-results {
+  border: 1px solid var(--c-amber-200); background: var(--c-amber-50);
+  border-radius: var(--r-sm); color: var(--c-amber-700); font-weight: 600;
+  font-size: var(--ui-size); min-height: var(--c-toolbar-control-height);
+  padding: 0 8px; cursor: pointer; white-space: nowrap;
+}
+#cv-clone-results:hover { background: var(--c-amber-100); }
+#cv-clone-dialog {
+  width: min(590px, 94vw); max-height: 85vh; padding: 0; margin: auto;
+  border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text);
+  border-radius: 14px; box-shadow: var(--shadow-4); overflow: auto;
+}
+#cv-clone-dialog::backdrop { background: rgba(36,34,26,.21); }
+.cv-clone-content { padding: 20px; }
+#cv-clone-dialog .cv-read-h { margin: 0 28px 16px 0; font-size: 16px; }
+#cv-clone-dialog .cv-read-sub { display: block; font-size: 12px; margin: 4px 0 0; color: var(--c-text-2); }
+.cv-clone-close { position: absolute; top: 12px; right: 12px; background: var(--c-surface-2);
+  width: 30px; height: 30px; border: 0; border-radius: 50%; font-size: 18px; z-index: 1; }
+#cv-clone-dialog .cv-ctable { font-variant-numeric: tabular-nums; }
+#cv-clone-dialog .cv-ctable th { background: var(--c-surface-2); color: var(--c-text-2); font-weight: 600; }
+#cv-clone-dialog .cv-ctable :is(th,td) { padding: 9px 7px; border-bottom: 1px solid var(--c-border); }
+#cv-clone-dialog .cv-cdr3 button { color: var(--c-amber-700); border: 0; background: transparent;
+  padding: 0; text-align: left; font: 600 12px var(--font-mono); overflow-wrap: anywhere; white-space: normal; }
+#cv-clone-dialog .cv-hint { margin-top: 12px; font-size: 11px; color: var(--c-text-2); }
+.cv-clone-meter { display: inline-block; vertical-align: middle; width: 52px; height: 5px; margin-right: 7px;
+  border-radius: 5px; background: linear-gradient(to right, var(--c-amber-300) var(--pct), var(--c-surface-3) var(--pct)); }
+@media (max-width: 540px) {
+  .cv-clone-meter { display: none; }
+  .cv-clone-content { padding: 12px; }
+  #cv-clone-dialog .cv-ctable :is(th,td) { padding: 7px 3px; font-size: 11px; white-space: normal; }
+}
+
+/* Match the gap between the plot and table only when results exist. */
+.cv-secondary-analysis:has(.box) { padding-top: 18px; }

@@ -2679,10 +2679,10 @@ cerebroSelectionSummary <- function(
 
   if (isTRUE(composition)) {
     comp_candidates <- unique(c(
-      cell_type_group,
       if (!is.null(color_variable) && color_variable %in% groups) {
         color_variable
       },
+      cell_type_group,
       groups
     ))
     comp_candidates <- comp_candidates[
@@ -2786,7 +2786,7 @@ cerebroSelectionSummary <- function(
             shiny::HTML("&#10247;")
           )
         ),
-        shiny::tags$strong("Composition"),
+        shiny::tags$strong(comp_group, title = comp_group),
         shiny::tags$span(paste0(
           formatC(n_selected, format = "f", big.mark = ",", digits = 0),
           " / ",
@@ -2798,10 +2798,6 @@ cerebroSelectionSummary <- function(
           `aria-label` = "Collapse or expand the composition card",
           title = "Collapse / expand"
         )
-      ),
-      shiny::tags$div(
-        class = "cerebro-selection-composition-sub",
-        paste0("Selected ", unit, " · by ", comp_group)
       ),
       shiny::tags$div(
         class = "cerebro-selection-composition-rows",

@@ -6,6 +6,14 @@ function section(a, b) {
   assert.ok(start >= 0 && end > start);
   return src.slice(start, end);
 }
+const rank = eval('(' + section('  function rankedClones(', '  // Keep the plot stationary.') + ')');
+for (const size of [0, 1, 8, 9, 10000]) {
+  const counts = Object.create(null);
+  for (let i = size; i > 0; --i) counts[i * 3] = 1 + i % 17;
+  const expected = Object.entries(counts).map(([id, n]) => [Number(id), n])
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 8);
+  assert.deepStrictEqual(rank(counts), { rows: expected, distinct: size });
+}
 const tasks = [], frames = [], profile = {}, stats = {};
 eval(section('  function selectionRowBits(', '  // ---- single-view selection summary'));
 const cohort = new Set(Array.from({length: 10000}, (_, j) => j * 7));

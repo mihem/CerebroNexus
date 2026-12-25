@@ -193,7 +193,7 @@ test_that("all visualization pages keep usable controls, legends and canvases", 
       for (button in layout$actions) {
         expect_gte(button$left + 1, layout$toolbar$left, label = label)
         expect_lte(button$right, layout$toolbar$right + 1, label = label)
-        expect_gte(button$font, 12, label = label)
+        expect_gte(button$font, 11, label = label)
       }
       settings <- Filter(function(x) x$label == "Settings", layout$actions)
       expect_length(settings, 1L)
