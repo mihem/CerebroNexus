@@ -39,3 +39,7 @@
 .runtimeQs2Read <- function(file, read, threads, state) {
   .runtimeShared()$.runtimeQs2Read(file, read, threads, state)
 }
+
+.viewerProjectionCount <- function(x) {
+  .runtimeShared()$.viewerProjectionCount(x)
+}

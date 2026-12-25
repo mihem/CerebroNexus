@@ -223,3 +223,11 @@
   size <- 1.3 * sqrt(area * share / length(x))
   max(1, min(4, round(size, 1L)))
 }
+
+# Linked views draws cells with a finite pair of planar coordinates.
+.viewerProjectionCount <- function(x) {
+  if (is.null(ncol(x)) || ncol(x) < 2L) {
+    return(0L)
+  }
+  sum(is.finite(x[, 1L]) & is.finite(x[, 2L]))
+}

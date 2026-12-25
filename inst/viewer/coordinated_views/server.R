@@ -306,6 +306,15 @@ observeEvent(input[["coordviews_spatial_image_load_error"]], {
   )
 })
 
+cv_projection_coverage <- reactive({
+  cv_projection_counts(
+    data_set(),
+    viewerProjectionFirstFrameCache(),
+    availableProjections(),
+    getNumberOfCells()
+  )
+})
+
 cv_build_bundle_safe <- function(primary_only = FALSE) {
   dataset_context <- viewer_loaded_dataset_context()
   tryCatch(
@@ -327,7 +336,9 @@ cv_build_bundle_safe <- function(primary_only = FALSE) {
         configured <- cv_selected_viewer_content()[["default_projection"]]
         projection_name <- cv_preferred_projection_name(
           names(first_frame$projections),
-          configured
+          configured,
+          cv_projection_coverage(),
+          cv_selected_viewer_content()[["initial_projections"]]
         )
         descriptor <- viewerProjectionAsset(projection_name)
         if (is.list(descriptor)) {
@@ -353,6 +364,7 @@ cv_build_bundle_safe <- function(primary_only = FALSE) {
         first_frame = first_frame,
         primary_projection_resource = projection_resource,
         dataset_context = dataset_context,
+        projection_counts = cv_projection_coverage(),
         primary_group_resource = group_resource
       )
       bundle_build_ms <-

@@ -6940,7 +6940,13 @@
     // headline = the active categorical level, else the barcode
     var head = g ? g.levels[g.values[i]] : cellLabel(i);
     var h = '<div class="cv-tip-row"><b>' + esc(head) + '</b></div>';
-    if (g) rows.push(['Cell', cellLabel(i)]);
+    if (g) rows.push(['Cell', Array.isArray(D.cells) && D.cells[i] != null ? cellLabel(i) : '#' + fmt(i + 1)]);
+    selectedProjections.forEach(function (name) {
+      var pj = D.projections[name];
+      if (pj && pj.x && pj.y && (!Number.isFinite(pj.x[i]) || !Number.isFinite(pj.y[i]))) {
+        rows.push(['Missing coordinates', name]);
+      }
+    });
     // the continuous variable in play, at its true value
     var fld = fieldOf(panel);
     if (fld) rows.push([fld.label, fmtVal(fieldValue(fld, i))]);
@@ -8566,6 +8572,13 @@
   }
   function projOptionLabel(nm) {
     var t = projDimLabel(projDims(nm));
+    var count = D.projection_counts && D.projection_counts[nm];
+    if (Number.isFinite(count) && D.n > 0) {
+      var pct = count === D.n ? '100' : (100 * count / D.n).toFixed(1);
+      if (pct === '100.0') pct = '<100';
+      if (count && pct === '0.0') pct = '<0.1';
+      t = (t ? t + ', ' : '') + pct + '%';
+    }
     return t ? nm + ' (' + t + ')' : nm;
   }
   function projSpaceLabel(nm) {

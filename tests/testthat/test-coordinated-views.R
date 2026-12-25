@@ -3201,3 +3201,26 @@ test_that("a large supplement can be fetched once, only for the current frame", 
   expect_identical(response$headers[["Cache-Control"]], "private, no-store")
   expect_identical(slots$read("frame=2")$status, 404L)
 })
+
+test_that("Linked views prefers coverage unless an author chose a projection", {
+  pick <- cv_env$cv_preferred_projection_name
+  frame <- list(
+    projections = list(
+      umap = data.frame(x = c(1, NA, 3), y = c(1, 2, Inf)),
+      other = data.frame(x = 1:3, y = 3:1)
+    )
+  )
+  nms <- names(frame$projections)
+  counts <- cv_env$cv_projection_counts(list(), frame, nms, 3L)
+  expect_equal(counts, list(umap = 1, other = 3))
+  expect_identical(pick(nms, NULL, counts), "other")
+  expect_identical(pick(nms, "umap", counts), "umap")
+  expect_identical(pick(nms, "gone", counts, "umap"), "umap")
+  expect_identical(pick(rev(nms), NULL, list(umap = 3, other = 3)), "umap")
+  crb <- list(getProjection = function(...) stop("unexpected load"))
+  attr(crb, "cerebro_viewer_pack") <- list(
+    manifest = list(projection_counts = counts)
+  )
+  expect_equal(cv_env$cv_projection_counts(crb, NULL, nms, 3L), counts)
+  expect_null(pick(character()))
+})

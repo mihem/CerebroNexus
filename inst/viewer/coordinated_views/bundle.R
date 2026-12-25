@@ -1950,44 +1950,43 @@ cv_native_index <- function(pack, plan, n) {
   )
 }
 
-cv_native_clone <- function(crb, plan, n) {
-  pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
-  idx <- cv_native_index(pack, plan, n)
-  if (!is.null(idx)) {
-    out <- cv_build_clone_rows(
-      idx$clone,
-      idx$ctaa,
-      idx$receptor,
-      idx$cell_index,
-      n,
-      TRUE
-    )
-    if (!is.null(out)) {
-      out$space$label <- paste0("Clonal expansion (", plan$label, ")")
-    }
-    return(out)
-  }
-  cells <- crb$getMetaData()$cell_barcode
-  stopifnot(length(cells) == n)
-  cp <- cv_clone_per_cell(
-    crb$getImmuneRepertoire(),
-    cells,
-    plan$receptor,
-    plan$definition$fields
-  )
-  keep <- which(!is.na(cp$clone) & nzchar(cp$clone))
-  if (!length(keep)) {
+cv_clone_from_calls <- function(calls, n, sparse) {
+  if (is.null(calls)) {
     return(NULL)
   }
-  out <- cv_build_clone_rows(
-    cp$clone[keep],
-    cp$ctaa[keep],
-    cp$receptor,
-    keep,
+  rows <- calls$cell_index
+  if (is.null(rows)) {
+    rows <- which(!is.na(calls$clone) & nzchar(calls$clone))
+    calls$clone <- calls$clone[rows]
+    calls$ctaa <- calls$ctaa[rows]
+  }
+  cv_build_clone_rows(
+    as.character(calls$clone),
+    as.character(calls$ctaa),
+    as.character(calls$receptor),
+    as.integer(rows),
     n,
-    TRUE
+    sparse
   )
-  out$space$label <- paste0("Clonal expansion (", plan$label, ")")
+}
+
+cv_native_clone <- function(crb, plan, n) {
+  pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
+  calls <- cv_native_index(pack, plan, n)
+  if (is.null(calls)) {
+    cells <- crb$getMetaData()$cell_barcode
+    stopifnot(length(cells) == n)
+    calls <- cv_clone_per_cell(
+      crb$getImmuneRepertoire(),
+      cells,
+      plan$receptor,
+      plan$definition$fields
+    )
+  }
+  out <- cv_clone_from_calls(calls, n, TRUE)
+  if (!is.null(out)) {
+    out$space$label <- paste0("Clonal expansion (", plan$label, ")")
+  }
   out
 }
 
@@ -2012,30 +2011,11 @@ cv_build_clone <- function(crb, cells, n, sparse = FALSE) {
   ) {
     viewerPackImmuneIndex(pack, receptors[[1L]])
   }
-  if (!is.null(packed)) {
-    return(cv_build_clone_rows(
-      as.character(packed$clone),
-      as.character(packed$ctaa),
-      as.character(packed$receptor),
-      as.integer(packed$cell_index),
-      n,
-      TRUE
-    ))
+  if (is.null(packed)) {
+    ir <- tryCatch(crb$getImmuneRepertoire(), error = function(e) NULL)
+    packed <- cv_clone_per_cell(ir, cells)
   }
-  ir <- tryCatch(crb$getImmuneRepertoire(), error = function(e) NULL)
-  cp <- cv_clone_per_cell(ir, cells)
-  if (is.null(cp) || !any(!is.na(cp$clone))) {
-    return(NULL)
-  }
-  receptor_index <- which(!is.na(cp$clone) & nzchar(cp$clone))
-  cv_build_clone_rows(
-    as.character(cp$clone[receptor_index]),
-    as.character(cp$ctaa[receptor_index]),
-    as.character(cp$receptor),
-    receptor_index,
-    n,
-    sparse
-  )
+  cv_clone_from_calls(packed, n, sparse)
 }
 
 cv_build_primary_colours <- function(
@@ -2163,7 +2143,38 @@ cv_progressive_modalities <- function(crb, projection_names) {
   )
 }
 
-cv_preferred_projection_name <- function(projection_names, configured = NULL) {
+cv_projection_counts <- function(crb, frame, names, n) {
+  pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
+  names <- as.character(names)
+  saved <- pack$manifest$projection_counts
+  lapply(stats::setNames(names, names), function(nm) {
+    value <- if (nm %in% names(saved)) saved[[nm]]
+    if (
+      is.numeric(value) &&
+        length(value) == 1L &&
+        is.finite(value) &&
+        value >= 0 &&
+        value <= n &&
+        value == floor(value)
+    ) {
+      return(value)
+    }
+    # Older packs and inline CRBs already hold the coordinates. Never invoke
+    # a lazy getter just to label a projection that has not been opened.
+    x <- frame$projections[[nm]]
+    if (is.null(x)) {
+      x <- crb$projections[[nm]]
+    }
+    if (!is.null(x)) .viewerProjectionCount(x)
+  })
+}
+
+cv_preferred_projection_name <- function(
+  projection_names,
+  configured = NULL,
+  counts = NULL,
+  initial = NULL
+) {
   projection_names <- as.character(projection_names)
   if (!length(projection_names)) {
     return(NULL)
@@ -2175,10 +2186,18 @@ cv_preferred_projection_name <- function(projection_names, configured = NULL) {
       configured %in% projection_names
   ) {
     configured
-  } else if ("umap" %in% projection_names) {
-    "umap"
   } else {
-    projection_names[[1L]]
+    if (is.character(initial) && !is.object(initial)) {
+      valid <- intersect(initial, projection_names)
+      if (length(valid)) return(valid[[1L]])
+    }
+    if (length(counts)) {
+      scores <- unlist(counts[projection_names], use.names = FALSE)
+      if (length(scores) == length(projection_names)) {
+        projection_names <- projection_names[scores == max(scores)]
+      }
+    }
+    if ("umap" %in% projection_names) "umap" else projection_names[[1L]]
   }
 }
 
@@ -2225,7 +2244,8 @@ cv_build_bundle <- function(
   first_frame = NULL,
   primary_projection_resource = NULL,
   primary_group_resource = NULL,
-  dataset_context = NULL
+  dataset_context = NULL,
+  projection_counts = NULL
 ) {
   use_first_frame <- isTRUE(primary_only) &&
     is.list(first_frame) &&
@@ -2291,9 +2311,19 @@ cv_build_bundle <- function(
     tryCatch(crb$availableProjections(), error = function(e) character())
   }
   configured_projection <- viewer_content[["default_projection"]]
+  if (is.null(projection_counts)) {
+    projection_counts <- cv_projection_counts(
+      crb,
+      first_frame,
+      projection_names,
+      n
+    )
+  }
   preferred_projection <- cv_preferred_projection_name(
     projection_names,
-    configured_projection
+    configured_projection,
+    projection_counts,
+    viewer_content[["initial_projections"]]
   )
   projections <- if (isTRUE(primary_only)) {
     resource_name <- primary_projection_resource$name
@@ -2353,20 +2383,12 @@ cv_build_bundle <- function(
     } else {
       configured_initial <- character()
     }
-    default_projection <- if (
-      is.character(configured_projection) &&
-        length(configured_projection) == 1L &&
-        !is.na(configured_projection) &&
-        configured_projection %in% names(projections)
-    ) {
-      configured_projection
-    } else if (length(configured_initial)) {
-      configured_initial[[1L]]
-    } else if ("umap" %in% names(projections)) {
-      "umap"
-    } else {
-      names(projections)[1]
-    }
+    default_projection <- cv_preferred_projection_name(
+      names(projections),
+      configured_projection,
+      projection_counts,
+      configured_initial
+    )
     initial_projections <- c(
       default_projection,
       configured_initial[configured_initial != default_projection]
@@ -2471,6 +2493,7 @@ cv_build_bundle <- function(
     default_point_opacity = default_point_opacity,
     projections = projections,
     default_projection = default_projection,
+    projection_counts = projection_counts,
     initial_projections = initial_projections,
     spaces = spaces,
     clone = clone_bundle,

@@ -1405,6 +1405,7 @@
     modules = existing_manifest$modules,
     capabilities = .viewerDatasetCapabilities(object),
     projection_names = existing_manifest$projection_names,
+    projection_counts = existing_manifest$projection_counts,
     metadata_names = existing_manifest$metadata_names,
     group_metric_frames = existing_manifest$group_metric_frames,
     trajectory_frames = existing_manifest$trajectory_frames,
@@ -1475,6 +1476,7 @@
   }
   modules <- "common"
   projections <- object$availableProjections()
+  projection_counts <- list()
   load_one_projection <- function(nm) {
     value <- as.matrix(object$getProjection(nm))
     if (!is.numeric(value) || nrow(value) != length(cells)) {
@@ -1576,6 +1578,7 @@
         assets <- rbind(assets, reused_one)
       } else {
         value <- load_one_projection(nm)
+        projection_counts[[nm]] <- .viewerProjectionCount(value)
         assets <- rbind(
           assets,
           .viewerPackWriteAsset(
@@ -2000,6 +2003,17 @@
     modules = unique(modules),
     capabilities = .viewerDatasetCapabilities(object),
     projection_names = projections,
+    projection_counts = lapply(
+      stats::setNames(as.character(projections), projections),
+      function(nm) {
+        count <- projection_counts[[nm]]
+        if (is.null(count)) {
+          .viewerProjectionCount(object$getProjection(nm))
+        } else {
+          count
+        }
+      }
+    ),
     metadata_names = metadata_names,
     group_metric_frames = group_metrics$frames,
     trajectory_frames = trajectory$frames,
@@ -2406,6 +2420,7 @@ buildViewerPack <- function(
     modules = built$modules,
     capabilities = built$capabilities,
     projection_names = built$projection_names,
+    projection_counts = built$projection_counts,
     metadata_names = built$metadata_names,
     group_metric_frames = built$group_metric_frames,
     trajectory_frames = built$trajectory_frames,
