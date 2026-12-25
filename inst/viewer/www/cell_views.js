@@ -3893,7 +3893,7 @@
     var host = panels[0] && panels[0].pane && panels[0].pane.parentElement;
     var views = [];
     if (canLinkSelection() && host && !host.classList.contains('cv-focus-transitioning')) {
-      panels.forEach(function (p) {
+      visualPanels(panels).forEach(function (p) {
         if (!p.spaceId || !spaceById[p.spaceId] || !p.ok || !p.canvas ||
             !p.canvas.isConnected || !p.W || !p.H || p._pendingSize ||
             (p.pane && p.pane.style.clipPath)) return;
@@ -3982,7 +3982,7 @@
     // Keep the original curve when scrolling clips one of its endpoints.
     var onLink = hoveredLink && hoveredLink.cell === i && hoverCell != null;
     if (!singleActive && linkedHoverOn && D && i != null && source) {
-      panels.forEach(function (p) {
+      visualPanels(panels).forEach(function (p) {
         if (!p.spaceId || !spaceById[p.spaceId] || !p.ok || !p.ok[i] ||
             !p.canvas || !p.canvas.isConnected || p.drag || p.panning || p.orbiting) return;
         var x = pointScreenX(p, i), y = pointScreenY(p, i);
@@ -4004,7 +4004,12 @@
       traceSvg = null;
       return;
     }
-    if (!traceSvg) {
+    if (!traceSvg || !traceSvg.isConnected) {
+      // The fixed overlay lives outside the Shiny view. A remount can leave
+      // an orphan on document.body. Only one hover trace may own the viewport.
+      document.querySelectorAll('body > svg.cv-cell-trace').forEach(function (old) {
+        old.remove();
+      });
       traceSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       traceSvg.setAttribute('class', 'cv-cell-trace');
       traceSvg.setAttribute('aria-hidden', 'true');
@@ -4591,6 +4596,11 @@
       var btn = p.pane.querySelector('.cv-focus-btn');
       if (!btn) return;
       var useful = vis.length > 1 || focusPanel === p.key;
+      var handle = p.pane.querySelector('.cv-move-btn');
+      if (handle) handle.hidden = !!singleActive || !useful;
+      if (!focusPanel && !singleActive) {
+        p.pane.style.order = paneRanks ? String(paneRanks.get(p.spaceId) || panels.length + 1) : '';
+      }
       btn.style.display = (p.spaceId && useful) ? '' : 'none';
     });
   }
@@ -7805,7 +7815,81 @@
   }
   // Pane-level gestures: any press in a spatial pane makes its section the
   // active one; its title (click) or plot (double-click) focuses the panel.
+  // Keep the data and GPU resources attached to their original canvases.
+  // Only the visual order changes. New spaces follow the reordered ones.
+  var paneRanks = null;
+  function visualPanels(list) {
+    if (!paneRanks || singleActive) return list;
+    return list.slice().sort(function (a, b) {
+      return (paneRanks.get(a.spaceId) || Infinity) - (paneRanks.get(b.spaceId) || Infinity);
+    });
+  }
+  function wirePaneMove(p, handle) {
+    var pointer = null, target = null;
+    function mark(next) {
+      if (target === next) return;
+      if (target) target.classList.remove('cv-move-target');
+      target = next;
+      if (target) target.classList.add('cv-move-target');
+    }
+    function move(to) {
+      if (singleActive || focusPanel || !p.spaceId) return;
+      var list = visualPanels(panels.filter(function (q) { return q.spaceId; }));
+      var from = list.indexOf(p);
+      var dest = typeof to === 'number' ? from + to :
+        list.findIndex(function (q) { return q.pane === to; });
+      if (from < 0 || dest < 0 || dest >= list.length || from === dest) return;
+      list.splice(from, 1);
+      list.splice(dest, 0, p);
+      paneRanks = new Map();
+      list.forEach(function (q, i) {
+        paneRanks.set(q.spaceId, i + 1);
+        q.pane.style.order = String(i + 1);
+      });
+      _layoutKey = null;
+      resizeAll(true);
+      onStageScroll();
+      scheduleSelectionLinks();
+      refreshCellTrace();
+    }
+    handle.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && pointer !== null) {
+        handle.releasePointerCapture(pointer);
+        mark(null);
+        pointer = null;
+      }
+      if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      move(e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
+    });
+    handle.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || !e.isPrimary || singleActive || focusPanel) return;
+      e.stopPropagation();
+      pointer = e.pointerId;
+      handle.focus({preventScroll:true});
+      handle.setPointerCapture(pointer);
+    });
+    handle.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== pointer) return;
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var pane = el && el.closest('.cv-pane');
+      mark(pane && pane !== p.pane && pane.parentNode === p.pane.parentNode ? pane : null);
+    });
+    function finish(e) {
+      if (e.pointerId !== pointer) return;
+      var dest = target;
+      pointer = null;
+      mark(null);
+      if (dest && e.type === 'pointerup') move(dest);
+    }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+      handle.addEventListener(type, finish);
+    });
+  }
   function wirePane(p) {
+    var handle = p.pane.querySelector('.cv-move-btn');
+    if (handle) wirePaneMove(p, handle);
     p.pane.addEventListener('pointerdown', function () {
       if (isSpatialSpace(spaceById[p.spaceId])) activateSpatial(p.spaceId);
     });
@@ -10369,7 +10453,7 @@
     if (!D || !panels.length) return false;
     var panes = panels[0].pane && panels[0].pane.parentElement;
     if (!panes) return false;
-    var vis = panels.filter(function (p) { return p.spaceId; });
+    var vis = visualPanels(panels.filter(function (p) { return p.spaceId; }));
     var k = vis.length;
     if (!k) return false;
     var availW = panes.clientWidth;
@@ -15962,6 +16046,7 @@
     // away.
     var datasetIdentity = datasetContextApi().key(D.dataset_context);
     var dataChanged = datasetIdentity !== dataShown;
+    if (dataChanged) paneRanks = null;
     syncLinkedHoverDefault(dataChanged);
     syncLinkedBackgroundsDefault(dataChanged);
     var previousSelected = selectedSpatial.slice();

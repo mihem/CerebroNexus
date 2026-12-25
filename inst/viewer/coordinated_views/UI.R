@@ -142,9 +142,13 @@ cv_pane <- function(key) {
         `aria-label` = "Trekker coordinate source, QC and Moran's I",
         icon("circle-info")
       ),
-      ## Enlarge is a primary workspace action, not an advanced plotting tool.
-      ## Keep it labelled and visible; the title click and canvas double-click
-      ## remain shortcuts rather than the only way to discover the capability.
+      tags$button(
+        type = "button",
+        class = "cv-tbtn cv-move-btn",
+        `data-tip` = "Drag to reorder",
+        `aria-label` = "Move panel with arrow keys or drag",
+        icon("grip-vertical")
+      ),
       tags$button(
         type = "button",
         class = "cv-tbtn cv-focus-btn",
