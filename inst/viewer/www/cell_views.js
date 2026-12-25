@@ -3615,6 +3615,7 @@
   }
   function draw(p, shownMask, shownCount) {
     p._resizedUndrawn = false;
+    scheduleSelectionLinks();
     scheduleAutoSizeSync();
     markGridPending(p);
     var c = p.ctx; clearPanelLayers(p);
@@ -3827,6 +3828,146 @@
   // One shared SVG for the current cell. Use the existing projection (including
   // the GPU-only transform) and never project or scan the cohort on hover.
   var traceSvg = null, traceFrame = 0;
+  function traceCurve(a, b) {
+    var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    return 'M' + a.x + ' ' + a.y + 'C' +
+      (Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
+        ? [mx, a.y, mx, b.y] : [a.x, my, b.x, my]).join(' ') + ' ' + b.x + ' ' + b.y;
+  }
+
+  // Local to the workspace: scroll with the panels and stay below floating
+  // controls. Pointer motion only updates the separate single-cell overlay.
+  var selectionLinksOn = true, linkLayer = null, linkFrame = 0;
+  // The SVG stays pointer-transparent. Reuse its geometry for a wider
+  // mouse target without changing the visible stroke or intercepting a brush.
+  var linkHits = [], linkContext = null, hoveredLink = null;
+  function nearestLink(clientX, clientY) {
+    if (!linkHits.length || !linkedHoverOn || !canLinkSelection()) return null;
+    var rect = linkLayer.getBoundingClientRect();
+    var x = clientX - rect.left, y = clientY - rect.top;
+    var best = null, radius = 4;
+    for (var k = 0; k < linkHits.length; k++) {
+      var hit = linkHits[k];
+      if (x < hit.left - radius || x > hit.right + radius ||
+          y < hit.top - radius || y > hit.bottom + radius) continue;
+      linkContext.lineWidth = radius * 2;
+      if (!linkContext.isPointInStroke(hit.curve, x, y)) continue;
+      best = hit;
+      while (radius > 0.5) {
+        linkContext.lineWidth = (radius - 0.5) * 2;
+        if (!linkContext.isPointInStroke(hit.curve, x, y)) break;
+        radius -= 0.5;
+      }
+      if (radius <= 0.5) break;
+    }
+    return best;
+  }
+  function hoverLink(hit) {
+    if (hoveredLink === hit && (!hit || hoverCell === hit.cell)) return;
+    hoveredLink = hit;
+    hoverPanel = hit && hit.source;
+    setHoverCell(hit ? hit.cell : null);
+    scheduleCellTrace();
+  }
+  function linkGapMove(e) {
+    // Canvas movement is handled by refreshPanelHover, including point priority.
+    if (e.target.tagName === 'CANVAS') return;
+    var gap = e.target === linkLayer.parentElement ||
+      e.target.matches('.cv-pane, .cv-canvas-wrap');
+    hoverLink(gap && !e.buttons ? nearestLink(e.clientX, e.clientY) : null);
+  }
+  function leaveLinks() { hoverLink(null); }
+
+  function canLinkSelection() {
+    return !singleActive && selectionLinksOn && D && sel && sel.size > 0 && sel.size <= 100;
+  }
+  function scheduleSelectionLinks() {
+    if (!linkFrame && (linkLayer || canLinkSelection())) {
+      linkFrame = window.requestAnimationFrame(paintSelectionLinks);
+    }
+  }
+  function paintSelectionLinks() {
+    linkFrame = 0;
+    linkHits = [];
+    leaveLinks();
+    var host = panels[0] && panels[0].pane && panels[0].pane.parentElement;
+    var views = [];
+    if (canLinkSelection() && host && !host.classList.contains('cv-focus-transitioning')) {
+      panels.forEach(function (p) {
+        if (!p.spaceId || !spaceById[p.spaceId] || !p.ok || !p.canvas ||
+            !p.canvas.isConnected || !p.W || !p.H || p._pendingSize ||
+            (p.pane && p.pane.style.clipPath)) return;
+        var rect = p.canvas.getBoundingClientRect();
+        if (rect.width && rect.height) views.push({ panel: p, rect: rect });
+      });
+    }
+    if (views.length < 2) {
+      if (linkLayer && linkLayer.parentElement) {
+        linkLayer.parentElement.removeEventListener('mousemove', linkGapMove);
+        linkLayer.parentElement.removeEventListener('mouseleave', leaveLinks);
+        linkLayer.remove();
+      }
+      linkLayer = null;
+      return;
+    }
+    var box = host.getBoundingClientRect();
+    if (!linkLayer) {
+      linkLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      linkLayer.setAttribute('class', 'cv-selection-links');
+      linkLayer.setAttribute('aria-hidden', 'true');
+    }
+    if (linkLayer.parentElement !== host) {
+      if (linkLayer.parentElement) {
+        linkLayer.parentElement.removeEventListener('mousemove', linkGapMove);
+        linkLayer.parentElement.removeEventListener('mouseleave', leaveLinks);
+      }
+      host.appendChild(linkLayer);
+      host.addEventListener('mousemove', linkGapMove);
+      host.addEventListener('mouseleave', leaveLinks);
+    }
+    if (!linkContext && typeof window.Path2D === 'function') {
+      linkContext = document.createElement('canvas').getContext('2d');
+    }
+    var hitTesting = linkContext && linkContext.isPointInStroke && typeof window.Path2D === 'function';
+    var used = 0;
+    sel.forEach(function (i) {
+      var last = null, line = '', hit = {cell: i, left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity};
+      views.forEach(function (view) {
+        var p = view.panel, rect = view.rect;
+        if (!p.ok[i] || !shown(i, p)) return;
+        var x = pointScreenX(p, i), y = pointScreenY(p, i);
+        if (!(x >= 0 && x <= p.W && y >= 0 && y <= p.H)) return;
+        var point = { x: rect.left - box.left + x * rect.width / p.W,
+                      y: rect.top - box.top + y * rect.height / p.H };
+        if (!last) hit.source = p;
+        hit.left = Math.min(hit.left, point.x);
+        hit.right = Math.max(hit.right, point.x);
+        hit.top = Math.min(hit.top, point.y);
+        hit.bottom = Math.max(hit.bottom, point.y);
+        if (last) line += traceCurve(last, point);
+        last = point;
+      });
+      if (!line) return;
+      var path = linkLayer.children[used++];
+      if (!path) {
+        path = document.createElementNS(linkLayer.namespaceURI, 'path');
+        linkLayer.appendChild(path);
+      }
+      path.setAttribute('d', line);
+      if (hitTesting) {
+        try {
+          hit.curve = new window.Path2D(line);
+          linkHits.push(hit);
+        } catch (_) {
+          // Some engines expose Path2D but cannot parse SVG path strings.
+          hitTesting = false;
+          linkHits = [];
+        }
+      }
+    });
+    while (linkLayer.children.length > used) linkLayer.lastChild.remove();
+  }
+
   function scheduleCellTrace() {
     if (traceFrame || (!traceSvg && (singleActive || !linkedHoverOn ||
         (hoverCell == null && pinnedTip.cell == null)))) return;
@@ -3838,6 +3979,8 @@
     var i = hoverCell != null ? hoverCell : pinnedTip.cell;
     var source = hoverCell != null ? hoverPanel : pinnedTip.panel;
     var points = [], anchor;
+    // Keep the original curve when scrolling clips one of its endpoints.
+    var onLink = hoveredLink && hoveredLink.cell === i && hoverCell != null;
     if (!singleActive && linkedHoverOn && D && i != null && source) {
       panels.forEach(function (p) {
         if (!p.spaceId || !spaceById[p.spaceId] || !p.ok || !p.ok[i] ||
@@ -3848,7 +3991,9 @@
         if (!rect.width || !rect.height) return;
         x = rect.left + x * rect.width / p.W;
         y = rect.top + y * rect.height / p.H;
-        if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return;
+        if (onLink) {
+          if (p._pendingSize || (p.pane && p.pane.style.clipPath) || !shown(i, p)) return;
+        } else if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return;
         var point = { x: x, y: y };
         points.push(point);
         if (p === source) anchor = point;
@@ -3871,15 +4016,13 @@
       document.body.appendChild(traceSvg);
     }
     // Link consecutive lenses in screen order, including wrapped panel rows.
-    points.sort(function (a, b) { return a.x - b.x; });
+    // A selected cell must light the exact curve, even across wrapped rows.
+    if (!hoveredLink && !(linkLayer && sel && sel.has(i))) points.sort(function (a, b) { return a.x - b.x; });
     var line = '', nodes = '';
     points.forEach(function (b, j) {
       nodes += 'M' + (b.x - 9) + ' ' + b.y + 'a9 9 0 1 0 18 0a9 9 0 1 0 -18 0';
       if (!j) return;
-      var a = points[j - 1], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      line += 'M' + a.x + ' ' + a.y + 'C' +
-        (Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
-          ? [mx, a.y, mx, b.y] : [a.x, my, b.x, my]).join(' ') + ' ' + b.x + ' ' + b.y;
+      line += traceCurve(points[j - 1], b);
     });
     traceSvg.children[0].setAttribute('d', line + nodes);
     traceSvg.children[1].setAttribute('d', line);
@@ -4168,6 +4311,8 @@
   function updateSelActions() {
     var hasSel = !!(sel && sel.size);
     var hasNiche = !hasSel && pick != null && !!nicheSet;
+    var results = $('cv-selection-results');
+    if (results) results.hidden = !hasSel || !!singleActive;
     revealEl($('cv-selactions'), hasSel || hasNiche);
   }
   // Focus zooms panels to the selection. Each focused panel keeps the view it
@@ -4366,6 +4511,7 @@
       // The panes reached their size before the motion: resize only a pane
       // whose header wrapped meanwhile, rather than drawing every plot again.
       resizeAll(true);
+      scheduleSelectionLinks();
     }, 400);
   }
   // A pane moving into place (setFocusPanel()), as keyframes: at each step
@@ -7228,6 +7374,7 @@
   }
 
   function setLinkedHover(enabled) {
+    hoveredLink = null;
     linkedHoverOn = !!enabled;
     scheduleCellTrace();
     syncLinkedHoverDefault(false);
@@ -7292,11 +7439,22 @@
     // but the cross-panel mark still follows the cursor.
     var own = pinnedTip.panel !== p;
     if (p.drag || p.panning || p.orbiting) {
+      hoveredLink = null;
       if (own) tip.style.opacity = 0;
       setHoverCell(null);
       return;
     }
     var i = nearest(p, mx, my);
+    if (linkHits.length && crossHighlight && (i < 0 ||
+        Math.hypot(pointScreenX(p, i) - mx, pointScreenY(p, i) - my) > Math.max(5, p._renderPointSize || 0))) {
+      var hit = nearestLink(p.hoverPointer.x, p.hoverPointer.y);
+      if (hit) {
+        if (own) tip.style.opacity = 0;
+        hoverLink(hit);
+        return;
+      }
+    }
+    hoveredLink = null;
     if (i < 0 || (singleActive === 'hla_motif_network' && space && !singleHoverEnabledAt(space, i))) {
       if (own) tip.style.opacity = 0;
       setHoverCell(null);
@@ -7321,6 +7479,7 @@
       refreshPanelHover(p);
     });
     p.canvas.addEventListener('mouseleave', function () {
+      hoveredLink = null;
       p.hoverPointer = null;
       hoverPanel = null;
       setHoverCell(null);
@@ -7342,6 +7501,7 @@
   }
 
   function clearTransientHover() {
+    hoveredLink = null;
     hoverPanel = null;
     setHoverCell(null);
     panels.forEach(function (panel) {
@@ -10067,6 +10227,7 @@
   function placeFocusStrip() {
     var last = lastFocusGrid, pack = last && last.pack;
     if (!pack) return;
+    scheduleSelectionLinks();
     var left = pack.place === 'left';
     var lead = pack.scroll ? 0 : Math.floor((pack.view - pack.content) / 2);
     var index = 0;
@@ -10419,6 +10580,7 @@
     onStageScroll();
     if ((sel && sel.size) || (pick != null && nicheSet)) renderSelbar();
     anchorComposition(singleActive);
+    scheduleSelectionLinks();
     // Layout advice uses canvas CSS dimensions, never the spread of the cells.
     var hintView = singleActive && singleView(singleActive);
     var hintId = singleActive || 'linked';
@@ -10448,6 +10610,7 @@
     unpinTip();
     D = null; spaceById = {}; sel = null; selectionSource = null;
     statsJob = null;
+    scheduleSelectionLinks();
     refreshCellTrace();
     selectionSourceSpace = null;
     pick = null; nicheSet = null;
@@ -10701,6 +10864,7 @@
     deferredLinkedSupplements = [];
     linkedBundle = null;
     statsJob = null;
+    scheduleSelectionLinks();
     refreshCellTrace();
     sel = null;
     selectionSource = null;
@@ -14284,6 +14448,7 @@
     var previousFocus = reuseSurface ? focusPanel : null;
     if (!reuseSurface) restoreLinkedSurface();
     singleActive = id; singleSpaceIds = []; singleSpaceModes = {}; singleGridSpaces = []; singleGridExtras = [];
+    if (linkLayer) scheduleSelectionLinks();
     if (!reuseSurface && !mountSingleSurface(id)) { singleActive = null; return false; }
     var base = singlePayloadBundle(id, payload);
     D = Object.assign({}, base, {
@@ -15863,6 +16028,7 @@
     unpinTip();
     hidden = new Set(); sel = null; selectionSource = null;
     statsJob = null;
+    scheduleSelectionLinks();
     refreshCellTrace();
     selectionSourceSpace = null;
     pick = null; hoverCell = null;
@@ -17364,6 +17530,16 @@
         closeCard();
         return;
       }
+      if (t.closest('#cv-selection-results')) {
+        var results = $(LINKED_SELECTION.ui);
+        if (results) {
+          results.setAttribute('tabindex', '-1');
+          results.focus({ preventScroll: true });
+          results.scrollIntoView({ block: 'start', behavior:
+            window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        }
+        return;
+      }
       if (t.closest('#cv-clear')) {
         clearSelection();
         return;
@@ -17439,6 +17615,11 @@
     }
     function updateLinkedToggle(target) {
       var id = target && target.id;
+      if (id === 'cv-selection-links') {
+        selectionLinksOn = target.checked;
+        scheduleSelectionLinks();
+        return true;
+      }
       if (id === 'cv-hover') {
         setLinkedHover(target.checked);
         return true;

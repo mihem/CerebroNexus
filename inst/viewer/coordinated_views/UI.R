@@ -427,6 +427,11 @@ tab_coordinated_views <- tabItem(
                 value = TRUE
               ),
               checkboxInput(
+                "cv-selection-links",
+                "Link selected cells (up to 100)",
+                value = TRUE
+              ),
+              checkboxInput(
                 "cv-square-plots",
                 "Keep plots square",
                 value = FALSE
@@ -590,6 +595,13 @@ tab_coordinated_views <- tabItem(
             ),
             id = "cv-selactions",
             style = "display:none",
+            tags$button(
+              id = "cv-selection-results",
+              type = "button",
+              hidden = "hidden",
+              `aria-controls` = "coordviews_selected_cells_UI",
+              "Plot & table ↓"
+            ),
             tags$button(
               id = "cv-zsel",
               class = paste(

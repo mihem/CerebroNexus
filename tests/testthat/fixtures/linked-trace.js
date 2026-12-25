@@ -60,4 +60,62 @@ assert.equal(svg.children[1].d,'M10 30C110 30 110 30 210 30');
 linkedHoverOn = false;
 scheduleCellTrace(); frames.shift()();
 assert.equal(svg,null);
+// The selection overlay has its own switch and never iterates a large cohort.
+const host = {addEventListener() {}, removeEventListener() {}, classList: {contains: () => false},
+  getBoundingClientRect: () => ({left: 0, top: 10}), appendChild(el) {el.parentElement = this;}};
+let filtered = false;
+function shown(i, panel) { return !filtered || panel !== panels[1]; }
+panels.forEach((p, index) => {
+  p.pane = {parentElement: host, style: {}};
+  p.ok = Array(100).fill(index !== 2);
+});
+sel = new Set(Array.from({length: 100}, (_, i) => i));
+scheduleSelectionLinks(); scheduleSelectionLinks();
+assert.equal(frames.length, 1);
+frames.shift()();
+assert.equal(linkLayer.children.length, 100);
+assert.equal(linkLayer.children[0].d, 'M10 20C110 20 110 20 210 20');
+// A narrow hit wins at crossings; disabled highlighting never picks a line.
+linkLayer.getBoundingClientRect = host.getBoundingClientRect;
+linkHits = [2, 0.25, 3].map(distance => ({
+  left: 0, right: 220, top: 0, bottom: 40, curve: distance
+}));
+linkContext = { isPointInStroke(distance) { return distance <= this.lineWidth / 2; } };
+assert.equal(nearestLink(110, 30), null);
+linkedHoverOn = true;
+assert.equal(nearestLink(110, 30), linkHits[1]);
+assert.equal(nearestLink(300, 30), null);
+// A partially visible curve must still highlight, without reconnecting a filtered lens.
+window.innerWidth = 160;
+hoveredLink = {cell: 0};
+paintCellTrace();
+assert.equal(svg.children[1].d, 'M10 30C110 30 110 30 210 30');
+filtered = true;
+paintCellTrace();
+assert.equal(svg, null);
+filtered = false;
+hoveredLink = null;
+window.innerWidth = 800;
+// A missing or partial Path2D implementation only disables line picking.
+window.Path2D = class { constructor() { throw Error('unsupported path string'); } };
+paintSelectionLinks();
+assert.equal(linkLayer.children.length, 100);
+assert.equal(linkHits.length, 0);
+delete window.Path2D;
+paintSelectionLinks();
+assert.equal(linkLayer.children.length, 100);
+assert.equal(linkHits.length, 0);
+linkContext = null;
+sel = {size: 101, forEach() { throw Error('large cohort scanned'); }};
+scheduleSelectionLinks(); frames.shift()();
+assert.equal(linkLayer, null);
+scheduleSelectionLinks();
+assert.equal(frames.length, 0);
+sel = new Set([0]);
+filtered = true;
+scheduleSelectionLinks(); frames.shift()();
+assert.equal(linkLayer.children.length, 0);
+selectionLinksOn = false;
+scheduleSelectionLinks(); frames.shift()();
+assert.equal(linkLayer, null);
 console.log('PASS linked tracing and selection statistics');
