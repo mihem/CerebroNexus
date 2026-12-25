@@ -9,6 +9,8 @@ linked_catalog <- function(projections = "umap", ...) {
 
 test_that("Linked views depends on available views, not their names or selection", {
   expect_false(viewerLinkedViewsAvailable(linked_catalog()))
+  expect_true(viewerLinkedViewsAvailable(linked_catalog(linked_trb_aa = TRUE)))
+  expect_false(viewerLinkedViewsAvailable(linked_catalog(character(), linked_trb_aa = TRUE)))
   expect_false(viewerLinkedViewsAvailable(linked_catalog("custom_embedding")))
   expect_false(viewerLinkedViewsAvailable(linked_catalog(c(
     "umap",
@@ -51,6 +53,9 @@ test_that("a data set without projections has no Projection or Linked views page
 test_that("loaded objects use their full registered content", {
   object <- list(availableProjections = function() "umap")
   expect_false(viewerLinkedViewsAvailable(object = object))
+  object$getParameters <- function() list(linked_trb_aa = "custom_beta")
+  expect_true(viewerLinkedViewsAvailable(object = object))
+  object$getParameters <- function() list()
   object$availableProjections <- function() c("umap", "tsne")
   expect_true(viewerLinkedViewsAvailable(object = object))
   object$availableProjections <- function() "umap"

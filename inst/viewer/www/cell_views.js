@@ -3771,7 +3771,14 @@
     // a pan, a zoom, a rotation. Left where it was, it would be labelling
     // whatever the view slid underneath it.
     repositionPinned(p);
+    scheduleCellTrace();
     p.canvas.dataset.pointCount = String(D.n);
+    // A deferred panel can paint after the original ready check saw no
+    // projected cells. Retry once on actual paint, never on a hover.
+    if (linkedNeedsPaint && !singleActive && D === linkedBundle && !D.progressive) {
+      linkedNeedsPaint = false;
+      reportWorkspaceReady();
+    }
     drawHoverOverlay(p);
   }
 
@@ -3817,7 +3824,76 @@
     c.stroke();
   }
 
+  // One shared SVG for the current cell. Use the existing projection (including
+  // the GPU-only transform) and never project or scan the cohort on hover.
+  var traceSvg = null, traceFrame = 0;
+  function scheduleCellTrace() {
+    if (traceFrame || (!traceSvg && (singleActive || !linkedHoverOn ||
+        (hoverCell == null && pinnedTip.cell == null)))) return;
+    traceFrame = window.requestAnimationFrame(paintCellTrace);
+  }
+
+  function paintCellTrace() {
+    traceFrame = 0;
+    var i = hoverCell != null ? hoverCell : pinnedTip.cell;
+    var source = hoverCell != null ? hoverPanel : pinnedTip.panel;
+    var points = [], anchor;
+    if (!singleActive && linkedHoverOn && D && i != null && source) {
+      panels.forEach(function (p) {
+        if (!p.spaceId || !spaceById[p.spaceId] || !p.ok || !p.ok[i] ||
+            !p.canvas || !p.canvas.isConnected || p.drag || p.panning || p.orbiting) return;
+        var x = pointScreenX(p, i), y = pointScreenY(p, i);
+        if (!(x >= 0 && x <= p.W && y >= 0 && y <= p.H)) return;
+        var rect = p.canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        x = rect.left + x * rect.width / p.W;
+        y = rect.top + y * rect.height / p.H;
+        if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return;
+        var point = { x: x, y: y };
+        points.push(point);
+        if (p === source) anchor = point;
+      });
+    }
+    if (!anchor || points.length < 2) {
+      if (traceSvg) traceSvg.remove();
+      traceSvg = null;
+      return;
+    }
+    if (!traceSvg) {
+      traceSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      traceSvg.setAttribute('class', 'cv-cell-trace');
+      traceSvg.setAttribute('aria-hidden', 'true');
+      ['halo', 'line', 'nodes'].forEach(function (name) {
+        var path = document.createElementNS(traceSvg.namespaceURI, 'path');
+        path.setAttribute('class', 'cv-trace-' + name);
+        traceSvg.appendChild(path);
+      });
+      document.body.appendChild(traceSvg);
+    }
+    // Link consecutive lenses in screen order, including wrapped panel rows.
+    points.sort(function (a, b) { return a.x - b.x; });
+    var line = '', nodes = '';
+    points.forEach(function (b, j) {
+      nodes += 'M' + (b.x - 9) + ' ' + b.y + 'a9 9 0 1 0 18 0a9 9 0 1 0 -18 0';
+      if (!j) return;
+      var a = points[j - 1], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      line += 'M' + a.x + ' ' + a.y + 'C' +
+        (Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
+          ? [mx, a.y, mx, b.y] : [a.x, my, b.x, my]).join(' ') + ' ' + b.x + ' ' + b.y;
+    });
+    traceSvg.children[0].setAttribute('d', line + nodes);
+    traceSvg.children[1].setAttribute('d', line);
+    traceSvg.children[2].setAttribute('d', nodes);
+  }
+
+  function refreshCellTrace() {
+    if (traceSvg) scheduleCellTrace();
+  }
+  window.addEventListener('scroll', refreshCellTrace, true);
+  window.addEventListener('resize', refreshCellTrace);
+
   function drawHoverAll() {
+    scheduleCellTrace();
     panels.forEach(function (p) {
       if (p.spaceId) drawHoverOverlay(p);
     });
@@ -4395,9 +4471,12 @@
     if (!p || !sel || !sel.size || !p.spaceId || panelIs3D(p)) return false;
     var sp = spaceById[p.spaceId], u = sp && sp._unit;
     if (!u || !u.ok) return false;
-    var any = false;
-    sel.forEach(function (i) { if (u.ok[i]) any = true; });
-    return any;
+    // The usual case is a mapped first point. Do not visit the remaining
+    // hundreds of thousands of cells for each panel's zoom button.
+    for (var index of sel) {
+      if (u.ok[index]) return true;
+    }
+    return false;
   }
   function toggleSelectionFocus(id) {
     if (id && singleActive !== id) return;
@@ -4769,17 +4848,23 @@
   // The canonical rows of the selected points as a base64 bit set (bit r of
   // byte r >> 3 is row r): 1.3 M rows take 220 KB whatever the selection.
   // `rows` is 'all' when point i is row i. Null if a point has no row.
-  function selectionRowBits(selection, rows) {
+  function selectionRowBits(selection, rows, cellCount) {
     var max = -1, all = rows === 'all';
+    // Large linked cohorts already use canonical indices. Fill and find the
+    // last occupied byte in one pass, preserving the existing wire format.
+    var direct = all && cellCount > 0 && selection.size >= 4096
+      ? new Uint8Array(Math.ceil(cellCount / 8)) : null;
     var ok = true;
     selection.forEach(function (index) {
       var row = all ? index : rows[index];
-      if (!(row >= 0)) ok = false;
+      if (!(row >= 0) || (direct && row >= cellCount)) ok = false;
       else if (row > max) max = row;
+      if (direct) direct[row >> 3] |= 1 << (row & 7);
     });
     if (!ok || max < 0) return null;
-    var bits = new Uint8Array((max >> 3) + 1);
-    selection.forEach(function (index) {
+    var size = (max >> 3) + 1;
+    var bits = direct ? direct.subarray(0, size) : new Uint8Array(size);
+    if (!direct) selection.forEach(function (index) {
       var row = all ? index : rows[index];
       bits[row >> 3] |= 1 << (row & 7);
     });
@@ -5147,8 +5232,7 @@
       return;
     }
     slot.style.display = '';
-    var rows = [];
-    sel.forEach(function (i) { rows.push(i); });
+    var rows = linkedSelectionRows();
     renderClientComposition(slot, { total: D.n, unit: 'cells' }, rows, {
       name: groupLabel(groupName),
       levels: g.levels,
@@ -5506,9 +5590,15 @@
     return !singleActive && D && !linkedClientOff && spec && !spec.unavailable &&
       sameDatasetContext(spec.dataset_context, D.dataset_context) ? spec : null;
   }
+  // The composition, chart and table share one ordered snapshot. Selections
+  // are replaced as a unit, so a retired Set also releases its row cache.
+  var linkedRows = new WeakMap();
   function linkedSelectionRows() {
+    var cached = linkedRows.get(sel);
+    if (cached) return cached;
     var rows = new Int32Array(sel.size), k = 0;
     sel.forEach(function (i) { rows[k++] = i; });
+    linkedRows.set(sel, rows);
     return rows;
   }
   function linkedSelectionFailed() {
@@ -5602,6 +5692,7 @@
     });
   }
   function reportSelection(eventKind, restoreReport) {
+    if (!singleActive && window.CBSelections) window.CBSelections.changed(sel);
     eventKind = eventKind || 'interaction';
     var hasSelection = !!(sel && sel.size);
     var shiny = typeof Shiny !== 'undefined' && Shiny.setInputValue;
@@ -5610,7 +5701,7 @@
       var linkedSpec = hasSelection && linkedSelectionSpec();
       if (shiny) {
         Shiny.setInputValue('coordviews_selection_indices', {
-          indices_bits: hasSelection ? selectionRowBits(sel, 'all') : null,
+          indices_bits: hasSelection ? selectionRowBits(sel, 'all', D.n) : null,
           client_plot: !!linkedSpec,
           client_table: !!(linkedSpec && linkedSpec.cell_names),
           dataset_context: D && D.dataset_context
@@ -5768,6 +5859,108 @@
     return label;
   }
 
+  // Reuse loaded colour vectors. Yield even inside a single million-cell
+  // cohort; an obsolete selection or colour must never publish its totals.
+  var statsJob = null;
+  function selectionStats() {
+    var profile = $('cv-selprofile');
+    if (!profile || singleActive || !D || !sel || !sel.size) {
+      statsJob = null;
+      return;
+    }
+    var group = catOf(compGroupName()), active = catOf(colorBy);
+    var gene = colorBy === GENE_MODE && D.gene;
+    var field = fieldForMode(colorBy);
+    var key = gene || field || active;
+    if (statsJob && statsJob.selection === sel && statsJob.key === key &&
+        statsJob.group === group && statsJob.mode === colorBy &&
+        statsJob.profile === profile && statsJob.data === D) return;
+    var job = statsJob = { selection: sel, key: key, group: group, mode: colorBy,
+      profile: profile, data: D };
+    // Dense integer codes dominate the large atlases. Count them in place
+    // without building a Map entry for each distinct cell label. For a small
+    // brush on a high-cardinality field, allocate only for observed codes.
+    function histogram(g) {
+      if (!g || !g.levels.length || g.levels.length > Math.max(256, sel.size * 2)) {
+        return new Map();
+      }
+      var bins = new Uint32Array(g.levels.length);
+      return {
+        size: 0,
+        get: function (code) { return bins[code]; },
+        set: function (code, value) {
+          if (value === 1) this.size++;
+          bins[code] = value;
+        }
+      };
+    }
+    var iter = sel.values(), counts = histogram(group);
+    var levels = active === group ? counts : histogram(active);
+    var sum = 0, valid = 0, positive = 0, top, lead;
+    var el = $('cv-live-stats');
+    if (!el) {
+      el = document.createElement('span');
+      el.id = 'cv-live-stats';
+      el.setAttribute('role', 'status');
+      profile.insertAdjacentElement('afterend', el);
+    }
+    el.textContent = '';
+    el.hidden = true;
+    profile.textContent = '';
+    profile.hidden = true;
+    function tally(map, g, i, best) {
+      var code = g.values[i];
+      if (code == null || g.levels[code] == null) return best;
+      var n = (map.get(code) || 0) + 1;
+      map.set(code, n);
+      return best == null || n > map.get(best) ? code : best;
+    }
+    function step() {
+      if (job !== statsJob || job.selection !== sel || job.data !== D ||
+          job.mode !== colorBy || singleActive) return;
+      var start = performance.now(), row, n = 0;
+      while (!(row = iter.next()).done) {
+        var i = row.value;
+        if (group) top = tally(counts, group, i, top);
+        if (active && active !== group) lead = tally(levels, active, i, lead);
+        if (gene || field) {
+          var value = gene ? gene.v[i] / 255 * gene.max : fieldValue(field, i);
+          if (value != null && isFinite(value)) {
+            sum += value;
+            valid++;
+            if (value > 0) positive++;
+          }
+        }
+        if (++n % 2048 === 0 && performance.now() - start >= 5) {
+          setTimeout(step, 0);
+          return;
+        }
+      }
+      var parts = [(100 * sel.size / D.n).toFixed(2) + '% of cells'];
+      if (top != null) {
+        profile.textContent = group.levels[top] + ' · ' +
+          Math.round(100 * counts.get(top) / sel.size) + '%';
+        profile.hidden = false;
+      }
+      if (valid) {
+        parts.push((gene ? gene.gene : field.label || colorBy) + ' mean ≈ ' + fmtVal(sum / valid));
+        parts.push('> 0  ' + fmt(positive) + '/' + fmt(valid));
+      } else if (active) {
+        if (active === group) { levels = counts; lead = top; }
+        if (lead != null) {
+          parts.push(fmt(levels.size) + (levels.size === 1 ? ' group' : ' groups'));
+          if (active !== group) parts.push(active.levels[lead] + '  ' +
+            fmt(levels.get(lead)) + '/' + fmt(sel.size));
+        }
+      }
+      el.textContent = parts.join('   ·   ');
+      el.title = el.textContent + (valid ? ' (display values, before colour clipping)' : '');
+      el.hidden = false;
+    }
+    step();
+  }
+
+
   // How many of the selected cells each lens maps: a chip per panel, counted
   // a slice of the main thread at a time and filled in as the counts come
   // (tens of thousands of cells in the 60 sections of the Allen atlas took
@@ -5778,19 +5971,30 @@
     var coverage = $('cv-selcoverage');
     if (!coverage) return;
     var cohort = sel, total = sel.size, seenSpaces = {};
+    var pending;
     var queue = panels.filter(function (p) { return p.spaceId && p.ok; });
     coverage.textContent = '';
     coverage.hidden = true;
     var step = function () {
       var began = performance.now();
-      while (queue.length) {
+      while (queue.length || pending) {
         if (sel !== cohort) return;
-        var p = queue.shift();
+        var p = pending ? pending.panel : queue.shift();
         var space = spaceById[p.spaceId];
         var baseId = (space && space._baseSpaceId) || p.spaceId;
         if (baseId === sourceBaseId || seenSpaces[baseId]) continue;
+        if (!pending) pending = { panel: p, iter: cohort.values(), n: 0 };
+        var cell, chunk = 0;
+        while (!(cell = pending.iter.next()).done) {
+          if (p.ok[cell.value]) pending.n++;
+          if (++chunk % 4096 === 0 && performance.now() - began >= 6) {
+            coverageTimer = setTimeout(step, 0);
+            return;
+          }
+        }
         seenSpaces[baseId] = true;
-        var n = 0; cohort.forEach(function (i) { if (p.ok[i]) n++; });
+        var n = pending.n;
+        pending = null;
         var baseSpace = spaceById[baseId] || space;
         var label = baseSpace ? baseSpace.label : baseId;
         var child = document.createElement('span');
@@ -5815,6 +6019,11 @@
     var bar = $('cv-selbar');
     if (!bar) return;
     clearTimeout(coverageTimer);
+    if (!sel || singleActive) {
+      statsJob = null;
+      var live = $('cv-live-stats');
+      if (live) live.hidden = true;
+    }
     if (sel && sel.size) {
       var kicker = $('cv-sel-kicker');
       if (kicker) {
@@ -5824,26 +6033,7 @@
       $('cv-seltext').innerHTML = '<b>' + fmt(sel.size) + '</b> / ' +
         fmt(D.n) + ' selected';
 
-      // Give the geometry a compact biological identity. This is descriptive:
-      // the dominant registered category and its observed share, not an inferred
-      // interpretation of the selection.
-      var profile = $('cv-selprofile'), compName = compGroupName();
-      var g = catOf(compName), top = null, counts = {};
-      if (g) {
-        sel.forEach(function (i) {
-          var lv = g.values[i];
-          if (g.levels[+lv] != null) counts[lv] = (counts[lv] || 0) + 1;
-        });
-        Object.keys(counts).forEach(function (lv) {
-          if (!top || counts[lv] > top[1]) top = [lv, counts[lv]];
-        });
-      }
-      if (profile) {
-        profile.textContent = top
-          ? (g.levels[+top[0]] + ' · ' + Math.round(top[1] / sel.size * 100) + '%')
-          : '';
-        profile.hidden = !top;
-      }
+      selectionStats();
 
       var sourceSpace = selectionSourceSpace && spaceById[selectionSourceSpace];
       var sourceBaseId = (sourceSpace && sourceSpace._baseSpaceId) ||
@@ -6060,26 +6250,20 @@
       host.style.display = 'none';
       return;
     }
-    var idxs = []; sel.forEach(function (i) { idxs.push(i); });
-
-    // Composition by cell_type if present, else the active categorical colouring,
-    // else the first available one. A data set with NO categorical column at all
-    // (only numeric meta) has no composition to show — the clonotype readout and
-    // the selected-cell panels below still work, so we simply omit this column
-    // instead of throwing on g.values.
-    // The composition is the floating card over the panels
-    // (renderLinkedComposition()).
-    var compHtml = '';
-
     // top clonotypes among the selection (the immune axis in the loop)
     var cloneHtml = '';
     if (D.clone) {
-      var cc = {};
-      idxs.forEach(function (i) { var ci = D.clone.id[i]; if (ci >= 0) cc[ci] = (cc[ci] || 0) + 1; });
+      var cc = {}, withRcp = 0;
+      sel.forEach(function (i) {
+        var ci = D.clone.id[i];
+        if (ci >= 0) {
+          cc[ci] = (cc[ci] || 0) + 1;
+          withRcp++;
+        }
+      });
       var crows = Object.keys(cc).map(function (k) { return [parseInt(k, 10), cc[k]]; })
         .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8);
       requestCloneDetails(crows.map(function (row) { return row[0]; }));
-      var withRcp = idxs.filter(function (i) { return D.clone.id[i] >= 0; }).length;
       if (crows.length) {
         cloneHtml = '<div class="cv-readcol cv-rise" style="--cv-rise-delay:60ms"><h4 class="cv-read-h">Top clonotypes in selection' +
           ' <span class="cv-read-sub">' + fmt(withRcp) + ' of ' + fmt(sel.size) +
@@ -6111,7 +6295,7 @@
       }
     }
 
-    host.innerHTML = fieldSummaryHtml() + compHtml + cloneHtml;
+    host.innerHTML = fieldSummaryHtml() + cloneHtml;
     if (!host.innerHTML) host.style.display = 'none';
 
     // wire clonotype-row -> select its cells (repertoire selection into the loop)
@@ -6243,6 +6427,7 @@
     L.appendChild(row);
   }
   function renderLegend() {
+    if (!singleActive && sel && sel.size) selectionStats();
     renderLegendMain();
     appendSplitLegend();
   }
@@ -6916,6 +7101,7 @@
   function pinTip(p, i) {
     var tip = $(p.tipId); if (!tip) return;
     pinnedTip = { panel: p, cell: i };
+    scheduleCellTrace();
     tip.classList.add('cv-tip-pinned');
     tip.innerHTML = hoverHtml(i, true, p);
     var detailHandled = false;
@@ -6948,6 +7134,7 @@
   function unpinTip() {
     var p = pinnedTip.panel;
     pinnedTip = { panel: null, cell: null };
+    scheduleCellTrace();
     if (!p) return;
     var tip = $(p.tipId); if (!tip) return;
     tip.classList.remove('cv-tip-pinned');
@@ -6989,6 +7176,7 @@
 
   function setLinkedHover(enabled) {
     linkedHoverOn = !!enabled;
+    scheduleCellTrace();
     syncLinkedHoverDefault(false);
     setHoverCell(null);
     panels.forEach(refreshPanelHover);
@@ -7474,7 +7662,7 @@
     // The legend wraps as categories are added or the workspace narrows, so its
     // live height must participate in the same fit as the cohort status row.
     if (!resizeObserver._cvChromeObserved) {
-      ['cv-workspace-guide', 'cv-selbar', 'cv-legend', 'cv-cbar'].forEach(function (id) {
+      ['cv-workspace-guide', 'cv-selbar', 'cv-legend', 'cv-cbar', 'cv-saved'].forEach(function (id) {
         var el = $(id);
         if (el) resizeObserver.observe(el);
       });
@@ -10202,6 +10390,8 @@
     closeCard(); cardMeta = null;
     unpinTip();
     D = null; spaceById = {}; sel = null; selectionSource = null;
+    statsJob = null;
+    refreshCellTrace();
     selectionSourceSpace = null;
     pick = null; nicheSet = null;
     hoverCell = null; focusPanel = null;
@@ -10425,6 +10615,7 @@
     });
   }
   function invalidateDatasetViewState(detail) {
+    if (window.CBSelections) window.CBSelections.reset();
     setLinkedPresentationReady(false);
     resetSingleViews();
     clearStaticResourceCaches();
@@ -10451,6 +10642,8 @@
     progressiveRequestedKey = null;
     deferredLinkedSupplements = [];
     linkedBundle = null;
+    statsJob = null;
+    refreshCellTrace();
     sel = null;
     selectionSource = null;
     selectionSourceSpace = null;
@@ -15611,6 +15804,8 @@
       (D.groups ? Object.keys(D.groups)[0] : null) || null;
     unpinTip();
     hidden = new Set(); sel = null; selectionSource = null;
+    statsJob = null;
+    refreshCellTrace();
     selectionSourceSpace = null;
     pick = null; hoverCell = null;
     focusPanel = null;
@@ -16304,8 +16499,10 @@
   }
 
   var linkedReadyPaintToken = 0;
+  var linkedNeedsPaint = false;
 
   function setLinkedPresentationReady(ready) {
+    linkedNeedsPaint = !ready;
     var root = document.querySelector('.linked-views-page');
     if (root) root.classList.toggle('cv-workspace-pending', !ready);
   }
@@ -16390,6 +16587,19 @@
       });
     });
   }
+
+  if (window.CBSelections) window.CBSelections.connect({
+    current: function () { return sel; },
+    context: function () {
+      return !singleActive && D && D === linkedBundle && !D.progressive &&
+        datasetMessageFresh(D) ? D.dataset_context : null;
+    },
+    apply: function (indices, name) {
+      clearLassos();
+      leaveFocus();
+      setSelection(indices, name);
+    }
+  });
 
   window.cerebroLinkedViewsState = Object.freeze({
     ready: function () { return workspaceSummary().ready; },

@@ -889,6 +889,7 @@
     ))
   }
   repertoire <- .bundleRepertoireInfo(object)
+  linked_trb <- object$parameters[["linked_trb_aa"]]
   list(
     label = as.character(label),
     path = as.character(path),
@@ -897,6 +898,8 @@
     date = .datasetInfoScalar(experiment$date_of_export),
     immune_repertoire = repertoire$immune_repertoire,
     tcr_repertoire = repertoire$tcr_repertoire,
+    linked_trb_aa = is.character(linked_trb) && length(linked_trb) == 1L &&
+      linked_trb %in% names(metadata),
     projection_names = as.character(object$availableProjections()),
     overview = overview,
     capabilities = .viewerDatasetCapabilities(object)

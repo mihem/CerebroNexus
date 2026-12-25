@@ -1759,7 +1759,42 @@ cv_defer_clone_details <- function(clone) {
   list(value = clone, details = details)
 }
 
+## Explicit single-chain amino-acid calls for datasets without V/J calls.
+## Never infer the clone definition from a column name or split a sequence
+## on underscores. Cells without a reported beta chain have no clone.
+cv_trb_field <- function(crb) {
+  if (!is.function(crb$getParameters)) {
+    return(NULL)
+  }
+  field <- crb$getParameters()[["linked_trb_aa"]]
+  if (
+    is.character(field) && length(field) == 1L && !is.na(field) && nzchar(field)
+  ) {
+    field
+  }
+}
+
+cv_trb_clone <- function(md, field, cells, n, sparse) {
+  if (!field %in% names(md) || !length(cells)) {
+    return(NULL)
+  }
+  idx <- if (is.numeric(cells)) cells else match(cells, md$cell_barcode)
+  seqs <- as.character(md[[field]][idx])
+  keep <- which(!is.na(seqs) & nzchar(seqs))
+  if (!length(keep)) {
+    return(NULL)
+  }
+  out <- cv_build_clone_rows(seqs[keep], seqs[keep], "TCR", keep, n, sparse)
+  out$space$label <- "Clonal expansion (TCR beta, amino acid)"
+  out$group$levels[1] <- "No beta call"
+  out
+}
+
 cv_build_clone <- function(crb, cells, n, sparse = FALSE) {
+  field <- cv_trb_field(crb)
+  if (!is.null(field)) {
+    return(cv_trb_clone(crb$getMetaData(), field, cells, n, sparse))
+  }
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   receptors <- if (is.list(pack)) {
     as.character(pack$manifest$immune_receptors)
@@ -1918,7 +1953,12 @@ cv_progressive_modalities <- function(crb, projection_names) {
       vapply(capabilities, isTRUE, logical(1)) &
         names(capabilities) %in% c("trajectory", "spatial", "trekker")
     ],
-    if (length(manifest$immune_receptors %||% character())) "clone"
+    if (
+      length(manifest$immune_receptors %||% character()) ||
+        !is.null(cv_trb_field(crb))
+    ) {
+      "clone"
+    }
   )
 }
 

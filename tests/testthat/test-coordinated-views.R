@@ -3097,3 +3097,22 @@ test_that("the supplement's Spatial space is built once per session cache", {
   expect_null(cv_env$cv_compact_spatial(crb, frame, empty))
   expect_identical(calls, 4L)
 })
+
+test_that("a declared beta amino-acid field maps clone IDs by barcode in both paths", {
+  md <- data.frame(
+    cell_barcode = c("b1", "b2", "b3", "b4"),
+    TRB = c("CAS_A", NA, "CAS_A", "CAS_B")
+  )
+  crb <- list(getMetaData = function() md, getParameters = function() list())
+  expect_null(cv_env$cv_trb_field(crb))
+  crb$getParameters <- function() list(linked_trb_aa = "TRB")
+  sparse <- cv_env$cv_build_clone(crb, 1:4, 4L, TRUE)
+  expect_equal(as.integer(sparse$bundle$index), c(0L, 2L, 3L))
+  expect_equal(as.integer(sparse$bundle$code), c(0L, 0L, 1L))
+  expect_equal(as.character(sparse$bundle$label), c("CAS_A", "CAS_B"))
+  expect_equal(as.integer(sparse$bundle$size), c(2L, 1L))
+  dense <- cv_env$cv_build_clone(crb, c("b4", "b3", "b1", "b2"), 4L)
+  expect_equal(as.integer(dense$bundle$id), c(1L, 0L, 0L, -1L))
+  expect_null(cv_env$cv_trb_clone(md, "absent", 1:4, 4L, TRUE))
+  expect_null(cv_env$cv_trb_clone(md, "TRB", "b2", 1L, FALSE))
+})

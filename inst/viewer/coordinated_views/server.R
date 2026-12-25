@@ -20,6 +20,103 @@
 ## the same pure Spatial helpers, which shiny_server.R sources once per session
 ## so they are available even when Spatial has not been opened yet.
 source(cerebro_root_path("viewer/coordinated_views/bundle.R"), local = TRUE)
+source(cerebro_root_path("viewer/coordinated_views/selections.R"), local = TRUE)
+
+# Only fetch metadata on Builder open or an explicit rule request.
+cv_selection_catalog <- reactive({
+  identity <- viewerDatasetIdentity()
+  order <- identity$order_fingerprint
+  if (!nzchar(order)) {
+    order <- digest::digest(cv_saved_view_cells(), algo = "xxhash64")
+  }
+  dataset <- data_set()
+  params <- if (is.function(dataset$getParameters)) dataset$getParameters() else list()
+  list(
+    identity = list(
+      n = identity$cell_count,
+      cells = identity$fingerprint,
+      order = order,
+      pack = identity$pack_fingerprint
+    ),
+    presets = unname(params[["linked_selections"]] %||% list())
+  )
+})
+
+observeEvent(
+  input[["cv_selection_request"]],
+  {
+    request <- input[["cv_selection_request"]]
+    req(
+      is.list(request),
+      viewerDatasetContextEqual(
+        request$dataset_context,
+        viewer_loaded_dataset_context()
+      )
+    )
+    answer <- tryCatch(
+      {
+        catalog <- cv_selection_catalog()
+        switch(
+          request$action,
+          catalog = catalog,
+          fields = {
+            metadata <- getMetaData()
+            # Never enumerate full barcode or free-text columns for suggestions.
+            choices <- lapply(metadata, function(x) {
+              if (is.factor(x) && nlevels(x) <= 128L) I(levels(x)) else NULL
+            })
+            list(
+              fields = I(names(metadata)),
+              choices = Filter(Negate(is.null), choices)
+            )
+          },
+          genes = {
+            prefix <- request$prefix
+            req(is.character(prefix), length(prefix) == 1L, nzchar(prefix))
+            genes <- getGeneNames()
+            list(
+              genes = I(head(
+                genes[startsWith(toupper(genes), toupper(prefix))],
+                30
+              ))
+            )
+          },
+          evaluate = {
+            if (
+              !is.character(request$rule) ||
+                length(request$rule) != 1L ||
+                !startsWith(request$rule, "{") ||
+                nchar(request$rule) > 65536L
+            ) {
+              stop("Invalid rule.")
+            }
+            rule <- jsonlite::fromJSON(request$rule, simplifyVector = FALSE)
+            n <- catalog$identity$n
+            mask <- cv_selection_eval(
+              rule,
+              n,
+              function(name) getMetaData()[[name]],
+              function(name) {
+                if (!name %in% getGeneNames()) {
+                  return(NULL)
+                }
+                cv_gene_values(name, cells = cv_expression_cells(), n = n, keep_na = TRUE)
+              }
+            )
+            list(bits = cv_selection_bits(mask), count = sum(mask))
+          },
+          stop("Unknown selection action.")
+        )
+      },
+      error = function(e) list(error = conditionMessage(e))
+    )
+    session$sendCustomMessage(
+      "cv_selection_reply",
+      list(id = request$id, result = answer)
+    )
+  },
+  ignoreInit = FALSE
+)
 
 ## Always resolves to something sendable: the bundle, or a list(error = <text>)
 ## describing why this data set has no linked views. Never NULL — see the observe
@@ -47,6 +144,9 @@ coordviews_sent_primary <- reactiveVal(0L)
 coordviews_requested_modalities <- reactiveVal(character())
 
 cv_async_clone_spec <- function(crb, primary) {
+  if (!is.null(cv_trb_field(crb))) {
+    return(NULL)
+  }
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   receptors <- if (is.list(pack)) {
     as.character(pack$manifest$immune_receptors %||% character())
@@ -1546,7 +1646,7 @@ cv_expression_cells <- function() {
 }
 
 ## Pull one gene aligned to `cells`. Returns NULL if unavailable.
-cv_gene_values <- function(gene, cells = NULL, n = NULL) {
+cv_gene_values <- function(gene, cells = NULL, n = NULL, keep_na = FALSE) {
   if (is.null(gene) || !nzchar(gene)) {
     return(NULL)
   }
@@ -1565,7 +1665,7 @@ cv_gene_values <- function(gene, cells = NULL, n = NULL) {
       }
     )
     if (length(v) && (is.null(n) || length(v) == as.integer(n))) {
-      v[is.na(v)] <- 0
+      if (!keep_na) v[is.na(v)] <- 0
       return(v)
     }
   }
@@ -1594,7 +1694,7 @@ cv_gene_values <- function(gene, cells = NULL, n = NULL) {
   if (!is.null(n) && length(v) != as.integer(n)) {
     return(NULL)
   }
-  v[is.na(v)] <- 0
+  if (!keep_na) v[is.na(v)] <- 0
   v
 }
 

@@ -349,7 +349,7 @@ tab_coordinated_views <- tabItem(
         ## Cross-view highlighting is independent of the global cell tooltips.
         div(
           class = "cv-linked-hover",
-          title = "Highlight the same cell in other linked plots. Cell tooltips are controlled in Preferences; clicking and selection remain available.",
+          title = "Hover over a cell to trace it across visible plots. Drag to select cells and see a summary for the current colour. Cell tooltips are controlled in Preferences.",
           shinyWidgets::materialSwitch(
             inputId = "cv-hover",
             label = "Cross-view highlight",
@@ -514,6 +514,7 @@ tab_coordinated_views <- tabItem(
         )
       ),
 
+      div(id = "cv-saved", class = "cv-saved", hidden = NA),
       ## ---- linked-workspace guide / active cohort -------------------------- ##
       ## The quiet opening guide makes the two defining interactions discoverable.
       ## The guide stays visible; the active cohort appears beneath it.

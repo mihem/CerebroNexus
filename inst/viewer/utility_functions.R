@@ -99,6 +99,12 @@ viewerLinkedViewsAvailable <- function(info = NULL, object = NULL) {
     if (length(read(object$getTrekker())) > 0L) {
       return(TRUE)
     }
+    # A declared beta sequence column supplies a linked lens even without
+    # a full immune repertoire. Keep the repertoire page gate independent.
+    field <- read(object$getParameters()[["linked_trb_aa"]])
+    if (is.character(field) && length(field) == 1L && !is.na(field) && nzchar(field)) {
+      return(TRUE)
+    }
     return(isTRUE(read(viewerImmuneRepertoireSummary(object))$available))
   }
   if (!is.list(info)) {
@@ -113,7 +119,7 @@ viewerLinkedViewsAvailable <- function(info = NULL, object = NULL) {
     trekker = info$capabilities$trekker,
     immune_repertoire = info$immune_repertoire
   )
-  if (any(vapply(extra, isTRUE, logical(1)))) {
+  if (isTRUE(info$linked_trb_aa) || any(vapply(extra, isTRUE, logical(1)))) {
     return(TRUE)
   }
   projections <- info$projection_names
