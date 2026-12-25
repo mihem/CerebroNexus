@@ -20,9 +20,10 @@ test_that("IR encoding and compact profiles follow semantic data changes only", 
         list(
           A = data.frame(
             barcode = c("a", "b", "c"),
+            CTaa = c("a", "b", "c"),
             CTstrict = c("x", "x", "y")
           ),
-          B = data.frame(barcode = "d", CTstrict = "z")
+          B = data.frame(barcode = "d", CTaa = "d", CTstrict = "z")
         )
       }
       getMetaData <- function() {
@@ -63,6 +64,7 @@ test_that("IR encoding and compact profiles follow semantic data changes only", 
       session$setInputs(
         ir_tabs = "Diversity",
         ir_groupBy = "severity",
+        ir_cloneCall = "strict",
         ir_p_sd_threshold = 1
       )
       profile <- ir_size_distribution_profile()
@@ -70,13 +72,12 @@ test_that("IR encoding and compact profiles follow semantic data changes only", 
       expect_equal(counters$preparations, 1L)
       expect_null(profile$clone_counts)
       expect_identical(rownames(profile$profile), c("high", "low"))
-      ## Neither the chain binding at the value it stood at nor a clone call
-      ## (the profiles count the strict clones) prepares them again.
+      ## Binding the same definition or changing tabs must reuse the profile.
       for (tab in c("Homeostasis", "Abundance", "Diversity")) {
         session$setInputs(
           ir_tabs = tab,
           ir_chain = "both",
-          ir_cloneCall = if (identical(tab, "Abundance")) "nt" else "aa",
+          ir_cloneCall = "strict",
           ir_p_sd_method = "average"
         )
         expect_identical(ir_size_distribution_profile(), profile)
@@ -100,6 +101,10 @@ test_that("IR encoding and compact profiles follow semantic data changes only", 
       ir_size_distribution_profile()
       expect_equal(counters$encodings, 2L)
       expect_equal(counters$preparations, 4L)
+      session$setInputs(ir_cloneCall = "aa")
+      ir_size_distribution_profile()
+      expect_equal(counters$preparations, 5L)
+      expect_equal(counters$encodings, 2L)
     }
   )
 })

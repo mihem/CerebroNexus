@@ -45,7 +45,7 @@ ir_notify_slow_encoding <- function(pack) {
 ## done.
 ir_encoded <- reactive({
   req(!is.null(data_set()))
-  if (is.function(data_set()$getParameters) && ir_mapped()) {
+  if (exists("ir_mapped", mode = "function") && ir_mapped()) {
     return(ir_encode_mapped(ir_cell_metadata(), active_receptor_plan()))
   }
   pack <- viewerPackCurrent()

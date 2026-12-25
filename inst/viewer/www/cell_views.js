@@ -4032,8 +4032,10 @@
   function refreshCellTrace() {
     if (traceSvg) scheduleCellTrace();
   }
-  window.addEventListener('scroll', refreshCellTrace, true);
-  window.addEventListener('resize', refreshCellTrace);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('scroll', refreshCellTrace, true);
+    window.addEventListener('resize', refreshCellTrace);
+  }
 
   function drawHoverAll() {
     scheduleCellTrace();

@@ -124,10 +124,10 @@ ir_explicit_stats <- reactive({
 ir_switch_definition <- function(i) {
   req(!is.na(i), i != receptor_choice())
   if (
-    exists("cv_switch_receptor", mode = "function") &&
+    is.function(receptor_bridge$switch) &&
       coordviews_sent_primary() > 0L
   ) {
-    cv_switch_receptor(i)
+    receptor_bridge$switch(i)
   } else {
     receptor_choice(i)
   }

@@ -543,7 +543,7 @@ html.cv-touch-drag .coordviews-page .cv-panes.cv-focus-grid > .cv-pane.cv-focus-
   pointer-events: none;
 }
 .linked-views-page .cv-panes:not(.cv-has-focus) .cv-pane-head {
-  padding: 4px 6px;
+  padding: 4px 0 4px 6px;
   margin-bottom: 4px;
 }
 /* Keep the indicator inside the active pane. An outline changes neither

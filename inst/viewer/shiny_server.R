@@ -619,6 +619,8 @@ server <- function(input, output, session) {
       cerebro_native_definitions(data_set())
     }
   })
+  # Linked views registers its callback only when loaded.
+  receptor_bridge <- new.env(parent = emptyenv())
   receptor_choice <- reactiveVal(1L)
   observeEvent(
     viewer_loaded_dataset_context(),

@@ -2197,6 +2197,7 @@ cv_switch_receptor <- function(i) {
 
   invisible(TRUE)
 }
+receptor_bridge$switch <- cv_switch_receptor
 observeEvent(input$cv_receptor_mode, {
   cv_switch_receptor(match(
     input$cv_receptor_mode,
