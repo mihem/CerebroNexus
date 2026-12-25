@@ -1300,10 +1300,19 @@
     }
   )
   payload$immune_repertoire <- list()
-  payload$parameters$repertoire_clone_fields <- Filter(function(field) any(vapply(repertoire, function(x) {
-      v <- x[[field]]
-      length(v) > 0L && any(!is.na(v) & nzchar(v))
-    }, logical(1))), c("CTgene", "CTaa", "CTnt", "CTstrict"))
+  payload$parameters$repertoire_clone_fields <- Filter(
+    function(field) {
+      any(vapply(
+        repertoire,
+        function(x) {
+          v <- x[[field]]
+          length(v) > 0L && any(!is.na(v) & nzchar(v))
+        },
+        logical(1)
+      ))
+    },
+    c("CTgene", "CTaa", "CTnt", "CTstrict")
+  )
   payload$immune_repertoire_backend <- list(
     type = "file",
     file = location,

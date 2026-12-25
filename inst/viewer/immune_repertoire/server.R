@@ -23,7 +23,12 @@ ir_missing_packages <- function() {
     logical(1)
   )
   missing <- IR_PACKAGES[!installed]
-  if ("scRepertoire" %in% missing && exists("ir_mapped", mode = "function") && ir_mapped()) {
+  if (
+    "scRepertoire" %in%
+      missing &&
+      exists("ir_mapped", mode = "function") &&
+      ir_mapped()
+  ) {
     missing <- setdiff(missing, "scRepertoire")
   }
   missing

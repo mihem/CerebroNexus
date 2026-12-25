@@ -29,9 +29,17 @@ ir_visible_tabs <- reactive({
       tabs,
       c("Clonal UMAP", "Abundance", "Diversity", "Homeostasis", "Clone Sharing")
     )
-    if ("Clone Sharing" %in% tabs && !any(vapply(getGroups(), function(group) {
-      length(getGroupLevels(group)) > 1L
-    }, logical(1)))) {
+    if (
+      "Clone Sharing" %in%
+        tabs &&
+        !any(vapply(
+          getGroups(),
+          function(group) {
+            length(getGroupLevels(group)) > 1L
+          },
+          logical(1)
+        ))
+    ) {
       tabs <- setdiff(tabs, "Clone Sharing")
     }
   } else {

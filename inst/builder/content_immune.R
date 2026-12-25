@@ -1564,18 +1564,30 @@ builder_profile_immune_content <- function(object, context) {
   ir <- .builder_immune_profile_repertoire(misc, context)
   plan <- misc[["cerebro_receptor_plan"]]
   if (!is.null(plan)) {
-    if (!is.list(plan) || !identical(plan$version, 1L) ||
+    if (
+      !is.list(plan) ||
+        !identical(plan$version, 1L) ||
         !identical(plan$field, "receptor_group") ||
         !all(c(plan$field, "receptor_status") %in% names(context$metadata)) ||
         !identical(plan$total, nrow(context$metadata)) ||
-        !identical(plan$denominator, sum(!is.na(context$metadata[[plan$field]]))) ||
-        length(serialize(plan, NULL)) > 16384L) {
+        !identical(
+          plan$denominator,
+          sum(!is.na(context$metadata[[plan$field]]))
+        ) ||
+        length(serialize(plan, NULL)) > 16384L
+    ) {
       stop("Invalid or stale receptor grouping. Recompute it before building.")
     }
     ir$normalized$receptor_plan <- plan
   }
-  if (is.null(plan) && !isTRUE(ir$detected) &&
-      any(names(context$metadata) %in% c("TRA", "TRB", "TRG", "TRD", "IGH", "IGK", "IGL"))) {
+  if (
+    is.null(plan) &&
+      !isTRUE(ir$detected) &&
+      any(
+        names(context$metadata) %in%
+          c("TRA", "TRB", "TRG", "TRD", "IGH", "IGK", "IGL")
+      )
+  ) {
     detect <- get(".detectReceptorMapping", asNamespace("CerebroNexus"))
     mapping <- detect(context$metadata)
     if (!is.null(mapping)) ir$normalized$receptor_mapping <- mapping

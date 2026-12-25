@@ -114,10 +114,14 @@ output$ir_visualizations_UI <- renderUI({
       value = "Clonal UMAP"
       # Drawn by the shared cell-view host in UI.R, grouped or not.
     ),
-    "Assignments" = tabPanel("Assignments",
+    "Assignments" = tabPanel(
+      "Assignments",
       uiOutput("ir_explicit_summary"),
-      tags$p("Counts use all eligible cells. Selected counts follow Linked views. Exact matches do not establish lineage."),
-      DT::DTOutput("ir_explicit_table")),
+      tags$p(
+        "Counts use all eligible cells. Selected counts follow Linked views. Exact matches do not establish lineage."
+      ),
+      DT::DTOutput("ir_explicit_table")
+    ),
     "Abundance" = ir_tab_panel("Abundance"),
     "Diversity" = ir_tab_panel("Diversity"),
     "Homeostasis" = ir_tab_panel("Homeostasis"),
@@ -795,12 +799,18 @@ observe(
     group_labels <- display_values$group_labels
     point_border <- display_values$draw_border
     keep_square <- display_values$keep_square
-    clone_call <- if (exists("ir_call", mode = "function")) ir_call() else "gene"
+    clone_call <- if (exists("ir_call", mode = "function")) {
+      ir_call()
+    } else {
+      "gene"
+    }
     show_all <- isTRUE(show_all)
     cells <- ir_umap_cells_to_show()
     if (isTRUE(input$ir_linked_only)) {
       selected <- ir_explicit_selection()
-      if (length(selected)) cells <- if (is.null(cells)) selected else intersect(cells, selected)
+      if (length(selected)) {
+        cells <- if (is.null(cells)) selected else intersect(cells, selected)
+      }
     }
     appearance <- current_scatter_defaults()
     point_size <- isolate(appearance$point_size)
@@ -825,10 +835,11 @@ observe(
     ## same pixels, legend and hover, 5.1 MB less over the websocket). A file
     ## the browser could not read draws the frame from R; the option
     ## cerebro.viewer.ir_clonal_frame_resource = FALSE always does.
-    pack_frame <- identical(clone_call, "gene") && !isFALSE(getOption(
-      "cerebro.viewer.ir_clonal_frame_resource",
-      TRUE
-    ))
+    pack_frame <- identical(clone_call, "gene") &&
+      !isFALSE(getOption(
+        "cerebro.viewer.ir_clonal_frame_resource",
+        TRUE
+      ))
     if (pack_frame) {
       request_signature$resource_failed <- as.character(
         input[["ir_clonalUMAP_projection_projection_resource_failed"]] %||% ""

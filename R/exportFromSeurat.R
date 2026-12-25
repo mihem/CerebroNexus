@@ -1418,8 +1418,11 @@ exportFromSeurat <- function(
     .finalize_export(export)
   }
 
-  .exportReceptorGroups(export, object@misc[["cerebro_receptor_plan"]],
-                        object@misc[["cerebro_receptor_mapping"]])
+  .exportReceptorGroups(
+    export,
+    object@misc[["cerebro_receptor_plan"]],
+    object@misc[["cerebro_receptor_mapping"]]
+  )
   .exportFinalize(
     export = export,
     final_file = final_file,

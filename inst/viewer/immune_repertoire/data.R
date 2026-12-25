@@ -45,7 +45,9 @@ ir_notify_slow_encoding <- function(pack) {
 ## done.
 ir_encoded <- reactive({
   req(!is.null(data_set()))
-  if (is.function(data_set()$getParameters) && ir_mapped()) return(ir_encode_mapped(ir_cell_metadata(), active_receptor_plan()))
+  if (is.function(data_set()$getParameters) && ir_mapped()) {
+    return(ir_encode_mapped(ir_cell_metadata(), active_receptor_plan()))
+  }
   pack <- viewerPackCurrent()
   encoded <- if (is.list(pack)) {
     viewerPackImmuneEncoded(pack, IR_ENCODING_VERSION)
@@ -579,7 +581,10 @@ ir_sharing_unit_choices <- reactive({
   }
   if (exists("ir_mapped", mode = "function") && ir_mapped()) {
     md <- ir_cell_metadata()
-    return(ir_discover_sharing_units(ir_encoded(), md[intersect(getGroups(), names(md))]))
+    return(ir_discover_sharing_units(
+      ir_encoded(),
+      md[intersect(getGroups(), names(md))]
+    ))
   }
   key <- ir_dataset_process_key(ds)
   if (is.null(key)) {
@@ -609,9 +614,16 @@ ir_params <- local({
       gb <- NULL
     }
     list(
-      cloneCall = if (exists("ir_call", mode = "function")) ir_call() else
-        control("ir_cloneCall", IR_GLOBAL_DEFAULTS$ir_cloneCall),
-      chain = if (exists("ir_mapped", mode = "function") && ir_mapped()) "both" else control("ir_chain", IR_GLOBAL_DEFAULTS$ir_chain),
+      cloneCall = if (exists("ir_call", mode = "function")) {
+        ir_call()
+      } else {
+        control("ir_cloneCall", IR_GLOBAL_DEFAULTS$ir_cloneCall)
+      },
+      chain = if (exists("ir_mapped", mode = "function") && ir_mapped()) {
+        "both"
+      } else {
+        control("ir_chain", IR_GLOBAL_DEFAULTS$ir_chain)
+      },
       groupBy = gb
     )
   }
@@ -648,7 +660,9 @@ ir_chain_groupBy <- local({
 
 ## ---- Resolve chain: for functions that don't accept "both" ------------ ##
 specific_chain <- reactive({
-  if (exists("ir_mapped", mode = "function") && ir_mapped()) return("both")
+  if (exists("ir_mapped", mode = "function") && ir_mapped()) {
+    return("both")
+  }
   ch <- ir_chain_groupBy()$chain
   if (is.null(ch) || ch == "both") {
     chains <- ir_encoded()$chains
@@ -678,7 +692,9 @@ IR_BCR_CHAINS <- CEREBRO_BCR_CHAINS
 ## are the labels shown to the user. The sidecar descriptor names the chains
 ## without reading the repertoire.
 ir_receptor_types <- reactive({
-  if (exists("ir_mapped", mode = "function") && ir_mapped()) return(active_receptor_plan()$receptor)
+  if (exists("ir_mapped", mode = "function") && ir_mapped()) {
+    return(active_receptor_plan()$receptor)
+  }
   chains <- as.character(getImmuneRepertoireSummary()$chains)
   present <- c(
     if (any(chains %in% IR_TCR_CHAINS)) "TCR" else character(0),
@@ -1343,7 +1359,9 @@ ir_size_profile_plot <- function(profiles, method = "ward.D2") {
 
 ## ---- Which CT* column a cloneCall maps to ----------------------------- ##
 ir_clonecall_col <- function(cloneCall) {
-  if (isTRUE(grepl("^receptor_group(_[0-9]+)?$", cloneCall))) return(cloneCall)
+  if (isTRUE(grepl("^receptor_group(_[0-9]+)?$", cloneCall))) {
+    return(cloneCall)
+  }
   cerebro_clonecall_col(cloneCall)
 }
 

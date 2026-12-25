@@ -56,7 +56,9 @@ output$ir_main_params_UI <- shiny::bindEvent(
     ## The tab the strip opens on (ir_tab(), tabs.R) before the strip has
     ## reported it: the toolbar is drawn with the plot, not a round trip later.
     tab <- ir_tab() %||% ir_default_tab()
-    if (identical(tab, "Assignments")) return(NULL)
+    if (identical(tab, "Assignments")) {
+      return(NULL)
+    }
     packed_landing <- identical(tab, "Clonal UMAP")
     summary <- getImmuneRepertoireSummary()
     summary_chains <- as.character(summary$chains)
@@ -114,15 +116,18 @@ output$ir_main_params_UI <- shiny::bindEvent(
     # Collect only the controls that apply to the current tab, then flow them into
     # rows so a hidden control never leaves a blank gap.
     controls <- list()
-    mapped <- isTRUE(summary$mapped) || (exists("ir_mapped", mode = "function") && ir_mapped())
+    mapped <- isTRUE(summary$mapped) ||
+      (exists("ir_mapped", mode = "function") && ir_mapped())
     if (!mapped && ir_global_control_visible("ir_cloneCall", tab)) {
       calls <- IR_CLONE_CALLS
       current_call <- isolate(input$ir_cloneCall)
       if (exists("receptor_choices", mode = "function")) {
         plans <- receptor_choices()
         if (isTRUE(plans[[1L]]$native)) {
-          calls <- stats::setNames(vapply(plans, function(p) p$call, character(1)),
-                                   vapply(plans, function(p) p$label, character(1)))
+          calls <- stats::setNames(
+            vapply(plans, function(p) p$call, character(1)),
+            vapply(plans, function(p) p$label, character(1))
+          )
           current_call <- ir_call()
         }
       }
@@ -501,7 +506,9 @@ output$ir_more_analysis_UI <- renderUI({
 
 ## ---- Reactive: number of samples -------------------------------------- ##
 n_samples <- reactive({
-  if (ir_mapped()) return(1L)
+  if (ir_mapped()) {
+    return(1L)
+  }
   # Sample count is structural and does not require metadata annotation.
   # Keeping it on the raw sidecar prevents grouping inputs from invalidating
   # and rebuilding the visualization tabset.

@@ -897,9 +897,11 @@
     organism = .datasetInfoScalar(experiment$organism),
     date = .datasetInfoScalar(experiment$date_of_export),
     immune_repertoire = repertoire$immune_repertoire ||
-      (is.function(object$getParameters) && !is.null(object$getParameters()[["receptor_group_plan"]])),
+      (is.function(object$getParameters) &&
+        !is.null(object$getParameters()[["receptor_group_plan"]])),
     tcr_repertoire = repertoire$tcr_repertoire,
-    linked_trb_aa = is.character(linked_trb) && length(linked_trb) == 1L &&
+    linked_trb_aa = is.character(linked_trb) &&
+      length(linked_trb) == 1L &&
       linked_trb %in% names(metadata),
     projection_names = as.character(object$availableProjections()),
     overview = overview,

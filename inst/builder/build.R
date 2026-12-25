@@ -745,9 +745,14 @@ builder_build_progress_finish <- function(plan, path, current_note = NULL) {
     if (present("most_expressed_genes")) "most_expressed_genes",
     if (present("enriched_pathways")) "enriched_pathways",
     if (!is.null(extra) && length(extra$tables) > 0L) "extra_material",
-    if (present("immune_repertoire") || file_backed ||
+    if (
+      present("immune_repertoire") ||
+        file_backed ||
         (is.function(object$getParameters) &&
-         !is.null(object$getParameters()[["receptor_group_plan"]]))) "immune_repertoire",
+          !is.null(object$getParameters()[["receptor_group_plan"]]))
+    ) {
+      "immune_repertoire"
+    },
     if (present("trajectories")) "trajectory",
     if (present("spatial")) "spatial",
     if (present("trekker")) "trekker",
@@ -2108,21 +2113,35 @@ builder_verify_crb <- function(
   mapping <- item$manifest$immune_repertoire$evidence$normalized$receptor_mapping
   plan <- item$manifest$immune_repertoire$evidence$normalized$receptor_plan
   if (!is.null(plan)) {
-    if (!identical(object@misc$cerebro_receptor_plan, plan) ||
-        !identical(nrow(object@meta.data), plan$total)) {
-      stop("Receptor grouping changed after preview. Recompute before exporting.")
+    if (
+      !identical(object@misc$cerebro_receptor_plan, plan) ||
+        !identical(nrow(object@meta.data), plan$total)
+    ) {
+      stop(
+        "Receptor grouping changed after preview. Recompute before exporting."
+      )
     }
   }
-  if ((item$manifest$immune_repertoire$disposition %||% "") %in% c("filtered", "stored_only") &&
-      !is.null(plan)) {
+  if (
+    (item$manifest$immune_repertoire$disposition %||% "") %in%
+      c("filtered", "stored_only") &&
+      !is.null(plan)
+  ) {
     plan <- NULL
     object@misc$cerebro_receptor_plan <- NULL
   }
-  if (is.null(mapping) && !is.null(item$manifest$immune_repertoire)) mapping <- FALSE
+  if (is.null(mapping) && !is.null(item$manifest$immune_repertoire)) {
+    mapping <- FALSE
+  }
   object@misc$cerebro_receptor_mapping <- mapping
   object <- .builder_build_apply_metadata_policy(object, item)
-  if (!is.null(plan) && !all(c(plan$field, "receptor_status") %in% names(object@meta.data))) {
-    stop("Include receptor_group and receptor_status metadata to publish this definition.")
+  if (
+    !is.null(plan) &&
+      !all(c(plan$field, "receptor_status") %in% names(object@meta.data))
+  ) {
+    stop(
+      "Include receptor_group and receptor_status metadata to publish this definition."
+    )
   }
   exportFromSeurat(
     object = object,

@@ -951,9 +951,14 @@ test_that("indexed exports check all rows before resolving sparse UTF-8 IDs", {
   sys.source(viewer_test_path("core", "crb_contract.R"), env)
   sys.source(bundle_file, env)
   ids <- paste0(intToUtf8(233L), seq_len(20))
-  schema <- list(n_cells = 20L, cell_names_hash = env$.runtimeCellNamesHash(ids))
-  dataset <- structure(list(crb_schema = schema),
-                       cerebro_viewer_pack = list(cell_count = 20L))
+  schema <- list(
+    n_cells = 20L,
+    cell_names_hash = env$.runtimeCellNamesHash(ids)
+  )
+  dataset <- structure(
+    list(crb_schema = schema),
+    cerebro_viewer_pack = list(cell_count = 20L)
+  )
   env$viewerCellNamesEntry <- function(pack) TRUE
   env$viewerCellNamesLayout <- function(pack, entry) {
     bytes <- writeBin(enc2utf8(ids), raw(), useBytes = TRUE)
@@ -1931,14 +1936,20 @@ test_that("compact supplement avoids full CRB hydration", {
   expect_false("clone_expansion" %in% names(metadata_only$groups))
 
   explicit <- crb
-  plan <- list(version = 1L, field = "receptor_group", receptor = "TCR",
-               label = "TRB CDR3 AA")
+  plan <- list(
+    version = 1L,
+    field = "receptor_group",
+    receptor = "TCR",
+    label = "TRB CDR3 AA"
+  )
   explicit$getParameters <- function() list(receptor_group_plan = plan)
   metadata$receptor_group <- factor(c("B", NA, "A", "B"))
   frame <- list(meta_data = metadata, projections = list(tsne = projection))
   compact <- cv_env$cv_build_compact_supplement(explicit, primary, frame)
   hydrated <- explicit
-  hydrated$getMetaData <- function() data.frame(cell_barcode = letters[1:4], metadata)
+  hydrated$getMetaData <- function() {
+    data.frame(cell_barcode = letters[1:4], metadata)
+  }
   reference <- cv_env$cv_build_clone(hydrated, letters[1:4], 4L, sparse = TRUE)
   expect_identical(compact$clone, reference$bundle)
   expect_identical(compact$groups$clone_expansion, reference$group)
@@ -3161,8 +3172,17 @@ test_that("a declared beta amino-acid field maps clone IDs by barcode in both pa
   expect_equal(as.integer(sparse$bundle$size), c(2L, 1L))
   dense <- cv_env$cv_build_clone(crb, c("b4", "b3", "b1", "b2"), 4L)
   expect_equal(as.integer(dense$bundle$id), c(1L, 0L, 0L, -1L))
-  expect_error(cv_env$cv_explicit_clone(md, list(field="absent"), 1:4, 4L, TRUE), "Missing")
-  expect_null(cv_env$cv_explicit_clone(md, cv_env$cv_receptor_plan(crb), "b2", 1L, FALSE))
+  expect_error(
+    cv_env$cv_explicit_clone(md, list(field = "absent"), 1:4, 4L, TRUE),
+    "Missing"
+  )
+  expect_null(cv_env$cv_explicit_clone(
+    md,
+    cv_env$cv_receptor_plan(crb),
+    "b2",
+    1L,
+    FALSE
+  ))
 })
 
 test_that("a large supplement can be fetched once, only for the current frame", {

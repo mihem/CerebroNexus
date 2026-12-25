@@ -677,7 +677,9 @@ launchCerebro <- function(
 # bounded. Missing files and the first configured dataset retain their
 # existing launch behaviour.
 .viewerInitialCatalogFiles <- function(files) {
-  if (!is.character(files) || length(files) < 2L) return(files)
+  if (!is.character(files) || length(files) < 2L) {
+    return(files)
+  }
   sizes <- suppressWarnings(file.size(files))
   files[seq_along(files) == 1L | is.na(sizes) | sizes < 16 * 1024^2]
 }

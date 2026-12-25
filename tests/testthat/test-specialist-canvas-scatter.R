@@ -77,8 +77,11 @@ test_that("selection composition shows count, top groups, and Other", {
   expect_false(grepl("T cells", card, fixed = TRUE))
   # A continuous colour has no categories. Fall back to the cell annotation.
   card <- as.character(env$cerebroSelectionSummary(
-    selection, source = "umap", metadata = metadata,
-    groups = c("sample", "cell_type"), color_variable = "expression",
+    selection,
+    source = "umap",
+    metadata = metadata,
+    groups = c("sample", "cell_type"),
+    color_variable = "expression",
     composition = TRUE
   ))
   expect_match(card, ">cell_type</strong>", fixed = TRUE)

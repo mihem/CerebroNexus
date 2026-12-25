@@ -3,8 +3,10 @@ test_that("mapped receptor groups preserve canonical rows and exact identities",
   md <- data.frame(receptor_group_2 = factor(c("b", NA, "a", "b")))
   for (family in c("TCR", "BCR")) {
     plan <- list(
-      field = "receptor_group_2", receptor = family,
-      total = 4L, denominator = 3L
+      field = "receptor_group_2",
+      receptor = family,
+      total = 4L,
+      denominator = 3L
     )
     enc <- scope$ir_encode_mapped(md, plan)
     expect_identical(enc$cell, c(1L, 3L, 4L))

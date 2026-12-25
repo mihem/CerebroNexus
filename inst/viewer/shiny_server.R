@@ -611,7 +611,8 @@ server <- function(input, output, session) {
   receptor_choices <- reactive({
     params <- data_set()$getParameters()
     if (!is.null(params[["receptor_group_plan"]])) {
-      params[["receptor_group_options"]] %||% list(params[["receptor_group_plan"]])
+      params[["receptor_group_options"]] %||%
+        list(params[["receptor_group_plan"]])
     } else if (!is.null(params[["linked_trb_aa"]])) {
       list(NULL)
     } else {
@@ -619,13 +620,19 @@ server <- function(input, output, session) {
     }
   })
   receptor_choice <- reactiveVal(1L)
-  observeEvent(viewer_loaded_dataset_context(), {
-    receptor_choice(1L)
-  }, priority = 100)
+  observeEvent(
+    viewer_loaded_dataset_context(),
+    {
+      receptor_choice(1L)
+    },
+    priority = 100
+  )
   active_receptor_plan <- reactive({
     plans <- receptor_choices()
     i <- receptor_choice()
-    if (i > length(plans)) i <- 1L
+    if (i > length(plans)) {
+      i <- 1L
+    }
     plans[[i]]
   })
 
@@ -2537,10 +2544,16 @@ server <- function(input, output, session) {
     # Only an outbound indexed selection can use a subset for membership.
     # Incoming portable files always validate against the complete population.
     selected <- NULL
-    if (is.list(config) && identical(config$schema, CV_CONFIG_SCHEMA) &&
-        is.list(config$selection) && !is.null(config$selection$indices)) {
+    if (
+      is.list(config) &&
+        identical(config$schema, CV_CONFIG_SCHEMA) &&
+        is.list(config$selection) &&
+        !is.null(config$selection$indices)
+    ) {
       selected <- cv_indexed_export_cells(
-        data_set(), config$selection$indices, identity$cell_count
+        data_set(),
+        config$selection$indices,
+        identity$cell_count
       )
     }
     list(

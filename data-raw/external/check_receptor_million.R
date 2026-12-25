@@ -53,10 +53,15 @@ for (i in 1:2) {
 }
 # Thin CRBs refer to sibling files by basename. Isolate both from the original.
 for (suffix in c(".immune.qs2", ".h5")) {
-  path <- file.path(d,"ren/viewer/h5",paste0("cerebro_COVID19_ALL",suffix))
-  target <- file.path(out,basename(path))
-  if (!file.exists(target)) stopifnot(file.copy(path,target))
-  stopifnot(identical(unname(tools::md5sum(path)),unname(tools::md5sum(target))))
+  path <- file.path(d, "ren/viewer/h5", paste0("cerebro_COVID19_ALL", suffix))
+  target <- file.path(out, basename(path))
+  if (!file.exists(target)) {
+    stopifnot(file.copy(path, target))
+  }
+  stopifnot(identical(
+    unname(tools::md5sum(path)),
+    unname(tools::md5sum(target))
+  ))
 }
 dest <- file.path(out, "cerebro_COVID19_ALL.crb")
 print(system.time(saveCerebro(o, dest, viewer_binary = "always")))

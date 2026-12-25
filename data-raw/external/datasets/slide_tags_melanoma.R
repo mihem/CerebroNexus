@@ -304,10 +304,16 @@ prepare_viewer_slide_tags <- function(
     existing <- CerebroNexus::readCerebro(path)
     if (
       identical(
-        lapply(existing$getParameters()[["receptor_group_options"]], function(p) p$definition$chains),
+        lapply(
+          existing$getParameters()[["receptor_group_options"]],
+          function(p) p$definition$chains
+        ),
         list("TRB", c("TRA", "TRB"), "TRA")
       ) &&
-      identical(existing$getParameters()[["linked_selections"]], .st_presets())
+        identical(
+          existing$getParameters()[["linked_selections"]],
+          .st_presets()
+        )
     ) {
       return(path)
     }
@@ -337,7 +343,10 @@ prepare_viewer_slide_tags <- function(
   cells <- obj$getMetaData()
   plans <- obj$getParameters()[["receptor_group_options"]]
   stopifnot(
-    identical(vapply(plans, function(p) p$denominator, integer(1)), c(761L, 358L, 419L)),
+    identical(
+      vapply(plans, function(p) p$denominator, integer(1)),
+      c(761L, 358L, 419L)
+    ),
     sum(cells$receptor_group %in% .st_beta) == 83L
   )
   obj$addParameters("linked_selections", .st_presets())

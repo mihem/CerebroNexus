@@ -2422,18 +2422,22 @@ buildViewerPack <- function(
   plan <- object$getParameters()[["receptor_group_plan"]]
   if (!is.null(plan)) {
     md <- object$getMetaData()
-    if (!identical(plan$field, "receptor_group") ||
+    if (
+      !identical(plan$field, "receptor_group") ||
         !all(c(plan$field, "receptor_status") %in% names(md)) ||
         sum(!is.na(md[[plan$field]])) != plan$denominator ||
-        nrow(md) != plan$total) {
+        nrow(md) != plan$total
+    ) {
       stop("Cannot publish stale receptor assignments.")
     }
     manifest$receptor_group_plan <- plan
     choices <- object$getParameters()[["receptor_group_options"]]
     if (length(choices)) {
       for (choice in choices) {
-        if (!all(c(choice$field, choice$status_field) %in% names(md)) ||
-            sum(!is.na(md[[choice$field]])) != choice$denominator) {
+        if (
+          !all(c(choice$field, choice$status_field) %in% names(md)) ||
+            sum(!is.na(md[[choice$field]])) != choice$denominator
+        ) {
           stop("Missing or stale receptor option.")
         }
       }

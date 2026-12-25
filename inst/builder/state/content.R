@@ -1216,11 +1216,22 @@
   }
   # Per-cell definitions enable exact grouping only. Keep motif evidence separate.
   explicit <- immune_evidence$normalized$receptor_plan
-  mapping <- .builder_state_or(entry$settings$receptor_mapping, immune_evidence$normalized$receptor_mapping)
-  if (immune_filtered) mapping <- FALSE
-  if (!is.null(mapping)) immune_evidence$normalized$receptor_mapping <- mapping
-  if (!immune_filtered && !has_full_source && !invalid_full_source &&
-      (!is.null(explicit) || is.list(mapping) && length(mapping) > 0L)) {
+  mapping <- .builder_state_or(
+    entry$settings$receptor_mapping,
+    immune_evidence$normalized$receptor_mapping
+  )
+  if (immune_filtered) {
+    mapping <- FALSE
+  }
+  if (!is.null(mapping)) {
+    immune_evidence$normalized$receptor_mapping <- mapping
+  }
+  if (
+    !immune_filtered &&
+      !has_full_source &&
+      !invalid_full_source &&
+      (!is.null(explicit) || is.list(mapping) && length(mapping) > 0L)
+  ) {
     immune_status <- "valid"
     immune_disposition <- "converted"
     immune_evidence$detected <- TRUE

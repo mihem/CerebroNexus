@@ -147,10 +147,21 @@ source(file.path(demos_dir, "registry.R"), local = TRUE, encoding = "UTF-8")
 registry <- demo_registry()
 opts <- .run_demo_parse_args(commandArgs(trailingOnly = TRUE), names(registry))
 if (opts$check_immune && !opts$help_only && !opts$list_only) {
-  if (any(!grepl("^--(check-immune$|force$|data-dir=)", commandArgs(trailingOnly = TRUE)))) {
+  if (
+    any(
+      !grepl(
+        "^--(check-immune$|force$|data-dir=)",
+        commandArgs(trailingOnly = TRUE)
+      )
+    )
+  ) {
     stop("--check-immune accepts only --data-dir and --force")
   }
-  source(file.path(demos_dir, "immune_checks.R"), local = TRUE, encoding = "UTF-8")
+  source(
+    file.path(demos_dir, "immune_checks.R"),
+    local = TRUE,
+    encoding = "UTF-8"
+  )
   check_immune_inputs(demo_data_dir(opts$data_dir), demos_dir, opts$force)
   quit(status = 0L)
 }

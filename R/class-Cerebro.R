@@ -1655,8 +1655,13 @@ Cerebro <- R6::R6Class(
           private$showNested('extra_material'),
           '\n',
           'Immune repertoire:',
-          paste(c(names(self$getImmuneRepertoire()),
-                  self$getParameters()[["receptor_group_plan"]]$label), collapse = ', '),
+          paste(
+            c(
+              names(self$getImmuneRepertoire()),
+              self$getParameters()[["receptor_group_plan"]]$label
+            ),
+            collapse = ', '
+          ),
           '\n',
           'HLA typing: ',
           {

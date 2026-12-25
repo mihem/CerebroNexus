@@ -470,12 +470,23 @@ test_that("portable-view requests and responses use one captured context", {
       active_receptor_plan <- function() NULL
       receptor_choices <- function() list(NULL)
       receptor_choice <- function() 1L
-      cv_config_prepare <- function(config, cells, fingerprint, receptor_plan = NULL, population = NULL) {
+      cv_config_prepare <- function(
+        config,
+        cells,
+        fingerprint,
+        receptor_plan = NULL,
+        population = NULL
+      ) {
         stopifnot(is.null(receptor_plan))
         current <<- modifyList(current, list(generation = 2))
         list(json = "prepared", config = normalized)
       }
-      cv_config_decode <- function(text, cells, fingerprint, receptor_plan = NULL) {
+      cv_config_decode <- function(
+        text,
+        cells,
+        fingerprint,
+        receptor_plan = NULL
+      ) {
         stopifnot(is.null(receptor_plan))
         current <<- modifyList(current, list(generation = 2))
         normalized

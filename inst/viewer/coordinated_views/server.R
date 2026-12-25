@@ -30,7 +30,11 @@ cv_selection_catalog <- reactive({
     order <- digest::digest(cv_saved_view_cells(), algo = "xxhash64")
   }
   dataset <- data_set()
-  params <- if (is.function(dataset$getParameters)) dataset$getParameters() else list()
+  params <- if (is.function(dataset$getParameters)) {
+    dataset$getParameters()
+  } else {
+    list()
+  }
   list(
     identity = list(
       n = identity$cell_count,
@@ -100,7 +104,12 @@ observeEvent(
                 if (!name %in% getGeneNames()) {
                   return(NULL)
                 }
-                cv_gene_values(name, cells = cv_expression_cells(), n = n, keep_na = TRUE)
+                cv_gene_values(
+                  name,
+                  cells = cv_expression_cells(),
+                  n = n,
+                  keep_na = TRUE
+                )
               }
             )
             list(bits = cv_selection_bits(mask), count = sum(mask))
@@ -446,7 +455,9 @@ cv_prepare_progressive_supplement <- function(primary, primary_n, modalities) {
   started <- proc.time()[["elapsed"]]
   wants_clone <- "all" %in% modalities || "clone" %in% modalities
   selected_plan <- if (wants_clone) isolate(active_receptor_plan())
-  if (identical(selected_plan$call, "gene")) selected_plan <- NULL
+  if (identical(selected_plan$call, "gene")) {
+    selected_plan <- NULL
+  }
   clone_spec <- if (wants_clone && is.null(selected_plan)) {
     cv_async_clone_spec(data_set(), primary)
   } else {
@@ -522,14 +533,20 @@ cv_send_progressive_supplement <- function(prepared) {
   )
   payload <- cv_wire_pack_message(supplement)
   url <- if (isTRUE(prepared$binary_fetch) && length(payload) >= 1024^2) {
-    tryCatch(cv_supplement_url(session, payload, primary_n),
-             error = function(e) NULL)
+    tryCatch(
+      cv_supplement_url(session, payload, primary_n),
+      error = function(e) NULL
+    )
   }
   if (is.null(url)) {
     session$sendBinaryMessage("coordviews_supplement", payload)
   } else {
-    descriptor <- supplement[c("dataset_id", "dataset_context",
-                               "dataset_fingerprint", "progressive_token")]
+    descriptor <- supplement[c(
+      "dataset_id",
+      "dataset_context",
+      "dataset_fingerprint",
+      "progressive_token"
+    )]
     descriptor$url <- url
     descriptor$bytes <- length(payload)
     session$sendCustomMessage("coordviews_supplement_url", descriptor)
@@ -974,12 +991,22 @@ observeEvent(
         target_choice <- receptor_choice()
         if (length(receptor_choices()) > 1L) {
           cv_config_check_json_size(text)
-          saved <- tryCatch(jsonlite::fromJSON(text, simplifyVector=FALSE)$receptor_definition,
-            error=function(e)NULL)
-          if (is.character(saved) && length(saved)==1L) {
-            keys <- vapply(receptor_choices(),function(plan)
-              as.character(jsonlite::toJSON(plan,auto_unbox=TRUE)), character(1))
-            i <- match(saved,keys)
+          saved <- tryCatch(
+            jsonlite::fromJSON(
+              text,
+              simplifyVector = FALSE
+            )$receptor_definition,
+            error = function(e) NULL
+          )
+          if (is.character(saved) && length(saved) == 1L) {
+            keys <- vapply(
+              receptor_choices(),
+              function(plan) {
+                as.character(jsonlite::toJSON(plan, auto_unbox = TRUE))
+              },
+              character(1)
+            )
+            i <- match(saved, keys)
             if (!is.na(i)) {
               selected_plan <- receptor_choices()[[i]]
               target_choice <- i
@@ -993,9 +1020,13 @@ observeEvent(
           receptor_plan = selected_plan
         )
         colour_data <- cv_config_validate_genes(normalized, dataset$cells)
-        if (!identical(target_choice,receptor_choice())) {
+        if (!identical(target_choice, receptor_choice())) {
           cv_switch_receptor(target_choice)
-          updateSelectInput(session,"cv_receptor_mode",selected=as.character(target_choice))
+          updateSelectInput(
+            session,
+            "cv_receptor_mode",
+            selected = as.character(target_choice)
+          )
         }
         cv_config_send_result(
           nonce,
@@ -1710,7 +1741,9 @@ cv_gene_values <- function(gene, cells = NULL, n = NULL, keep_na = FALSE) {
       }
     )
     if (length(v) && (is.null(n) || length(v) == as.integer(n))) {
-      if (!keep_na) v[is.na(v)] <- 0
+      if (!keep_na) {
+        v[is.na(v)] <- 0
+      }
       return(v)
     }
   }
@@ -1739,7 +1772,9 @@ cv_gene_values <- function(gene, cells = NULL, n = NULL, keep_na = FALSE) {
   if (!is.null(n) && length(v) != as.integer(n)) {
     return(NULL)
   }
-  if (!keep_na) v[is.na(v)] <- 0
+  if (!keep_na) {
+    v[is.na(v)] <- 0
+  }
   v
 }
 

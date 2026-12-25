@@ -58,33 +58,65 @@ cv_canonical_metadata <- function(metadata) {
 cv_indexed_export_cells <- function(dataset, indices, n) {
   pack <- attr(dataset, "cerebro_viewer_pack", exact = TRUE)
   schema <- dataset$crb_schema
-  if (!is.list(schema) || !isTRUE(schema$n_cells == n) ||
-      !isTRUE(pack$cell_count == n) || length(indices) * 4 >= n ||
+  if (
+    !is.list(schema) ||
+      !isTRUE(schema$n_cells == n) ||
+      !isTRUE(pack$cell_count == n) ||
+      length(indices) * 4 >= n ||
       !requireNamespace("digest", quietly = TRUE) ||
-      utils::packageVersion("digest") < "0.6.39") {
+      utils::packageVersion("digest") < "0.6.39"
+  ) {
     return(NULL)
   }
-  tryCatch({
-    entry <- viewerCellNamesEntry(pack)
-    if (is.null(entry)) return(NULL)
-    layout <- viewerCellNamesLayout(pack, entry)
-    if (is.null(layout) || length(layout$ends) != n ||
-        layout$ends[[n]] != length(layout$bytes)) return(NULL)
-    hash <- digest::digest(layout$bytes, algo = "xxh3_128",
-                           serialize = FALSE, seed = 0L)
-    if (!identical(paste0("xxh3-128-cell-order-v1:", hash),
-                   schema$cell_names_hash)) return(NULL)
-    rows <- suppressWarnings(as.integer(indices))
-    if (anyNA(rows) || any(rows < 0L | rows >= n)) return(NULL)
-    if (!length(rows)) return(character())
-    rows <- rows + 1L
-    starts <- layout$starts[rows]
-    positions <- sequence(layout$ends[rows] - starts + 1L, from = starts)
-    ids <- readBin(layout$bytes[positions], "character", n = length(rows))
-    if (length(ids) != length(rows) || anyNA(ids) || any(!nzchar(ids))) return(NULL)
-    if (!isTRUE(layout$ascii)) Encoding(ids) <- "UTF-8"
-    ids
-  }, error = function(e) NULL)
+  tryCatch(
+    {
+      entry <- viewerCellNamesEntry(pack)
+      if (is.null(entry)) {
+        return(NULL)
+      }
+      layout <- viewerCellNamesLayout(pack, entry)
+      if (
+        is.null(layout) ||
+          length(layout$ends) != n ||
+          layout$ends[[n]] != length(layout$bytes)
+      ) {
+        return(NULL)
+      }
+      hash <- digest::digest(
+        layout$bytes,
+        algo = "xxh3_128",
+        serialize = FALSE,
+        seed = 0L
+      )
+      if (
+        !identical(
+          paste0("xxh3-128-cell-order-v1:", hash),
+          schema$cell_names_hash
+        )
+      ) {
+        return(NULL)
+      }
+      rows <- suppressWarnings(as.integer(indices))
+      if (anyNA(rows) || any(rows < 0L | rows >= n)) {
+        return(NULL)
+      }
+      if (!length(rows)) {
+        return(character())
+      }
+      rows <- rows + 1L
+      starts <- layout$starts[rows]
+      positions <- sequence(layout$ends[rows] - starts + 1L, from = starts)
+      ids <- readBin(layout$bytes[positions], "character", n = length(rows))
+      if (length(ids) != length(rows) || anyNA(ids) || any(!nzchar(ids))) {
+        return(NULL)
+      }
+      if (!isTRUE(layout$ascii)) {
+        Encoding(ids) <- "UTF-8"
+      }
+      ids
+    },
+    error = function(e) NULL
+  )
 }
 
 cv_cells_at_indices <- function(cells, indices) {
@@ -145,7 +177,12 @@ cv_group_colors <- function(group_name, levels) {
 ## disagreed about which cells share a clone, and the stricter column split
 ## clones the other page reported as one. `receptor` defaults to whichever class
 ## the Clonal UMAP would offer first, so the default views match.
-cv_clone_per_cell <- function(ir, cells, receptor = NULL, clone_col = cerebro_clonecall_col()) {
+cv_clone_per_cell <- function(
+  ir,
+  cells,
+  receptor = NULL,
+  clone_col = cerebro_clonecall_col()
+) {
   if (is.null(ir) || !length(ir)) {
     return(NULL)
   }
@@ -951,7 +988,9 @@ cv_build_projections <- function(
     coordinate <- function(index) {
       if (aligned) pj[, index] else pj[pjidx, index]
     }
-    nd <- as.integer(attr(pj, "viewer_full_dimensions", exact = TRUE) %||% ncol(pj))
+    nd <- as.integer(
+      attr(pj, "viewer_full_dimensions", exact = TRUE) %||% ncol(pj)
+    )
     entry <- list(
       x = I(round(as.numeric(coordinate(1L)), 4)),
       y = I(round(as.numeric(coordinate(2L)), 4)),
@@ -1794,29 +1833,49 @@ cv_defer_clone_details <- function(clone) {
 
 ## Exact grouping is opt-in. Older preview objects declared just one beta field.
 cv_receptor_plan <- function(crb) {
-  if (!is.function(crb$getParameters)) return(NULL)
+  if (!is.function(crb$getParameters)) {
+    return(NULL)
+  }
   params <- crb$getParameters()
   plan <- params[["receptor_group_plan"]]
   if (!is.null(plan)) {
-    if (!is.list(plan) || !identical(plan$version, 1L) ||
+    if (
+      !is.list(plan) ||
+        !identical(plan$version, 1L) ||
         !identical(plan$field, "receptor_group") ||
-        !isTRUE(plan$receptor %in% c("TCR","BCR")) ||
-        !is.character(plan$label) || length(plan$label)!=1L)
+        !isTRUE(plan$receptor %in% c("TCR", "BCR")) ||
+        !is.character(plan$label) ||
+        length(plan$label) != 1L
+    ) {
       stop("Unsupported receptor group definition")
+    }
     return(plan)
   }
   field <- params[["linked_trb_aa"]]
-  if (is.character(field) && length(field)==1L && !is.na(field) && nzchar(field))
-    list(field=field,label="TCR beta, reported amino acid",receptor="TCR")
+  if (
+    is.character(field) && length(field) == 1L && !is.na(field) && nzchar(field)
+  ) {
+    list(
+      field = field,
+      label = "TCR beta, reported amino acid",
+      receptor = "TCR"
+    )
+  }
 }
 
 cv_explicit_clone <- function(md, plan, cells, n, sparse) {
   field <- plan$field
-  if (!field %in% names(md)) stop("Missing receptor group metadata")
-  if (!length(cells)) return(NULL)
+  if (!field %in% names(md)) {
+    stop("Missing receptor group metadata")
+  }
+  if (!length(cells)) {
+    return(NULL)
+  }
   idx <- if (is.numeric(cells)) cells else match(cells, md$cell_barcode)
   seqs <- md[[field]]
-  if (!identical(idx, seq_len(nrow(md)))) seqs <- seqs[idx]
+  if (!identical(idx, seq_len(nrow(md)))) {
+    seqs <- seqs[idx]
+  }
   keep <- which(!is.na(seqs))
   values <- as.character(seqs[keep])
   if (any(!nzchar(values))) {
@@ -1826,8 +1885,15 @@ cv_explicit_clone <- function(md, plan, cells, n, sparse) {
   if (!length(keep)) {
     return(NULL)
   }
-  out <- cv_build_clone_rows(values, rep(NA_character_,length(keep)), plan$receptor, keep, n, sparse)
-  out$space$label <- paste0("Clonal expansion (",plan$label,")")
+  out <- cv_build_clone_rows(
+    values,
+    rep(NA_character_, length(keep)),
+    plan$receptor,
+    keep,
+    n,
+    sparse
+  )
+  out$space$label <- paste0("Clonal expansion (", plan$label, ")")
   out$group$levels[1] <- "Unassigned"
   out
 }
@@ -1844,40 +1910,83 @@ cv_native_index <- function(pack, plan, n) {
   enc <- viewerPackImmuneEncoded(pack, 2L)
   col <- plan$definition$fields
   code <- enc$clones[[col]]$both
-  if (!length(code)) return(NULL)
+  if (!length(code)) {
+    return(NULL)
+  }
   bit <- if (plan$receptor == "TCR") 1L else 2L
-  rows <- which(!is.na(enc$cell) & !is.na(code) &
-    !code %in% enc$blank[[col]] & bitwAnd(enc$receptor, bit) > 0L)
+  rows <- which(
+    !is.na(enc$cell) &
+      !is.na(code) &
+      !code %in% enc$blank[[col]] &
+      bitwAnd(enc$receptor, bit) > 0L
+  )
   rows <- rows[!duplicated(enc$cell[rows])]
   rows <- rows[order(enc$cell[rows], method = "radix")]
   lookup <- function(field) {
     ids <- enc$clones[[field]]$both[rows]
     keys <- unique(ids[!is.na(ids)])
-    if (!length(keys)) return(rep(NA_character_, length(rows)))
-    labels <- viewerPackImmuneCloneNames(pack, field, "both", keys, enc$name_blocks)
+    if (!length(keys)) {
+      return(rep(NA_character_, length(rows)))
+    }
+    labels <- viewerPackImmuneCloneNames(
+      pack,
+      field,
+      "both",
+      keys,
+      enc$name_blocks
+    )
     if (length(labels) == length(keys)) labels[match(ids, keys)]
   }
   clone <- lookup(col)
   aa <- if (col == "CTaa") clone else lookup("CTaa")
-  if (is.null(clone) || is.null(aa)) return(NULL)
-  list(clone = clone, ctaa = aa, receptor = plan$receptor, cell_index = enc$cell[rows])
+  if (is.null(clone) || is.null(aa)) {
+    return(NULL)
+  }
+  list(
+    clone = clone,
+    ctaa = aa,
+    receptor = plan$receptor,
+    cell_index = enc$cell[rows]
+  )
 }
 
 cv_native_clone <- function(crb, plan, n) {
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   idx <- cv_native_index(pack, plan, n)
   if (!is.null(idx)) {
-    out <- cv_build_clone_rows(idx$clone, idx$ctaa, idx$receptor, idx$cell_index, n, TRUE)
-    if (!is.null(out)) out$space$label <- paste0("Clonal expansion (", plan$label, ")")
+    out <- cv_build_clone_rows(
+      idx$clone,
+      idx$ctaa,
+      idx$receptor,
+      idx$cell_index,
+      n,
+      TRUE
+    )
+    if (!is.null(out)) {
+      out$space$label <- paste0("Clonal expansion (", plan$label, ")")
+    }
     return(out)
   }
   cells <- crb$getMetaData()$cell_barcode
   stopifnot(length(cells) == n)
-  cp <- cv_clone_per_cell(crb$getImmuneRepertoire(), cells, plan$receptor,
-                          plan$definition$fields)
+  cp <- cv_clone_per_cell(
+    crb$getImmuneRepertoire(),
+    cells,
+    plan$receptor,
+    plan$definition$fields
+  )
   keep <- which(!is.na(cp$clone) & nzchar(cp$clone))
-  if (!length(keep)) return(NULL)
-  out <- cv_build_clone_rows(cp$clone[keep], cp$ctaa[keep], cp$receptor, keep, n, TRUE)
+  if (!length(keep)) {
+    return(NULL)
+  }
+  out <- cv_build_clone_rows(
+    cp$clone[keep],
+    cp$ctaa[keep],
+    cp$receptor,
+    keep,
+    n,
+    TRUE
+  )
   out$space$label <- paste0("Clonal expansion (", plan$label, ")")
   out
 }
@@ -2540,7 +2649,11 @@ cv_build_compact_supplement <- function(
       cv_native_clone(crb, plan, primary$n)
     } else if (!is.null(plan) && plan$field %in% names(first_frame$meta_data)) {
       cv_explicit_clone(
-        first_frame$meta_data, plan, seq_len(primary$n), primary$n, TRUE
+        first_frame$meta_data,
+        plan,
+        seq_len(primary$n),
+        primary$n,
+        TRUE
       )
     } else {
       cv_build_clone(crb, seq_len(primary$n), primary$n, sparse = TRUE)
@@ -2724,7 +2837,9 @@ cv_supplement_url <- function(session, payload, token) {
   slot$frame <- as.character(token)
   slot$payload <- payload
   url <- session$registerDataObj(
-    "linked-supplement", slot, cv_supplement_response
+    "linked-supplement",
+    slot,
+    cv_supplement_response
   )
   paste0(url, if (grepl("?", url, fixed = TRUE)) "&" else "?", "frame=", token)
 }

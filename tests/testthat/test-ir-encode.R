@@ -294,10 +294,16 @@ test_that("the Viewer Pack stores the encoded repertoire and its clone names", {
   for (field in c("CTgene", "CTnt", "CTaa", "CTstrict")) {
     plan <- list(
       call = if (field == "CTgene") "gene" else "other",
-      receptor = "TCR", definition = list(fields = field)
+      receptor = "TCR",
+      definition = list(fields = field)
     )
     idx <- runtime$cv_native_index(descriptor, plan, length(cells))
-    raw <- runtime$cv_clone_per_cell(object$getImmuneRepertoire(), cells, "TCR", field)
+    raw <- runtime$cv_clone_per_cell(
+      object$getImmuneRepertoire(),
+      cells,
+      "TCR",
+      field
+    )
     expect_equal(sort(idx$cell_index), which(!is.na(raw$clone)))
     expect_identical(idx$clone, raw$clone[idx$cell_index])
     expect_identical(idx$ctaa, raw$ctaa[idx$cell_index])

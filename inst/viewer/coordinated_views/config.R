@@ -401,8 +401,13 @@ cv_config_timestamp <- function(value) {
   value
 }
 
-cv_config_dataset <- function(value, cells, fingerprint, mismatch_message,
-                              population = NULL) {
+cv_config_dataset <- function(
+  value,
+  cells,
+  fingerprint,
+  mismatch_message,
+  population = NULL
+) {
   value <- cv_config_record(
     value,
     c("cell_count", "cell_fingerprint"),
@@ -422,7 +427,8 @@ cv_config_dataset <- function(value, cells, fingerprint, mismatch_message,
     cv_config_string(fingerprint, "$.dataset.cell_fingerprint", 80L)
   }
   if (
-    dataset$cell_count != (if (is.null(population)) length(cells) else population) ||
+    dataset$cell_count !=
+      (if (is.null(population)) length(cells) else population) ||
       !identical(dataset$cell_fingerprint, expected)
   ) {
     cv_config_abort("dataset_mismatch", mismatch_message)
@@ -587,7 +593,12 @@ cv_config_normalize_backgrounds <- function(value, path) {
   )
 }
 
-cv_config_normalize <- function(config, cells, fingerprint = NULL, population = NULL) {
+cv_config_normalize <- function(
+  config,
+  cells,
+  fingerprint = NULL,
+  population = NULL
+) {
   cv_config_check_node_limit(config)
   cells <- enc2utf8(as.character(cells))
   config <- cv_config_record(
@@ -1313,12 +1324,20 @@ cv_config_prepare <- function(
   }
   document <- cv_config_json_document(normalized)
   if (!specialist && !is.null(receptor_plan)) {
-    document$receptor_definition <- as.character(jsonlite::toJSON(receptor_plan, auto_unbox = TRUE))
+    document$receptor_definition <- as.character(jsonlite::toJSON(
+      receptor_plan,
+      auto_unbox = TRUE
+    ))
   }
   list(config = normalized, json = cv_config_encode_document(document))
 }
 
-cv_config_decode <- function(text, cells, fingerprint = NULL, receptor_plan = NULL) {
+cv_config_decode <- function(
+  text,
+  cells,
+  fingerprint = NULL,
+  receptor_plan = NULL
+) {
   cv_config_check_json_size(text)
   value <- tryCatch(
     jsonlite::fromJSON(text, simplifyVector = FALSE),
@@ -1332,7 +1351,10 @@ cv_config_decode <- function(text, cells, fingerprint = NULL, receptor_plan = NU
   if (!is.null(value$receptor_definition)) {
     expected <- as.character(jsonlite::toJSON(receptor_plan, auto_unbox = TRUE))
     if (!identical(value$receptor_definition, expected)) {
-      cv_config_abort("receptor_mismatch", "The saved receptor definition differs from this dataset.")
+      cv_config_abort(
+        "receptor_mismatch",
+        "The saved receptor definition differs from this dataset."
+      )
     }
     value$receptor_definition <- NULL
   }

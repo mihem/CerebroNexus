@@ -810,15 +810,30 @@ builder_specialized_content_model <- function(model) {
   plan <- immune$receptor_plan
   if (!is.null(plan)) {
     items[[length(items) + 1L]] <- list(
-      id = "receptor_group", label = plan$label, state = "included",
-      metrics = c(sprintf("%d/%d eligible cells", plan$denominator, plan$total),
-        sprintf("%d groups", plan$groups)),
+      id = "receptor_group",
+      label = plan$label,
+      state = "included",
+      metrics = c(
+        sprintf("%d/%d eligible cells", plan$denominator, plan$total),
+        sprintf("%d groups", plan$groups)
+      ),
       directory = c(
         paste("Keys", paste(plan$definition$keys, collapse = " + ")),
         paste("Fields", paste(plan$definition$fields, collapse = " + ")),
-        paste("Scope", if (length(plan$definition$scope)) paste(plan$definition$scope, collapse = " + ") else "pooled"),
-        if (length(plan$exclusions)) paste(names(plan$exclusions), unlist(plan$exclusions)),
-        if (length(plan$records)) paste(names(plan$records), unlist(plan$records))
+        paste(
+          "Scope",
+          if (length(plan$definition$scope)) {
+            paste(plan$definition$scope, collapse = " + ")
+          } else {
+            "pooled"
+          }
+        ),
+        if (length(plan$exclusions)) {
+          paste(names(plan$exclusions), unlist(plan$exclusions))
+        },
+        if (length(plan$records)) {
+          paste(names(plan$records), unlist(plan$records))
+        }
       ),
       message = "Exact groups for Immune repertoire and Linked views. Change the source definition to regroup."
     )
@@ -826,8 +841,11 @@ builder_specialized_content_model <- function(model) {
   items <- lapply(items, function(item) {
     if (identical(item$id, "immune_repertoire") && item$state == "included") {
       if (!is.null(plan) || is.list(immune$receptor_mapping)) {
-        item$metrics <- if (!is.null(plan)) plan$label else
+        item$metrics <- if (!is.null(plan)) {
+          plan$label
+        } else {
           c(immune$receptor_mapping$first, immune$receptor_mapping$second)
+        }
         item$message <- "Exact groups in Immune repertoire and Linked views. Motif analysis needs separate evidence."
         return(item)
       }
