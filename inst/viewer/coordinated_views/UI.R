@@ -142,9 +142,13 @@ cv_pane <- function(key) {
         `aria-label` = "Trekker coordinate source, QC and Moran's I",
         icon("circle-info")
       ),
-      ## Enlarge is a primary workspace action, not an advanced plotting tool.
-      ## Keep it labelled and visible; the title click and canvas double-click
-      ## remain shortcuts rather than the only way to discover the capability.
+      tags$button(
+        type = "button",
+        class = "cv-tbtn cv-move-btn",
+        `data-tip` = "Drag to reorder",
+        `aria-label` = "Move panel with arrow keys or drag",
+        icon("grip-vertical")
+      ),
       tags$button(
         type = "button",
         class = "cv-tbtn cv-focus-btn",
@@ -307,6 +311,7 @@ tab_coordinated_views <- tabItem(
           tags$label("Background images"),
           tags$select(id = "cv-pick-bg", multiple = "multiple")
         ),
+        uiOutput("cv_receptor_choice", inline = TRUE),
         ## Clonal-panel layout switch. Shown only when the data set carries an
         ## immune axis (a "clone" space). The clone panel's X/Y are abstract, so
         ## unlike UMAP/Spatial it draws labelled axes and can be re-laid-out
@@ -349,7 +354,7 @@ tab_coordinated_views <- tabItem(
         ## Cross-view highlighting is independent of the global cell tooltips.
         div(
           class = "cv-linked-hover",
-          title = "Highlight the same cell in other linked plots. Cell tooltips are controlled in Preferences; clicking and selection remain available.",
+          title = "Hover over a cell to trace it across visible plots. Drag to select cells and see a summary for the current colour. Cell tooltips are controlled in Preferences.",
           shinyWidgets::materialSwitch(
             inputId = "cv-hover",
             label = "Cross-view highlight",
@@ -424,6 +429,11 @@ tab_coordinated_views <- tabItem(
               checkboxInput(
                 "cv-picture-outline",
                 "Outline points on dark pictures",
+                value = TRUE
+              ),
+              checkboxInput(
+                "cv-selection-links",
+                "Link selected cells (up to 100)",
                 value = TRUE
               ),
               checkboxInput(
@@ -514,6 +524,7 @@ tab_coordinated_views <- tabItem(
         )
       ),
 
+      div(id = "cv-saved", class = "cv-saved", hidden = NA),
       ## ---- linked-workspace guide / active cohort -------------------------- ##
       ## The quiet opening guide makes the two defining interactions discoverable.
       ## The guide stays visible; the active cohort appears beneath it.
@@ -589,6 +600,13 @@ tab_coordinated_views <- tabItem(
             ),
             id = "cv-selactions",
             style = "display:none",
+            tags$button(
+              id = "cv-selection-results",
+              type = "button",
+              hidden = "hidden",
+              `aria-controls` = "coordviews_selected_cells_UI",
+              "Plot & table ↓"
+            ),
             tags$button(
               id = "cv-zsel",
               class = paste(

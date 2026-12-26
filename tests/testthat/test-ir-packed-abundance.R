@@ -63,7 +63,7 @@ test_that("SizeDist draws the empirical profiles without scRepertoire", {
   ## No toolbar input: chain and grouping come from ir_params(), at the values
   ## the controls bind with until they have bound.
   env$input <- list()
-  env$ir_chain_groupBy <- function() list(chain = "both", groupBy = NULL)
+  env$ir_params <- function() list(chain = "both", groupBy = NULL)
   env$req_plot_space <- function(...) NULL
   env$ir_param <- function(name, default) default
   env$req_scRepertoire <- function() stop("scRepertoire was loaded")

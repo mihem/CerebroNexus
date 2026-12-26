@@ -299,8 +299,10 @@ start_crb_prefetch <- function(path, backend_identity) {
   largest <- max(c(0, sizes), na.rm = TRUE)
   ## A qs2 CRB expands to about five times its file size in memory; leave room
   ## for that and its transient copies.
-  bytes <- min(16 * largest, 4 * 1024^3)
-  if (bytes < 256 * 1024^2) {
+  # This is a GC hint, not a limit on the dataset. Avoid zero-filling
+  # several GiB before the first session can connect.
+  bytes <- min(6 * largest, 1024^3)
+  if (largest < 16 * 1024^2) {
     return(invisible(FALSE))
   }
   invisible(tryCatch(

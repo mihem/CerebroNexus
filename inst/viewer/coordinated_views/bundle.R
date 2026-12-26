@@ -53,6 +53,72 @@ cv_canonical_metadata <- function(metadata) {
   metadata
 }
 
+# The names file contains the same UTF-8, NUL-terminated bytes used by
+# .runtimeCellNamesHash. Verify all rows without allocating every R string.
+cv_indexed_export_cells <- function(dataset, indices, n) {
+  pack <- attr(dataset, "cerebro_viewer_pack", exact = TRUE)
+  schema <- dataset$crb_schema
+  if (
+    !is.list(schema) ||
+      !isTRUE(schema$n_cells == n) ||
+      !isTRUE(pack$cell_count == n) ||
+      length(indices) * 4 >= n ||
+      !requireNamespace("digest", quietly = TRUE) ||
+      utils::packageVersion("digest") < "0.6.39"
+  ) {
+    return(NULL)
+  }
+  tryCatch(
+    {
+      entry <- viewerCellNamesEntry(pack)
+      if (is.null(entry)) {
+        return(NULL)
+      }
+      layout <- viewerCellNamesLayout(pack, entry)
+      if (
+        is.null(layout) ||
+          length(layout$ends) != n ||
+          layout$ends[[n]] != length(layout$bytes)
+      ) {
+        return(NULL)
+      }
+      hash <- digest::digest(
+        layout$bytes,
+        algo = "xxh3_128",
+        serialize = FALSE,
+        seed = 0L
+      )
+      if (
+        !identical(
+          paste0("xxh3-128-cell-order-v1:", hash),
+          schema$cell_names_hash
+        )
+      ) {
+        return(NULL)
+      }
+      rows <- suppressWarnings(as.integer(indices))
+      if (anyNA(rows) || any(rows < 0L | rows >= n)) {
+        return(NULL)
+      }
+      if (!length(rows)) {
+        return(character())
+      }
+      rows <- rows + 1L
+      starts <- layout$starts[rows]
+      positions <- sequence(layout$ends[rows] - starts + 1L, from = starts)
+      ids <- readBin(layout$bytes[positions], "character", n = length(rows))
+      if (length(ids) != length(rows) || anyNA(ids) || any(!nzchar(ids))) {
+        return(NULL)
+      }
+      if (!isTRUE(layout$ascii)) {
+        Encoding(ids) <- "UTF-8"
+      }
+      ids
+    },
+    error = function(e) NULL
+  )
+}
+
 cv_cells_at_indices <- function(cells, indices) {
   if (is.null(indices) || !length(indices)) {
     return(NULL)
@@ -111,7 +177,12 @@ cv_group_colors <- function(group_name, levels) {
 ## disagreed about which cells share a clone, and the stricter column split
 ## clones the other page reported as one. `receptor` defaults to whichever class
 ## the Clonal UMAP would offer first, so the default views match.
-cv_clone_per_cell <- function(ir, cells, receptor = NULL) {
+cv_clone_per_cell <- function(
+  ir,
+  cells,
+  receptor = NULL,
+  clone_col = cerebro_clonecall_col()
+) {
   if (is.null(ir) || !length(ir)) {
     return(NULL)
   }
@@ -119,7 +190,6 @@ cv_clone_per_cell <- function(ir, cells, receptor = NULL) {
   if (is.null(receptor)) {
     receptor <- if (length(present)) present[1] else "TCR"
   }
-  clone_col <- cerebro_clonecall_col()
   rows <- do.call(
     rbind,
     lapply(ir, function(df) {
@@ -130,7 +200,7 @@ cv_clone_per_cell <- function(ir, cells, receptor = NULL) {
       ) {
         return(NULL)
       }
-      keep <- cerebro_rows_in_receptor(df, receptor, clone_col)
+      keep <- cerebro_rows_in_receptor(df, receptor, "CTgene")
       df <- df[keep, , drop = FALSE]
       if (!nrow(df)) {
         return(NULL)
@@ -918,7 +988,9 @@ cv_build_projections <- function(
     coordinate <- function(index) {
       if (aligned) pj[, index] else pj[pjidx, index]
     }
-    nd <- as.integer(ncol(pj))
+    nd <- as.integer(
+      attr(pj, "viewer_full_dimensions", exact = TRUE) %||% ncol(pj)
+    )
     entry <- list(
       x = I(round(as.numeric(coordinate(1L)), 4)),
       y = I(round(as.numeric(coordinate(2L)), 4)),
@@ -1759,7 +1831,170 @@ cv_defer_clone_details <- function(clone) {
   list(value = clone, details = details)
 }
 
+## Exact grouping is opt-in. Older preview objects declared just one beta field.
+cv_receptor_plan <- function(crb) {
+  if (!is.function(crb$getParameters)) {
+    return(NULL)
+  }
+  params <- crb$getParameters()
+  plan <- params[["receptor_group_plan"]]
+  if (!is.null(plan)) {
+    if (
+      !is.list(plan) ||
+        !identical(plan$version, 1L) ||
+        !identical(plan$field, "receptor_group") ||
+        !isTRUE(plan$receptor %in% c("TCR", "BCR")) ||
+        !is.character(plan$label) ||
+        length(plan$label) != 1L
+    ) {
+      stop("Unsupported receptor group definition")
+    }
+    return(plan)
+  }
+  field <- params[["linked_trb_aa"]]
+  if (
+    is.character(field) && length(field) == 1L && !is.na(field) && nzchar(field)
+  ) {
+    list(
+      field = field,
+      label = "TCR beta, reported amino acid",
+      receptor = "TCR"
+    )
+  }
+}
+
+cv_explicit_clone <- function(md, plan, cells, n, sparse) {
+  field <- plan$field
+  if (!field %in% names(md)) {
+    stop("Missing receptor group metadata")
+  }
+  if (!length(cells)) {
+    return(NULL)
+  }
+  idx <- if (is.numeric(cells)) cells else match(cells, md$cell_barcode)
+  seqs <- md[[field]]
+  if (!identical(idx, seq_len(nrow(md)))) {
+    seqs <- seqs[idx]
+  }
+  keep <- which(!is.na(seqs))
+  values <- as.character(seqs[keep])
+  if (any(!nzchar(values))) {
+    keep <- keep[nzchar(values)]
+    values <- values[nzchar(values)]
+  }
+  if (!length(keep)) {
+    return(NULL)
+  }
+  out <- cv_build_clone_rows(
+    values,
+    rep(NA_character_, length(keep)),
+    plan$receptor,
+    keep,
+    n,
+    sparse
+  )
+  out$space$label <- paste0("Clonal expansion (", plan$label, ")")
+  out$group$levels[1] <- "Unassigned"
+  out
+}
+
+# Version 2 has canonical cell indices and dictionaries for both-chain calls.
+# Older packs and packs without a verified dictionary take the raw path.
+cv_native_index <- function(pack, plan, n) {
+  if (!viewerPackCanonical(pack) || !isTRUE(pack$manifest$n_cells == n)) {
+    return(NULL)
+  }
+  if (identical(plan$call, "gene")) {
+    return(viewerPackImmuneIndex(pack, plan$receptor))
+  }
+  enc <- viewerPackImmuneEncoded(pack, 2L)
+  col <- plan$definition$fields
+  code <- enc$clones[[col]]$both
+  if (!length(code)) {
+    return(NULL)
+  }
+  bit <- if (plan$receptor == "TCR") 1L else 2L
+  rows <- which(
+    !is.na(enc$cell) &
+      !is.na(code) &
+      !code %in% enc$blank[[col]] &
+      bitwAnd(enc$receptor, bit) > 0L
+  )
+  rows <- rows[!duplicated(enc$cell[rows])]
+  rows <- rows[order(enc$cell[rows], method = "radix")]
+  lookup <- function(field) {
+    ids <- enc$clones[[field]]$both[rows]
+    keys <- unique(ids[!is.na(ids)])
+    if (!length(keys)) {
+      return(rep(NA_character_, length(rows)))
+    }
+    labels <- viewerPackImmuneCloneNames(
+      pack,
+      field,
+      "both",
+      keys,
+      enc$name_blocks
+    )
+    if (length(labels) == length(keys)) labels[match(ids, keys)]
+  }
+  clone <- lookup(col)
+  aa <- if (col == "CTaa") clone else lookup("CTaa")
+  if (is.null(clone) || is.null(aa)) {
+    return(NULL)
+  }
+  list(
+    clone = clone,
+    ctaa = aa,
+    receptor = plan$receptor,
+    cell_index = enc$cell[rows]
+  )
+}
+
+cv_clone_from_calls <- function(calls, n, sparse) {
+  if (is.null(calls)) {
+    return(NULL)
+  }
+  rows <- calls$cell_index
+  if (is.null(rows)) {
+    rows <- which(!is.na(calls$clone) & nzchar(calls$clone))
+    calls$clone <- calls$clone[rows]
+    calls$ctaa <- calls$ctaa[rows]
+  }
+  cv_build_clone_rows(
+    as.character(calls$clone),
+    as.character(calls$ctaa),
+    as.character(calls$receptor),
+    as.integer(rows),
+    n,
+    sparse
+  )
+}
+
+cv_native_clone <- function(crb, plan, n) {
+  pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
+  calls <- cv_native_index(pack, plan, n)
+  if (is.null(calls)) {
+    cells <- crb$getMetaData()$cell_barcode
+    stopifnot(length(cells) == n)
+    calls <- cv_clone_per_cell(
+      crb$getImmuneRepertoire(),
+      cells,
+      plan$receptor,
+      plan$definition$fields
+    )
+  }
+  out <- cv_clone_from_calls(calls, n, TRUE)
+  if (!is.null(out)) {
+    out$space$label <- paste0("Clonal expansion (", plan$label, ")")
+  }
+  out
+}
+
 cv_build_clone <- function(crb, cells, n, sparse = FALSE) {
+  field <- cv_receptor_plan(crb)
+  if (!is.null(field)) {
+    return(cv_explicit_clone(crb$getMetaData(), field, cells, n, sparse))
+  }
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   receptors <- if (is.list(pack)) {
     as.character(pack$manifest$immune_receptors)
@@ -1776,30 +2011,11 @@ cv_build_clone <- function(crb, cells, n, sparse = FALSE) {
   ) {
     viewerPackImmuneIndex(pack, receptors[[1L]])
   }
-  if (!is.null(packed)) {
-    return(cv_build_clone_rows(
-      as.character(packed$clone),
-      as.character(packed$ctaa),
-      as.character(packed$receptor),
-      as.integer(packed$cell_index),
-      n,
-      TRUE
-    ))
+  if (is.null(packed)) {
+    ir <- tryCatch(crb$getImmuneRepertoire(), error = function(e) NULL)
+    packed <- cv_clone_per_cell(ir, cells)
   }
-  ir <- tryCatch(crb$getImmuneRepertoire(), error = function(e) NULL)
-  cp <- cv_clone_per_cell(ir, cells)
-  if (is.null(cp) || !any(!is.na(cp$clone))) {
-    return(NULL)
-  }
-  receptor_index <- which(!is.na(cp$clone) & nzchar(cp$clone))
-  cv_build_clone_rows(
-    as.character(cp$clone[receptor_index]),
-    as.character(cp$ctaa[receptor_index]),
-    as.character(cp$receptor),
-    receptor_index,
-    n,
-    sparse
-  )
+  cv_clone_from_calls(packed, n, sparse)
 }
 
 cv_build_primary_colours <- function(
@@ -1918,11 +2134,47 @@ cv_progressive_modalities <- function(crb, projection_names) {
       vapply(capabilities, isTRUE, logical(1)) &
         names(capabilities) %in% c("trajectory", "spatial", "trekker")
     ],
-    if (length(manifest$immune_receptors %||% character())) "clone"
+    if (
+      length(manifest$immune_receptors %||% character()) ||
+        !is.null(cv_receptor_plan(crb))
+    ) {
+      "clone"
+    }
   )
 }
 
-cv_preferred_projection_name <- function(projection_names, configured = NULL) {
+cv_projection_counts <- function(crb, frame, names, n) {
+  pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
+  names <- as.character(names)
+  saved <- pack$manifest$projection_counts
+  lapply(stats::setNames(names, names), function(nm) {
+    value <- if (nm %in% names(saved)) saved[[nm]]
+    if (
+      is.numeric(value) &&
+        length(value) == 1L &&
+        is.finite(value) &&
+        value >= 0 &&
+        value <= n &&
+        value == floor(value)
+    ) {
+      return(value)
+    }
+    # Older packs and inline CRBs already hold the coordinates. Never invoke
+    # a lazy getter just to label a projection that has not been opened.
+    x <- frame$projections[[nm]]
+    if (is.null(x)) {
+      x <- crb$projections[[nm]]
+    }
+    if (!is.null(x)) .viewerProjectionCount(x)
+  })
+}
+
+cv_preferred_projection_name <- function(
+  projection_names,
+  configured = NULL,
+  counts = NULL,
+  initial = NULL
+) {
   projection_names <- as.character(projection_names)
   if (!length(projection_names)) {
     return(NULL)
@@ -1934,10 +2186,18 @@ cv_preferred_projection_name <- function(projection_names, configured = NULL) {
       configured %in% projection_names
   ) {
     configured
-  } else if ("umap" %in% projection_names) {
-    "umap"
   } else {
-    projection_names[[1L]]
+    if (is.character(initial) && !is.object(initial)) {
+      valid <- intersect(initial, projection_names)
+      if (length(valid)) return(valid[[1L]])
+    }
+    if (length(counts)) {
+      scores <- unlist(counts[projection_names], use.names = FALSE)
+      if (length(scores) == length(projection_names)) {
+        projection_names <- projection_names[scores == max(scores)]
+      }
+    }
+    if ("umap" %in% projection_names) "umap" else projection_names[[1L]]
   }
 }
 
@@ -1984,7 +2244,8 @@ cv_build_bundle <- function(
   first_frame = NULL,
   primary_projection_resource = NULL,
   primary_group_resource = NULL,
-  dataset_context = NULL
+  dataset_context = NULL,
+  projection_counts = NULL
 ) {
   use_first_frame <- isTRUE(primary_only) &&
     is.list(first_frame) &&
@@ -2050,9 +2311,19 @@ cv_build_bundle <- function(
     tryCatch(crb$availableProjections(), error = function(e) character())
   }
   configured_projection <- viewer_content[["default_projection"]]
+  if (is.null(projection_counts)) {
+    projection_counts <- cv_projection_counts(
+      crb,
+      first_frame,
+      projection_names,
+      n
+    )
+  }
   preferred_projection <- cv_preferred_projection_name(
     projection_names,
-    configured_projection
+    configured_projection,
+    projection_counts,
+    viewer_content[["initial_projections"]]
   )
   projections <- if (isTRUE(primary_only)) {
     resource_name <- primary_projection_resource$name
@@ -2112,20 +2383,12 @@ cv_build_bundle <- function(
     } else {
       configured_initial <- character()
     }
-    default_projection <- if (
-      is.character(configured_projection) &&
-        length(configured_projection) == 1L &&
-        !is.na(configured_projection) &&
-        configured_projection %in% names(projections)
-    ) {
-      configured_projection
-    } else if (length(configured_initial)) {
-      configured_initial[[1L]]
-    } else if ("umap" %in% names(projections)) {
-      "umap"
-    } else {
-      names(projections)[1]
-    }
+    default_projection <- cv_preferred_projection_name(
+      names(projections),
+      configured_projection,
+      projection_counts,
+      configured_initial
+    )
     initial_projections <- c(
       default_projection,
       configured_initial[configured_initial != default_projection]
@@ -2230,6 +2493,7 @@ cv_build_bundle <- function(
     default_point_opacity = default_point_opacity,
     projections = projections,
     default_projection = default_projection,
+    projection_counts = projection_counts,
     initial_projections = initial_projections,
     spaces = spaces,
     clone = clone_bundle,
@@ -2361,7 +2625,8 @@ cv_build_compact_supplement <- function(
   first_frame,
   include_clone = TRUE,
   projection_resources = list(),
-  spatial_cache = NULL
+  spatial_cache = NULL,
+  receptor_plan = NULL
 ) {
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   valid <- is.list(pack) &&
@@ -2399,7 +2664,23 @@ cv_build_compact_supplement <- function(
     spaces[[length(spaces) + 1L]] <- spatial
   }
   clone <- if (isTRUE(include_clone)) {
-    cv_build_clone(crb, seq_len(primary$n), primary$n, sparse = TRUE)
+    # The Pack fingerprint and row count above establish canonical order.
+    # Explicit assignments live in the frame itself. Reading H5 barcodes
+    # here would hydrate every projection just to index rows by position.
+    plan <- if (is.null(receptor_plan)) cv_receptor_plan(crb) else receptor_plan
+    if (isTRUE(plan$native)) {
+      cv_native_clone(crb, plan, primary$n)
+    } else if (!is.null(plan) && plan$field %in% names(first_frame$meta_data)) {
+      cv_explicit_clone(
+        first_frame$meta_data,
+        plan,
+        seq_len(primary$n),
+        primary$n,
+        TRUE
+      )
+    } else {
+      cv_build_clone(crb, seq_len(primary$n), primary$n, sparse = TRUE)
+    }
   } else {
     NULL
   }
@@ -2438,7 +2719,8 @@ cv_build_progressive_supplement <- function(
   crb,
   primary,
   include_clone = TRUE,
-  projection_resources = list()
+  projection_resources = list(),
+  receptor_plan = NULL
 ) {
   md <- cv_canonical_metadata(crb$getMetaData())
   if (is.null(md) || !identical(as.integer(nrow(md)), as.integer(primary$n))) {
@@ -2461,7 +2743,13 @@ cv_build_progressive_supplement <- function(
     metadata$fields <- c(metadata$fields, trekker$fields)
   }
   clone <- if (isTRUE(include_clone)) {
-    cv_build_clone(crb, cells, nrow(md), sparse = TRUE)
+    if (isTRUE(receptor_plan$native)) {
+      cv_native_clone(crb, receptor_plan, nrow(md))
+    } else if (is.null(receptor_plan)) {
+      cv_build_clone(crb, cells, nrow(md), sparse = TRUE)
+    } else {
+      cv_explicit_clone(md, receptor_plan, seq_len(nrow(md)), nrow(md), TRUE)
+    }
   } else {
     NULL
   }
@@ -2552,6 +2840,31 @@ cv_asset_data_uri <- function(asset) {
       fixed = TRUE
     )
   )
+}
+
+# One pending binary frame per session. A late GET must never consume the
+# next frame. The normal wire decoder still validates the dataset and token.
+cv_supplement_response <- function(slot, request) {
+  query <- shiny::parseQueryString(request$QUERY_STRING)
+  headers <- list("Cache-Control" = "private, no-store")
+  if (!identical(query$frame, slot$frame) || is.null(slot$payload)) {
+    return(shiny::httpResponse(404L, "text/plain", "Not found", headers))
+  }
+  bytes <- slot$payload
+  slot$payload <- NULL
+  shiny::httpResponse(200L, "application/octet-stream", bytes, headers)
+}
+
+cv_supplement_url <- function(session, payload, token) {
+  slot <- new.env(parent = emptyenv())
+  slot$frame <- as.character(token)
+  slot$payload <- payload
+  url <- session$registerDataObj(
+    "linked-supplement",
+    slot,
+    cv_supplement_response
+  )
+  paste0(url, if (grepl("?", url, fixed = TRUE)) "&" else "?", "frame=", token)
 }
 
 ## Take the pictures out of a bundle: the browser asks for each by its key once

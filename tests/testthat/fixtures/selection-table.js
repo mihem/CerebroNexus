@@ -39,16 +39,52 @@ function element() {
 }
 global.document = { addEventListener() {}, removeEventListener() {} };
 const el = element();
+// A second brush supersedes an offscreen table before its first render.
+let latest;
+window.IntersectionObserver = class {
+  constructor(callback) { this.callback = callback; latest = this; }
+  observe() {}
+  disconnect() { this.detached = true; }
+  enter() { this.callback([{ isIntersecting: true }], this); }
+};
+const lazy = element();
+let reads = 0;
+const large = n => ({ n, columns: [{ name: 'value', kind: 'numeric',
+  value: i => { reads++; return i; } }] });
+T.mount(lazy, large(5000));
+const stale = latest;
+T.mount(lazy, large(2000));
+assert.ok(stale.detached);
+stale.enter();
+assert.equal(reads, 0);
+latest.enter();
+assert.ok(latest.detached && reads >= 2000);
+assert.ok(lazy.innerHTML.includes('Showing 1 to 15 of 2,000 entries'));
+delete window.IntersectionObserver;
+// No observer: render page one immediately without indexing the full selection.
+const fallback = element();
+reads = 0;
+const direct = T.mount(fallback, { n: 1306127, columns: [
+  { name: 'barcode', kind: 'text', value: i => { reads++; return String(i); } }
+] });
+assert.equal(reads, 15);
+assert.equal(direct.order, null);
+assert.ok(fallback.innerHTML.includes('Showing 1 to 15 of 1,306,127 entries'));
+direct.page = 1;
+direct.render();
+assert.equal(reads, 30);
+assert.ok(fallback.innerHTML.includes('Showing 16 to 30 of 1,306,127 entries'));
 const cells = ['c', 'a', 'b', 'd'], groups = [1, 0, 1, -1], umi = [5, 7, 1, 3];
 const table = T.mount(el, {
-  n: 4, open: false, columns: [
+  n: 4, columns: [
     { name: 'cell_barcode', kind: 'text', value: i => cells[i] },
     { name: 'cluster', kind: 'categorical', levels: ['x', 'y'], colors: ['#111111', '#222222'],
       palette: true, value: i => groups[i] },
     { name: 'nUMI', kind: 'numeric', value: i => umi[i] }
   ]
 });
-assert.ok(/4 selected cells/.test(el.innerHTML));
+assert.ok(el.innerHTML.includes('cst-table'));
+assert.ok(!el.innerHTML.includes('Show table'));
 assert.deepEqual(Array.from(table.rows()), [0, 1, 2, 3]);
 table.sort = { column: 0, name: 'cell_barcode', descending: false }; table.order = null;
 assert.deepEqual(Array.from(table.rows()), [1, 2, 0, 3]);
@@ -64,7 +100,7 @@ assert.deepEqual(Array.from(table.rows()), [2]);
 // say how they are sorted, and the buttons that open a menu say so.
 const open = element();
 const keyboard = T.mount(open, {
-  n: 4, open: true, columns: [
+  n: 4, columns: [
     { name: 'cell_barcode', kind: 'text', value: i => cells[i] },
     { name: 'nUMI', kind: 'numeric', value: i => umi[i] }
   ]

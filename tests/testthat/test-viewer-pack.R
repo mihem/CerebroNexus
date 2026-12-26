@@ -1261,6 +1261,7 @@ test_that("Viewer Pack reuses unchanged assets incrementally", {
   expect_true(validateViewerPack(full_crb, full_pack, full = TRUE)$valid)
   opened_p <- runtime$viewerPackOpen(full_crb)
   expect_true("tsne" %in% opened_p$manifest$projection_names)
+  expect_true(is.numeric(opened_p$manifest$projection_counts$tsne))
   reused_after_proj <- c(f_meta, f_grp, f_spat, f_imm)
   if (file.exists(f_hla)) {
     reused_after_proj <- c(reused_after_proj, f_hla)

@@ -450,7 +450,7 @@ test_that("portable-view requests and responses use one captured context", {
       current <- context
       viewer_loaded_dataset_context <- function() current
       reads <- 0L
-      cv_saved_view_dataset <- function() {
+      cv_saved_view_dataset <- function(config = NULL) {
         reads <<- reads + 1L
         list(
           cells = c("c1", "c2"),
@@ -467,11 +467,27 @@ test_that("portable-view requests and responses use one captured context", {
         selection = list(cells = "c2")
       )
       cv_config_materialize_selection <- function(config, cells) config
-      cv_config_prepare <- function(config, cells, fingerprint) {
+      active_receptor_plan <- function() NULL
+      receptor_choices <- function() list(NULL)
+      receptor_choice <- function() 1L
+      cv_config_prepare <- function(
+        config,
+        cells,
+        fingerprint,
+        receptor_plan = NULL,
+        population = NULL
+      ) {
+        stopifnot(is.null(receptor_plan))
         current <<- modifyList(current, list(generation = 2))
         list(json = "prepared", config = normalized)
       }
-      cv_config_decode <- function(text, cells, fingerprint) {
+      cv_config_decode <- function(
+        text,
+        cells,
+        fingerprint,
+        receptor_plan = NULL
+      ) {
+        stopifnot(is.null(receptor_plan))
         current <<- modifyList(current, list(generation = 2))
         normalized
       }

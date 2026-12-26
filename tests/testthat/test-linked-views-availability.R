@@ -9,6 +9,11 @@ linked_catalog <- function(projections = "umap", ...) {
 
 test_that("Linked views depends on available views, not their names or selection", {
   expect_false(viewerLinkedViewsAvailable(linked_catalog()))
+  expect_true(viewerLinkedViewsAvailable(linked_catalog(linked_trb_aa = TRUE)))
+  expect_false(viewerLinkedViewsAvailable(linked_catalog(
+    character(),
+    linked_trb_aa = TRUE
+  )))
   expect_false(viewerLinkedViewsAvailable(linked_catalog("custom_embedding")))
   expect_false(viewerLinkedViewsAvailable(linked_catalog(c(
     "umap",
@@ -51,6 +56,14 @@ test_that("a data set without projections has no Projection or Linked views page
 test_that("loaded objects use their full registered content", {
   object <- list(availableProjections = function() "umap")
   expect_false(viewerLinkedViewsAvailable(object = object))
+  object$getParameters <- function() {
+    list(receptor_group_plan = list(version = 1L, denominator = 3L))
+  }
+  expect_true(viewerLinkedViewsAvailable(object = object))
+  expect_length(viewerImmuneRepertoireSummary(object)$chains, 0)
+  object$getParameters <- function() list(linked_trb_aa = "custom_beta")
+  expect_true(viewerLinkedViewsAvailable(object = object))
+  object$getParameters <- function() list()
   object$availableProjections <- function() c("umap", "tsne")
   expect_true(viewerLinkedViewsAvailable(object = object))
   object$availableProjections <- function() "umap"
@@ -144,4 +157,21 @@ test_that("dataset changes update the gate and leave an unavailable Linked page"
       expect_identical(navigation_log$values, c("overview", "overview"))
     }
   )
+})
+
+test_that("a grouping plan preserves file-backed TCR evidence without loading calls", {
+  object <- list(
+    getParameters = function() {
+      list(receptor_group_plan = list(version = 1L, denominator = 4L))
+    },
+    immune_repertoire_backend = list(
+      type = "file",
+      chains = "TRB",
+      samples = "A"
+    ),
+    getImmuneRepertoire = function() stop("Unexpected repertoire read")
+  )
+  expect_identical(viewerImmuneRepertoireSummary(object)$chains, "TRB")
+  object$immune_repertoire_backend <- NULL
+  expect_true(viewerImmuneRepertoireSummary(object)$exact_only)
 })

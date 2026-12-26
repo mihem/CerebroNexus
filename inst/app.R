@@ -17,7 +17,7 @@ Cerebro.options <- list(
   ## Keep the source demo runnable directly from inst/ without requiring an
   ## installed CerebroNexus package. Exported apps receive this value in
   ## cerebro_config.rds when createShinyApp() builds them.
-  "cerebro_version" = "8.6.3",
+  "cerebro_version" = "8.7.0",
   ## Bundled embedded-backend demos shown in the sidebar switcher (first entry
   ## loads by default). Provenance and full notes live in data-raw/DATASETS.md.
   "crb_file_to_load" = c(
@@ -203,7 +203,14 @@ Cerebro.options <- Cerebro.options |>
   viewerAddEaeDemo() |>
   viewerAddMsDemo() |>
   viewerAddVisiumDemos() |>
-  viewerAddXeniumPrimeDemo()
+  viewerAddXeniumPrimeDemo() |>
+  viewerAddLargeDemo(
+    Sys.getenv("CEREBRO_SLIDE_TAGS_DEMO_CRB"),
+    "CEREBRO_SLIDE_TAGS_DEMO_CRB",
+    "Slide-tags melanoma (RNA, spatial and TCR)",
+    point_size = 4,
+    point_opacity = 0.9
+  )
 
 options(shiny.maxRequestSize = 6 * 1024^2)
 

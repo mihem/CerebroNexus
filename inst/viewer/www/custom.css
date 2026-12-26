@@ -34,15 +34,15 @@
 :root {
   /* --- Neutrals (warm gray paper, not blue-gray) ------------------------ */
   --c-white:        #ffffff;
-  --c-bg:           #f7f7f8;   /* app background (warm paper) */
+  --c-bg:           #f8f8f6;   /* app background (warm paper) */
   --c-surface:      #ffffff;   /* card surface */
-  --c-surface-2:    #f4f4f5;   /* inset / hover fill */
-  --c-surface-3:    #ecebeb;   /* pressed / stronger hover */
-  --c-border:       #ececec;   /* hairline stroke */
-  --c-border-2:     #e0e0e0;   /* control stroke */
-  --c-text:         #1c1c1e;   /* primary text (near-black, warm) */
-  --c-text-2:       #6b6b70;   /* secondary text */
-  --c-text-3:       #6f6f75;   /* tertiary / placeholder, AA on light surfaces */
+  --c-surface-2:    #f4f3ef;   /* inset / hover fill */
+  --c-surface-3:    #eeece6;   /* pressed / stronger hover */
+  --c-border:       #e9e8e3;   /* hairline stroke */
+  --c-border-2:     #dcdad3;   /* control stroke */
+  --c-text:         #24241f;   /* primary text (near-black, warm) */
+  --c-text-2:       #63645f;   /* secondary text */
+  --c-text-3:       #696a64;   /* tertiary / placeholder, AA on light surfaces */
 
   /* --- Brand: calm slate-blue for structure/links --------------------- */
   --c-blue-50:  #eef4fb;
@@ -55,7 +55,7 @@
   --c-amber-100: #ffe4d1;
   --c-amber-200: #fbcfa8;
   --c-amber-300: #ffb27a;
-  --c-amber:     #f97316;  /* signature warm-orange accent */
+  --c-amber:     #f97316;  /* strong accent for small marks */
   --c-amber-600: #ea6a0f;
   --c-amber-700: #a74308;
 
@@ -73,10 +73,10 @@
   --shadow-4: 0 8px 20px rgba(17,17,26,0.08), 0 24px 56px rgba(17,17,26,0.14);
 
   /* --- Radii: generous, console-like ---------------------------------- */
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 14px;
+  --r-xs: 7px;
+  --r-sm: 7px;
+  --r-md: 8px;
+  --r-lg: 10px;
   --r-pill: 999px;
 
   /* --- Motion --------------------------------------------------------- */
@@ -85,13 +85,18 @@
   /* How long work runs before a card, spinner or dimming shows. The same
      number is WAIT_SHOW_MS in viewer-shell.js. */
   --wait-delay: 400ms;
-  --c-toolbar-control-height: 34px;
+  --c-toolbar-control-height: 26px;
+  --c-drawer-control-height: 30px;
   --c-control-width: 240px;
   --c-select-min-width: 12rem;
 
   /* --- Fonts ---------------------------------------------------------- */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter",
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter",
                "Helvetica Neue", Arial, sans-serif;
+  --ui-size: 11px;
+  --ui-medium: 500;
+  --ui-strong: 600;
+  --ui-gap: 8px;
   --font-mono: "SF Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace;
 }
 
@@ -111,7 +116,7 @@ html, body {
 h1, h2, h3, h4, h5, h6 {
   color: var(--c-text);
   font-family: var(--font-sans);
-  font-weight: 650;
+  font-weight: var(--ui-strong);
   margin-top: 0;
   letter-spacing: -0.011em;
   line-height: 1.25;
@@ -153,7 +158,7 @@ hr { border-top: 1px solid var(--c-border); }
   border-radius: var(--r-xs);
   background: var(--c-surface);
   color: var(--c-text);
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   box-shadow: var(--shadow-3);
   transform: translateY(calc(-100% - 12px));
 }
@@ -484,7 +489,7 @@ body.skin-blue .sidebar-menu > li > a > i,
 body.skin-blue .sidebar-menu > li > a > .fa,
 body.skin-blue .sidebar-menu > li > a > .glyphicon,
 body.skin-blue .sidebar-menu > li > a > .ion {
-  width: 18px; margin-right: 15px; text-align: center; font-size: 14px;
+  width: 18px; margin-right: 10px; text-align: center; font-size: 14px;
   color: var(--c-text-2) !important;
   transition: color var(--dur) var(--ease);
 }
@@ -507,6 +512,13 @@ body.skin-blue .sidebar-menu > li > a[data-value="about"] > i { color: #64748b !
 body.skin-blue .sidebar-menu > li > a[data-value='coordinated_views'] > i { color: #0d9488 !important; }
 body.skin-blue .sidebar-menu > li > a[data-value='trekker'] > i { color: #2563eb !important; }
 body.skin-blue .sidebar-menu > li > a[data-value='hla_tcr_motifs'] > i { color: #be185d !important; }
+body.skin-blue .sidebar-menu > li.active > a {
+  box-shadow: inset 0 0 0 1px var(--c-amber-200);
+}
+body.skin-blue .sidebar-menu > li > a:focus-visible {
+  outline: 2px solid var(--c-amber-700);
+  outline-offset: -2px;
+}
 body.skin-blue .sidebar-menu > li.header {
   background: transparent !important;
   color: var(--c-text-3) !important;
@@ -514,7 +526,7 @@ body.skin-blue .sidebar-menu > li.header {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 16px 20px 6px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
 }
 
 /* The content area is the ONE scroll container. Everything above it (html, body,
@@ -540,7 +552,7 @@ body .content-wrapper, body .right-side {
   padding: 18px 26px !important;
 }
 .content-header { padding: 6px 0 16px; }
-.content-header > h1 { font-size: 22px; font-weight: 650; margin: 0; }
+.content-header > h1 { font-size: 22px; font-weight: var(--ui-strong); margin: 0; }
 
 /* -------------------------------------------------------------------------
    Responsive layout — the visualization is the star.
@@ -626,7 +638,7 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
 .cerebro-viz-page-heading h3 {
   margin: 0;
   font-size: 18px;
-  font-weight: 650;
+  font-weight: var(--ui-strong);
 }
 .cerebro-viz-page-meta {
   flex: 1 1 320px;
@@ -722,9 +734,9 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
 }
 .cerebro-viz-toolbar .control-label,
 .coordviews-page .cv-ctl > label {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   color: var(--c-text);
-  font-size: 14px;
+  font-size: var(--ui-size);
   font-weight: 600;
 }
 .cerebro-viz-toolbar .form-control:not(.bootstrap-select):not(.selectpicker):not(.selectize-control):not(.selectize-dropdown),
@@ -737,8 +749,8 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
   border-radius: var(--r-sm) !important;
   background: var(--c-surface) !important;
   color: var(--c-text) !important;
-  font-size: 14px !important;
-  line-height: 22px !important;
+  font-size: var(--ui-size) !important;
+  line-height: 18px !important;
   box-shadow: none !important;
 }
 .cerebro-viz-toolbar .form-control:not(.bootstrap-select):not(.selectpicker):not(.selectize-control):not(.selectize-dropdown),
@@ -746,13 +758,13 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
 .cerebro-viz-toolbar .selectize-input {
   height: var(--c-toolbar-control-height) !important;
   min-height: var(--c-toolbar-control-height) !important;
-  padding: 6px 12px !important;
+  padding: 3px 9px !important;
 }
 .cerebro-settings-drawer .form-control:not(.bootstrap-select):not(.selectpicker):not(.selectize-control):not(.selectize-dropdown),
 .cerebro-settings-drawer .selectize-input {
-  height: 42px !important;
-  min-height: 42px !important;
-  padding: 9px 12px !important;
+  height: var(--c-drawer-control-height) !important;
+  min-height: var(--c-drawer-control-height) !important;
+  padding: 6px 12px !important;
 }
 .cerebro-viz-toolbar .form-control:not(.bootstrap-select):not(.selectpicker):not(.selectize-control):not(.selectize-dropdown):focus,
 .cerebro-settings-drawer .form-control:not(.bootstrap-select):not(.selectpicker):not(.selectize-control):not(.selectize-dropdown):focus,
@@ -788,7 +800,7 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
   font-size: 12.5px;
   line-height: 1.25;
 }
-.cerebro-gene-validation strong { font-weight: 700; }
+.cerebro-gene-validation strong { font-weight: var(--ui-strong); }
 .cerebro-settings-drawer .checkbox label {
   display: flex;
   align-items: center;
@@ -836,7 +848,7 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
   background: var(--c-amber-50);
   color: var(--c-amber-700);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   cursor: pointer;
   transition: background .12s ease, border-color .12s ease;
 }
@@ -901,7 +913,7 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
   padding: 0 13px;
   border-bottom: 1px solid var(--c-border);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
 }
 .cerebro-settings-drag {
   position: absolute;
@@ -999,7 +1011,7 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
   margin-bottom: 10px;
   color: var(--c-text-2);
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -1140,7 +1152,7 @@ body .content { padding-left: 0 !important; padding-right: 0 !important; }
   width: 13px;
   color: var(--c-amber);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   line-height: 1;
   text-align: center;
   opacity: 0;
@@ -1260,7 +1272,7 @@ body.skin-blue .left-side { min-width: 230px; }
   margin: 0 0 6px;
   color: var(--c-text);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   letter-spacing: -0.02em;
 }
 .cerebro-welcome h3,
@@ -1319,7 +1331,7 @@ body .box.box-solid > .box-header .box-title > p {
   color: var(--c-text) !important;
   font-family: var(--font-sans);
   font-size: 16px;
-  font-weight: 650;
+  font-weight: var(--ui-strong);
   letter-spacing: -0.008em;
 }
 body .box-header .btn-box-tool,
@@ -1380,7 +1392,7 @@ body .nav-tabs-custom > .nav-tabs > li.active > a:focus {
   color: var(--c-amber-700) !important;
   border-bottom: 2px solid var(--c-amber) !important;
   background: transparent !important;
-  font-weight: 650;
+  font-weight: var(--ui-strong);
 }
 body .nav-tabs-custom > .nav-tabs > li.active { border-top: none !important; }
 body .nav-tabs-custom > .tab-content { padding: 20px; background: var(--c-surface) !important; }
@@ -1408,7 +1420,7 @@ body .box[class*="bg-"] > .box-body {
   color: var(--c-text) !important;
   font-family: var(--font-sans);
   font-size: 26px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   letter-spacing: -0.02em;
 }
 
@@ -1418,9 +1430,9 @@ body .box[class*="bg-"] > .box-body {
 body .btn {
   border-radius: var(--r-sm) !important;
   font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 14px;
-  padding: 7px 16px;
+  font-weight: var(--ui-medium);
+  font-size: var(--ui-size);
+  padding: 6px 12px;
   min-height: 34px;
   border: 1px solid transparent;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
@@ -1453,14 +1465,15 @@ body .btn-default:active, body .btn-default.active {
 /* Primary = warm accent (the console's calls-to-action) */
 body .btn-primary,
 body .btn-primary:focus {
-  background: var(--c-amber) !important;
-  color: var(--c-text) !important;
-  border-color: var(--c-amber) !important;
+  font-weight: var(--ui-strong);
+  background: var(--c-amber-100) !important;
+  color: var(--c-amber-700) !important;
+  border-color: var(--c-amber-300) !important;
 }
 body .btn-primary:hover {
-  background: var(--c-amber-600) !important;
-  border-color: var(--c-amber-600) !important;
-  color: var(--c-text) !important;
+  background: var(--c-amber-200) !important;
+  border-color: var(--c-amber-200) !important;
+  color: var(--c-amber-700) !important;
   box-shadow: var(--shadow-1) !important;
 }
 body .btn-primary:active, body .btn-primary.active {
@@ -1515,10 +1528,10 @@ body .btn-group > .btn.radiobtn.active,
 body .btn-group-justified > .btn.radiobtn.active,
 body .btn-group > .btn.radiobtn.btn-primary.active,
 body .btn-group-justified > .btn.radiobtn.btn-primary.active {
-  background: var(--c-amber) !important;
-  color: var(--c-text) !important;
-  border-color: var(--c-amber) !important;
-  font-weight: 650;
+  background: var(--c-amber-100) !important;
+  color: var(--c-amber-700) !important;
+  border-color: var(--c-amber-300) !important;
+  font-weight: var(--ui-strong);
 }
 
 /* -------------------------------------------------------------------------
@@ -1537,7 +1550,7 @@ body .selectize-dropdown {
   background: var(--c-surface) !important;
   color: var(--c-text) !important;
   font-family: var(--font-sans);
-  font-size: 14px !important;
+  font-size: var(--ui-size) !important;
   box-shadow: none !important;
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
@@ -1564,7 +1577,7 @@ body .selectize-input.focus {
   box-shadow: 0 0 0 3px var(--c-amber-50) !important;
   outline: none;
 }
-body .selectize-input { padding: 7px 12px !important; min-height: 34px; }
+body .selectize-input { padding: 5px 12px !important; min-height: var(--c-toolbar-control-height); }
 body select.form-control,
 body .selectize-control {
   min-inline-size: min(var(--c-select-min-width), 100%);
@@ -1608,7 +1621,7 @@ body .selectize-dropdown .option {
   background: var(--c-white) !important;
   color: var(--c-text) !important;
   overflow: hidden;
-  padding: 7px 12px !important;
+  padding: 6px 12px !important;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1623,7 +1636,7 @@ body .selectize-control.single .selectize-input > .item {
   color: var(--c-text) !important;
   border: none !important;
   padding: 0 !important;
-  font-size: 14px;
+  font-size: var(--ui-size);
 }
 /* Multi-select: each chosen value is a warm removable chip. */
 body .selectize-control.multi .selectize-input > .item {
@@ -1657,8 +1670,8 @@ body .selectize-control.plugin-remove_button .item .remove:hover {
 
 body label, body .control-label {
   color: var(--c-text);
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: var(--ui-medium);
+  font-size: var(--ui-size);
   letter-spacing: 0;
   text-transform: none;
   margin-bottom: 5px;
@@ -1739,8 +1752,8 @@ body .nav-tabs > li > a {
   border-bottom: 2px solid transparent !important;
   background: transparent !important;
   border-radius: 0 !important;
-  padding: 11px 15px !important;
-  font-size: 14px !important;
+  padding: 10px 14px !important;
+  font-size: var(--ui-size) !important;
   font-weight: 500;
   transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
@@ -1755,7 +1768,7 @@ body .nav-tabs > li.active > a:hover {
   background: transparent !important;
   border: none !important;
   border-bottom: 2px solid var(--c-amber) !important;
-  font-weight: 650;
+  font-weight: var(--ui-strong);
 }
 
 /* Shared analysis tabs: one compact, horizontally scrollable strip. */
@@ -1779,9 +1792,9 @@ body table.dataTable {
   font-family: var(--font-sans);
 }
 body table.dataTable thead th {
-  background: transparent !important;
+  background: var(--c-surface-2) !important;
   color: var(--c-text-2) !important;
-  font-weight: 650;
+  font-weight: var(--ui-strong);
   font-size: 12px !important;
   text-transform: none;
   letter-spacing: 0;
@@ -1832,16 +1845,16 @@ body .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
 }
 body .dataTables_wrapper .dataTables_paginate .paginate_button.current,
 body .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
-  background: var(--c-amber) !important;
-  color: var(--c-text) !important;
-  border-color: var(--c-amber) !important;
+  background: var(--c-amber-100) !important;
+  color: var(--c-amber-700) !important;
+  border-color: var(--c-amber-300) !important;
 }
 body .dataTables_wrapper .pagination > .active > a,
 body .dataTables_wrapper .pagination > .active > a:hover,
 body .dataTables_wrapper .pagination > .active > a:focus {
-  background: var(--c-amber) !important;
-  color: var(--c-text) !important;
-  border-color: var(--c-amber) !important;
+  background: var(--c-amber-100) !important;
+  color: var(--c-amber-700) !important;
+  border-color: var(--c-amber-300) !important;
 }
 body .dataTables_wrapper .dataTables_info { color: var(--c-text-2) !important; font-size: 12px !important; }
 
@@ -1881,7 +1894,7 @@ body .modal-header { border-bottom: 1px solid var(--c-border); padding: 18px 24p
 body .modal-title {
   font-family: var(--font-sans);
   font-size: 20px;
-  font-weight: 650;
+  font-weight: var(--ui-strong);
   color: var(--c-text);
   letter-spacing: -0.01em;
 }
@@ -2032,7 +2045,7 @@ html body.skin-blue.cerebro-dataset-is-loading #cerebro-nav-scrim { z-index: 200
   display: flex; justify-content: space-between; margin-top: 8px;
   color: var(--c-text-3); font-size: 11.5px; font-variant-numeric: tabular-nums;
 }
-.cerebro-dataset-loading-percent { color: var(--c-amber-700); font-weight: 700; }
+.cerebro-dataset-loading-percent { color: var(--c-amber-700); font-weight: var(--ui-strong); }
 #main-content { position: relative; }
 .cerebro-page-loading-region, .cerebro-page-loader-host { position: relative; }
 .cerebro-page-loader,
@@ -2735,7 +2748,7 @@ body .shiny-bound-output.cerebro-output-waiting {
   border: 1px solid var(--c-amber-300);
   border-radius: 999px;
   color: var(--c-amber-700);
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   white-space: nowrap;
 }
 .cerebro-selection-status-origin {
@@ -2747,9 +2760,10 @@ body .shiny-bound-output.cerebro-output-waiting {
 .coordviews-page .cv-config-open {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--c-amber);
-  background: var(--c-amber);
-  color: var(--c-text);
+  border: 1px solid var(--c-amber-300);
+  background: var(--c-amber-100);
+  color: var(--c-amber-700);
+  font-weight: var(--ui-strong);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -2759,14 +2773,14 @@ body .shiny-bound-output.cerebro-output-waiting {
   gap: 6px;
   padding: 0 10px;
   border-radius: var(--r-xs);
-  font: 700 12.5px/1 var(--font-sans);
+  font: var(--ui-strong) var(--ui-size)/1 var(--font-sans);
 }
 .cerebro-toolbar-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   align-self: flex-end;
-  gap: 8px;
+  gap: var(--ui-gap);
   margin-left: auto;
   order: 98;
   white-space: nowrap;
@@ -2786,8 +2800,8 @@ body .shiny-bound-output.cerebro-output-waiting {
 .cerebro-config-open:hover:not(:disabled),
 .coordviews-page .cv-config-open:hover:not(:disabled) {
   border-color: var(--c-amber-700);
-  background: var(--c-amber-700);
-  color: var(--c-white);
+  background: var(--c-amber-200);
+  color: var(--c-amber-700);
 }
 .cerebro-config-open:disabled,
 .coordviews-page .cv-config-open:disabled {
@@ -2813,7 +2827,7 @@ body .shiny-bound-output.cerebro-output-waiting {
   padding: 0 10px;
   border-radius: var(--r-xs);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--ui-strong);
   line-height: 1;
   white-space: nowrap;
   transition: background-color 0.12s ease, border-color 0.12s ease,
@@ -2899,7 +2913,7 @@ body .shiny-bound-output.cerebro-output-waiting {
   z-index: 7;
   left: 12px;
   bottom: 12px;
-  width: min(300px, calc(100% - 24px));
+  width: min(228px, calc(100% - 24px));
 }
 .cerebro-selection-composition-card {
   padding: 11px 12px 10px;
@@ -2970,7 +2984,7 @@ body .shiny-bound-output.cerebro-output-waiting {
 }
 .cerebro-selection-composition-row {
   display: grid;
-  grid-template-columns: minmax(76px, 1fr) minmax(54px, .8fr) 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(26px, .65fr) max-content;
   align-items: center;
   gap: 7px;
   font-size: 10.5px;
@@ -3085,7 +3099,7 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
 @media (max-width: 700px) {
   .cerebro-selection-composition-slot {
     position: static;
-    width: 100%;
+    width: min(228px, 100%);
     margin-top: 8px;
   }
   .cerebro-selection-composition-head {
@@ -3238,7 +3252,7 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
    showGridSkeleton()): cards over the old panels, which stay laid out. */
 .cv-grid-skeleton {
   position: absolute; z-index: 6; display: grid; overflow: hidden;
-  align-content: start; background: var(--c-bg, #f7f7f8);
+  align-content: start; background: var(--c-bg, #f8f8f6);
   animation: cv-skeleton-in 120ms ease-out;
 }
 .cv-grid-skeleton.cv-grid-skeleton-out { opacity: 0; transition: opacity 220ms ease-out; }
@@ -3343,7 +3357,7 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
   display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px;
   max-width: 100%; color: var(--c-text-2); font-size: 12px;
 }
-.cerebro-layout-label { font-weight: 500; white-space: nowrap; }
+.cerebro-layout-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cerebro-layout-segments {
   display: inline-flex; gap: 3px; padding: 3px; border-radius: 8px;
   border: 1px solid var(--c-border); background: var(--c-surface);
@@ -3372,17 +3386,17 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
   .cerebro-layout-segments button { min-height: 44px; }
 }
 /* Dataset overview: compact metadata, lightweight HTML composition bars. */
-.dataset-overview { margin-top: 22px; color: #292b30; }
-.dataset-summary-heading h2 { margin: 0 0 10px; font-size: 26px; font-weight: 650; overflow-wrap: anywhere; }
+.dataset-overview { margin-top: 22px; color: var(--c-text); }
+.dataset-summary-heading h2 { margin: 0 0 10px; letter-spacing: -.025em; font-size: 24px; font-weight: var(--ui-strong); overflow-wrap: anywhere; }
 .dataset-description, .dataset-source p { white-space: pre-line; overflow-wrap: anywhere; max-width: 85ch; line-height: 1.6; }
-.dataset-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: #656872; font-size: 14px; }
-.dataset-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; margin: 24px 0; border: 1px solid #e6e6ea; border-radius: 14px; background: #e6e6ea; overflow: hidden; }
-.dataset-stat { background: #fff; padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; }
-.dataset-stat strong { font-size: clamp(26px, 2.7vw, 36px); line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
-.dataset-stat > span { color: #656872; font-size: 14px; }
+.dataset-meta { display: flex; flex-wrap: wrap; gap: var(--ui-gap) 20px; color: var(--c-text-2); font-size: 14px; }
+.dataset-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; margin: 24px 0; border: 1px solid var(--c-border); border-radius: var(--r-lg); background: var(--c-border); overflow: hidden; }
+.dataset-stat { background: linear-gradient(110deg, var(--c-amber-50), var(--c-surface) 85%); padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; }
+.dataset-stat strong { font-size: clamp(24px, 2.4vw, 32px); line-height: 1.2; font-weight: var(--ui-strong); font-variant-numeric: tabular-nums; }
+.dataset-stat > span { color: var(--c-text-2); font-size: 14px; }
 .dataset-compositions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 20px; align-items: start; }
-.dataset-panel { min-width: 0; background: #fff; border: 1px solid #e6e6ea; border-radius: 14px; padding: 22px 24px; }
-.dataset-overview h3 { margin: 0 0 14px; font-size: 17px; font-weight: 650; }
+.dataset-panel { min-width: 0; background: #fff; border: 1px solid var(--c-border); border-radius: var(--r-lg); padding: 22px 24px; }
+.dataset-overview h3 { margin: 0 0 14px; font-size: 17px; font-weight: var(--ui-strong); }
 .dataset-note { color: #6a6c75; font-size: 13px; margin: 6px 0 16px; }
 .dataset-panel .form-group { margin-bottom: 18px; }
 .dataset-bars { display: grid; gap: 11px; }
@@ -3394,12 +3408,12 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
 .dataset-bar-value small { display: inline-block; color: #6a6c75; min-width: 44px; margin-left: 8px; }
 .dataset-explore, .dataset-source { margin-top: 28px; }
 .dataset-explore-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
-.dataset-explore-link { position: relative; display: block; padding: 16px 40px 16px 18px; color: #34363d !important; background: #fff; border: 1px solid #e6e6ea; border-radius: 10px; }
+.dataset-explore-link { position: relative; display: block; padding: 16px 40px 16px 18px; color: #34363d !important; background: #fff; border: 1px solid var(--c-border); border-radius: var(--r-md); }
 .dataset-explore-link strong, .dataset-explore-link small { display: block; overflow-wrap: anywhere; }
 .dataset-explore-link small { color: #6a6c75; margin-top: 4px; font-size: 13px; }
-.dataset-link-arrow { position: absolute; right: 17px; top: 18px; color: #b94f05; }
-.dataset-explore-link:hover { border-color: #f0ba92; background: #fff8f3; }
-.dataset-explore-link:focus-visible { outline: 2px solid #c85a0b; outline-offset: 3px; }
+.dataset-link-arrow { position: absolute; right: 17px; top: 18px; color: var(--c-amber-700); }
+.dataset-explore-link:hover { border-color: var(--c-amber-300); background: var(--c-amber-50); }
+.dataset-explore-link:focus-visible { outline: 2px solid var(--c-amber-700); outline-offset: 3px; }
 @media (max-width: 600px) {
   .dataset-panel { padding: 18px 16px; }
   .dataset-stat { padding: 16px; }
@@ -3534,25 +3548,7 @@ body.cerebro-composition-collapsed .cerebro-selection-composition-row {
 
 /* Table of selected cells built in the browser (www/selection-table.js), in
    the layout and look of the DT tables above. */
-.cerebro-selection-table .cst-collapsed {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--c-text-2);
-  font-size: 13px;
-}
 .cerebro-selection-table .dt-buttons { margin-bottom: 8px; }
-.cerebro-selection-table .cst-close { float: right; }
-.cerebro-selection-table .cst-close,
-.cerebro-selection-table .cst-open {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border-2);
-  color: var(--c-text);
-  border-radius: var(--r-sm);
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 600;
-}
 .cerebro-selection-table .dt-buttons .buttons-collection::after {
   content: "";
   display: inline-block;
@@ -3980,7 +3976,7 @@ body .coordviews-page .cv-topbar .cv-ctl:has(.cerebro-ms-collapse) {
 body .cerebro-ms-collapse.selectize-control.multi .selectize-input {
   height: auto !important;
   min-height: var(--c-toolbar-control-height, 34px) !important;
-  /* As high as a single select (34px), and on the field's bottom edge: an
+  /* As high as a single select, and on the field's bottom edge: an
      inline-block on the baseline left a gap under the box and lifted the
      field and its label above the selects beside it. */
   padding-block: 4px !important;
@@ -4250,4 +4246,79 @@ body .selectize-control.multi.cerebro-single-option .selectize-input { padding-r
 body .cerebro-viz-toolbar .form-group:has(#spatial_projection_sections) { order: -2; }
 body .cerebro-viz-toolbar .spatial-grid-controls > .form-group:has(#spatial_projection_grid_projection) {
   order: -1;
+}
+
+/* Compact pointer controls without shrinking touch targets or text areas. */
+body .selectize-input > input { font-size: var(--ui-size) !important; }
+.cerebro-viz-toolbar .selectize-control.multi .selectize-input > .item {
+  line-height: 18px;
+}
+@media (pointer: coarse) {
+  :root { --c-toolbar-control-height: 38px; --c-drawer-control-height: 42px; }
+  body .selectize-dropdown .option { padding-block: 10px !important; }
+}
+
+/* Shared dense desktop controls. Leave scrollable lists, prose, colour swatches
+   and plotted data at their own sizes. */
+body .sidebar .cerebro-dataset-switcher label { font-size: 12px !important; }
+body .sidebar .cerebro-dataset-switcher .selectize-input,
+body .sidebar .cerebro-dataset-switcher .selectize-input > .item,
+body .sidebar .cerebro-dataset-switcher .selectize-input > input,
+body .sidebar .cerebro-dataset-switcher .selectize-dropdown { font-size: 14px !important; }
+.cerebro-preferences-heading,
+body .cerebro-sidebar-preferences .checkbox label { font-size: 11px; }
+body .cerebro-viz-page-meta, body .cerebro-layout-switch,
+body .cerebro-settings-drawer label, body .control-label,
+body .cerebro-viz-toolbar button, body .cerebro-viz-toolbar .control-label,
+body .selectize-control.multi .selectize-input > .item,
+body .cerebro-selection-status-guide, body .cerebro-selection-status-count,
+body .cerebro-selection-status-origin, body .cerebro-selection-status-profile,
+body .cv-lg, body .cv-lg-title, body .cv-pane-head .cv-ptitle,
+body .cerebro-settings-drawer .btn, body table.dataTable,
+body table.dataTable thead th, body .nav-tabs > li > a {
+  font-size: var(--ui-size) !important;
+}
+body .cerebro-viz-page-heading h1 { font-size: 16px; }
+body .cv-lg-ct, body .cerebro-selection-status-kicker { font-size: 10.5px; }
+body .cv-dot { width: 8px; height: 8px; }
+body .cerebro-viz-page-heading .cerebro-page-info-btn {
+  width: auto; min-width: 0; min-height: var(--c-toolbar-control-height);
+  padding: 0 8px; gap: 4px; font-size: var(--ui-size); font-weight: 500;
+  background: transparent !important; color: var(--c-text-2) !important;
+  border-color: transparent !important;
+}
+body .cerebro-viz-page-heading .cerebro-page-info-btn:hover,
+body .cerebro-viz-page-heading .cerebro-page-info-btn:focus-visible {
+  color: var(--c-amber-700) !important; background: var(--c-amber-50) !important;
+}
+.cerebro-selection-composition-head strong {
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: var(--ui-size); font-weight: var(--ui-strong);
+}
+.cerebro-selection-composition-head { grid-template-columns: 16px minmax(0,1fr) auto 18px; }
+.cerebro-selection-composition-card { padding: 7px 9px; }
+.cerebro-selection-composition-rows { margin-top: 5px; }
+@media (pointer: fine) {
+  body .cerebro-viz-toolbar .control-label, .coordviews-page .cv-ctl > label { margin-bottom: 3px; }
+  body .cerebro-viz-toolbar .selectize-input,
+  body .coordviews-page .cv-topbar .selectize-input { padding: 3px 9px !important; }
+  body .cerebro-ms-collapse.selectize-control.multi .selectize-input,
+  body .cerebro-viz-toolbar .selectize-control.multi:not(.cerebro-ms-collapse) .selectize-input,
+  body .coordviews-page .cv-topbar .selectize-control.multi:not(.cerebro-ms-collapse) .selectize-input {
+    padding-block: 2px !important;
+  }
+  body .selectize-dropdown .option { padding: 5px 9px !important; }
+  body .cerebro-toolbar-share, body .cerebro-more-btn, body .cerebro-selection-actions .btn {
+    gap: 4px; padding: 0 9px; min-height: var(--c-toolbar-control-height);
+  }
+  .cerebro-layout-segments { padding: 2px; gap: 2px; }
+  .cerebro-layout-segments button { min-height: 20px; padding: 2px 7px; gap: 4px; }
+  body .cerebro-viz-toolbar .cerebro-selection-status-slot > div {
+    min-height: var(--c-toolbar-control-height); padding-block: 3px;
+  }
+  body .nav-tabs > li > a { padding: 8px 11px !important; }
+  body .btn:not(.btn-xs):not(.btn-box-tool):not(.btn-sm) { min-height: var(--c-toolbar-control-height); padding-block: 4px; }
+}
+@media (pointer: coarse) {
+  :root { --ui-size: 13px; }
 }

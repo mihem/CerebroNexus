@@ -157,6 +157,7 @@ builder_core_stage_ui <- function(id, model) {
           "Choose what appears in the Viewer. Metadata is retained automatically."
         )
       ),
+      builder_receptor_mapping_ui(model, ns),
       if (specialized_content$total_count > 0L) {
         builder_viewer_card(
           "builder-viewer-card builder-viewer-specialized-content",

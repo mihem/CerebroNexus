@@ -7,14 +7,14 @@
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  background: #f7f7f9;
+  background: #f8f8f6;
   color: #242424;
-  font-family: "Source Sans Pro", "Segoe UI", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif;
   font-size: 16px;
   line-height: 1.5;
   color-scheme: light;
 }
-.panel-auth#auth-auth-mod { background-color: #f7f7f9; overflow-y: auto; }
+.panel-auth#auth-auth-mod { background-color: #f8f8f6; overflow-y: auto; }
 .panel-auth > br,
 .panel-auth > div[style*="height: 70px"],
 .panel-auth .panel-body > br,
@@ -38,7 +38,7 @@
   color: #242424;
   font-family: inherit;
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.025em;
   text-align: left;
@@ -50,7 +50,7 @@
   height: 46px;
   padding: 10px 12px;
   border: 1px solid #929298;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   color: #242424;
   box-shadow: none;
@@ -63,16 +63,16 @@
 .panel-auth a:focus-visible { outline: 2px solid #bd4800; outline-offset: 3px; }
 .panel-auth .btn {
   min-height: 46px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
   touch-action: manipulation;
 }
-.panel-auth .btn-primary { border-color: #ff7800; background: #ff7800; color: #242424; }
+.panel-auth .btn-primary { border-color: #ffb27a; background: #ffe4d1; color: #a74308; }
 .panel-auth .btn-primary:hover,
-.panel-auth .btn-primary:focus { border-color: #f06e00; background: #f06e00; color: #242424; }
-.panel-auth .btn-primary:active { border-color: #e66400; background: #e66400; color: #242424; }
+.panel-auth .btn-primary:focus { border-color: #fbcfa8; background: #fbcfa8; color: #242424; }
+.panel-auth .btn-primary:active { border-color: #ffb27a; background: #ffb27a; color: #242424; }
 .panel-auth .btn[disabled] { opacity: .65; cursor: wait; }
 /* Keep the provider's GIF out of the layout; feedback lives in the button. */
 .panel-auth #auth-spinner_msg_ok { display: none !important; }
@@ -105,7 +105,7 @@
   .panel-auth #auth-go_auth.is-signing-in::after { animation: none; width: 100%; }
 }
 .panel-auth #auth-result_auth:empty { display: none; }
-.panel-auth .alert { margin: 16px 0 0; border-radius: 8px; overflow-wrap: anywhere; }
+.panel-auth .alert { margin: 16px 0 0; border-radius: 10px; overflow-wrap: anywhere; }
 .panel-auth .alert-danger { background: #fff2f1; border-color: #efc8c4; color: #963a30; }
 .panel-auth hr { margin: 26px 0 20px; border-color: #ededf0; }
 .cerebro-auth-footer { color: #626269; font-size: 14px; line-height: 1.5; text-align: left; }

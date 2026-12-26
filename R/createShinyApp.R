@@ -889,14 +889,20 @@
     ))
   }
   repertoire <- .bundleRepertoireInfo(object)
+  linked_trb <- object$parameters[["linked_trb_aa"]]
   list(
     label = as.character(label),
     path = as.character(path),
     cells = as.integer(nrow(metadata)),
     organism = .datasetInfoScalar(experiment$organism),
     date = .datasetInfoScalar(experiment$date_of_export),
-    immune_repertoire = repertoire$immune_repertoire,
+    immune_repertoire = repertoire$immune_repertoire ||
+      (is.function(object$getParameters) &&
+        !is.null(object$getParameters()[["receptor_group_plan"]])),
     tcr_repertoire = repertoire$tcr_repertoire,
+    linked_trb_aa = is.character(linked_trb) &&
+      length(linked_trb) == 1L &&
+      linked_trb %in% names(metadata),
     projection_names = as.character(object$availableProjections()),
     overview = overview,
     capabilities = .viewerDatasetCapabilities(object)
@@ -906,7 +912,8 @@
 .datasetCatalogFromFiles <- function(
   files,
   retain_prototypes = FALSE,
-  prototype_limit = 2L
+  prototype_limit = 2L,
+  read_object = .readCerebroPayload
 ) {
   if (is.null(files) || !is.character(files) || !length(files)) {
     return(list())
@@ -922,7 +929,7 @@
     if (!file.exists(path) || dir.exists(path)) {
       next
     }
-    object <- .readCerebroPayload(path)
+    object <- read_object(path)
     if (.recognizedCerebroObject(object)) {
       .crbContract()$.assertCurrentRuntimeCrb(object, path)
     }

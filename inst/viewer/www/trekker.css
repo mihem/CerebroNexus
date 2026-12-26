@@ -22,7 +22,7 @@
     background: var(--c-amber-50); color: var(--c-amber-700); border-color: var(--c-amber-100);
   }
   .tk-muted { color: var(--c-text-3); }
-  .tk-sub-h { font-size: 12px; font-weight: 650; margin: 0 0 8px; color: var(--c-text); }
+  .tk-sub-h { font-size: 12px; font-weight: var(--ui-strong); margin: 0 0 8px; color: var(--c-text); }
   .tk-link { color: var(--c-blue); text-decoration: none; }
   .tk-link:hover { color: var(--c-blue-700); text-decoration: underline; }
   code {
@@ -39,7 +39,7 @@
   .tk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
   .tk-stat { background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: 10px 11px; }
   .tk-stat .tk-k { font-size: 10.5px; color: var(--c-text-2); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-  .tk-stat .tk-v { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; letter-spacing: -.02em; }
+  .tk-stat .tk-v { font-size: 19px; font-weight: var(--ui-strong); font-variant-numeric: tabular-nums; margin-top: 2px; letter-spacing: -.02em; }
   .tk-stat .tk-m { font-size: 11px; color: var(--c-text-2); margin-top: 1px; }
   .tk-stat.warn { background: var(--c-amber-50); border-color: var(--c-amber-100); }
   .tk-stat.warn .tk-v { color: var(--c-warning); }
@@ -47,7 +47,7 @@
   .tk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
   .tk-table { width: 100%; border-collapse: collapse; font-size: 12px; }
   .tk-table th, .tk-table td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--c-border); }
-  .tk-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--c-text-2); font-weight: 650; }
+  .tk-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; color: var(--c-text-2); font-weight: var(--ui-strong); }
   .tk-table tbody tr:last-child td { border-bottom: 0; }
   .tk-table tbody tr:hover { background: var(--c-surface-2); }
   .tk-table .num { text-align: right; font-variant-numeric: tabular-nums; }

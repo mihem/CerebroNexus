@@ -327,10 +327,19 @@ launchCerebro <- function(
         )
         ## The Viewer's own helper (viewer/crb_cache.R, which a bundled App
         ## has no other way to reach): raised before the data sets are read.
+        # Do not deserialize large secondary CRBs before the first session.
+        # The regular selection path validates them when they are requested.
+        initial_files <- .viewerInitialCatalogFiles(crb_file_to_load)
+        # Size the bounded GC hint for a later switch too. Sizing it only
+        # for the first (often tiny) demo forces collections during the read.
         .reserveCrbHeap(crb_file_to_load)
         dataset_catalog <- .datasetCatalogFromFiles(
-          crb_file_to_load,
-          retain_prototypes = TRUE
+          initial_files,
+          retain_prototypes = TRUE,
+          read_object = function(path) {
+            indexed <- viewerReadLaunch(path)
+            if (is.null(indexed)) .readCerebroPayload(path) else indexed
+          }
         )
         ## Dataset cataloguing already validated and deserialized these
         ## immutable CRB prototypes. Hand them to the Viewer process cache so
@@ -662,6 +671,17 @@ launchCerebro <- function(
     response
   }
   app
+}
+
+# Preserve labels and the original selector. Only the eager catalog is
+# bounded. Missing files and the first configured dataset retain their
+# existing launch behaviour.
+.viewerInitialCatalogFiles <- function(files) {
+  if (!is.character(files) || length(files) < 2L) {
+    return(files)
+  }
+  sizes <- suppressWarnings(file.size(files))
+  files[seq_along(files) == 1L | is.na(sizes) | sizes < 16 * 1024^2]
 }
 
 ## R compiles a function to byte code the second time it is called. The

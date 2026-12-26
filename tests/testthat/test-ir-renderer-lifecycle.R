@@ -107,7 +107,6 @@ test_that("IR renderers update parameters and isolate their session caches", {
       names = c(
         "ir_dataset_process_key",
         "ir_params",
-        "ir_chain_groupBy",
         "ir_param",
         "ir_param_default",
         "ir_order_by",
@@ -192,7 +191,15 @@ test_that("IR renderers update parameters and isolate their session caches", {
       value("clonalAbundance")
       expect_identical(last_counts()$chain, "TRB")
       expect_null(last_counts()$groupBy)
+      expect_identical(last_counts()$cloneCall, "gene")
+      session$setInputs(ir_cloneCall = "aa")
+      value("clonalAbundance")
+      expect_identical(last_counts()$cloneCall, "aa")
       baseline <- length(calls)
+      # Returning to the original definition should hit the session cache.
+      session$setInputs(ir_cloneCall = "gene")
+      value("clonalAbundance")
+      expect_length(calls, baseline)
       session$setInputs(
         ir_p_clone_size = "0.01,0.05,0.1,0.5,1",
         ir_d_point_size = 12

@@ -856,13 +856,137 @@ viewerPackImmuneCloneNames <- function(pack, column, chain, ids, blocks) {
   out <- character(length(ids))
   con <- file(asset$file, "rb")
   on.exit(close(con))
-  for (b in unique(block)) {
+  # Partition once instead of rescanning every requested ID per dictionary block.
+  for (hit in split(seq_along(block), block)) {
+    b <- block[hit[[1L]]]
     seek(con, offsets[[b]])
     values <- qs2::qs_deserialize(
       readBin(con, "raw", offsets[[b + 1L]] - offsets[[b]])
     )
-    hit <- block == b
     out[hit] <- values[(ids[hit] - 1L) %% size + 1L]
   }
   out
+}
+
+## Optional, private launch index. It is never registered as a static asset.
+## Both the CRB and the manifest are part of the key. An older Viewer can
+## still open the same Pack because none of its files change.
+viewerLaunchIndexPath <- function(pack) {
+  key <- sub("^md5-crb-v1:", "", pack$manifest$dataset_fingerprint)
+  stopifnot(length(key) == 1L, grepl("^[0-9a-f]{32}$", key))
+  manifest <- unname(tools::md5sum(file.path(pack$path, "manifest.json")))
+  root <- Sys.getenv(
+    "CEREBRO_VIEWER_INDEX_DIR",
+    tools::R_user_dir("CerebroNexus", "cache")
+  )
+  file.path(root, "launch-v1", paste0(key, "-", manifest, ".qs2"))
+}
+
+## Factor codes in a Pack are one-based with zero reserved for NA.
+viewerLaunchGroup <- function(pack, field) {
+  i <- match(field, pack$manifest$metadata_names)
+  if (length(i) != 1L || is.na(i)) {
+    return(NULL)
+  }
+  prefix <- sprintf("metadata/%03d", i)
+  codes <- viewerPackVerifiedAsset(pack, paste0(prefix, ".codes.bin"))
+  dict <- viewerPackVerifiedAsset(pack, paste0(prefix, ".dictionary.json"))
+  if (is.null(codes) || is.null(dict)) {
+    return(NULL)
+  }
+  size <- switch(codes$dtype, uint8 = 1L, uint16 = 2L, uint32 = 4L, NULL)
+  n <- pack$cell_count
+  if (is.null(size) || codes$bytes != n * size) {
+    return(NULL)
+  }
+  labels <- jsonlite::read_json(dict$file, simplifyVector = TRUE)
+  if (!is.character(labels) || anyNA(labels) || anyDuplicated(labels)) {
+    return(NULL)
+  }
+  values <- readBin(
+    codes$file,
+    "integer",
+    n,
+    size = size,
+    signed = size == 4L,
+    endian = "little"
+  )
+  if (
+    length(values) != n ||
+      anyNA(values) ||
+      any(values < 0L | values > length(labels))
+  ) {
+    return(NULL)
+  }
+  values[values == 0L] <- NA_integer_
+  structure(values, levels = labels, class = "factor")
+}
+
+viewerLaunchPack <- function(path) {
+  cache <- get0(".viewer_pack_process_cache", mode = "environment")
+  if (is.null(cache)) {
+    viewerPackOpen(path)
+  } else {
+    viewerPackOpenCached(path, cache)
+  }
+}
+
+viewerReadLaunch <- function(path) {
+  tryCatch(
+    {
+      pack <- viewerLaunchPack(path)
+      if (is.null(pack)) {
+        return(NULL)
+      }
+      index <- viewerLaunchIndexPath(pack)
+      if (!file.exists(index)) {
+        return(NULL)
+      }
+      header <- .runtimeQs2Read(index, function(file, nthreads) {
+        qs2::qs_read(file, nthreads = nthreads, validate_checksum = TRUE)
+      })
+      m <- pack$manifest
+      obj <- header$object
+      if (
+        !identical(header$version, 1L) ||
+          !identical(header$dataset, m$dataset_fingerprint) ||
+          !identical(header$order, m$cell_order_fingerprint) ||
+          !identical(obj$crb_schema$n_cells, pack$cell_count) ||
+          !identical(names(obj$projections), m$projection_names) ||
+          !identical(nrow(obj$meta_data), pack$cell_count)
+      ) {
+        return(NULL)
+      }
+      dims <- header$dimensions
+      if (
+        !is.integer(dims) ||
+          !length(dims) ||
+          anyNA(dims) ||
+          any(dims < 2L) ||
+          !identical(names(dims), m$projection_names) ||
+          !identical(obj$getParameters()$main_group, header$group) ||
+          !identical(
+            names(obj$meta_data),
+            setdiff(m$metadata_names, header$group)
+          ) ||
+          !all(vapply(obj$projections, nrow, integer(1)) == pack$cell_count) ||
+          !all(vapply(obj$projections, ncol, integer(1)) == pmin(dims, 3L))
+      ) {
+        return(NULL)
+      }
+      group <- viewerLaunchGroup(pack, header$group)
+      if (is.null(group)) {
+        return(NULL)
+      }
+      obj$meta_data[[header$group]] <- group
+      obj$meta_data <- obj$meta_data[, m$metadata_names, drop = FALSE]
+      attr(obj, "viewer_launch") <- list(
+        dataset = header$dataset,
+        dimensions = header$dimensions
+      )
+      message("Viewer Pack launch index: ", basename(path))
+      obj
+    },
+    error = function(e) NULL
+  )
 }

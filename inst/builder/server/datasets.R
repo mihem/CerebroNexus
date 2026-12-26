@@ -1277,3 +1277,37 @@ invisible(lapply(analysis_checkbox_steps, function(step) {
     ignoreInit = TRUE
   )
 }))
+
+observeEvent(
+  input[["core-rg_apply"]],
+  {
+    entry <- rendered_core_entry()
+    if (
+      is.null(entry) ||
+        !builder_operation_allowed("edit_dataset", notify = FALSE)
+    ) {
+      return()
+    }
+    cols <- entry$dataset_profile$viewer_content$metadata %||%
+      entry$profile$viewer_content$metadata
+    get_input <- function(k) input[[paste0("core-rg_", k)]]
+    spec <- tryCatch(
+      builder_receptor_mapping(
+        get_input("pair"),
+        get_input("type"),
+        get_input("first"),
+        get_input("second"),
+        get_input("scope"),
+        get_input("default"),
+        names(cols)
+      ),
+      error = identity
+    )
+    if (inherits(spec, "error")) {
+      return(builder_notify("error", conditionMessage(spec)))
+    }
+    entry$settings$receptor_mapping <- spec
+    replace_entry(entry)
+  },
+  ignoreInit = TRUE
+)

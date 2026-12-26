@@ -20,6 +20,112 @@
 ## the same pure Spatial helpers, which shiny_server.R sources once per session
 ## so they are available even when Spatial has not been opened yet.
 source(cerebro_root_path("viewer/coordinated_views/bundle.R"), local = TRUE)
+source(cerebro_root_path("viewer/coordinated_views/selections.R"), local = TRUE)
+
+# Only fetch metadata on Builder open or an explicit rule request.
+cv_selection_catalog <- reactive({
+  identity <- viewerDatasetIdentity()
+  order <- identity$order_fingerprint
+  if (!nzchar(order)) {
+    order <- digest::digest(cv_saved_view_cells(), algo = "xxhash64")
+  }
+  dataset <- data_set()
+  params <- if (is.function(dataset$getParameters)) {
+    dataset$getParameters()
+  } else {
+    list()
+  }
+  list(
+    identity = list(
+      n = identity$cell_count,
+      cells = identity$fingerprint,
+      order = order,
+      pack = identity$pack_fingerprint
+    ),
+    presets = unname(params[["linked_selections"]] %||% list())
+  )
+})
+
+observeEvent(
+  input[["cv_selection_request"]],
+  {
+    request <- input[["cv_selection_request"]]
+    req(
+      is.list(request),
+      viewerDatasetContextEqual(
+        request$dataset_context,
+        viewer_loaded_dataset_context()
+      )
+    )
+    answer <- tryCatch(
+      {
+        catalog <- cv_selection_catalog()
+        switch(
+          request$action,
+          catalog = catalog,
+          fields = {
+            metadata <- getMetaData()
+            # Never enumerate full barcode or free-text columns for suggestions.
+            choices <- lapply(metadata, function(x) {
+              if (is.factor(x) && nlevels(x) <= 128L) I(levels(x)) else NULL
+            })
+            list(
+              fields = I(names(metadata)),
+              choices = Filter(Negate(is.null), choices)
+            )
+          },
+          genes = {
+            prefix <- request$prefix
+            req(is.character(prefix), length(prefix) == 1L, nzchar(prefix))
+            genes <- getGeneNames()
+            list(
+              genes = I(head(
+                genes[startsWith(toupper(genes), toupper(prefix))],
+                30
+              ))
+            )
+          },
+          evaluate = {
+            if (
+              !is.character(request$rule) ||
+                length(request$rule) != 1L ||
+                !startsWith(request$rule, "{") ||
+                nchar(request$rule) > 65536L
+            ) {
+              stop("Invalid rule.")
+            }
+            rule <- jsonlite::fromJSON(request$rule, simplifyVector = FALSE)
+            n <- catalog$identity$n
+            mask <- cv_selection_eval(
+              rule,
+              n,
+              function(name) getMetaData()[[name]],
+              function(name) {
+                if (!name %in% getGeneNames()) {
+                  return(NULL)
+                }
+                cv_gene_values(
+                  name,
+                  cells = cv_expression_cells(),
+                  n = n,
+                  keep_na = TRUE
+                )
+              }
+            )
+            list(bits = cv_selection_bits(mask), count = sum(mask))
+          },
+          stop("Unknown selection action.")
+        )
+      },
+      error = function(e) list(error = conditionMessage(e))
+    )
+    session$sendCustomMessage(
+      "cv_selection_reply",
+      list(id = request$id, result = answer)
+    )
+  },
+  ignoreInit = FALSE
+)
 
 ## Always resolves to something sendable: the bundle, or a list(error = <text>)
 ## describing why this data set has no linked views. Never NULL — see the observe
@@ -47,6 +153,9 @@ coordviews_sent_primary <- reactiveVal(0L)
 coordviews_requested_modalities <- reactiveVal(character())
 
 cv_async_clone_spec <- function(crb, primary) {
+  if (!is.null(cv_receptor_plan(crb))) {
+    return(NULL)
+  }
   pack <- attr(crb, "cerebro_viewer_pack", exact = TRUE)
   receptors <- if (is.list(pack)) {
     as.character(pack$manifest$immune_receptors %||% character())
@@ -197,6 +306,15 @@ observeEvent(input[["coordviews_spatial_image_load_error"]], {
   )
 })
 
+cv_projection_coverage <- reactive({
+  cv_projection_counts(
+    data_set(),
+    viewerProjectionFirstFrameCache(),
+    availableProjections(),
+    getNumberOfCells()
+  )
+})
+
 cv_build_bundle_safe <- function(primary_only = FALSE) {
   dataset_context <- viewer_loaded_dataset_context()
   tryCatch(
@@ -218,7 +336,9 @@ cv_build_bundle_safe <- function(primary_only = FALSE) {
         configured <- cv_selected_viewer_content()[["default_projection"]]
         projection_name <- cv_preferred_projection_name(
           names(first_frame$projections),
-          configured
+          configured,
+          cv_projection_coverage(),
+          cv_selected_viewer_content()[["initial_projections"]]
         )
         descriptor <- viewerProjectionAsset(projection_name)
         if (is.list(descriptor)) {
@@ -244,6 +364,7 @@ cv_build_bundle_safe <- function(primary_only = FALSE) {
         first_frame = first_frame,
         primary_projection_resource = projection_resource,
         dataset_context = dataset_context,
+        projection_counts = cv_projection_coverage(),
         primary_group_resource = group_resource
       )
       bundle_build_ms <-
@@ -345,7 +466,11 @@ observeEvent(
 cv_prepare_progressive_supplement <- function(primary, primary_n, modalities) {
   started <- proc.time()[["elapsed"]]
   wants_clone <- "all" %in% modalities || "clone" %in% modalities
-  clone_spec <- if (wants_clone) {
+  selected_plan <- if (wants_clone) isolate(active_receptor_plan())
+  if (identical(selected_plan$call, "gene")) {
+    selected_plan <- NULL
+  }
+  clone_spec <- if (wants_clone && is.null(selected_plan)) {
     cv_async_clone_spec(data_set(), primary)
   } else {
     NULL
@@ -368,6 +493,7 @@ cv_prepare_progressive_supplement <- function(primary, primary_n, modalities) {
         viewerProjectionFirstFrameCache(),
         include_clone = wants_clone && is.null(clone_spec),
         projection_resources = projection_resources,
+        receptor_plan = selected_plan,
         spatial_cache = cv_spatial_cache
       )
       if (is.null(value)) {
@@ -375,6 +501,7 @@ cv_prepare_progressive_supplement <- function(primary, primary_n, modalities) {
           data_set(),
           primary,
           include_clone = wants_clone && is.null(clone_spec),
+          receptor_plan = selected_plan,
           projection_resources = projection_resources
         )
       }
@@ -416,10 +543,26 @@ cv_send_progressive_supplement <- function(prepared) {
     server_prepare_ms = attr(supplement, "server_prepare_ms") %||% NA_real_,
     sent_at_ms = as.numeric(Sys.time()) * 1000
   )
-  session$sendBinaryMessage(
-    "coordviews_supplement",
-    cv_wire_pack_message(supplement)
-  )
+  payload <- cv_wire_pack_message(supplement)
+  url <- if (isTRUE(prepared$binary_fetch) && length(payload) >= 1024^2) {
+    tryCatch(
+      cv_supplement_url(session, payload, primary_n),
+      error = function(e) NULL
+    )
+  }
+  if (is.null(url)) {
+    session$sendBinaryMessage("coordviews_supplement", payload)
+  } else {
+    descriptor <- supplement[c(
+      "dataset_id",
+      "dataset_context",
+      "dataset_fingerprint",
+      "progressive_token"
+    )]
+    descriptor$url <- url
+    descriptor$bytes <- length(payload)
+    session$sendCustomMessage("coordviews_supplement_url", descriptor)
+  }
   coordviews_image_spaces(supplement$spaces %||% list())
   coordviews_background_ready(TRUE)
   coordviews_build_log$supplemented_primary_n <- primary_n
@@ -744,7 +887,7 @@ observeEvent(
           "$.request.action",
           "prepare"
         )
-        dataset <- cv_saved_view_dataset()
+        dataset <- cv_saved_view_dataset(request$config)
         if (
           !viewerDatasetContextEqual(
             dataset$dataset_context,
@@ -753,10 +896,19 @@ observeEvent(
         ) {
           return()
         }
+        config <- request$config
+        if (is.null(dataset$population)) {
+          config <- cv_config_materialize_selection(config, dataset$cells)
+        } else {
+          config$selection$cells <- dataset$cells
+          config$selection$indices <- NULL
+        }
         prepared <- cv_config_prepare(
-          cv_config_materialize_selection(request$config, dataset$cells),
+          config,
+          population = dataset$population,
           cells = dataset$cells,
-          fingerprint = dataset$fingerprint
+          fingerprint = dataset$fingerprint,
+          receptor_plan = active_receptor_plan()
         )
         cv_config_send_result(
           nonce,
@@ -847,12 +999,47 @@ observeEvent(
         ) {
           return()
         }
+        selected_plan <- active_receptor_plan()
+        target_choice <- receptor_choice()
+        if (length(receptor_choices()) > 1L) {
+          cv_config_check_json_size(text)
+          saved <- tryCatch(
+            jsonlite::fromJSON(
+              text,
+              simplifyVector = FALSE
+            )$receptor_definition,
+            error = function(e) NULL
+          )
+          if (is.character(saved) && length(saved) == 1L) {
+            keys <- vapply(
+              receptor_choices(),
+              function(plan) {
+                as.character(jsonlite::toJSON(plan, auto_unbox = TRUE))
+              },
+              character(1)
+            )
+            i <- match(saved, keys)
+            if (!is.na(i)) {
+              selected_plan <- receptor_choices()[[i]]
+              target_choice <- i
+            }
+          }
+        }
         normalized <- cv_config_decode(
           enc2utf8(text),
           cells = dataset$cells,
-          fingerprint = dataset$fingerprint
+          fingerprint = dataset$fingerprint,
+          receptor_plan = selected_plan
         )
         colour_data <- cv_config_validate_genes(normalized, dataset$cells)
+        if (!identical(target_choice, receptor_choice())) {
+          cv_switch_receptor(target_choice)
+          updateSelectInput(
+            session,
+            "cv_receptor_mode",
+            selected = as.character(target_choice)
+          )
+        }
         cv_config_send_result(
           nonce,
           action,
@@ -1061,6 +1248,7 @@ observeEvent(
       modalities
     )
     req(!is.null(prepared))
+    prepared$binary_fetch <- isTRUE(request$binary_fetch)
     cv_send_progressive_supplement(prepared)
     ## Clone preparation can saturate CPU and disk long enough to delay the GPU
     ## frame. The client reaches this observer only after the primary frame is
@@ -1546,7 +1734,7 @@ cv_expression_cells <- function() {
 }
 
 ## Pull one gene aligned to `cells`. Returns NULL if unavailable.
-cv_gene_values <- function(gene, cells = NULL, n = NULL) {
+cv_gene_values <- function(gene, cells = NULL, n = NULL, keep_na = FALSE) {
   if (is.null(gene) || !nzchar(gene)) {
     return(NULL)
   }
@@ -1565,7 +1753,9 @@ cv_gene_values <- function(gene, cells = NULL, n = NULL) {
       }
     )
     if (length(v) && (is.null(n) || length(v) == as.integer(n))) {
-      v[is.na(v)] <- 0
+      if (!keep_na) {
+        v[is.na(v)] <- 0
+      }
       return(v)
     }
   }
@@ -1594,7 +1784,9 @@ cv_gene_values <- function(gene, cells = NULL, n = NULL) {
   if (!is.null(n) && length(v) != as.integer(n)) {
     return(NULL)
   }
-  v[is.na(v)] <- 0
+  if (!keep_na) {
+    v[is.na(v)] <- 0
+  }
   v
 }
 
@@ -1936,5 +2128,91 @@ observeEvent(input[["coordinated_views_info"]], {
         "clonotype readouts are computed, not just recoloured."
       )
     )
+  ))
+})
+
+
+# Keep the current row selection and all non-receptor spaces. Reuse the
+# progressive transport, which snapshots and restores the client workspace.
+output$cv_receptor_choice <- renderUI({
+  choices <- receptor_choices()
+  if (length(choices) < 2L) {
+    return(NULL)
+  }
+  div(
+    class = "cv-ctl",
+    tags$label("Receptor definition"),
+    tags$select(
+      id = "cv_receptor_mode",
+      class = "shiny-input-select",
+      lapply(seq_along(choices), function(i) {
+        tags$option(
+          value = i,
+          selected = if (i == isolate(receptor_choice())) "selected",
+          choices[[i]]$label
+        )
+      })
+    )
+  )
+})
+cv_switch_receptor <- function(i) {
+  req(!is.na(i), i != receptor_choice(), coordviews_sent_primary() > 0L)
+  source <- coordviews_color_source()
+  req(
+    is.list(source),
+    viewerDatasetContextEqual(
+      source$dataset_context,
+      viewer_loaded_dataset_context()
+    )
+  )
+  plan <- receptor_choices()[[i]]
+  dataset <- data_set()
+  frame <- attr(dataset, "cerebro_projection_first_frame", exact = TRUE)
+  pack <- attr(dataset, "cerebro_viewer_pack", exact = TRUE)
+  clone <- if (isTRUE(plan$native)) {
+    cv_native_clone(dataset, plan, source$n)
+  } else {
+    md <- if (
+      viewerPackCanonical(pack) &&
+        isTRUE(nzchar(source$canonical_order_id %||% "", keepNA = TRUE)) &&
+        identical(
+          pack$manifest$cell_order_fingerprint,
+          source$canonical_order_id
+        ) &&
+        is.data.frame(frame$meta_data) &&
+        nrow(frame$meta_data) == source$n &&
+        plan$field %in% names(frame$meta_data)
+    ) {
+      frame$meta_data
+    } else {
+      dataset$getMetaData()
+    }
+    req(nrow(md) == source$n)
+    cv_explicit_clone(md, plan, seq_len(nrow(md)), nrow(md), TRUE)
+  }
+  req(!is.null(clone))
+  msg <- cv_supplement(
+    source,
+    list(groups = list(clone_expansion = clone$group)),
+    spaces = list(clone$space),
+    clone = clone$bundle,
+    progressive_token = coordviews_sent_primary(),
+    progressive_complete = FALSE
+  )
+  payload <- cv_wire_pack_message(msg)
+  source$groups$clone_expansion <- clone$group
+  coordviews_clone_details(NULL)
+  coordviews_color_source(source)
+  session$sendBinaryMessage("coordviews_supplement", payload)
+  receptor_choice(i)
+  updateSelectInput(session, "cv_receptor_mode", selected = as.character(i))
+
+  invisible(TRUE)
+}
+receptor_bridge$switch <- cv_switch_receptor
+observeEvent(input$cv_receptor_mode, {
+  cv_switch_receptor(match(
+    input$cv_receptor_mode,
+    as.character(seq_along(receptor_choices()))
   ))
 })

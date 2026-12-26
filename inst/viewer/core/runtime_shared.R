@@ -145,6 +145,44 @@
   threads
 }
 
+## A qs2 built without TBB cannot read on several threads. qs2 0.1.1 to 0.1.5
+## stop with "nthreads > 1 requires TBB"; from 0.1.6 on it only warns and reads
+## on one thread itself. The first such condition is remembered for the session
+## and, after the error, the read is repeated on one thread, which every build
+## supports. The condition is recognised by its message, because qs2's own
+## check_TBB() is not exported and using it would add an R CMD check NOTE.
+.runtimeQs2State <- new.env(parent = emptyenv())
+
+.runtimeQs2Read <- function(
+  file,
+  read = qs2::qs_read,
+  threads = .cerebroReadThreads(),
+  state = .runtimeQs2State
+) {
+  if (threads > 1L && !isTRUE(state$no_tbb)) {
+    no_tbb <- function(condition) {
+      grepl("TBB", conditionMessage(condition), fixed = TRUE)
+    }
+    result <- tryCatch(
+      withCallingHandlers(
+        list(value = read(file, nthreads = threads)),
+        warning = function(warning) {
+          if (no_tbb(warning)) {
+            state$no_tbb <- TRUE
+            invokeRestart("muffleWarning")
+          }
+        }
+      ),
+      error = function(error) if (no_tbb(error)) NULL else stop(error)
+    )
+    if (!is.null(result)) {
+      return(result$value)
+    }
+    state$no_tbb <- TRUE
+  }
+  read(file, nthreads = 1L)
+}
+
 ## ---- Spatial point size ------------------------------------------------ ##
 ## The point size (in CSS pixels) that suits a section's cells in a panel of
 ## `panel` pixels, written to the Pack when it is built: about the spacing of
@@ -184,4 +222,12 @@
     lattice^2
   size <- 1.3 * sqrt(area * share / length(x))
   max(1, min(4, round(size, 1L)))
+}
+
+# Linked views draws cells with a finite pair of planar coordinates.
+.viewerProjectionCount <- function(x) {
+  if (is.null(ncol(x)) || ncol(x) < 2L) {
+    return(0L)
+  }
+  sum(is.finite(x[, 1L]) & is.finite(x[, 2L]))
 }

@@ -1,3 +1,18 @@
+# CerebroNexus 8.7.0
+
+- **Linked views.** Hover over a cell to follow it across plots. Lines connect
+  small selections. The Selection Builder lets you combine cells you picked
+  on a plot with conditions on the data, save the selection and share it.
+- **Immune repertoire.** The Builder, R exports and the Viewer use the same
+  receptor definitions. The page shows the analyses the data support. Change
+  the definition without losing the cells selected in Linked views, then see
+  which cells belong to each group on the Assignments tab.
+- **Slide-tags melanoma.** The new demo links gene expression, tissue positions
+  and T cell receptors in the same nuclei. Select an expanded clonotype to
+  see where its cells lie in the two tumour compartments.
+- **Viewer.** More compact controls leave room for the plots. The table of
+  selected cells opens automatically and shows one page at a time.
+
 # CerebroNexus 8.6.3
 
 - **Logo.** The final version of the logo, in the README, on the documentation

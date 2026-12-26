@@ -23,7 +23,7 @@ Unified scripts to download official public datasets, preprocess them through st
 | `--export-app=DIR` | — | Prepare the chosen demos' `viewer/`, then write **one standalone Viewer app** into `DIR` (all chosen demos in it) and exit. See [Exporting a standalone app](#exporting-a-standalone-app) |
 | `--force` | `FALSE` | Force rebuild of the requested stage. With `--export-app` it only replaces `DIR`; data is never rebuilt |
 | `--prepare-only` | — | Alias for `--stage=viewer` |
-| `--list` | — | List all 12 demos and active data root |
+| `--list` | — | List all registered demos and active data root |
 | `-h`, `--help` | — | Print usage and exit |
 
 ```bash
@@ -110,6 +110,7 @@ The working data (`source/`, `builder/`, `viewer/`) goes to `--data-dir` as usua
 | `allen` | Whole mouse brain MERFISH | 3,938,808 cells, 59 sections, 550 genes | Yao et al., *Nature* 2023 (Allen Brain Cell Atlas, CC BY-NC 4.0) |
 | `eae` | Mouse EAE spinal cord, ISS | 592,421 cells in Builder, 270,878 cells across 44 spinal sections in Viewer | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
 | `ms` | Human MS spinal cord, Xenium | 660,801 cells, 6 sections, 266 genes | Kukanja et al., *Cell* 2024 (Zenodo 8037425, CC BY 4.0) |
+| `slide-tags-melanoma` | Human melanoma | 2,535 nuclei, 14,807 genes, 1,020 CD8 annotations | [SCP2176 and related sources](attributions/slide_tags.md) |
 | `xenium-prime` | Mouse brain coronal, Xenium Prime 5K | 63,173 cells, 5,006 genes, 4-stain OME-TIFF | 10x Genomics (XOA 3.0.0) |
 | `dlpfc` | Human DLPFC, Visium + H&E | 47,681 spots, 12 sections (3 donors) | Maynard et al., *Nat Neurosci* 2021 (S3 + HumanPilot) |
 | `mouse_brain` | Mouse brain sagittal, Visium + H&E | 12,164 spots, 4 sections | 10x Genomics (Space Ranger 1.1.0, CC BY 4.0) |
@@ -132,6 +133,7 @@ source/  ──(official upstream reader & workflow)──▶  builder/  ──(
 | `cosmx` | `cosmx_nsclc.R` | 8 section `.tar.gz` flat files | `Seurat::ReadNanostring()` + `merge()` + `NormalizeData()` + UMAP → `cosmx_nsclc_seurat.rds` | `exportFromSeurat()` (`h5`) |
 | `allen` | `allen_merfish.R` | Log2 `.h5ad` + cell/gene CSVs | Join taxonomy/colors/spatial coords + PCA/UMAP → `allen_merfish.h5ad` | `convertH5adToCerebro()` (`h5`) |
 | `eae`, `ms` | `kukanja_spatial.R` | Official `.h5ad.zip` | Unpacked official `.h5ad` | `readH5adAsSCE()` + spinal section selection + `convertSCEToCerebro()` + resampled DAPI `.pictures/` (`h5`) |
+| `slide-tags-melanoma` | `slide_tags_melanoma.R` | Broad coordinates, MultiGATE RNA, Table 9 | Barcode-aligned H5AD, Figure 4e maps and enrichment | Linked views with TRB ranks (`h5`) |
 | `xenium-prime` | `xenium_prime.R` | 10x `outs.zip` (13.3 GB) | `Seurat::LoadXenium()` + 10x clusters/UMAP → `xenium_prime_seurat.rds` + 4-stain `morphology.png`/`.json` | `convertSeuratToCerebro()` + embedded microscopy (`h5`) |
 | `dlpfc` | `visium.R` | 12 sections (`.h5` + spatial) | `scanpy.read_visium()` + scanpy workflow (`visium_official_input.py`) → `dlpfc_anndata.h5ad` | `convertH5adToCerebro()` (`embedded`, `h5`) |
 | `mouse_brain` | `visium.R` | 4 sections (`.h5` + spatial) | `spatialdata_io.visium()` + scanpy workflow (`visium_official_input.py`) → `mouse_brain_spatialdata.zip` | `convertSpatialDataToCerebro()` (`embedded`, `h5`) |
@@ -139,3 +141,9 @@ source/  ──(official upstream reader & workflow)──▶  builder/  ──(
 | `prostate` | `visium.R` | 2 sections (`.h5` + spatial) | `Seurat::Load10X_Spatial()` + `merge()` + Seurat workflow → `prostate_seurat.rds` | `convertSeuratToCerebro()` (`embedded`, `h5`) |
 
 > Python inputs (`dlpfc`, `mouse_brain`) require `scanpy`, `anndata`, `igraph`, `leidenalg`, and `spatialdata-io` (plus `spatialdata` and `geopandas` for `mouse_brain`) in the `python3`/`python` on your PATH; if one is missing, the run stops and names it. To use another Python, set `CEREBRO_PYTHON` (on Windows, `wsl.exe -e /path/to/venv/bin/python` works automatically). `xenium-prime` microscopy decoding requires `RBioFormats` (with Java) and `png`.
+
+### Receptor input checks
+
+Run `Rscript run-demo.R --check-immune --data-dir=PATH` for the [Scirpy fixtures](https://github.com/scverse/scirpy/tree/c4d3d9a3f92a1a746487f3ac386b9828abf452ed/src/scirpy/tests/data). The manifest pins seven files by SHA-256. Separate per-cell record counts under immune-checks/reference are import baselines, not clonotype assignments. This mode does not start the app. Add --force to refresh inputs.
+See [source terms and local baseline checks](attributions/immune_checks.md).
+See [exact receptor groups](receptor_groups.md) for field mapping, Builder, Viewer, export and migration.
