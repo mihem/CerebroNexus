@@ -861,6 +861,18 @@ test_that("{shinytest2} recording: gene_expression", {
     ),
     timeout = 10000
   )
+  ## A newly revealed field briefly pulses its outline. Wait for the
+  ## reveal to finish, including the slide before the ring is applied.
+  app$wait_for_js(
+    paste0(
+      "(() => {let el=document.querySelector('.cerebro-gene-control .selectize-input');",
+      "if (!el) return false;",
+      "for (;el;el=el.parentElement) {",
+      "if (el._cvFx || el.classList.contains('cv-field-ring')) return false;",
+      "} return true;})()"
+    ),
+    timeout = 10000
+  )
   enabled_style <- app$get_js(
     paste0(
       "(() => {const c=document.querySelector('.cerebro-gene-control');",
@@ -870,7 +882,7 @@ test_that("{shinytest2} recording: gene_expression", {
     )
   )
   expect_false(isTRUE(enabled_style$disabled))
-  ## Controls now reveal immediately; the old staggered entrance was removed.
+  ## No animation should remain on the enabled control.
   expect_identical(enabled_style$animation, "none")
   panel_colour_id <- app$get_js(
     "document.querySelector('select[id^=\"expression_projection_gene_color_mode_\"]').id"
