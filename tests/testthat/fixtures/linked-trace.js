@@ -42,7 +42,11 @@ assert.match(stats.textContent, /Y mean ≈ 0.*0\/2/);
 const window = {innerWidth: 800, innerHeight: 600, addEventListener() {},
   requestAnimationFrame(fn) { return frames.push(fn); }};
 let svg = null;
-const document = {body: {appendChild(el) { svg = el; }},
+const document = {body: {appendChild(el) { svg = el; el.isConnected = true; }},
+  querySelectorAll(selector) {
+    assert.equal(selector, 'body > svg.cv-cell-trace');
+    return svg ? [svg] : [];
+  },
   createElementNS() { return {children: [], appendChild(el) { this.children.push(el); },
     setAttribute(k,v) {this[k] = v;}, remove() {svg = null;}}; }};
 const spaceById = {a:{}, b:{}, c:{}};
@@ -52,11 +56,22 @@ const panels = Object.keys(spaceById).map((spaceId,j) => ({
 }));
 let hoverPanel = panels[0], hoverCell = 0, pinnedTip = {cell:null};
 const pointScreenX = () => 10, pointScreenY = () => 20;
+eval(section('  var paneRanks =', '  function wirePaneMove('));
+let orphanRemoved = false;
+svg = {remove() { orphanRemoved = true; }};
 eval(section('  var traceSvg =', '  function drawHoverAll()'));
 scheduleCellTrace(); scheduleCellTrace();
 assert.equal(frames.length,1);
 frames.shift()();
 assert.equal(svg.children[1].d,'M10 30C110 30 110 30 210 30');
+assert.ok(orphanRemoved);
+const firstTrace = svg;
+paintCellTrace();
+assert.equal(svg, firstTrace);
+paneRanks = new Map([['b', 1], ['a', 2]]);
+assert.deepEqual(visualPanels(panels).map(p => p.spaceId), ['b', 'a', 'c']);
+assert.equal(panels[0].spaceId, 'a');
+paneRanks = null;
 linkedHoverOn = false;
 scheduleCellTrace(); frames.shift()();
 assert.equal(svg,null);
