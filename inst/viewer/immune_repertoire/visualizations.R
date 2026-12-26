@@ -1762,9 +1762,7 @@ ir_define_with_tab("Paired Scatter", function() {
       )
   }) %>%
     ir_bindCache(
-      ir_params()$cloneCall,
-      ir_params()$chain,
-      ir_params()$groupBy,
+      ir_params(),
       input$ir_pair_compare,
       input$ir_pair_x_group,
       input$ir_pair_y_group,
@@ -1847,9 +1845,7 @@ output$ir_plot_pairedScatter_facet <- renderPlot({
   )
 }) %>%
   ir_bindCache(
-    ir_params()$cloneCall,
-    ir_params()$chain,
-    ir_params()$groupBy,
+    ir_params(),
     input$ir_pair_compare,
     input$ir_pair_facet,
     ir_param("ir_p_graph"),
@@ -1964,9 +1960,7 @@ ir_abundance_counts <- reactive({
   ir_abundance_counts_for(pars, ir_encoded())
 }) %>%
   ir_bindCache(
-    ir_params()$cloneCall,
-    ir_params()$chain,
-    ir_params()$groupBy
+    ir_params()
   )
 
 output$ir_plot_clonalAbundance <- renderCerebroChart({
@@ -1984,9 +1978,7 @@ output$ir_plot_clonalAbundance <- renderCerebroChart({
   )
 }) %>%
   ir_bindCache(
-    ir_params()$cloneCall,
-    ir_params()$chain,
-    ir_params()$groupBy,
+    ir_params(),
     isTRUE(ir_param("ir_p_scale")),
     ir_order_by()
   )
@@ -2055,9 +2047,7 @@ ir_define_with_tab("Compare", function() {
     )
   }) %>%
     ir_bindCache(
-      ir_params()$cloneCall,
-      ir_params()$chain,
-      ir_params()$groupBy,
+      ir_params(),
       input$ir_compare_samples,
       as.numeric(ir_param("ir_p_top_clones")),
       isTRUE(ir_param("ir_p_compare_prop")),
@@ -2327,9 +2317,7 @@ ir_define_with_tab("Diversity", function() {
     )
   }) %>%
     ir_bindCache(
-      ir_params()$cloneCall,
-      ir_params()$chain,
-      ir_params()$groupBy,
+      ir_params(),
       ir_param("ir_p_metric"),
       ir_param("ir_p_x_axis"),
       ir_param("ir_p_n_boots"),
@@ -2384,9 +2372,7 @@ output$ir_plot_clonalHomeostasis <- renderCerebroChart({
   )
 }) %>%
   ir_bindCache(
-    ir_params()$cloneCall,
-    ir_params()$chain,
-    ir_params()$groupBy,
+    ir_params(),
     ir_clone_size(),
     ir_order_by()
   )
@@ -2401,7 +2387,7 @@ ir_define_with_tab("SizeDist", function() {
     req_plot_space("ir_plot_clonalSizeDistribution")
     ## Until the toolbar binds them, chain and grouping stand at the values they
     ## bind with (ir_params()), so a switch from Clonal projection draws at once.
-    req(ir_chain_groupBy()$chain)
+    req(ir_params()$chain)
     ir_render_ggplotly(
       ir_size_profile_plot(
         ir_size_distribution_profile(),
@@ -2411,8 +2397,7 @@ ir_define_with_tab("SizeDist", function() {
     )
   }) %>%
     ir_bindCache(
-      ir_chain_groupBy()$chain,
-      ir_chain_groupBy()$groupBy,
+      ir_params(),
       ir_param("ir_p_sd_method"),
       ir_param("ir_p_sd_threshold")
     )
@@ -2447,12 +2432,12 @@ ir_define_with_tab("Clone Sharing", function() {
     ## Chain, grouping and sharing unit stand at the values their controls bind
     ## with until the toolbar is rebuilt for this tab (ir_params(),
     ## ir_sharing_unit()), so a switch from Clonal projection draws at once.
-    pars <- ir_chain_groupBy()
+    pars <- ir_params()
     unit <- ir_sharing_unit()
     req(pars$chain, unit)
     encoded <- ir_encoded()
     req(!is.null(encoded))
-    col <- ir_clonecall_col(ir_call())
+    col <- ir_clonecall_col(pars$cloneCall)
     ids <- encoded$clones[[col]][[pars$chain]]
     ids[ids %in% encoded$blank[[col]]] <- NA_integer_
     encoded$sharing <- stats::setNames(list(ids), pars$chain)
@@ -2493,8 +2478,7 @@ ir_define_with_tab("Clone Sharing", function() {
     fig
   }) %>%
     ir_bindCache(
-      ir_chain_groupBy()$chain,
-      ir_chain_groupBy()$groupBy,
+      ir_params(),
       ir_sharing_unit()
     )
   invisible(NULL)

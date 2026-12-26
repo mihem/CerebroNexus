@@ -640,44 +640,6 @@ ir_params <- local({
   params
 })
 
-## Chain and grouping of ir_params() alone, for what the clone call does not
-## change (the SizeDist profiles, Clone Sharing): published only when one of
-## them changes, so a new clone call re-runs neither.
-ir_chain_groupBy <- local({
-  pick <- function() ir_params()[c("chain", "groupBy")]
-  value <- reactiveVal(isolate(pick()))
-  observe(
-    {
-      picked <- pick()
-      if (!identical(isolate(value()), picked)) {
-        value(picked)
-      }
-    },
-    priority = 999
-  )
-  value
-})
-
-## ---- Resolve chain: for functions that don't accept "both" ------------ ##
-specific_chain <- reactive({
-  if (exists("ir_mapped", mode = "function") && ir_mapped()) {
-    return("both")
-  }
-  ch <- ir_chain_groupBy()$chain
-  if (is.null(ch) || ch == "both") {
-    chains <- ir_encoded()$chains
-    if ("TRB" %in% chains) {
-      return("TRB")
-    }
-    if (length(chains) > 0) {
-      return(chains[1])
-    }
-    return("TRB")
-  }
-  ch
-})
-
-
 ##----------------------------------------------------------------------------##
 ## Clonal UMAP data layer
 ##----------------------------------------------------------------------------##
@@ -1267,14 +1229,14 @@ ir_clone_size_profiles <- function(
 ir_size_distribution_profile <- reactive({
   encoded <- ir_encoded()
   ## Use the selected definition for both the profile and its cache.
-  pars <- ir_chain_groupBy()
+  pars <- ir_params()
   chain <- req(pars$chain)
   profiles <- ir_clone_size_profiles(
     encoded,
     chain,
     ir_row_values(encoded, pars$groupBy),
     ir_param("ir_p_sd_threshold"),
-    ir_clonecall_col(ir_params()$cloneCall)
+    ir_clonecall_col(pars$cloneCall)
   )
   # Keep just the current compact matrix, not the large named clone counts.
   if (!is.null(profiles)) {

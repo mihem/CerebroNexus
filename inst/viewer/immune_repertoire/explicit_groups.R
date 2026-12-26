@@ -1,5 +1,4 @@
 # Shared receptor definitions and Linked views membership.
-ir_explicit_plan <- active_receptor_plan
 ir_mapped <- reactive({
   !is.null(data_set()$getParameters()[["receptor_group_plan"]])
 })
@@ -36,7 +35,7 @@ ir_encode_mapped <- function(md, plan) {
 }
 
 ir_explicit_members <- reactive({
-  plan <- req(ir_explicit_plan())
+  plan <- req(active_receptor_plan())
   md <- ir_cell_metadata()
   encoded <- req(ir_encoded())
   if (isTRUE(plan$native)) {
@@ -218,7 +217,7 @@ ir_eligible_cells <- reactive({
   enc <- ir_encoded()
   col <- ir_clonecall_col(ir_call())
   ids <- enc$clones[[col]]$both
-  bit <- if (ir_explicit_plan()$receptor == "TCR") 1L else 2L
+  bit <- if (active_receptor_plan()$receptor == "TCR") 1L else 2L
   valid <- !is.na(ids) &
     !ids %in% enc$blank[[col]] &
     bitwAnd(enc$receptor, bit) > 0L
@@ -239,7 +238,6 @@ output$ir_linked_count <- renderText({
 })
 output$ir_explicit_summary <- renderUI({
   t <- ir_explicit_stats()
-  p <- ir_explicit_plan()
   h <- function(n) {
     if (!sum(n)) {
       return("NA")
@@ -286,7 +284,7 @@ output$ir_explicit_download <- downloadHandler(
   filename = function() "receptor_assignments.csv",
   content = function(file) {
     m <- ir_explicit_members()
-    p <- ir_explicit_plan()
+    p <- active_receptor_plan()
     utils::write.csv(
       data.frame(
         cell_barcode = data_set()$getMetaData()$cell_barcode,
