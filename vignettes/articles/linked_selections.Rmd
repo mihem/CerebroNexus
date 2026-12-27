@@ -1,4 +1,6 @@
-# Linked views selections
+---
+title: "Linked Views Selections"
+---
 
 Open **Selection Builder** to match all or any of up to 32 conditions. Conditions and complements use the full cell universe, including cells hidden by plot filters. Only mapped cells appear in each plot. A zero-match result leaves the previous selection unchanged and displays a message.
 
@@ -15,7 +17,7 @@ Local entries are stored in IndexedDB for the current browser profile and origin
 
 Before saving the Cerebro object and building its Viewer Pack, set the following optional parameter. Use unique names of 1–80 characters. Presets are read-only in the Viewer, evaluated on demand and cached in the open workspace. Users can inspect a rule and save an edited copy.
 
-```r
+```{r, eval=FALSE}
 obj$addParameters("linked_selections", list(
   list(
     name = "High coverage T cells",
@@ -31,4 +33,4 @@ obj$addParameters("linked_selections", list(
 ))
 ```
 
-Use strings for all values. Allowed modes are `all` and `any`. Allowed operators are `==`, `!=`, `<`, `<=`, `>` and `>=`. Categorical metadata supports the first two. No R code is executed from a rule. The [Slide-tags example](../datasets/slide_tags_melanoma.R) shows the complete build path.
+Use strings for all values. Allowed modes are `all` and `any`. Allowed operators are `==`, `!=`, `<`, `<=`, `>` and `>=`. Categorical metadata supports the first two. No R code is executed from a rule. The [Slide-tags example](https://github.com/mihem/CerebroNexus/blob/master/data-raw/external/datasets/slide_tags_melanoma.R) shows the complete build path.

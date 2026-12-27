@@ -145,5 +145,5 @@ source/  ──(official upstream reader & workflow)──▶  builder/  ──(
 ### Receptor input checks
 
 Run `Rscript run-demo.R --check-immune --data-dir=PATH` for the [Scirpy fixtures](https://github.com/scverse/scirpy/tree/c4d3d9a3f92a1a746487f3ac386b9828abf452ed/src/scirpy/tests/data). The manifest pins seven files by SHA-256. Separate per-cell record counts under immune-checks/reference are import baselines, not clonotype assignments. This mode does not start the app. Add --force to refresh inputs.
-See [source terms and local baseline checks](attributions/immune_checks.md).
+See [source terms and local baseline checks](receptor_groups.md#validation-inputs-and-source-terms).
 See [exact receptor groups](receptor_groups.md) for field mapping, Builder, Viewer, export and migration.

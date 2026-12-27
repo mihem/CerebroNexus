@@ -2,8 +2,10 @@
 
 Run from this checkout with R, rhdf5, jsonlite and the standard H5 demo dependencies.
 
-```powershell
-Rscript --vanilla run-demo.R --data=slide-tags-melanoma --data-dir=C:/Users/wangx/Projects/data/large-examples
+Replace `PATH` with your local data directory.
+
+```sh
+Rscript --vanilla run-demo.R --data=slide-tags-melanoma --data-dir="PATH"
 ```
 
 The default command prepares missing stages and starts the app. Use --stage=source, --stage=builder or --stage=viewer to stop at a particular stage. To refresh existing outputs run those three stages in order with --force. SHA-256 values in datasets/slide_tags_melanoma.R pin all four downloads. Recheck upstream changes before updating hashes.
@@ -16,7 +18,7 @@ The default command prepares missing stages and starts the app. Use --stage=sour
 
 ## Reproduce the selection
 
-The demo embeds five [Linked views presets](linked_selections.md). In order, expect 1,020 CD8 nuclei, 60 CD8 nuclei with GZMB > 0 and TOX = 0, 54 of those in Tumour 2, 83 nuclei with the target beta sequence and 30 with the target alpha/beta pair. Intersect the third and fourth presets in Selection Builder to recover 38 nuclei. The first three definitions include cells without a beta call. The TCR pane can only place nuclei with a beta call.
+The demo embeds five [Linked views presets](../../../vignettes/articles/linked_selections.Rmd). In order, expect 1,020 CD8 nuclei, 60 CD8 nuclei with GZMB > 0 and TOX = 0, 54 of those in Tumour 2, 83 nuclei with the target beta sequence and 30 with the target alpha/beta pair. Intersect the third and fourth presets in Selection Builder to recover 38 nuclei. The first three definitions include cells without a beta call. The TCR pane can only place nuclei with a beta call.
 
 Select Slide-tags melanoma in the dataset menu and open Linked views. Brush the leftmost ranks in the TCR panel and click CASRASNEQFF in the resulting table. Check for 83 selected nuclei across UMAP and spatial coordinates. Switch colour to compartment or mean expression of GZMB. Compare the selected barcodes with the beta column of builder/cd8.csv.
 

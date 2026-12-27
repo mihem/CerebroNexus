@@ -76,11 +76,25 @@ python data-raw/external/check_receptor_perf.py ROOT BASELINE_CHECKOUT ren
 python data-raw/external/check_receptor_perf.py ROOT BASELINE_CHECKOUT 1m
 ```
 
-The export check uses the Builder export function on two Seurat inputs with the original normalized matrix, then verifies CRB, full Pack and Linked views membership. The direct Slide-tags demo additionally supplies spatial coordinates. See [input terms](attributions/immune_checks.md).
+The export check uses the Builder export function on two Seurat inputs with the original normalized matrix, then verifies CRB, full Pack and Linked views membership. The direct Slide-tags demo additionally supplies spatial coordinates.
 
 Performance checks use Windows, Chrome, Playwright, psutil and the same existing data files on both sides. Each pair starts independent R processes and browser contexts. Start includes package load, Shiny launch, default example, dataset switch and arrival of the target canvas description. Switch is a subset of start. Selection measures mouse release to the changed accessible selection count. Peak working set is R only. The first run uses existing OS caches and later runs restart R. A prebuilt Pack has the same size by construction. These checks do not measure disk-cold startup, Pack build time or total browser memory.
 
 For a separate in-process cache probe, append --cache after ren. This records page reload to target canvas and logs cache hits. Use separate checkout roots on the same host. For the new Ren build, run Rscript --vanilla data-raw/external/check_receptor_million.R ROOT after preparing the reference and the existing Ren demo. It copies the external H5 and immune sidecars and verifies them. Allow at least 12 GB of additional disk space. Use mapped instead of ren for the new Pack comparison. The script times the first projection separately from the populated rank panel, checks the exact selected cell set in portable JSON after both switches, and includes switch and download work in the candidate peak. The old and new artifacts have different definitions and panel geometry. These timings describe end-to-end workflows, not isolated code overhead. The baseline for this evaluation is v8.6.0 (4259d17c1). The working branch has no assigned release version.
+
+### Validation inputs and source terms
+
+In addition to the seven pinned files, existing local demo sources below are checked when present. The Ren check needs data.table. Outputs in `immune-checks/reference` are local validation artifacts. Regenerate after changing sources. Absence of a local input skips that check.
+
+| Source and terms | Reference unit and limitations |
+|---|---|
+| [Zheng](attributions/tcell.md), CC BY 4.0 | Cell_Name, patient, author clone and second chains. Preserve NA, dash and annotation failures separately. |
+| [Ren GSE158055](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE158055), redistribution not verified | Separate TCR and BCR tables of cell, sample, patient, paired AA fields and author clone. Shared strings across patients are descriptive only. |
+| [Slide-tags](attributions/slide_tags.md), see each upstream record, no blanket redistribution assumed | beta.txt and paired.txt list exact reportable Table 9 targets. Missing calls are ineligible. No gene calls inferred. |
+| Local PBMC and HLA demo inputs, redistribution not verified | Barcode and original CT fields for legacy equality checks. Unique strings across all samples are diagnostics only. |
+| [Scirpy fixtures](https://github.com/scverse/scirpy/tree/c4d3d9a3f92a1a746487f3ac386b9828abf452ed/src/scirpy/tests/data), upstream dataset rights unverified | Counts by 10x barcode, AIRR cell_id or BD Cell_Index within each file. No assumption of paired chains, productivity or unique cells across files. |
+
+Keep data local. The software license does not establish a license for third-party datasets. Do not redistribute unverified inputs. The presence of an AA string alone establishes neither cell lineage nor productivity.
 
 ### Limits
 
