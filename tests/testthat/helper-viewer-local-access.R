@@ -205,28 +205,13 @@ viewer_local_access_process <- function(
 
 viewer_local_access_socket <- function(app, query) {
   skip_if_no_chrome()
-  ## A different loopback port is a real foreign origin, without depending on
-  ## DNS, external sites or another WebSocket client package. The attacker page
-  ## contains no Shiny script and opens only the raw socket under test.
-  directory <- withr::local_tempdir()
-  writeLines(
-    "<!DOCTYPE html><html><body>Foreign origin</body></html>",
-    file.path(directory, "index.html")
-  )
-  port <- httpuv::randomPort()
-  attacker <- httpuv::startServer(
-    "127.0.0.1",
-    port,
-    list(
-      call = function(req) list(status = 404L, headers = list(), body = ""),
-      staticPaths = list("/" = httpuv::staticPath(directory, indexhtml = TRUE))
-    )
-  )
-  withr::defer(attacker$stop())
+  ## Any file on the Viewer's own address will do: it runs no Shiny script, so
+  ## the page opens only the raw socket under test. Shiny >= 1.16 refuses
+  ## sockets from other origins before the Viewer can check the token.
   browser <- chromote::ChromoteSession$new()
   withr::defer(browser$close())
   loaded <- browser$Page$loadEventFired(wait_ = FALSE)
-  browser$Page$navigate(sprintf("http://127.0.0.1:%d/", port))
+  browser$Page$navigate(paste0(app$address, "shared/shiny.min.css"))
   browser$wait_for(loaded)
   init <- list(
     method = "init",
@@ -246,7 +231,7 @@ viewer_local_access_socket <- function(app, query) {
     expression = sprintf(
       paste0(
         "new Promise(resolve => { ",
-        "const state = {opened:false, closed:false, values:null, errors:[], origin:location.origin}; ",
+        "const state = {opened:false, closed:false, values:null, errors:[]}; ",
         "let finished = false; const ws = new WebSocket(%s); ",
         "const finish = () => { if (finished) return; finished = true; ",
         "clearTimeout(timer); resolve({...state, errors:[...state.errors]}); ws.close(); }; ",

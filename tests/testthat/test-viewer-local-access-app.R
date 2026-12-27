@@ -30,7 +30,6 @@ test_that("a public Viewer shell cannot start unauthorized WebSocket sessions", 
   for (query in c("", wrong, "?token=%00")) {
     probe <- viewer_local_access_socket(app, query)
     expect_true(probe$opened)
-    expect_false(identical(probe$origin, sub("/$", "", app$address)))
     expect_true(probe$closed)
     expect_null(probe$values)
     expect_length(probe$errors, 0L)
