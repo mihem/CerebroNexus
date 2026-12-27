@@ -563,7 +563,7 @@ test_that("shared selection actions and layouts survive navigation and resize", 
   legend_count_colour <- app$get_js(paste0(
     "getComputedStyle(document.querySelector('.cv-lg-ct')).color"
   ))
-  expect_identical(legend_count_colour, "rgb(107, 107, 112)")
+  expect_identical(legend_count_colour, "rgb(99, 100, 95)")
 
   linked_geometry_js <- paste0(
     "(() => {",
@@ -591,8 +591,8 @@ test_that("shared selection actions and layouts survive navigation and resize", 
     "})()"
   )
   toggle_default <- app$get_js(toggle_style_js)
-  expect_identical(toggle_default$background, "rgb(236, 235, 235)")
-  expect_identical(toggle_default$color, "rgb(107, 107, 112)")
+  expect_identical(toggle_default$background, "rgb(238, 236, 230)")
+  expect_identical(toggle_default$color, "rgb(99, 100, 95)")
 
   sidebar_open <- app$get_js(paste0(
     "(() => {",

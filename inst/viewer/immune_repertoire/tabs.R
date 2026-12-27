@@ -13,29 +13,50 @@ observeEvent(input$ir_tabs, {
 ## The sub-tabs this dataset shows: those the Builder kept (every one when the
 ## App has no choice) that its sample count supports.
 ir_visible_tabs <- reactive({
-  viewerImmuneRepertoireVisibleTabs(
+  tabs <- viewerImmuneRepertoireVisibleTabs(
     Cerebro.options,
     viewer_requested_dataset_context()$dataset_key,
     n_samples()
   )
+  if (!exists("ir_mapped", mode = "function")) {
+    return(tabs)
+  }
+  if (!length(availableProjections())) {
+    tabs <- setdiff(tabs, "Clonal UMAP")
+  }
+  if (ir_mapped()) {
+    tabs <- intersect(
+      tabs,
+      c("Clonal UMAP", "Abundance", "Diversity", "Homeostasis", "Clone Sharing")
+    )
+    if (
+      "Clone Sharing" %in%
+        tabs &&
+        !any(vapply(
+          getGroups(),
+          function(group) {
+            length(getGroupLevels(group)) > 1L
+          },
+          logical(1)
+        ))
+    ) {
+      tabs <- setdiff(tabs, "Clone Sharing")
+    }
+  } else {
+    if (n_samples() < 2L) {
+      tabs <- setdiff(tabs, "Paired Scatter")
+    }
+    if ("Isotype" %in% tabs && !"BCR" %in% ir_receptor_types()) {
+      tabs <- setdiff(tabs, "Isotype")
+    }
+  }
+  if (is.null(active_receptor_plan())) tabs else c(tabs, "Assignments")
 })
 
 ## The first visible sub-tab: Clonal projection unless the Builder left it out.
 ## The sample count is read only when the first chosen tab depends on it, so
 ## the packed Clonal projection landing never waits for the repertoire.
-ir_default_tab <- function() {
-  first <- viewerImmuneRepertoireVisibleTabs(
-    Cerebro.options,
-    viewer_requested_dataset_context()$dataset_key,
-    Inf
-  )[[1L]]
-  tabs <- viewerImmuneRepertoireTabs()
-  if (tabs$min_samples[match(first, tabs$id)] <= 1L) {
-    first
-  } else {
-    ir_visible_tabs()[[1L]]
-  }
-}
+ir_default_tab <- function() ir_visible_tabs()[[1L]]
 
 ## The tab the strip opens on: the remembered tab while this dataset shows it
 ## (`visible`, the visible sub-tabs), else the first visible one. The strip

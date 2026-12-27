@@ -6,7 +6,7 @@
  * highlighting, length menu, info and pagination), but only the rows of the
  * shown page become DOM: sorting, filtering, paging and downloads work on
  * index arrays, so a selection of a million cells needs no server round trip.
- * The table is built when it is opened, not on every selection.
+ * Large tables initialise automatically as they approach the viewport.
  *
  * source = {
  *   n: number of rows,
@@ -14,8 +14,7 @@
  *               value(i) -> string | level index (-1 missing) | number,
  *               levels, colors, palette }],
  *   fileName, numberFormatting, colorHighlighting,
- *   colors: { accent, signal, up, down },
- *   open, onToggle(open): whether the table is shown, kept by the caller
+ *   colors: { accent, signal, up, down }
  * }
  */
 (function (root) {
@@ -98,7 +97,6 @@
 
   function SelectionTable(el, source) {
     this.el = el;
-    this.open = !!source.open;
     this.pageSize = PAGE_SIZES[0];
     this.page = 0;
     this.sort = null;           // { column, name, descending }
@@ -108,8 +106,28 @@
     this.setSource(source);
   }
   SelectionTable.prototype.setSource = function (source) {
+    this.closeMenu();
+    clearTimeout(this.searchTimer);
+    if (this.pending) this.pending.disconnect();
+    this.pending = null;
     this.source = source;
     this.order = null;
+    // Profiling numeric columns scans the selection. Avoid that work for
+    // large offscreen tables, and discard callbacks from superseded brushes.
+    if (source.n > 1000 && root.IntersectionObserver) {
+      this.el.textContent = fmtCount(source.n) + ' selected cells';
+      var self = this;
+      this.pending = new root.IntersectionObserver(function (entries, observer) {
+        if (observer !== self.pending || !entries.some(function (e) { return e.isIntersecting; })) return;
+        observer.disconnect();
+        self.pending = null;
+        self.prepare();
+      }, { rootMargin: '240px 0px' });
+      this.pending.observe(this.el);
+    } else this.prepare();
+  };
+  SelectionTable.prototype.prepare = function () {
+    var source = this.source;
     this.page = 0;
     this.profiles = source.columns.map(function (column) {
       return column.kind === 'numeric' ? numericProfile(column, source.n) : null;
@@ -227,20 +245,12 @@
   SelectionTable.prototype.render = function () {
     var self = this, source = this.source, el = this.el;
     this.closeMenu();
-    if (!this.open) {
-      el.innerHTML = '<div class="cst-collapsed"><span>' + fmtCount(source.n) +
-        ' selected cells</span><button type="button" class="btn btn-default dt-button cst-open">' +
-        '<span>Show table</span></button></div>';
-      el.querySelector('.cst-open').addEventListener('click', function () {
-        self.open = true;
-        if (self.source.onToggle) self.source.onToggle(true);
-        self.render();
-      });
-      return;
-    }
-    var rows = this.rows(), pages = Math.max(1, Math.ceil(rows.length / this.pageSize));
+    // Natural order needs only the requested page, even for millions of cells.
+    var rows = this.sort || Object.keys(this.filters).length ? this.rows() : null;
+    var count = rows ? rows.length : source.n;
+    var pages = Math.max(1, Math.ceil(count / this.pageSize));
     if (this.page >= pages) this.page = pages - 1;
-    var start = this.page * this.pageSize, end = Math.min(rows.length, start + this.pageSize);
+    var start = this.page * this.pageSize, end = Math.min(count, start + this.pageSize);
     var columns = source.columns, shownColumns = this.visibleColumns();
     var formatting = source.numberFormatting !== false;
     var highlighting = source.colorHighlighting !== false;
@@ -260,7 +270,7 @@
     }).join('') + '</tr>';
     var body = '';
     for (var r = start; r < end; r++) {
-      var i = rows[r];
+      var i = rows ? rows[r] : r;
       body += '<tr class="' + ((r - start) % 2 ? 'even' : 'odd') + '">' + shownColumns.map(function (c) {
         var column = columns[c], style = '';
         if (highlighting && column.kind === 'numeric') {
@@ -288,7 +298,6 @@
       '<button type="button" class="btn btn-default dt-button buttons-collection cst-download" ' +
       'aria-haspopup="true" aria-expanded="false">' +
       '<span>Download</span></button></div>' +
-      '<button type="button" class="btn btn-default dt-button cst-close"><span>Hide table</span></button>' +
       '<div class="dataTables_scroll"><table class="table table-bordered table-condensed ' +
       'dataTable stripe no-footer cst-table"><thead>' + head + '</thead><tbody>' + body +
       '</tbody></table></div>' +
@@ -298,20 +307,15 @@
           size + '</option>';
       }).join('') + '</select> entries</label></div>' +
       '<div class="cst-footer"><div class="dataTables_info" role="status" aria-live="polite">' +
-      (rows.length ? 'Showing ' + fmtCount(start + 1) + ' to ' + fmtCount(end) + ' of ' +
-        fmtCount(rows.length) + ' entries' : 'Showing 0 to 0 of 0 entries') +
-      (rows.length !== source.n ? ' (filtered from ' + fmtCount(source.n) + ' total entries)' : '') +
+      (count ? 'Showing ' + fmtCount(start + 1) + ' to ' + fmtCount(end) + ' of ' +
+        fmtCount(count) + ' entries' : 'Showing 0 to 0 of 0 entries') +
+      (count !== source.n ? ' (filtered from ' + fmtCount(source.n) + ' total entries)' : '') +
       '</div><div class="dataTables_paginate paging_simple_numbers">' +
       this.pageButtons(pages) + '</div></div></div>';
     this.bind(pages);
   };
   SelectionTable.prototype.bind = function (pages) {
     var self = this, el = this.el;
-    el.querySelector('.cst-close').addEventListener('click', function () {
-      self.open = false;
-      if (self.source.onToggle) self.source.onToggle(false);
-      self.render();
-    });
     el.querySelector('.cst-colvis').addEventListener('click', function (event) {
       self.toggleMenu(event.currentTarget, 'colvis');
     });
@@ -349,7 +353,6 @@
         if (again) again.focus();
       });
     });
-    var timer = null;
     Array.prototype.forEach.call(el.querySelectorAll('.cst-filters input'), function (input) {
       var c = Number(input.getAttribute('data-col')), column = self.source.columns[c];
       if (column.kind !== 'text') {
@@ -364,8 +367,8 @@
         return;
       }
       input.addEventListener('input', function () {
-        clearTimeout(timer);
-        timer = setTimeout(function () {
+        clearTimeout(self.searchTimer);
+        self.searchTimer = setTimeout(function () {
           var text = input.value.toLowerCase();
           if (text) self.filters[column.name] = { text: text };
           else delete self.filters[column.name];
@@ -613,8 +616,7 @@
   }
 
   root.CerebroSelectionTable = {
-    // Mounts a table on `el`, or gives an existing one new rows (it stays
-    // open or closed as it was).
+    // Reuse the column settings when a brush changes.
     mount: function (el, source) {
       if (el.__cerebroSelectionTable) {
         el.__cerebroSelectionTable.setSource(source);

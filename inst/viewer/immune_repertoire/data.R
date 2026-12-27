@@ -45,6 +45,9 @@ ir_notify_slow_encoding <- function(pack) {
 ## done.
 ir_encoded <- reactive({
   req(!is.null(data_set()))
+  if (exists("ir_mapped", mode = "function") && ir_mapped()) {
+    return(ir_encode_mapped(ir_cell_metadata(), active_receptor_plan()))
+  }
   pack <- viewerPackCurrent()
   encoded <- if (is.list(pack)) {
     viewerPackImmuneEncoded(pack, IR_ENCODING_VERSION)
@@ -576,6 +579,13 @@ ir_sharing_unit_choices <- reactive({
   discover <- function() {
     ir_discover_sharing_units(ir_encoded(), ir_cell_metadata())
   }
+  if (exists("ir_mapped", mode = "function") && ir_mapped()) {
+    md <- ir_cell_metadata()
+    return(ir_discover_sharing_units(
+      ir_encoded(),
+      md[intersect(getGroups(), names(md))]
+    ))
+  }
   key <- ir_dataset_process_key(ds)
   if (is.null(key)) {
     ir_sharing_unit_memo(ds, discover)
@@ -604,8 +614,16 @@ ir_params <- local({
       gb <- NULL
     }
     list(
-      cloneCall = control("ir_cloneCall", IR_GLOBAL_DEFAULTS$ir_cloneCall),
-      chain = control("ir_chain", IR_GLOBAL_DEFAULTS$ir_chain),
+      cloneCall = if (exists("ir_call", mode = "function")) {
+        ir_call()
+      } else {
+        control("ir_cloneCall", IR_GLOBAL_DEFAULTS$ir_cloneCall)
+      },
+      chain = if (exists("ir_mapped", mode = "function") && ir_mapped()) {
+        "both"
+      } else {
+        control("ir_chain", IR_GLOBAL_DEFAULTS$ir_chain)
+      },
       groupBy = gb
     )
   }
@@ -622,41 +640,6 @@ ir_params <- local({
   params
 })
 
-## Chain and grouping of ir_params() alone, for what the clone call does not
-## change (the SizeDist profiles, Clone Sharing): published only when one of
-## them changes, so a new clone call re-runs neither.
-ir_chain_groupBy <- local({
-  pick <- function() ir_params()[c("chain", "groupBy")]
-  value <- reactiveVal(isolate(pick()))
-  observe(
-    {
-      picked <- pick()
-      if (!identical(isolate(value()), picked)) {
-        value(picked)
-      }
-    },
-    priority = 999
-  )
-  value
-})
-
-## ---- Resolve chain: for functions that don't accept "both" ------------ ##
-specific_chain <- reactive({
-  ch <- ir_chain_groupBy()$chain
-  if (is.null(ch) || ch == "both") {
-    chains <- ir_encoded()$chains
-    if ("TRB" %in% chains) {
-      return("TRB")
-    }
-    if (length(chains) > 0) {
-      return(chains[1])
-    }
-    return("TRB")
-  }
-  ch
-})
-
-
 ##----------------------------------------------------------------------------##
 ## Clonal UMAP data layer
 ##----------------------------------------------------------------------------##
@@ -671,6 +654,9 @@ IR_BCR_CHAINS <- CEREBRO_BCR_CHAINS
 ## are the labels shown to the user. The sidecar descriptor names the chains
 ## without reading the repertoire.
 ir_receptor_types <- reactive({
+  if (exists("ir_mapped", mode = "function") && ir_mapped()) {
+    return(active_receptor_plan()$receptor)
+  }
   chains <- as.character(getImmuneRepertoireSummary()$chains)
   present <- c(
     if (any(chains %in% IR_TCR_CHAINS)) "TCR" else character(0),
@@ -1176,7 +1162,8 @@ ir_clone_size_profiles <- function(
   encoded,
   chain = "both",
   groups = NULL,
-  threshold = 1
+  threshold = 1,
+  clone_col = "CTstrict"
 ) {
   if (is.null(encoded) || !length(encoded$samples)) {
     return(NULL)
@@ -1185,9 +1172,9 @@ ir_clone_size_profiles <- function(
   if (is.na(threshold) || threshold < 1L) {
     threshold <- 1L
   }
-  clones <- encoded$clones$CTstrict[[chain]]
+  clones <- encoded$clones[[clone_col]][[chain]]
   if (identical(chain, "both")) {
-    clones[clones %in% encoded$blank[["CTstrict"]]] <- NA
+    clones[clones %in% encoded$blank[[clone_col]]] <- NA
   }
   groups <- if (is.null(groups)) {
     encoded$samples[encoded$sample]
@@ -1241,14 +1228,15 @@ ir_clone_size_profiles <- function(
 
 ir_size_distribution_profile <- reactive({
   encoded <- ir_encoded()
-  ## Not the clone call: the profiles count the strict clones.
-  pars <- ir_chain_groupBy()
+  ## Use the selected definition for both the profile and its cache.
+  pars <- ir_params()
   chain <- req(pars$chain)
   profiles <- ir_clone_size_profiles(
     encoded,
     chain,
     ir_row_values(encoded, pars$groupBy),
-    ir_param("ir_p_sd_threshold")
+    ir_param("ir_p_sd_threshold"),
+    ir_clonecall_col(pars$cloneCall)
   )
   # Keep just the current compact matrix, not the large named clone counts.
   if (!is.null(profiles)) {
@@ -1333,6 +1321,9 @@ ir_size_profile_plot <- function(profiles, method = "ward.D2") {
 
 ## ---- Which CT* column a cloneCall maps to ----------------------------- ##
 ir_clonecall_col <- function(cloneCall) {
+  if (isTRUE(grepl("^receptor_group(_[0-9]+)?$", cloneCall))) {
+    return(cloneCall)
+  }
   cerebro_clonecall_col(cloneCall)
 }
 

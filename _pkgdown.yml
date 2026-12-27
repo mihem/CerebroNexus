@@ -125,6 +125,7 @@ articles:
       - articles/immune_repertoire_analysis
       - articles/trajectory_analysis
       - articles/spatial_analysis
+      - articles/linked_selections
       - articles/trekker_spatial_mapping
       - articles/hla_tcr_motifs
       - articles/hla_bulk_tcr_associations

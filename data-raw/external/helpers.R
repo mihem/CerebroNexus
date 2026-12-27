@@ -451,6 +451,11 @@ demo_finish_viewer <- function(
       "Zenodo 5461803",
       "Pan-cancer T-cell scRNA-seq and TCR"
     ),
+    "slide-tags-melanoma" = c(
+      "Russell et al., Nature (2024), doi:10.1038/s41586-023-06837-4",
+      "SCP2176, Supplementary Table 9 and MultiGATE RNA (7e846af)",
+      "Slide-tags single-nucleus RNA, spatial positions and TCR"
+    ),
     "xenium-prime" = c(
       "10x Genomics",
       "Xenium_Prime_Mouse_Brain_Coronal_FF, XOA 3.0.0",
@@ -475,6 +480,7 @@ demo_finish_viewer <- function(
   license <- switch(
     id,
     allen = "CC BY-NC 4.0 (Allen Institute terms of use)",
+    "slide-tags-melanoma" = "See SCP2176, MultiGATE and article terms",
     cosmx = "None stated on the dataset page",
     dlpfc = "No separate data licence stated. HumanPilot repository: Artistic-2.0",
     "1m" = ,
@@ -499,6 +505,7 @@ demo_finish_viewer <- function(
         switch(
           id,
           "1m" = "Raw counts",
+          "slide-tags-melanoma" = "MultiGATE X, log1p per 10,000",
           allen = "Allen log2 expression",
           ren = "Authors' normalized X",
           eae = ,

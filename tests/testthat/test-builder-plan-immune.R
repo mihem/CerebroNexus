@@ -717,3 +717,115 @@ test_that("malformed optional-content evidence and settings fail closed", {
     }
   })
 })
+
+test_that("a mapped group survives freezing without fabricating CT fields", {
+  builder_repo_source("preview.R")
+  builder_repo_source("recommend.R")
+  builder_repo_source("plan.R")
+  builder_content_immune_source_runtime(environment())
+  object <- builder_immune_fixture_object()
+  cells <- colnames(object)
+  z <- data.frame(id = cells, TRB = rep("CASQ", length(cells)))
+  r <- resolveReceptorGroups(z, z, "id", NULL, "TRB", character())
+  object <- attachReceptorGroups(object, r, cells, "TCR", "TRB reported AA")
+  context <- builder_immune_fixture_context(object)
+  fact <- builder_profile_immune_content(object, context)$immune_repertoire
+  expect_identical(fact$normalized$receptor_plan$denominator, length(cells))
+  entry <- builder_task6_entry(immune_detected = FALSE)
+  entry$dataset_profile$content$immune_repertoire <- fact
+  frozen <- builder_freeze_plan(list(entry), tempdir(), FALSE)
+  expect_null(frozen$error)
+  expect_identical(
+    frozen$items[[
+      1
+    ]]$manifest$immune_repertoire$evidence$normalized$receptor_plan,
+    object@misc$cerebro_receptor_plan
+  )
+})
+
+test_that("Builder mapping controls freeze an explicit choice", {
+  builder_repo_source("preview.R")
+  builder_repo_source("recommend.R")
+  builder_repo_source("plan.R")
+  builder_repo_source("ui/core_stage/specialized.R")
+  cols <- list(
+    TRA = list(count = 5L, missing_count = 2L),
+    TRB = list(count = 5L, missing_count = 1L)
+  )
+  ui <- builder_receptor_mapping_ui(
+    list(metadata_catalog = cols),
+    shiny::NS("core")
+  )
+  expect_match(as.character(ui), "core-rg_apply")
+  expect_error(
+    builder_receptor_mapping(
+      "ab",
+      "reported_aa",
+      "TRA",
+      "TRA",
+      ".pooled",
+      "paired",
+      names(cols)
+    ),
+    "distinct"
+  )
+  expect_error(
+    builder_receptor_mapping(
+      "ab",
+      "reported_aa",
+      "TRA",
+      "",
+      ".pooled",
+      "paired",
+      names(cols)
+    ),
+    "default"
+  )
+  spec <- builder_receptor_mapping(
+    "ab",
+    "reported_aa",
+    "TRA",
+    "TRB",
+    ".pooled",
+    "second",
+    names(cols)
+  )
+  entry <- builder_task6_entry(immune_detected = FALSE)
+  entry$settings$receptor_mapping <- spec
+  plan <- builder_freeze_plan(list(entry), tempdir(), FALSE)
+  expect_null(plan$error)
+  expect_identical(
+    plan$items[[
+      1
+    ]]$manifest$immune_repertoire$evidence$normalized$receptor_mapping,
+    spec
+  )
+})
+
+test_that("automatic exact groups reach Builder page decisions without motif evidence", {
+  builder_repo_source("preview.R")
+  builder_repo_source("recommend.R")
+  builder_repo_source("plan.R")
+  builder_content_immune_source_runtime(environment())
+  object <- builder_immune_fixture_object()
+  object$TRB <- rep("CASRASNEQFF", ncol(object))
+  context <- builder_immune_fixture_context(object)
+  context$metadata <- object[[]]
+  fact <- builder_profile_immune_content(object, context)$immune_repertoire
+  entry <- builder_task6_entry(immune_detected = FALSE)
+  entry$dataset_profile$content$immune_repertoire <- fact
+  freeze <- function(e) {
+    frozen <- builder_freeze_plan(list(e), tempdir(), FALSE)
+    expect_null(frozen$error)
+    frozen$items[[1]]$manifest
+  }
+  manifest <- freeze(entry)
+  expect_identical(manifest$immune_repertoire$disposition, "converted")
+  expect_identical(
+    manifest$immune_repertoire$evidence$normalized$receptor_mapping$modes,
+    "second"
+  )
+  expect_identical(manifest$hla_tcr_motifs$status, "not_applicable")
+  entry$settings$receptor_mapping <- FALSE
+  expect_identical(freeze(entry)$immune_repertoire$status, "not_applicable")
+})

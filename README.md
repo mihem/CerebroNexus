@@ -12,7 +12,7 @@
 
 - **Your data as it is:** Seurat, SingleCellExperiment, AnnData, MuData or SpatialData
 - **Fast on large data sets:** millions of cells stay smooth in the browser
-- **Linked views:** embeddings and tissue side by side; cells selected in one light up in the others
+- **Linked views:** follow cells across embeddings, tissue and clonotypes, then save and share a selection
 - **Split by:** cut any 2D projection into side-by-side panels by a metadata column, with shared axes and colours
 - **Spatial:** tissue sections and their pictures, many sections at once in a grid
 - **Gene expression:** marker genes, pathways and expression across cells and groups
@@ -130,6 +130,14 @@ createShinyApp(
 
 No Python is needed to read AnnData or SpatialData; see the vignette
 [From your analysis to an interactive Viewer](vignettes/import_your_analysis.Rmd).
+
+## 3. Try Linked views
+
+In the [Slide-tags melanoma demo](https://github.com/mihem/CerebroNexus/tree/master/data-raw/external#readme),
+choose `CASRASNEQFF` in **Linked views** to see the same cells in the gene
+expression plot, the tissue and the clonotype plot. Switch from the TCR β chain
+to paired α and β chains. **Immune repertoire → Assignments** shows how many
+of the selected cells have both chains and which pairs they share.
 
 ## About
 

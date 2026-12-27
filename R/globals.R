@@ -14,6 +14,7 @@ utils::globalVariables(c(
   "viewerSharedResourceAdopt",
   ".reserveCrbHeap",
   "viewerEarlyServerAdopt",
+  "viewerReadLaunch",
   "viewerLaunchPrototypes",
   "viewerUiCacheKey",
   "viewerDocumentRestore",

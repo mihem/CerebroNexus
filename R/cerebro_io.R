@@ -1003,12 +1003,6 @@
   readRDS(file)
 }
 
-## A qs2 built without TBB cannot read on several threads. qs2 0.1.1 to 0.1.5
-## stop with "nthreads > 1 requires TBB"; from 0.1.6 on it only warns and reads
-## on one thread itself. The first such condition is remembered for the session
-## and, after the error, the read is repeated on one thread, which every build
-## supports. The condition is recognised by its message, because qs2's own
-## check_TBB() is not exported and using it would add an R CMD check NOTE.
 .cerebroQs2State <- new.env(parent = emptyenv())
 
 .cerebroQs2Read <- function(
@@ -1016,28 +1010,7 @@
   read = qs2::qs_read,
   threads = .cerebroReadThreads()
 ) {
-  if (threads > 1L && !isTRUE(.cerebroQs2State$no_tbb)) {
-    no_tbb <- function(condition) {
-      grepl("TBB", conditionMessage(condition), fixed = TRUE)
-    }
-    result <- tryCatch(
-      withCallingHandlers(
-        list(value = read(file, nthreads = threads)),
-        warning = function(warning) {
-          if (no_tbb(warning)) {
-            .cerebroQs2State$no_tbb <- TRUE
-            invokeRestart("muffleWarning")
-          }
-        }
-      ),
-      error = function(error) if (no_tbb(error)) NULL else stop(error)
-    )
-    if (!is.null(result)) {
-      return(result$value)
-    }
-    .cerebroQs2State$no_tbb <- TRUE
-  }
-  read(file, nthreads = 1L)
+  .runtimeQs2Read(file, read, threads, .cerebroQs2State)
 }
 
 .spatialMoleculeSidecarName <- function(file) {
@@ -1327,6 +1300,19 @@
     }
   )
   payload$immune_repertoire <- list()
+  payload$parameters$repertoire_clone_fields <- Filter(
+    function(field) {
+      any(vapply(
+        repertoire,
+        function(x) {
+          v <- x[[field]]
+          length(v) > 0L && any(!is.na(v) & nzchar(v))
+        },
+        logical(1)
+      ))
+    },
+    c("CTgene", "CTaa", "CTnt", "CTstrict")
+  )
   payload$immune_repertoire_backend <- list(
     type = "file",
     file = location,

@@ -2127,3 +2127,42 @@ test_that("a qs2 CRB payload round-trips through the threaded writer", {
   expect_identical(.cerebroPayloadCodec(file), "qs2")
   expect_identical(.readCerebroPayload(file), payload)
 })
+
+test_that("Viewer Pack launch preserves raw coordinates and rejects damaged indexes", {
+  skip_if_no_h5()
+  root <- withr::local_tempdir()
+  withr::local_envvar(CEREBRO_VIEWER_INDEX_DIR = root)
+  x <- make_h5_cerebro(root)
+  o <- x$object
+  o$meta_data$sample <- factor(o$meta_data$sample)
+  o$addGroup("sample", c("a", "b"))
+  o$parameters$main_group <- "sample"
+  o$projections$umap$axis3 <- 1:4 / 7
+  o$projections$umap$axis4 <- 1:4 / 11
+  original <- o$projections
+  path <- file.path(root, "sample.crb")
+  saveCerebro(o, path, viewer_binary = "always")
+  e <- viewer_runtime_env()
+  expect_null(e$viewerReadLaunch(path))
+  index <- prepareViewerLaunch(path)
+  indexed <- e$viewerReadLaunch(path)
+  expect_identical(indexed$meta_data, .readCerebroPayload(path)$meta_data)
+  expect_equal(ncol(indexed$projections$umap), 3L)
+  reads <- 0L
+  e$read_cerebro_file <- function(file) {
+    reads <<- reads + 1L
+    .readCerebroPayload(file)
+  }
+  e$.deferThinCrbHydration(indexed, path, x$h5, indexed$crb_schema)
+  expect_identical(indexed$meta_data$cell_barcode, x$cells)
+  expect_identical(reads, 0L)
+  expect_identical(indexed$projections, original)
+  expect_identical(indexed$projections, original)
+  expect_identical(reads, 1L)
+  broken <- qs2::qs_read(index)
+  broken$dimensions[] <- 2L
+  qs2::qs_save(broken, index)
+  expect_null(e$viewerReadLaunch(path))
+  writeBin(raw(40), index)
+  expect_null(suppressWarnings(e$viewerReadLaunch(path)))
+})

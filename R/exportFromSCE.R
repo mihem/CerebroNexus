@@ -343,6 +343,7 @@ exportFromSCE <- function(
     )
   }
 
+  .exportReceptorGroups(export)
   .exportFinalize(
     export = export,
     final_file = final_file,

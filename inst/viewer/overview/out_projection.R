@@ -9,7 +9,11 @@ output[["overview_details_selected_cells_plot"]] <- renderCerebroChart({
   req(
     input[["overview_projection_to_display"]],
     input[["overview_projection_to_display"]] %in% availableProjections(),
-    input[["overview_selected_cells_plot_select_variable"]]
+    # The selector can still contain the previous dataset's column while
+    # its replacement UI is in flight. Never hydrate that dataset for it.
+    overview_selection_present(),
+    input[["overview_selected_cells_plot_select_variable"]] %in%
+      colnames(viewerProjectionFirstFrameMetadata())
   )
   ## An argument, not a variable: a selection by row never evaluates it.
   cerebroSelectedCellsPlot(

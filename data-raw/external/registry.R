@@ -132,6 +132,16 @@ demo_registry <- function() {
       set = "ms"
     ),
     demo_entry(
+      "slide-tags-melanoma",
+      "slide_tags_melanoma.R",
+      "slide_tags",
+      "Slide-tags melanoma (RNA, spatial and TCR)",
+      "spatial-single",
+      "CEREBRO_SLIDE_TAGS_DEMO_CRB",
+      point_size = 4,
+      point_opacity = 0.9
+    ),
+    demo_entry(
       "xenium-prime",
       "xenium_prime.R",
       "xenium_prime",

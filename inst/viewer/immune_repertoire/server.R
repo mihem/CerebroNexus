@@ -22,7 +22,16 @@ ir_missing_packages <- function() {
     function(package) nzchar(system.file(package = package)),
     logical(1)
   )
-  IR_PACKAGES[!installed]
+  missing <- IR_PACKAGES[!installed]
+  if (
+    "scRepertoire" %in%
+      missing &&
+      exists("ir_mapped", mode = "function") &&
+      ir_mapped()
+  ) {
+    missing <- setdiff(missing, "scRepertoire")
+  }
+  missing
 }
 has_scRepertoire <- function() {
   length(ir_missing_packages()) == 0L
@@ -365,11 +374,13 @@ ir_bindCache <- function(x, ..., cache = "app") {
     ...,
     available_crb_files$selected,
     ir_dataset_cache_key(),
+    if (exists("ir_call", mode = "function")) ir_call() else NULL,
     cache = ir_plot_cache(cache)
   )
 }
 
 for (module_file in c(
+  "explicit_groups.R",
   "param_spec.R",
   "encode.R",
   "encoding_cache.R",

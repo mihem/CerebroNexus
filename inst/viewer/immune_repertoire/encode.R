@@ -468,7 +468,11 @@ ir_clonal_frame_cells <- function(
 ) {
   visible_indices <- seq_len(n)
   if (!is.null(cells)) {
-    visible_indices <- visible_indices[visible_indices %in% cells]
+    # A sparse Linked views selection already contains canonical row indices.
+    visible_indices <- sort(
+      unique(as.integer(cells[cells >= 1L & cells <= n])),
+      method = "radix"
+    )
     if (!length(visible_indices)) {
       return(NULL)
     }

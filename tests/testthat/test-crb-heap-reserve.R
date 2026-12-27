@@ -52,3 +52,15 @@ test_that("launchCerebro reserves heap for a large CRB before reading it", {
   )
   expect_true(any(grepl(".launch_reads_datasets", launch, fixed = TRUE)))
 })
+
+test_that("a large secondary CRB waits for selection without losing names", {
+  small <- withr::local_tempfile(fileext = ".crb")
+  large <- withr::local_tempfile(fileext = ".crb")
+  writeBin(raw(1), small)
+  writeBin(raw(16 * 1024^2), large)
+  files <- c(first = small, second = large, missing = paste0(small, ".absent"))
+  expect_identical(.viewerInitialCatalogFiles(files), files[c(1, 3)])
+  expect_identical(.viewerInitialCatalogFiles(rev(files[1:2])), rev(files[1:2]))
+  expect_identical(.viewerInitialCatalogFiles(large), large)
+  expect_null(.viewerInitialCatalogFiles(NULL))
+})

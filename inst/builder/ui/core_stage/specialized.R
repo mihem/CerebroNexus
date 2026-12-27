@@ -807,8 +807,48 @@ builder_specialized_content_model <- function(model) {
       )
     )
   )
+  plan <- immune$receptor_plan
+  if (!is.null(plan)) {
+    items[[length(items) + 1L]] <- list(
+      id = "receptor_group",
+      label = plan$label,
+      state = "included",
+      metrics = c(
+        sprintf("%d/%d eligible cells", plan$denominator, plan$total),
+        sprintf("%d groups", plan$groups)
+      ),
+      directory = c(
+        paste("Keys", paste(plan$definition$keys, collapse = " + ")),
+        paste("Fields", paste(plan$definition$fields, collapse = " + ")),
+        paste(
+          "Scope",
+          if (length(plan$definition$scope)) {
+            paste(plan$definition$scope, collapse = " + ")
+          } else {
+            "pooled"
+          }
+        ),
+        if (length(plan$exclusions)) {
+          paste(names(plan$exclusions), unlist(plan$exclusions))
+        },
+        if (length(plan$records)) {
+          paste(names(plan$records), unlist(plan$records))
+        }
+      ),
+      message = "Exact groups for Immune repertoire and Linked views. Change the source definition to regroup."
+    )
+  }
   items <- lapply(items, function(item) {
     if (identical(item$id, "immune_repertoire") && item$state == "included") {
+      if (!is.null(plan) || is.list(immune$receptor_mapping)) {
+        item$metrics <- if (!is.null(plan)) {
+          plan$label
+        } else {
+          c(immune$receptor_mapping$first, immune$receptor_mapping$second)
+        }
+        item$message <- "Exact groups in Immune repertoire and Linked views. Motif analysis needs separate evidence."
+        return(item)
+      }
       item$tabs <- builder_immune_repertoire_tabs_model(
         model$immune_repertoire_tabs,
         builder_immune_repertoire_sample_count(manifest)
@@ -1187,5 +1227,188 @@ builder_analysis_results_ui <- function(model, id = NULL) {
         )
       )
     })
+  )
+}
+
+builder_receptor_mapping <- function(
+  pair,
+  type,
+  first,
+  second,
+  scope,
+  default,
+  available
+) {
+  if (identical(pair, "auto")) {
+    return(NULL)
+  }
+  if (identical(pair, "off")) {
+    return(FALSE)
+  }
+  stopifnot(
+    pair %in% c("ab", "gd", "hk", "hl"),
+    type %in% c("reported_aa", "cdr3_aa", "cdr3", "author_id")
+  )
+  fields <- if (type == "author_id") first else c(first, second)
+  fields <- fields[nzchar(fields)]
+  if (!length(fields) || anyDuplicated(fields) || !all(fields %in% available)) {
+    stop("Choose distinct retained fields.")
+  }
+  if (is.null(scope) || identical(scope, "")) {
+    stop("Select a donor column or explicitly pool cells.")
+  }
+  scope <- if (identical(scope, ".pooled")) character() else scope
+  if (!all(scope %in% available) || any(scope %in% fields)) {
+    stop("Check the donor column.")
+  }
+  modes <- if (type == "author_id") {
+    "first"
+  } else {
+    c(
+      if (nzchar(first)) "first",
+      if (nzchar(second)) "second",
+      if (length(fields) == 2) "paired"
+    )
+  }
+  if (!default %in% modes) {
+    stop("The default definition needs a mapped field for each chain.")
+  }
+  list(
+    pair = pair,
+    type = type,
+    first = first,
+    second = if (type == "author_id") "" else second,
+    scope = scope,
+    modes = c(default, setdiff(modes, default))
+  )
+}
+
+builder_receptor_mapping_ui <- function(model, ns) {
+  cols <- model$metadata_catalog
+  if (
+    !length(cols) ||
+      !is.null(model$immune_source_fact$normalized$receptor_plan) ||
+      length(model$immune_source_fact$available_sources)
+  ) {
+    return(NULL)
+  }
+  ids <- setdiff(
+    names(cols),
+    c("cell_barcode", "receptor_group", "receptor_status")
+  )
+  if (!length(ids)) {
+    return(NULL)
+  }
+  labels <- vapply(
+    ids,
+    function(id) {
+      x <- cols[[id]]
+      if (
+        is.numeric(x$count) &&
+          length(x$count) == 1L &&
+          !is.na(x$count) &&
+          is.numeric(x$missing_count) &&
+          length(x$missing_count) == 1L
+      ) {
+        paste0(id, " (", x$count - x$missing_count, " non-missing)")
+      } else {
+        id
+      }
+    },
+    character(1)
+  )
+  choices <- c("Not mapped" = "", stats::setNames(ids, labels))
+  setting <- model$receptor_mapping
+  s <- if (isFALSE(setting)) {
+    NULL
+  } else {
+    setting %||% model$immune_source_fact$normalized$receptor_mapping
+  }
+  mode <- if (isFALSE(setting)) {
+    "off"
+  } else if (is.null(setting)) {
+    "auto"
+  } else {
+    s$pair
+  }
+  pick <- function(key, label, values, selected) {
+    shiny::selectInput(
+      ns(paste0("rg_", key)),
+      label,
+      values,
+      selected = selected,
+      width = "100%"
+    )
+  }
+  tags$details(
+    class = "builder-viewer-card",
+    tags$summary(
+      if (isFALSE(setting)) {
+        "Receptor groups (off)"
+      } else if (is.null(s)) {
+        "Receptor groups (automatic)"
+      } else {
+        paste("Receptor groups", s$first, s$second)
+      }
+    ),
+    tags$p(
+      "Automatic recognises exact chain names with reported amino acids. Choose a chain pair to override the mapping. Each mapped chain and any complete pair will be available in Viewer. Use the R API for contig tables."
+    ),
+    pick(
+      "pair",
+      "First / second chain",
+      c(
+        "Automatic" = "auto",
+        "Off" = "off",
+        "TRA / TRB" = "ab",
+        "TRG / TRD" = "gd",
+        "IGH / IGK" = "hk",
+        "IGH / IGL" = "hl"
+      ),
+      mode
+    ),
+    pick(
+      "type",
+      "Definition",
+      c(
+        "As reported (AA)" = "reported_aa",
+        "Canonical CDR3 AA" = "cdr3_aa",
+        "Canonical CDR3 NT" = "cdr3",
+        "Author group ID" = "author_id"
+      ),
+      s$type
+    ),
+    pick("first", "First chain or author ID", choices, s$first),
+    pick("second", "Second chain", choices, s$second),
+    pick(
+      "scope",
+      "Group within",
+      c(
+        "Choose scope" = "",
+        "Pool all cells" = ".pooled",
+        stats::setNames(ids, ids)
+      ),
+      if (is.null(s)) {
+        ""
+      } else if (length(s$scope)) {
+        s$scope
+      } else {
+        ".pooled"
+      }
+    ),
+    pick(
+      "default",
+      "Open with",
+      c(
+        "First chain or ID" = "first",
+        "Second chain" = "second",
+        "Paired chains" = "paired"
+      ),
+      s$modes[1]
+    ),
+    tags$p(
+      "Reported values preserve punctuation. Canonical filters exclude ambiguous residues. Never pool unrelated donors to infer a lineage."
+    ),
+    shiny::actionButton(ns("rg_apply"), "Apply mapping")
   )
 }
