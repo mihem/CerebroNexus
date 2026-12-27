@@ -1,5 +1,13 @@
 # Changelog
 
+## CerebroNexus 8.6.4
+
+- **Shiny 1.16: tables no longer go blank while they update.** Shiny
+  1.16 shows its own busy indicators by default: it hid a table during
+  each update, faded plots almost completely and drew a moving line at
+  the top of the page. The Viewer and the Builder have their own loading
+  display, so Shiny’s is now off.
+
 ## CerebroNexus 8.6.3
 
 - **Logo.** The final version of the logo, in the README, on the
