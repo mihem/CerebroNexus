@@ -199,21 +199,21 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
     verbose = TRUE
   )
 }
-#> [19:11:03] expression_matrix_mode = "auto": 80 cells, so "embedded".
-#> [19:11:03] Initializing Cerebro object...
-#> [19:11:03] Adding expression data (embedded)...
-#> [19:11:03] Collecting available meta data...
-#> [19:11:03] Extracting all meta data columns...
-#> [19:11:03] Extracting dimensional reductions...
-#> [19:11:03] Will export the following dimensional reductions: UMAP
-#> [19:11:03] No trajectories to extract...
-#> [19:11:03] Overview of Cerebro object:
+#> [11:56:41] expression_matrix_mode = "auto": 80 cells, so "embedded".
+#> [11:56:41] Initializing Cerebro object...
+#> [11:56:41] Adding expression data (embedded)...
+#> [11:56:41] Collecting available meta data...
+#> [11:56:41] Extracting all meta data columns...
+#> [11:56:41] Extracting dimensional reductions...
+#> [11:56:41] Will export the following dimensional reductions: UMAP
+#> [11:56:41] No trajectories to extract...
+#> [11:56:41] Overview of Cerebro object:
 #> class: Cerebro
 #> exporter package version: 8.6.3
 #> experiment name: PBMC
 #> organism: hg
 #> date of analysis: 
-#> date of export: 2026-12-23
+#> date of export: 2026-12-27
 #> number of cells: 80
 #> number of genes: 230
 #> grouping variables (2): sample, cluster
@@ -228,7 +228,7 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
 #> Immune repertoire:
 #> HLA typing: none
 #> Spatial data:
-#> [19:11:03] Saving Cerebro object to: /tmp/nix-shell-4253-1755027762/Rtmpaci6SC/pbmc_SCE.crb
-#> [19:11:03] Done!
+#> [11:56:41] Saving Cerebro object to: /tmp/nix-shell-4305-2245310905/Rtmp96C9v3/pbmc_SCE.crb
+#> [11:56:41] Done!
 # }
 ```
