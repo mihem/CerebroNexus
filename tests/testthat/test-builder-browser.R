@@ -242,6 +242,10 @@ test_that("builder interaction reflows and preserves accessible state", {
     app$get_js("document.documentElement.lang"),
     "en"
   )
+  ## Shiny's own busy indicators are off.
+  expect_true(app$get_js(
+    "!Object.keys(document.documentElement.dataset).some(key => key.startsWith('shinyBusy'))"
+  ))
 
   builder_with_browser_diagnostics(app, "browser-accessible-load-example", {
     builder_browser_wait_for_example_ready(app)

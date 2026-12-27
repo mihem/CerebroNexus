@@ -213,6 +213,12 @@ ui <- dashboardPage(
       tags$script(HTML(
         "document.documentElement.classList.add('cerebro-starting');"
       )),
+      ## Shiny >= 1.16 shows its own busy indicators by default. They blank
+      ## tables on each update and repeat the Viewer's own loading display.
+      ## Not useBusyIndicators(): Shiny 1.8.1 does not have it.
+      tags$script(HTML(
+        "delete document.documentElement.dataset.shinyBusySpinners; delete document.documentElement.dataset.shinyBusyPulse;"
+      )),
       ## Inline and first: it asks for the page's first view before any other
       ## file is requested (www/first-view.js).
       tags$script(HTML(cerebro_read_file(

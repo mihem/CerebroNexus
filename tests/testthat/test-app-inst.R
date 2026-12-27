@@ -12,6 +12,12 @@ shared_app <- viewer_shared_app("app_inst", inst_dir)
 ## starts a new Shiny session in it rather than booting another app.
 switching_app <- viewer_shared_app("dataset_switching", inst_dir)
 
+test_that("Shiny's own busy indicators are off", {
+  expect_true(shared_app()$get_js(
+    "!Object.keys(document.documentElement.dataset).some(key => key.startsWith('shinyBusy'))"
+  ))
+})
+
 ## shinytest2's wait_for_idle() tracks server reactivity, NOT the async
 ## client-side cell-view renderer (www/cell_views.js). After it returns,
 ## a projection output can still be mid-paint and a renderUI-created input can be
