@@ -1,5 +1,9 @@
 /* Presentation only: shinymanager still owns credential validation and routing. */
 (function () {
+  // The button shows the progress; no busy indicators from Shiny >= 1.16.
+  delete document.documentElement.dataset.shinyBusySpinners;
+  delete document.documentElement.dataset.shinyBusyPulse;
+
   function init() {
     const root = document.getElementById('auth-auth-mod');
     const button = document.getElementById('auth-go_auth');

@@ -545,6 +545,11 @@ ui <- shiny::bootstrapPage(
   lang = "en",
   tags$head(
     builder_stylesheet_tags(),
+    ## No busy indicators from Shiny >= 1.16: they put spinners into empty
+    ## outputs, and the Builder shows its own progress (as in ui_page.R).
+    tags$script(HTML(
+      "delete document.documentElement.dataset.shinyBusySpinners; delete document.documentElement.dataset.shinyBusyPulse;"
+    )),
     tags$script(src = paste0("icons.js", asset_stamp("www/icons.js"))),
     tags$script(
       src = paste0(
