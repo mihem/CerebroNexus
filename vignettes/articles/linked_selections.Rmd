@@ -33,4 +33,4 @@ obj$addParameters("linked_selections", list(
 ))
 ```
 
-Use strings for all values. Allowed modes are `all` and `any`. Allowed operators are `==`, `!=`, `<`, `<=`, `>` and `>=`. Categorical metadata supports the first two. No R code is executed from a rule. The [Slide-tags example](https://github.com/mihem/CerebroNexus/blob/master/data-raw/external/datasets/slide_tags_melanoma.R) shows the complete build path.
+Use strings for all values. Allowed modes are `all` and `any`. Allowed operators are `==`, `!=`, `<`, `<=`, `>` and `>=`. Categorical metadata supports the first two. No R code is executed from a rule. The [Slide-tags example](https://github.com/mihem/CerebroNexus/blob/5e8ad578912e8d3a55f420c5eec7ebe115e3be20/data-raw/external/datasets/slide_tags_melanoma.R) shows the complete build path.
