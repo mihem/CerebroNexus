@@ -896,16 +896,12 @@ test_that("duplicate spatial image names open a usable naming modal", {
   cutting <- match(TRUE, startsWith(texts, "Counting the cells"))
   expect_false(is.na(cutting))
   expect_false(any(grepl("Choose \"Create subset\"", texts[-seq_len(cutting)])))
-  ## This dataset has a trajectory, which a kept region rules out. The step that
-  ## can change it says so, not the Build.
+  ## A Viewer app keeps the full dataset, so adding a region leaves its
+  ## trajectory eligible and the dataset can proceed to Review.
   app$wait_for_idle(timeout = 30000)
-  builder_browser_click_dynamic(app, "#complete_dataset_check")
-  app$wait_for_js(
-    "document.body.textContent.includes('cannot be combined with trajectories')",
-    timeout = 30000
-  )
-  expect_true(app$get_js(
-    "document.getElementById('continue_to_review') === null"
+  builder_browser_check_all_datasets(app)
+  expect_false(app$get_js(
+    "document.body.textContent.includes('cannot be combined with trajectories')"
   ))
   builder_expect_clean_browser_logs(app)
 })

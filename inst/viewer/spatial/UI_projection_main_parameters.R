@@ -18,7 +18,7 @@ spatial_projection_selection_dataset <- reactiveVal(
 ## those inputs. Only the small scene output below rebuilds from it; the plot
 ## type and gene pickers rebuild for a new dataset, never for a scene change.
 spatial_projection_scene <- reactive({
-  req(data_set())
+  current_dataset <- req(data_set())
   req(length(availableSpatial()) > 0)
   dataset <- spatial_projection_dataset()
   previous_dataset <- isolate(spatial_projection_selection_dataset())
@@ -120,10 +120,15 @@ spatial_projection_scene <- reactive({
   ## (all of the data set's sections, whatever the sample). A new data set
   ## starts as its author chose: its first section, or all of them.
   all_sections <- availableSpatial()
+  spatial_records <- if (
+    is.list(current_dataset) || is.environment(current_dataset)
+  ) {
+    current_dataset$spatial
+  }
   section_labels <- vapply(
     all_sections,
     function(section) {
-      label <- data_set()$spatial[[section]][["region_subset_label"]] %||%
+      label <- spatial_records[[section]][["region_subset_label"]] %||%
         section
       samples <- section_samples$values[[section]]
       if (length(samples) == 1L && nzchar(samples[[1L]])) {
