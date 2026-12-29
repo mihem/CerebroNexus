@@ -1,3 +1,14 @@
+# CerebroNexus 8.6.5
+
+- **Spatial subsets in the Viewer.** Builder exports drawn regions as separate
+  sections alongside the original full sections. Subsets show the selected
+  cells and, where available, a background cropped to the drawn region.
+  The section picker includes the sample name for single-sample sections.
+- **Spatial alignment in Builder.** Saved subsets stay selectable when
+  switching sections. The preview fits points and images together inside a
+  fixed frame, with the rotation angle on the bottom edge of the coordinate
+  guide. The coordinate controls use less space and leave more room for sliders.
+
 # CerebroNexus 8.6.4
 
 - **Shiny 1.16: tables no longer go blank while they update.** Shiny 1.16 shows
