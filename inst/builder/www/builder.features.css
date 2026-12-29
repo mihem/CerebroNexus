@@ -214,6 +214,44 @@
   padding: var(--space-1) var(--space-1);
   text-align: center;
 }
+[data-spatial-pane="display"] .spatial-coordinate-settings-body {
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+}
+[data-spatial-pane="display"] .spatial-coordinate-control {
+  grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+[data-spatial-pane="display"] .spatial-coordinate-control .spatial-coordinate-control-head {
+  display: contents;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-number {
+  grid-column: 3;
+  grid-row: 1;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-number .form-control {
+  min-height: 2rem;
+}
+@media (pointer: coarse) {
+  [data-spatial-pane="display"] .spatial-coordinate-control-number .form-control {
+    min-height: 2.75rem;
+  }
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider {
+  grid-column: 2;
+  grid-row: 1;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider .irs {
+  height: 1.85rem;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider :is(.irs-min, .irs-max) {
+  display: none;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider :is(.irs-line, .irs-bar, .irs-handle) {
+  top: 50%;
+  transform: translateY(-50%);
+}
 .spatial-coordinate-control-number input[type="number"]::-webkit-inner-spin-button,
 .spatial-image-position input[type="number"]::-webkit-inner-spin-button {
   height: 1.5rem;
@@ -619,9 +657,9 @@
 
 @media (min-width: 81rem) {
   .spatial-alignment-layout {
-    grid-template-columns: 20.5rem minmax(0, 1fr);
+    grid-template-columns: calc(20.5rem + 10px) minmax(0, 1fr);
     grid-template-areas: "controls preview";
-    column-gap: var(--space-3);
+    column-gap: calc(var(--space-3) - 10px);
     min-height: 0;
     height: 100%;
     align-items: stretch;
@@ -657,6 +695,10 @@
   }
   .spatial-alignment-sidebar-body {
     padding-right: var(--space-2);
+  }
+  .spatial-alignment-sidebar:where([data-active-tab="display"], :not([data-active-tab]))
+    > .spatial-alignment-sidebar-body {
+    padding-right: var(--space-1);
   }
   .spatial-alignment-sidebar::-webkit-scrollbar-track {
     background: var(--c-surface-muted);
@@ -2639,8 +2681,8 @@ details > summary:focus-visible { outline: 2px solid var(--builder-action); outl
 /* ---- Spatial alignment 2-column workspace & inspector controls ------------ */
 .builder-stage-spatial .spatial-alignment-layout {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 16px 6px;
   align-items: start;
 }
 
