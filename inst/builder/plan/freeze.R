@@ -471,7 +471,8 @@ builder_freeze_plan <- function(
   for (index in seq_along(entries)) {
     region_error <- .builder_plan_region_error(
       entries[[index]],
-      manifest = states[[index]]$manifest
+      manifest = states[[index]]$manifest,
+      make_app = make_app
     )
     if (!is.null(region_error)) {
       return(region_error)
@@ -778,7 +779,13 @@ builder_freeze_plan <- function(
         analyses,
         has_marker_genes
       )
-      region_entry <- .builder_plan_region_entry(entry)
+      region_sections <- settings$spatial_region_subset$sections %||% list()
+      keep_full_spatial <- isTRUE(make_app) && length(region_sections) > 0L
+      region_entry <- if (keep_full_spatial) {
+        entry
+      } else {
+        .builder_plan_region_entry(entry)
+      }
       artifact_identity <- .builder_plan_artifact_identity(
         region_entry,
         included_groups[[index]],
@@ -792,6 +799,17 @@ builder_freeze_plan <- function(
         settings$images %||% list()
       )
       spatial_sections <- artifact_identity$spatial_sections %||% character()
+      subset_sections <- if (keep_full_spatial) {
+        sources <- intersect(spatial_sections, names(region_sections))
+        titles <- make.unique(c(spatial_sections, paste0(sources, "_subset_1")))
+        stats::setNames(tail(titles, length(sources)), sources)
+      } else {
+        character()
+      }
+      artifact_identity$spatial_sections <- c(
+        spatial_sections,
+        unname(subset_sections)
+      )
       profile_extras <- entry$profile$extras %||% list()
       has_trekker <- any(vapply(
         profile_extras,
@@ -956,6 +974,9 @@ builder_freeze_plan <- function(
         viewer_bundle_asset_claims = viewer_bundle_asset_claim_sets[[index]],
         private_asset_claims = private_asset_claim_sets[[index]]
       )
+      if (length(subset_sections)) {
+        item$spatial_subset_sections <- subset_sections
+      }
       if (!is.null(settings$recommendations)) {
         item$recommendations <- settings$recommendations
       }
@@ -1259,6 +1280,12 @@ builder_plan_reuse_key <- function(item) {
     return(NULL)
   }
   value <- item
+  if (length(item$spatial_region_subset$sections)) {
+    value$spatial_region_subset$export_labels <- TRUE
+  }
+  if (length(item$spatial_subset_sections)) {
+    value$spatial_region_subset$crop_subset_images <- TRUE
+  }
   drop_fields <- c(
     .builder_plan_reuse_viewer_fields,
     "reused_artifact",
@@ -1402,6 +1429,7 @@ builder_plan_reuse_lookup <- function(cache, key) {
   "sidecars",
   "expression_backend",
   "artifact_identity",
+  "spatial_subset_sections",
   "spatial_coordinate_transforms",
   "trekker_alignment"
 )

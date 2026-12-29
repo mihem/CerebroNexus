@@ -203,7 +203,7 @@ builder_plan_requires_app <- function(entries) {
   }
 
   for (entry in entries) {
-    region_error <- .builder_plan_region_error(entry)
+    region_error <- .builder_plan_region_error(entry, make_app = make_app)
     if (!is.null(region_error)) {
       return(region_error)
     }

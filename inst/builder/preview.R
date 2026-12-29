@@ -648,6 +648,7 @@ builder_spatial_canvas_scene <- function(
     resetToken = reset_token,
     capped = isTRUE(preview$capped),
     regions = .builder_canvas_regions(region_subset, section),
+    regionSections = I(names(region_subset$sections) %||% character()),
     regionSummary = .builder_canvas_region_summary(region_subset, section),
     layout = layout,
     activeRoi = active_roi,

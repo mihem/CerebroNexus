@@ -1947,7 +1947,10 @@ builder_verify_crb <- function(
 ## showed them.
 .builder_build_prepare_region_subset <- function(object, item) {
   region_subset <- item$spatial_region_subset
-  if (!length(region_subset$sections %||% list())) {
+  if (
+    !length(region_subset$sections %||% list()) ||
+      length(item$spatial_subset_sections)
+  ) {
     return(object)
   }
   if (
@@ -2104,6 +2107,15 @@ builder_verify_crb <- function(
     }
   }
   object <- .builder_build_apply_metadata_policy(object, item)
+  region_sections <- names(item$spatial_region_subset$sections)
+  subset_sections <- item$spatial_subset_sections
+  subset_cells <- if (length(subset_sections)) {
+    builder_region_subset_cells(
+      object,
+      item$spatial_region_subset$sections[names(subset_sections)],
+      allow_empty = TRUE
+    )$section_cells
+  }
   exportFromSeurat(
     object = object,
     assay = item$assay,
@@ -2124,17 +2136,54 @@ builder_verify_crb <- function(
     viewer_binary_threshold = .builder_viewer_pack_options$threshold,
     spatial_coordinate_transforms = coordinate_transforms,
     .on_progress = on_progress,
-    .finalize_export = if (length(item$images %||% list())) {
+    .finalize_export = if (length(item$images) || length(region_sections)) {
       function(export) {
-        external <- .builder_apply_external_spatial_appearance(
-          export,
-          item$images
-        )
-        if (!is.null(external$error)) {
-          stop(external$error, call. = FALSE)
+        if (length(subset_sections)) {
+          for (section in names(subset_sections)) {
+            source <- export$spatial[[section]]
+            cells <- subset_cells[[section]]
+            coordinates <- source[["coordinates"]]
+            keep <- rownames(coordinates) %in% cells
+            if (sum(keep) != length(cells)) {
+              stop("Could not match all region cells in section ", section, ".")
+            }
+            subset <- source
+            subset$coordinates <- coordinates[keep, , drop = FALSE]
+            if (!inherits(source$expression, "CerebroSpatialExpressionRef")) {
+              subset$expression <- source$expression[,
+                rownames(subset$coordinates),
+                drop = FALSE
+              ]
+            }
+            subset[c(
+              "boundaries",
+              "molecules",
+              "histology_images",
+              "histology_image",
+              "histology_image_bounds",
+              "histology_alignment"
+            )] <- NULL
+            export$addSpatialData(subset_sections[[section]], subset)
+          }
+        } else {
+          for (section in intersect(region_sections, names(export$spatial))) {
+            export$spatial[[section]]$region_subset_label <- paste0(
+              section,
+              "_subset_1"
+            )
+          }
         }
-        if (identical(item$spatial_image_storage, "embedded")) {
-          .builder_embed_spatial_images(export, item$images)
+        if (length(item$images)) {
+          external <- .builder_apply_external_spatial_appearance(
+            export,
+            item$images
+          )
+          if (!is.null(external$error)) {
+            stop(external$error, call. = FALSE)
+          }
+          if (identical(item$spatial_image_storage, "embedded")) {
+            .builder_embed_spatial_images(export, item$images)
+          }
         }
       }
     },
@@ -2850,16 +2899,35 @@ builder_execute_plan <- function(
       } else {
         list()
       }
+      subset_sections <- item$spatial_subset_sections
+      crop_only <- length(subset_sections) > 0L
+      if (crop_only && methods::is(object, "Seurat")) {
+        sources <- intersect(names(subset_sections), names(item$images))
+        for (section in intersect(
+          sources,
+          names(item$spatial_coordinate_transforms)
+        )) {
+          frame <- builder_region_section_coordinates(object, section)
+          if (!is.null(frame) && nrow(frame)) {
+            pivots[[section]] <- .spx_coordinate_transform_identity(frame)$pivot
+          }
+        }
+      }
       ## Warnings of the Build worker only reach its log; hand them to the
       ## result, which lists them under "Build details".
-      item$images <- withCallingHandlers(
+      cropped_images <- withCallingHandlers(
         builder_region_crop_images(
-          images = item$images,
+          images = if (crop_only) {
+            item$images[intersect(names(subset_sections), names(item$images))]
+          } else {
+            item$images
+          },
           region_subset = item$spatial_region_subset,
           crop_dir = crop_dir,
           coordinate_transforms = item$spatial_coordinate_transforms %||%
             list(),
-          transform_pivots = pivots
+          transform_pivots = pivots,
+          crop_only = crop_only
         ),
         warning = function(warning) {
           result$warnings <<- c(
@@ -2869,6 +2937,12 @@ builder_execute_plan <- function(
           invokeRestart("muffleWarning")
         }
       )
+      if (crop_only) {
+        names(cropped_images) <- unname(subset_sections[names(cropped_images)])
+        item$images <- c(item$images, cropped_images)
+      } else {
+        item$images <- cropped_images
+      }
     }
     export_diagnostics <- NULL
     exported <- tryCatch(

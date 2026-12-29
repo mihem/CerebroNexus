@@ -31,7 +31,8 @@ spatial_projection_scene <- reactive({
 
   spatial_names <- availableSpatial()
   metadata <- viewerProjectionFirstFrameMetadata()
-  sample_fields <- spatial_section_samples()$fields
+  section_samples <- spatial_section_samples()
+  sample_fields <- section_samples$fields
   metadata_cols <- setdiff(
     metadata_cols,
     unique(c(sample_fields, spatial_sample_fields))
@@ -119,6 +120,19 @@ spatial_projection_scene <- reactive({
   ## (all of the data set's sections, whatever the sample). A new data set
   ## starts as its author chose: its first section, or all of them.
   all_sections <- availableSpatial()
+  section_labels <- vapply(
+    all_sections,
+    function(section) {
+      label <- data_set()$spatial[[section]][["region_subset_label"]] %||%
+        section
+      samples <- section_samples$values[[section]]
+      if (length(samples) == 1L && nzchar(samples[[1L]])) {
+        label <- paste0(label, " (", samples[[1L]], ")")
+      }
+      label
+    },
+    character(1)
+  )
   sections_default <- if (
     identical(spatial_projection_default_layout(), "grid")
   ) {
@@ -142,7 +156,7 @@ spatial_projection_scene <- reactive({
     sample_values = sample_values,
     selected_sample = selected_sample,
     spatial_choices = spatial_choices,
-    grid_choices = stats::setNames(all_sections, all_sections),
+    grid_choices = stats::setNames(all_sections, section_labels),
     sections_default = sections_default,
     ## Without a projection list the grid simply offers no embedding.
     grid_projections = if (length(all_sections) > 1L) {
@@ -209,7 +223,7 @@ output[["spatial_projection_scene_UI"]] <- renderUI({
   sections <- selectizeInput(
     "spatial_projection_sections",
     label = "Sections",
-    choices = stats::setNames(ordered, ordered),
+    choices = scene$grid_choices[match(ordered, scene$grid_choices)],
     selected = selected,
     multiple = TRUE,
     options = list(

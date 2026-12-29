@@ -247,9 +247,16 @@ builder_review_snapshot <- function(
   )
 }
 
-.builder_review_item_from_entry <- function(entry, state, index, total) {
-  ## Review shows what will be built: with a kept region, the cells inside it.
-  entry <- .builder_plan_region_entry(entry)
+.builder_review_item_from_entry <- function(
+  entry,
+  state,
+  index,
+  total,
+  make_app = FALSE
+) {
+  if (!isTRUE(make_app)) {
+    entry <- .builder_plan_region_entry(entry)
+  }
   saved <- if (identical(entry$load_state %||% "loaded", "artifact_ready")) {
     entry$project_artifact$plan_item %||% list()
   } else {
@@ -450,7 +457,13 @@ builder_review_snapshot_from_entries <- function(
   revision <- paste(revisions, collapse = ".")
   items <- Map(
     function(entry, state, index) {
-      .builder_review_item_from_entry(entry, state, index, length(entries))
+      .builder_review_item_from_entry(
+        entry,
+        state,
+        index,
+        length(entries),
+        make_app
+      )
     },
     entries,
     states,

@@ -48,6 +48,7 @@
     regionView: null,
     subsetPreview: false,
     subsetSection: null,
+    pendingSubsetSection: null,
     region: {
       drawing: false,
       current: [],
@@ -209,7 +210,13 @@
       state.subsetPreview = false;
       state.subsetSection = null;
     }
-    syncSubsetSectionOption(message, regionsAdded);
+    var pending = state.pendingSubsetSection;
+    var pendingSubset = pending && pending.dataset === message.dataset &&
+      pending.section === message.section;
+    if (pending && !sameSection) {
+      state.pendingSubsetSection = null;
+    }
+    syncSubsetSectionOption(message, regionsAdded || pendingSubset);
     if (viewChanged) {
       // A drag on the previous view must not publish its viewports later.
       state.pendingViewportPayload = null;
@@ -458,31 +465,25 @@
     return {xmin: cx - width / 2, xmax: cx + width / 2,
       ymin: cy - height / 2, ymax: cy + height / 2};
   }
-  // The world rectangle the preview camera shows. The Viewer's own first view
-  // (the "View area", persistedView) follows the rotation of the points, but
-  // the camera must not: the image is fixed in the plane, so a camera that
-  // refits to each rotation zooms and shifts it while only the points were
-  // asked to turn. The camera therefore shows the frame at any rotation, a
-  // square as wide as its diagonal, which is the same for every angle.
-  function cameraView(bounds, width, height, scale) {
-    scale = finite(scale, 1);
-    if (scale <= 0) scale = 1;
-    var cx = (bounds.xmin + bounds.xmax) / 2;
-    var cy = (bounds.ymin + bounds.ymax) / 2;
-    var half = Math.max(
-      Math.hypot(bounds.xmax - bounds.xmin, bounds.ymax - bounds.ymin) *
-        scale / 2,
-      0.5
-    );
-    return viewportLayout(
-      {xmin: cx - half, xmax: cx + half, ymin: cy - half, ymax: cy + half},
-      0,
-      width,
-      height,
-      VIEWER_POINT_PADDING,
-      0,
-      1
-    ).imageFitView;
+  function previewLayout(bounds, width, height) {
+    var pad = VIEWER_FRAME_PADDING;
+    var layout = viewportLayout(bounds, 0, width, height, pad + 8, 0, 1);
+    layout.frame = {left: pad, top: pad, right: width - pad, bottom: height - pad};
+    return layout;
+  }
+  function previewBounds(key, calculate) {
+    var cached = state.previewBounds;
+    if (!cached || cached.viewKey !== state.viewKey) {
+      cached = state.previewBounds = {viewKey: state.viewKey, areas: new Map()};
+    }
+    if ((state.region.drawing || state.region.current.length || state.region.polygons.length ||
+         (state.dragging && state.activeTransform === "image")) &&
+        cached.areas.has(key)) {
+      return cached.areas.get(key);
+    }
+    var bounds = calculate();
+    cached.areas.set(key, bounds);
+    return bounds;
   }
   function viewportLayout(bounds, degrees, width, height, pad, imagePad, scale) {
     var view = viewport(bounds, degrees, scale);
@@ -559,13 +560,14 @@
     state.pendingViewportPayload = null;
     sendViewportPayload(payload);
   }
-  function drawViewerFrame(ctx, view, screen) {
-    var topLeft = screen({x: view.xmin, y: view.ymax});
-    var bottomRight = screen({x: view.xmax, y: view.ymin});
-    var left = Math.min(topLeft.x, bottomRight.x);
-    var top = Math.min(topLeft.y, bottomRight.y);
-    var width = Math.abs(bottomRight.x - topLeft.x);
-    var height = Math.abs(bottomRight.y - topLeft.y);
+  function clipView(ctx, frame) {
+    ctx.beginPath();
+    ctx.rect(frame.left, frame.top, frame.right - frame.left, frame.bottom - frame.top);
+    ctx.clip();
+  }
+  function drawViewerFrame(ctx, frame) {
+    var left = frame.left, top = frame.top;
+    var width = frame.right - left, height = frame.bottom - top;
     if (width < 2 || height < 2) return;
     ctx.save();
     ctx.strokeStyle = "#246f87";
@@ -652,7 +654,6 @@
         subSel.value = wantVal;
       }
     }
-    var pad = inSubset ? 18 : VIEWER_FRAME_PADDING;
     var angle = finite(state.controls && state.controls.coordinateRotation, 0);
     var pointScale = coordinateScale(state.controls);
     var radians = angle * Math.PI / 180;
@@ -663,13 +664,11 @@
       sin: Math.sin(radians),
       pointScale: pointScale,
     };
-    // The subset preview frames the shapes where they are drawn, which is
-    // turned and scaled with the points.
-    var activeBounds = inSubset ? regionBounds(saved.map(function (polygon) {
-      return polygon.map(function (vertex) {
-        return regionToWorld(vertex, regionView);
-      });
-    }), scene.bounds) : scene.bounds;
+    var activeBounds = previewBounds(inSubset ? "subset" : "section", function () {
+      return visibleBounds(scene.points, null, regionView,
+        inSubset ? saved : null, scene.image ? [scene.image] : [],
+        function () { return state.controls || {}; });
+    });
     var persistedLayout = viewportLayout(
       scene.bounds,
       angle,
@@ -680,25 +679,17 @@
       pointScale
     );
     var persistedView = persistedLayout.imageFitView;
-    // The View area rotates with the points. The camera stays fixed.
+    // Export fits the transformed points independently of the preview frame.
     var publishedLayout = viewportLayout(
       persistedView,
       0,
       cssWidth,
       cssHeight,
-      pad,
+      inSubset ? 18 : VIEWER_FRAME_PADDING,
       IMAGE_EDGE_PADDING,
       1
     );
-    var layout = viewportLayout(
-      cameraView(activeBounds, viewportWidth, viewportHeight, inSubset ? 1 : pointScale),
-      0,
-      cssWidth,
-      cssHeight,
-      inSubset ? 8 : pad,
-      inSubset ? 0 : IMAGE_EDGE_PADDING,
-      1
-    );
+    var layout = previewLayout(activeBounds, cssWidth, cssHeight);
     var scale = layout.scale, screen = layout.screen;
     regionView.layout = layout;
     state.regionView = regionView;
@@ -713,7 +704,9 @@
     viewports[viewportKey] = persistedView;
     imageFitViewports[viewportKey] = publishedLayout.imageFitView;
     publishViewports(scene, viewports, imageFitViewports);
-    drawGrid(ctx, cssWidth, cssHeight, pad);
+    drawGrid(ctx, cssWidth, cssHeight, VIEWER_FRAME_PADDING);
+    ctx.save();
+    clipView(ctx, layout.frame);
     var imageGeometry = null;
     if (inSubset) {
       ctx.save();
@@ -729,13 +722,10 @@
       drawImageFrame(ctx, imageGeometry, state.activeTransform === "image");
     }
     if (!inSubset) {
-      drawFrame(ctx, scene.bounds, screen, 0, "#9a958d", [4, 4], 1, 1);
-      drawFrame(ctx, scene.bounds, screen, angle, "#5f5a54", [], 1.5, pointScale);
-      drawViewerFrame(ctx, persistedView, screen);
-      if (state.activeTransform === "points") {
-        drawReference(ctx, scene.bounds, screen, angle, "Points", pointScale);
-      }
+      drawCoordinateGuides(ctx, scene.bounds, screen, angle, pointScale);
     }
+    ctx.restore();
+    drawViewerFrame(ctx, layout.frame);
     updateSummary(node, scene, ".");
     updateRegionPanel();
   }
@@ -750,6 +740,83 @@
       x: v.cx + v.pointScale * (x * v.cos - y * v.sin),
       y: v.cy + v.pointScale * (x * v.sin + y * v.cos),
     };
+  }
+  function visibleBounds(points, indices, view, regions, images, controlsFor) {
+    var bounds = {xmin: Infinity, xmax: -Infinity, ymin: Infinity, ymax: -Infinity};
+    function include(point) {
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+      bounds.xmin = Math.min(bounds.xmin, point.x);
+      bounds.xmax = Math.max(bounds.xmax, point.x);
+      bounds.ymin = Math.min(bounds.ymin, point.y);
+      bounds.ymax = Math.max(bounds.ymax, point.y);
+    }
+    function includePoint(index) {
+      var x = points.x[index], y = points.y[index];
+      if (!regions || pointInPolygons(x, y, regions)) {
+        include(regionToWorld({x: x, y: y}, view));
+      }
+    }
+    if (indices) indices.forEach(includePoint);
+    else for (var i = 0; i < points.x.length; i += 1) includePoint(i);
+    images.forEach(function (image) {
+      if (!image.baseBounds) return;
+      var box = image.baseBounds, controls = controlsFor(image);
+      if (finite(controls.image_opacity, .8) <= 0) return;
+      var cx = (box.xmin + box.xmax) / 2 + finite(controls.dx, 0);
+      var cy = (box.ymin + box.ymax) / 2 + finite(controls.dy, 0);
+      var scale = finite(controls.scale, 1);
+      if (scale <= 0) scale = NONPOSITIVE_SCALE_FALLBACK;
+      var halfWidth = (box.xmax - box.xmin) * scale / 2;
+      var halfHeight = (box.ymax - box.ymin) * scale / 2;
+      var angle = finite(controls.rotation, 0) * Math.PI / 180;
+      var cos = Math.cos(angle), sin = Math.sin(angle);
+      function includePixel(p) {
+        include({x: cx + p.x * cos - p.y * sin, y: cy + p.x * sin + p.y * cos});
+      }
+      if (!regions) {
+        [-halfWidth, halfWidth].forEach(function (x) {
+          [-halfHeight, halfHeight].forEach(function (y) { includePixel({x: x, y: y}); });
+        });
+        return;
+      }
+      regions.forEach(function (region) {
+        var polygon = region.map(function (vertex) {
+          var world = regionToWorld(vertex, view);
+          var x = world.x - cx, y = world.y - cy;
+          return {x: x * cos + y * sin, y: -x * sin + y * cos};
+        });
+        clipPolygon(polygon, halfWidth, halfHeight).forEach(includePixel);
+      });
+    });
+    if (!Number.isFinite(bounds.xmin)) {
+      if (regions) regions.forEach(function (region) {
+        region.forEach(function (point) { include(regionToWorld(point, view)); });
+      });
+      else include({x: view.cx, y: view.cy});
+    }
+    return bounds;
+  }
+  function clipPolygon(polygon, halfWidth, halfHeight) {
+    [["x", -halfWidth, -1], ["x", halfWidth, 1],
+      ["y", -halfHeight, -1], ["y", halfHeight, 1]].forEach(function (edge) {
+      var previous = polygon[polygon.length - 1], output = [];
+      var axis = edge[0], limit = edge[1], sign = edge[2];
+      polygon.forEach(function (point) {
+        var inside = sign * (point[axis] - limit) <= 0;
+        var previousInside = sign * (previous[axis] - limit) <= 0;
+        if (inside !== previousInside) {
+          var fraction = (limit - previous[axis]) / (point[axis] - previous[axis]);
+          output.push({
+            x: previous.x + (point.x - previous.x) * fraction,
+            y: previous.y + (point.y - previous.y) * fraction
+          });
+        }
+        if (inside) output.push(point);
+        previous = point;
+      });
+      polygon = output;
+    });
+    return polygon;
   }
   function regionToScreen(point) {
     var v = state.regionView;
@@ -1175,47 +1242,48 @@
         IMAGE_EDGE_PADDING,
         1
       );
-      var local = viewportLayout(
-        cameraView(bounds, legacyPanelWidth, legacyPlotHeight, pointScale),
-        0,
-        panelWidth,
-        panelHeight,
-        VIEWER_FRAME_PADDING,
-        IMAGE_EDGE_PADDING,
-        1
-      );
+      var roiImages = (scene.roiImages || {})[group] || [];
+      function imageControlsFor(image) {
+        return active && image.active ? Object.assign({}, image.controls, controls) : image.controls || {};
+      }
+      var roiView = {
+        cx: (bounds.xmin + bounds.xmax) / 2,
+        cy: (bounds.ymin + bounds.ymax) / 2,
+        cos: Math.cos(angle * Math.PI / 180),
+        sin: Math.sin(angle * Math.PI / 180),
+        pointScale: pointScale
+      };
+      var activeBounds = previewBounds("roi:" + group, function () {
+        return visibleBounds(p, indices, roiView, null, roiImages, imageControlsFor);
+      });
+      var local = previewLayout(activeBounds, panelWidth, panelHeight);
       viewports[group] = persistedView;
       imageFitViewports[group] = published.imageFitView;
       var screen = function (point) {
         var at = local.screen(point);
         return {x: left + at.x, y: top + at.y};
       };
+      var frame = {
+        left: left + local.frame.left, top: top + local.frame.top,
+        right: left + local.frame.right, bottom: top + local.frame.bottom
+      };
       ctx.fillStyle = "#fafbfa";
       ctx.fillRect(left, top, panelWidth, panelHeight);
-      var roiImages = (scene.roiImages || {})[group] || [];
+      ctx.save();
+      clipView(ctx, frame);
       var activeImageGeometry = null;
       roiImages.forEach(function (roiImage) {
-        var imageControls = Object.assign({}, roiImage.controls || {});
-        if (active && roiImage.active) {
-          imageControls = Object.assign(imageControls, controls);
-        }
-        var geometry = drawImage(ctx, scene, screen, roiImage, imageControls);
+        var geometry = drawImage(ctx, scene, screen, roiImage, imageControlsFor(roiImage));
         if (active && roiImage.active) activeImageGeometry = geometry;
       });
       ctx.globalAlpha = finite(roiControls.point_opacity, .85);
       var radius = Math.max(1, finite(roiControls.point_size, 4) / 2);
-      var cx = (bounds.xmin + bounds.xmax) / 2;
-      var cy = (bounds.ymin + bounds.ymax) / 2;
-      var radians = angle * Math.PI / 180;
-      var cosine = Math.cos(radians), sine = Math.sin(radians);
       // One fill per point: measured faster than one path per colour for the
       // at most 5,000 points of a panel, and overlapping points keep their
       // individual opacity.
       indices.forEach(function (index) {
         if (!pointIncluded(index, controls)) return;
-        var x = p.x[index] - cx, y = p.y[index] - cy;
-        var at = screen({x: cx + pointScale * (x * cosine - y * sine),
-          y: cy + pointScale * (x * sine + y * cosine)});
+        var at = screen(regionToWorld({x: p.x[index], y: p.y[index]}, roiView));
         state.screenPoints[index] = at;
         state.visiblePointCount += 1;
         ctx.beginPath();
@@ -1224,21 +1292,14 @@
         ctx.fill();
       });
       ctx.globalAlpha = 1;
-      if (active) {
-        if (activeImageGeometry) {
-          drawImageFrame(
-            ctx,
-            activeImageGeometry,
-            state.activeTransform === "image"
-          );
-        }
-        drawFrame(ctx, bounds, screen, 0, "#9a958d", [4, 4], 1, 1);
-        drawFrame(ctx, bounds, screen, angle, "#5f5a54", [], 1.5, pointScale);
-        if (state.activeTransform === "points") {
-          drawReference(ctx, bounds, screen, angle, "Points", pointScale);
-        }
+      if (activeImageGeometry) {
+        drawImageFrame(ctx, activeImageGeometry, state.activeTransform === "image");
       }
-      drawViewerFrame(ctx, persistedView, screen);
+      if (active) {
+        drawCoordinateGuides(ctx, bounds, screen, angle, pointScale);
+      }
+      ctx.restore();
+      drawViewerFrame(ctx, frame);
       ctx.strokeStyle = active ? "#d45500" : "#9a958d";
       ctx.lineWidth = active ? 3 : 1;
       ctx.strokeRect(left, top, panelWidth, panelHeight);
@@ -1341,23 +1402,6 @@
       degrees: finite(c.rotation, 0),
     };
   }
-  function regionBounds(regions, fallback) {
-    var xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
-    (regions || []).forEach(function (poly) {
-      (poly || []).forEach(function (pt) {
-        var x = Number(pt.x), y = Number(pt.y);
-        if (Number.isFinite(x) && Number.isFinite(y)) {
-          if (x < xmin) xmin = x;
-          if (x > xmax) xmax = x;
-          if (y < ymin) ymin = y;
-          if (y > ymax) ymax = y;
-        }
-      });
-    });
-    if (!Number.isFinite(xmin) || xmax <= xmin || ymax <= ymin) return fallback;
-    var dx = (xmax - xmin) * 0.08, dy = (ymax - ymin) * 0.08;
-    return {xmin: xmin - dx, xmax: xmax + dx, ymin: ymin - dy, ymax: ymax + dy};
-  }
   function pointInPolygon(x, y, poly) {
     if (!Array.isArray(poly) || poly.length < 3) return false;
     var inside = false;
@@ -1398,12 +1442,19 @@
       if (!sel || sel.tagName !== "SELECT" || !/active_section$/.test(sel.id || "")) return;
       var val = String(sel.value || "");
       if (val.indexOf("__subset__:") === 0) {
+        var section = val.slice("__subset__:".length);
+        if (state.scene && section !== state.scene.section) {
+          state.pendingSubsetSection = {dataset: state.scene.dataset, section: section};
+          sel.value = section;
+          return;
+        }
         event.stopImmediatePropagation();
         state.subsetPreview = true;
-        state.subsetSection = val.slice("__subset__:".length);
+        state.subsetSection = section;
         schedule();
         if (state.scene) syncSubsetSectionOption(state.scene, false);
       } else {
+        state.pendingSubsetSection = null;
         state.subsetPreview = false;
         state.subsetSection = null;
         schedule();
@@ -1426,12 +1477,35 @@
     if (typeof document.querySelector !== "function") return;
     var sel = document.querySelector('select[id$="active_section"]');
     if (!sel || !scene || !scene.section) return;
+    if (window.MutationObserver && !sel.dataset.builderSubsetOptions) {
+      sel.dataset.builderSubsetOptions = "true";
+      new window.MutationObserver(function () {
+        if (sel.isConnected && state.scene) syncSubsetSectionOption(state.scene, false);
+      }).observe(sel, {childList: true});
+    }
     var sec = String(scene.section);
     var subVal = "__subset__:" + sec;
-    var existing = sel.querySelector('option[data-builder-subset="true"]');
     var hasRegions = Array.isArray(scene.regions) && scene.regions.length > 0;
+    var sections = scene.regionSections || (hasRegions ? [sec] : []);
+    var nativeSections = Array.from(sel.options).filter(function (option) {
+      return option.getAttribute("data-builder-subset") !== "true";
+    });
+    var available = nativeSections.map(function (option) { return option.value; });
+    Array.from(sel.querySelectorAll('option[data-builder-subset="true"]')).forEach(function (option) {
+      var source = option.value.slice("__subset__:".length);
+      if (!sections.includes(source) || !available.includes(source)) option.remove();
+    });
+    function ensureSubsetOption(source) {
+      var value = "__subset__:" + source;
+      if (Array.from(sel.options).some(function (option) { return option.value === value; })) return;
+      var option = document.createElement("option");
+      option.value = value;
+      option.textContent = source + "_subset_1";
+      option.setAttribute("data-builder-subset", "true");
+      sel.appendChild(option);
+    }
+    sections.filter(function (source) { return available.includes(source); }).forEach(ensureSubsetOption);
     if (!hasRegions) {
-      if (existing) existing.remove();
       if (state.subsetPreview && state.subsetSection === sec) {
         state.subsetPreview = false;
         state.subsetSection = null;
@@ -1446,15 +1520,7 @@
       return;
     }
     var ensureOption = function (selectIt) {
-      var curOpt = sel.querySelector('option[data-builder-subset="true"]');
-      if (!curOpt || curOpt.value !== subVal) {
-        if (curOpt) curOpt.remove();
-        curOpt = document.createElement("option");
-        curOpt.value = subVal;
-        curOpt.textContent = sec + "_subset_1";
-        curOpt.setAttribute("data-builder-subset", "true");
-        sel.appendChild(curOpt);
-      }
+      ensureSubsetOption(sec);
       if (selectIt) {
         sel.value = subVal;
         state.subsetPreview = true;
@@ -1532,22 +1598,30 @@
       {x: bounds.xmax, y: bounds.ymax}, {x: bounds.xmin, y: bounds.ymax}]
       .map(function (p) { return rotated(p, bounds, degrees, scale); });
   }
-  function path(ctx, points, screen) {
-    points.forEach(function (p, i) { p = screen(p); if (i) ctx.lineTo(p.x, p.y);
-      else ctx.moveTo(p.x, p.y); });
-    var first = screen(points[0]); ctx.lineTo(first.x, first.y);
+  function drawCoordinateGuides(ctx, bounds, screen, degrees, scale) {
+    var reference = corners(bounds, degrees, scale).map(screen);
+    ctx.save();
+    ctx.strokeStyle = "#9a958d";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(reference[1].x, reference[1].y);
+    [reference[2], reference[3], reference[0]].forEach(function (point) {
+      ctx.lineTo(point.x, point.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // The first two corners are the same local bottom edge at every angle.
+    drawAngleReference(ctx, reference.slice(0, 2), degrees, "Points", "#246f87");
   }
-  function drawFrame(ctx, bounds, screen, degrees, color, dash, width, scale) {
-    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
-    ctx.beginPath(); path(ctx, corners(bounds, degrees, scale), screen); ctx.stroke(); ctx.restore();
-  }
-  function drawAngleReference(ctx, edge, degrees, label) {
+  function drawAngleReference(ctx, edge, degrees, label, color = "#167c78") {
     var centerX = (edge[0].x + edge[1].x) / 2;
     var centerY = (edge[0].y + edge[1].y) / 2 - 11;
     var text = label + " " + finite(degrees, 0).toFixed(1) + "°";
     ctx.save();
-    ctx.strokeStyle = "#167c78";
-    ctx.fillStyle = "#167c78";
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(edge[0].x, edge[0].y);
@@ -1570,10 +1644,6 @@
     ctx.fillStyle = "#3f4542";
     ctx.fillText(text, centerX, centerY);
     ctx.restore();
-  }
-  function drawReference(ctx, bounds, screen, degrees, label, scale) {
-    var edge = corners(bounds, degrees, scale).slice(0, 2).map(screen);
-    drawAngleReference(ctx, edge, degrees, label);
   }
   function drawImageFrame(ctx, geometry, active) {
     var angle = -geometry.degrees * Math.PI / 180;
@@ -1829,6 +1899,7 @@
     if (!state.dragging && !state.interacting) return;
     state.dragging = false;
     state.interacting = false;
+    schedule();
     if (state.syntheticFinishTimer) {
       window.clearTimeout(state.syntheticFinishTimer);
       state.syntheticFinishTimer = 0;

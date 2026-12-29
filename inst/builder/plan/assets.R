@@ -295,7 +295,11 @@
 ## A region subset must belong to the snapshot the build will open, and it
 ## cannot yet carry trajectories or immune repertoire tables (their per-cell
 ## values are not cut).
-.builder_plan_region_error <- function(entry, manifest = NULL) {
+.builder_plan_region_error <- function(
+  entry,
+  manifest = NULL,
+  make_app = FALSE
+) {
   region_subset <- entry$settings$spatial_region_subset
   if (!length(region_subset$sections %||% list())) {
     return(NULL)
@@ -315,6 +319,15 @@
         "” was drawn on a different copy of the data. Draw it again."
       ),
       "stale_region_subset"
+    ))
+  }
+  if (isTRUE(make_app)) {
+    return(NULL)
+  }
+  if (identical(as.double(region_subset$resolved$kept), 0)) {
+    return(builder_plan_error(
+      "The drawn regions leave no common cells for a cropped CRB.",
+      "empty_region_subset"
     ))
   }
   if (length(unlist(entry$settings$included_trajectories, use.names = FALSE))) {

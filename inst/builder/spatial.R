@@ -925,7 +925,6 @@ builder_region_subset_normalize <- function(value) {
       !grepl("^[[:xdigit:]]{32}$", source_md5) ||
       !scalar_count(resolved$kept) ||
       !scalar_count(resolved$total) ||
-      resolved$kept < 1 ||
       resolved$kept > resolved$total ||
       !identical(as.numeric(cells$count), as.numeric(resolved$kept))
   ) {
@@ -979,11 +978,13 @@ builder_region_subset_normalize <- function(value) {
 
 #' The cells that remain after cutting every section that has regions.
 #'
-#' @return `list(kept, total, sections)`; `kept` keeps the object's cell order.
-builder_region_subset_cells <- function(object, sections) {
+#' @return The combined crop in object cell order, per-section counts,
+#' and the independently selected cell barcodes of each section.
+builder_region_subset_cells <- function(object, sections, allow_empty = FALSE) {
   cells <- SeuratObject::Cells(object)
   dropped <- character()
   counts <- list()
+  section_cells <- list()
   for (section in names(sections)) {
     polygons <- builder_region_polygons_normalize(
       sections[[section]]$polygons,
@@ -1017,19 +1018,21 @@ builder_region_subset_cells <- function(object, sections) {
       )
     }
     dropped <- c(dropped, frame$cell_barcode[!inside])
+    section_cells[[section]] <- frame$cell_barcode[inside]
     counts[[section]] <- list(
       kept = as.integer(sum(inside)),
       total = as.integer(length(inside))
     )
   }
   kept <- cells[!cells %in% dropped]
-  if (!length(kept)) {
+  if (!length(kept) && !allow_empty) {
     stop("The drawn regions leave no cells to keep.", call. = FALSE)
   }
   list(
     kept = kept,
     total = length(cells),
-    sections = counts
+    sections = counts,
+    section_cells = section_cells
   )
 }
 
@@ -1038,7 +1041,7 @@ builder_region_subset_cells <- function(object, sections) {
 #' Returns what the plan needs without the cell names: the identity of the
 #' remaining cells, the counts, and the group levels still present.
 builder_region_subset_resolve <- function(object, sections, levels = list()) {
-  cut <- builder_region_subset_cells(object, sections)
+  cut <- builder_region_subset_cells(object, sections, allow_empty = TRUE)
   metadata <- object@meta.data
   present <- lapply(names(levels %||% list()), function(group) {
     full <- as.character(levels[[group]])
@@ -1141,19 +1144,21 @@ builder_region_subset_apply <- function(
 
 #' Crop aligned spatial background images to the drawn region polygons during
 #' Build. Returns an updated image collection (falling back to the original
-#' record if an image cannot be decoded or is rotated).
+#' record if an image cannot be decoded or is rotated). With `crop_only`,
+#' return only newly cropped images, including crops from rotated images.
 builder_region_crop_images <- function(
   images,
   region_subset,
   crop_dir,
   coordinate_transforms = list(),
-  transform_pivots = list()
+  transform_pivots = list(),
+  crop_only = FALSE
 ) {
   if (
     !length(images %||% list()) ||
       !length(region_subset$sections %||% list())
   ) {
-    return(images)
+    return(if (crop_only) list() else images)
   }
   collection <- builder_image_collection_normalize(images)
   target_sections <- intersect(
@@ -1161,19 +1166,24 @@ builder_region_crop_images <- function(
     names(region_subset$sections)
   )
   if (!length(target_sections)) {
-    return(images)
+    return(if (crop_only) list() else images)
   }
   if (!requireNamespace("png", quietly = TRUE)) {
     warning(
-      "Keeping the full images: cutting them needs the 'png' package.",
+      if (crop_only) {
+        "Subset images need the 'png' package."
+      } else {
+        "Keeping the full images: cutting them needs the 'png' package."
+      },
       call. = FALSE
     )
-    return(images)
+    return(if (crop_only) list() else images)
   }
   ## An image that is not cut still shows the tissue outside the region, so
   ## say which one and why.
   keep_full <- function(what, section, label) {
-    warning("Keeping the full ", what, ": ", section, "/", label, call. = FALSE)
+    prefix <- if (crop_only) "Cannot add a cropped " else "Keeping the full "
+    warning(prefix, what, ": ", section, "/", label, call. = FALSE)
   }
   dir.create(crop_dir, recursive = TRUE, mode = "0700", showWarnings = FALSE)
   transform_polygons <- function(polygons, section) {
@@ -1241,6 +1251,7 @@ builder_region_crop_images <- function(
     }
   }
   idx <- 0L
+  crops <- list()
   for (section in target_sections) {
     raw_polygons <- region_subset$sections[[section]]$polygons
     if (!length(raw_polygons %||% list())) {
@@ -1252,10 +1263,6 @@ builder_region_crop_images <- function(
     if (!length(px_all) || !length(py_all)) {
       next
     }
-    poly_xmin <- min(px_all)
-    poly_xmax <- max(px_all)
-    poly_ymin <- min(py_all)
-    poly_ymax <- max(py_all)
     sec_images <- collection[[section]]
     for (label in names(sec_images)) {
       record <- sec_images[[label]]
@@ -1271,7 +1278,7 @@ builder_region_crop_images <- function(
       if (!is.finite(rot)) {
         rot <- 0
       }
-      if (abs(rot) > 1e-6) {
+      if (!crop_only && abs(rot) > 1e-6) {
         keep_full("rotated image", section, label)
         next
       }
@@ -1295,6 +1302,17 @@ builder_region_crop_images <- function(
       }
       cx <- (as.numeric(b$xmin) + as.numeric(b$xmax)) / 2 + dx
       cy <- (as.numeric(b$ymin) + as.numeric(b$ymax)) / 2 + dy
+      angle <- rot * pi / 180
+      co <- cos(angle)
+      si <- sin(angle)
+      ## Undo the image rotation to crop in the original pixel grid.
+      image_polygons <- lapply(world_polygons, function(poly) {
+        x <- poly$x - cx
+        y <- poly$y - cy
+        list(x = cx + x * co + y * si, y = cy - x * si + y * co)
+      })
+      poly_x <- unlist(lapply(image_polygons, `[[`, "x"), use.names = FALSE)
+      poly_y <- unlist(lapply(image_polygons, `[[`, "y"), use.names = FALSE)
       ixmin <- cx - bw * sc / 2
       ixmax <- cx + bw * sc / 2
       iymin <- cy - bh * sc / 2
@@ -1306,10 +1324,10 @@ builder_region_crop_images <- function(
       }
       H <- dim(rgba)[[1L]]
       W <- dim(rgba)[[2L]]
-      u1 <- (poly_xmin - ixmin) / (ixmax - ixmin)
-      u2 <- (poly_xmax - ixmin) / (ixmax - ixmin)
-      v1 <- (iymax - poly_ymax) / (iymax - iymin)
-      v2 <- (iymax - poly_ymin) / (iymax - iymin)
+      u1 <- (min(poly_x) - ixmin) / (ixmax - ixmin)
+      u2 <- (max(poly_x) - ixmin) / (ixmax - ixmin)
+      v1 <- (iymax - max(poly_y)) / (iymax - iymin)
+      v2 <- (iymax - min(poly_y)) / (iymax - iymin)
       c1 <- max(1L, as.integer(floor(u1 * W)) + 1L)
       c2 <- min(W, as.integer(ceiling(u2 * W)))
       r1 <- max(1L, as.integer(floor(v1 * H)) + 1L)
@@ -1323,15 +1341,19 @@ builder_region_crop_images <- function(
       cropped <- rgba[rows, cols, , drop = FALSE]
       ch <- dim(cropped)[[1L]]
       cw <- dim(cropped)[[2L]]
-      if (as.numeric(ch) * as.numeric(cw) <= 4000000) {
+      if (crop_only || as.numeric(ch) * as.numeric(cw) <= 4000000) {
         col_x <- ixmin + ((c1:c2) - 0.5) / W * (ixmax - ixmin)
         row_y <- iymax - ((r1:r2) - 0.5) / H * (iymax - iymin)
-        gx <- rep(col_x, each = ch)
-        gy <- rep(row_y, times = cw)
-        inside <- builder_region_points_inside(gx, gy, world_polygons)
-        alpha <- cropped[,, 4L]
-        alpha[!inside] <- 0
-        cropped[,, 4L] <- alpha
+        row_step <- max(1L, as.integer(1000000 / cw))
+        for (start in seq.int(1L, ch, by = row_step)) {
+          block <- seq.int(start, min(ch, start + row_step - 1L))
+          gx <- rep(col_x, each = length(block))
+          gy <- rep(row_y[block], times = cw)
+          inside <- builder_region_points_inside(gx, gy, image_polygons)
+          alpha <- cropped[block, , 4L]
+          alpha[!inside] <- 0
+          cropped[block, , 4L] <- alpha
+        }
       }
       idx <- idx + 1L
       out_path <- file.path(crop_dir, sprintf("region-crop-%03d.png", idx))
@@ -1350,6 +1372,12 @@ builder_region_crop_images <- function(
       new_xmax <- ixmin + c2 / W * (ixmax - ixmin)
       new_ymax <- iymax - (r1 - 1) / H * (iymax - iymin)
       new_ymin <- iymax - r2 / H * (iymax - iymin)
+      ## The crop rotates about its own center, which must be moved to where
+      ## those pixels appeared in the source image.
+      off_x <- (new_xmin + new_xmax) / 2 - cx
+      off_y <- (new_ymin + new_ymax) / 2 - cy
+      shift_x <- off_x * co - off_y * si - off_x
+      shift_y <- off_x * si + off_y * co - off_y
       record$flip_x <- record$flip_y <- FALSE
       record$source_path <- out_path
       record$source_content_md5 <- tolower(unname(as.character(
@@ -1375,18 +1403,19 @@ builder_region_crop_images <- function(
         record$source$mime <- "image/png"
       }
       record$base_bounds <- list(
-        xmin = new_xmin,
-        xmax = new_xmax,
-        ymin = new_ymin,
-        ymax = new_ymax
+        xmin = new_xmin + shift_x,
+        xmax = new_xmax + shift_x,
+        ymin = new_ymin + shift_y,
+        ymax = new_ymax + shift_y
       )
       record$bounds <- record$viewport_bounds <- record$base_bounds
       record$dx <- 0
       record$dy <- 0
       record$scale <- 1
       sec_images[[label]] <- record
+      crops[[section]][[label]] <- record
     }
     collection[[section]] <- sec_images
   }
-  collection
+  if (crop_only) crops else collection
 }

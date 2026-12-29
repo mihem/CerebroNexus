@@ -12,6 +12,8 @@ const frames = [];
 const arcs = [];
 const imageLoads = [];
 const imageDraws = [];
+let lastImageRect;
+let lastClipRect;
 const rasterBuildDraws = [];
 const imageFailures = {};
 const imageDimensions = {};
@@ -23,7 +25,13 @@ const context = new Proxy(
       return {width: String(value).length * 6};
     },
     arc: function (x, y) { arcs.push({x: x, y: y}); },
-    drawImage: function (image) { imageDraws.push(image); },
+    rect: function (x, y, width, height) {
+      lastClipRect = {left: x, top: y, right: x + width, bottom: y + height};
+    },
+    drawImage: function (image, x, y, width, height) {
+      imageDraws.push(image);
+      lastImageRect = {x: x, y: y, width: width, height: height};
+    },
   },
   {
     get: function (target, key) {
@@ -715,12 +723,17 @@ const typedScaleControls = inputs.filter(function (entry) {
 // Turning the points moves the Viewer's first view (the published viewport)
 // but not the camera: the image is fixed in the plane, so a camera that
 // followed the rotation would zoom and shift it.
-const rotatedCamera = function (degrees, generation) {
+const imageLoadsBeforeRotation = imageLoads.filter(function (uri) {
+  return uri === cachedImageWithUri.uri;
+}).length;
+const rotatedCamera = function (degrees, generation, image = cachedImageWithUri) {
+  lastImageRect = null;
+  arcs.length = 0;
   // A new view adopts the scene's controls.
   custom.builder_spatial_canvas_scene(Object.assign({}, overlay, {
     viewKey: "rotation-" + generation,
     generation: generation,
-    image: null,
+    image: image,
     controls: Object.assign({}, controls, {coordinateRotation: degrees}),
   }));
   while (frames.length) frames.shift()();
@@ -732,6 +745,10 @@ const rotatedCamera = function (degrees, generation) {
   return {
     rotation: window.__builderSpatialCanvasMetrics.latestCoordinateRotation,
     scale: window.__builderSpatialCanvasMetrics.latestViewport.scale,
+    frame: window.__builderSpatialCanvasMetrics.viewerFrames[0],
+    clip: lastClipRect,
+    points: arcs.slice(0, overlay.points.x.length),
+    imageRect: lastImageRect,
     view: inputs.filter(function (entry) {
       return entry.id === "builder_spatial_viewports";
     }).slice(-1)[0].value.viewports.__section__,
@@ -740,9 +757,13 @@ const rotatedCamera = function (degrees, generation) {
 const cameraAtRotations = [0, 32.4, 90, -60, 0].map(function (degrees, i) {
   return rotatedCamera(degrees, 1000 + i);
 });
+const pointsOnlyAtRotations = [0, 41.3, 90, -45].map(function (degrees, i) {
+  return rotatedCamera(degrees, 1100 + i, null);
+});
 
 console.log(JSON.stringify({
   cameraAtRotations: cameraAtRotations,
+  pointsOnlyAtRotations: pointsOnlyAtRotations,
   overlay: overlayViewport,
   resizedOverlay: resizedOverlayViewport,
   overlayViewerFrames: overlayViewerFrames,
@@ -759,9 +780,7 @@ console.log(JSON.stringify({
   tinyScaleCommits: tinyScaleCommits,
   commits: commits,
   resetRaceCommits: resetRaceCommits,
-  imageLoads: imageLoads.filter(function (uri) {
-    return uri === cachedImageWithUri.uri;
-  }).length,
+  imageLoads: imageLoadsBeforeRotation,
   imageDrawsAfterClear: imageDrawsAfterReactivation - imageDrawsBeforeReactivation,
   rotationAfterClear: rotationAfterReactivation,
   retryImageLoads: retryImageLoads,

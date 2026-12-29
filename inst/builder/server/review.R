@@ -968,7 +968,8 @@ observeEvent(input$complete_dataset_check, {
   ## trajectories, the tables and the region can still be changed.
   region_error <- .builder_plan_region_error(
     entries[[index]],
-    manifest = dataset_state$manifest
+    manifest = dataset_state$manifest,
+    make_app = build_mode()
   )
   if (!is.null(region_error)) {
     builder_notify(

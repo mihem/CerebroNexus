@@ -419,6 +419,7 @@ test_that("a Trekker slide builds a CRB with only the kept tissue", {
   expect_true(isTRUE(published$published))
 
   crb <- readCerebro(published$built[[1L]])
+  expect_identical(crb$spatial$slice1$region_subset_label, "slice1_subset_1")
   meta <- crb$getMetaData()
   kept <- builder_region_subset_cells(object, sections)$kept
   expect_identical(nrow(meta), resolved$kept)
@@ -513,7 +514,8 @@ test_that("a region subset survives the Project file and stays valid state", {
 test_that("the canvas draws regions in raw coordinates and sends them", {
   skip_if(Sys.which("node") == "", "node not on PATH")
   skip_if_not_installed("jsonlite")
-  output <- tryCatch(
+  output_path <- withr::local_tempfile()
+  status <- tryCatch(
     system2(
       "node",
       c(
@@ -524,13 +526,14 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
           "builder-spatial-canvas.js"
         ))
       ),
-      stdout = TRUE,
-      stderr = TRUE
+      stdout = output_path,
+      stderr = output_path
     ),
     error = function(error) NULL
   )
-  skip_if(is.null(output), "node cannot be launched from this R test process")
-  expect_identical(attr(output, "status") %||% 0L, 0L, info = output)
+  skip_if(is.null(status), "node cannot be launched from this R test process")
+  output <- readLines(output_path, encoding = "UTF-8", warn = FALSE)
+  expect_identical(status, 0L, info = output)
   result <- jsonlite::fromJSON(tail(output, 1L), simplifyVector = FALSE)
 
   expect_match(result$statusBefore, "All cells are kept")
@@ -591,6 +594,12 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$pointsWhileDrawingAgain, 7L)
   expect_identical(result$sectionWhileDrawingAgain, "slice1")
   expect_identical(result$rowsInNewList, 1L)
+  expect_identical(
+    result$sectionsAfterSwitch,
+    list("slice1", "spatial", "__subset__:slice1")
+  )
+  expect_identical(result$sourceRequested, "slice1")
+  expect_identical(result$subsetAfterSwitchingBack, "__subset__:slice1")
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {
@@ -615,7 +624,7 @@ test_that("a cut Trekker payload is still a valid Viewer payload", {
   )
 })
 
-test_that("a kept region builds into a generated Viewer app", {
+test_that("a Viewer app keeps the full slide and adds the drawn regions", {
   skip_if_not_installed("png")
   object <- trekker_object()
   record <- list(
@@ -631,6 +640,7 @@ test_that("a kept region builds into a generated Viewer app", {
     available_bytes = 2^40
   )
   sections <- list(
+    SPATIAL = list(polygons = list(region_of_tissue(object, "T2", "SPATIAL"))),
     slice1 = list(polygons = list(region_of_tissue(object, "T4")))
   )
   resolved <- builder_region_subset_resolve(object, sections, entry$levels)
@@ -639,7 +649,7 @@ test_that("a kept region builds into a generated Viewer app", {
     sections = sections,
     resolved = resolved
   ))
-  ## A rotated picture is not cut, and the result has to say so.
+  ## Preserve the original section's rotated picture in the Viewer app.
   photo <- file.path(root, "photo.png")
   png::writePNG(array(0.5, dim = c(20L, 20L, 3L)), photo)
   cells <- builder_region_section_coordinates(object, "slice1")
@@ -689,14 +699,34 @@ test_that("a kept region builds into a generated Viewer app", {
   result$build_id <- handle$build_id
   published <- builder_coordinator_publish(handle, result)
   expect_true(isTRUE(published$published))
-  expect_match(
-    published$warnings,
-    "Keeping the full rotated image: slice1/photo",
-    fixed = TRUE
-  )
   expect_true(dir.exists(published$app_dir))
+  config <- readRDS(file.path(published$app_dir, "cerebro_config.rds"))
+  images <- config$spatial_images[[entry$id]]
+  original <- file.path(published$app_dir, images$slice1$photo$path)
+  cropped <- file.path(published$app_dir, images$slice1_subset_1$photo$path)
+  expect_identical(
+    unname(tools::md5sum(original)),
+    unname(tools::md5sum(photo))
+  )
+  crop <- png::readPNG(cropped)
+  expect_lt(prod(dim(crop)[1:2]), 20L * 20L)
+  expect_true(any(crop[,, 4L] == 0) && any(crop[,, 4L] > 0))
   crb <- readCerebro(published$built[[1L]])
-  expect_identical(length(crb$getCellNames()), resolved$kept)
+  expect_length(crb$getCellNames(), as.integer(ncol(object)))
+  expect_setequal(
+    crb$availableSpatial(),
+    c("SPATIAL", "slice1", "SPATIAL_subset_1", "slice1_subset_1")
+  )
+  for (section in names(sections)) {
+    expect_setequal(
+      rownames(crb$getSpatialData(section)$coordinates),
+      builder_region_section_coordinates(object, section)$cell_barcode
+    )
+    expect_setequal(
+      rownames(crb$getSpatialData(paste0(section, "_subset_1"))$coordinates),
+      cells_in_box(object, sections[[section]]$polygons[[1L]], section)
+    )
+  }
 })
 
 test_that("the default overview share follows the cells a region keeps", {
