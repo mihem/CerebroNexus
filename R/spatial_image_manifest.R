@@ -113,6 +113,25 @@
   labels
 }
 
+#' Whether the points of a spatial entry were rotated or scaled
+#'
+#' Such points may leave an image on purpose, because the image stays where it
+#' was. A missing or unusable value does not count as a change.
+#'
+#' @keywords internal
+#' @noRd
+.spatialPointsTransformed <- function(transform) {
+  if (!is.list(transform)) {
+    return(FALSE)
+  }
+  usable <- function(value) {
+    is.numeric(value) && length(value) == 1L && is.finite(value)
+  }
+  rotation <- transform[["rotation_degrees"]]
+  scale <- transform[["scale"]]
+  (usable(rotation) && rotation %% 360 != 0) || (usable(scale) && scale != 1)
+}
+
 #' Normalize embedded images for one spatial entry
 #'
 #' @keywords internal
@@ -131,10 +150,7 @@
   }
 
   image_names <- .spatialImageLabels(names(images), context)
-  ## Points that were turned or scaled on purpose may leave the image, which
-  ## stays where it was.
-  transformed <- is.list(transform) &&
-    (!isTRUE(transform$rotation_degrees == 0) || !isTRUE(transform$scale == 1))
+  transformed <- .spatialPointsTransformed(transform)
 
   normalized <- lapply(seq_along(images), function(i) {
     label <- image_names[[i]]
@@ -464,7 +480,12 @@
 #'
 #' @keywords internal
 #' @noRd
-.encodeSpatialImageDescriptor <- function(descriptor, coordinates, context) {
+.encodeSpatialImageDescriptor <- function(
+  descriptor,
+  coordinates,
+  context,
+  transform = NULL
+) {
   scope <- .spatialImageRoiScope(descriptor, context)
   extension <- tolower(tools::file_ext(descriptor$path))
   mime <- switch(
@@ -496,7 +517,8 @@
         descriptor$bounds,
         coordinates,
         context,
-        allow_outside = length(scope) > 0L
+        allow_outside = .spatialPointsTransformed(transform) ||
+          length(scope) > 0L
       )
     ),
     c(
@@ -519,7 +541,12 @@
 #'
 #' @keywords internal
 #' @noRd
-.mergeSpatialImageDeclarations <- function(misc, argument, coordinates = NULL) {
+.mergeSpatialImageDeclarations <- function(
+  misc,
+  argument,
+  coordinates = NULL,
+  transforms = NULL
+) {
   spatial_names <- union(names(misc), names(argument))
   merged <- setNames(vector("list", length(spatial_names)), spatial_names)
   for (spatial_name in spatial_names) {
@@ -546,7 +573,8 @@
       .normalizeEmbeddedSpatialImages(
         misc_images,
         coords,
-        paste0("Spatial image payload `", spatial_name, "`")
+        paste0("Spatial image payload `", spatial_name, "`"),
+        transforms[[spatial_name]]
       )
     } else {
       list()
@@ -561,7 +589,8 @@
           "` image `",
           label,
           "`"
-        )
+        ),
+        transforms[[spatial_name]]
       )
     })
     names(encoded_argument) <- names(argument_images)

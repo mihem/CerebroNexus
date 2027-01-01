@@ -11,6 +11,7 @@ setOldClass(Classes = 'package_version')
     .spatialImageBounds = .spatialImageBounds,
     .spatialImageLabels = .spatialImageLabels,
     .spatialImageRoiScope = .spatialImageRoiScope,
+    .spatialPointsTransformed = .spatialPointsTransformed,
     .normalizeEmbeddedSpatialImages = .normalizeEmbeddedSpatialImages
   )
   env <- list2env(helpers, parent = baseenv())
