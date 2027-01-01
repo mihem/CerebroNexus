@@ -722,7 +722,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   )
   expect_identical(
     result$rowsElsewhere,
-    list(list("Subset of slice1"), list("Subset of slice9"))
+    list(list("Subset of slice1"), list("Subset of slice9 (other sample)"))
   )
   expect_true(result$drawDisabledElsewhere)
   expect_identical(
@@ -738,6 +738,29 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
     result$menuWithoutItsSection,
     list(values = list("elsewhere"), selected = "elsewhere")
   )
+
+  ## The menu names what is on screen: one point is inside the region, and all
+  ## of them belong to the section.
+  region <- list("__subset__:slice1", 1L)
+  section <- list("slice1", 4L)
+  expect_identical(result$askedForSection, "")
+  expect_identical(result$askedForRegion, "slice1")
+  expect_identical(result$secondChoiceWins, region)
+  expect_identical(result$menuInSeparateRois, "slice1")
+  expect_false(result$subsetFromSeparateRois)
+  expect_identical(result$switchesToAllRois, list("", 1L))
+  expect_identical(result$afterAllRois, region)
+  expect_identical(result$plainSectionStays, section)
+  expect_identical(result$afterSampleSwitch, section)
+  expect_identical(
+    result$trekkerNames,
+    list(
+      "\u21b3 Subset of Trekker physical space",
+      "These cells are already cut in Trekker physical space.",
+      "Remove the subset of Trekker physical space"
+    )
+  )
+  expect_identical(result$clearTitleAgain, "Draw a region")
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {

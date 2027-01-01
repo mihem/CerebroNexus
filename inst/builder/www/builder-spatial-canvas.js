@@ -48,7 +48,11 @@
     regionView: null,
     subsetPreview: false,
     subsetSection: null,
-    pendingSubsetSection: null,
+    // Dataset and section of the last scene; unlike `scene` it survives clear().
+    shown: null,
+    // The section chosen in the menu until its scene arrives; `subset` when its
+    // region is to be shown then.
+    request: null,
     region: {
       drawing: false,
       current: [],
@@ -167,9 +171,10 @@
     // change so the ROI's authoritative point controls are always adopted.
     var previousScene = state.scene;
     var viewChanged = previousScene === null || message.viewKey !== state.viewKey;
-    var sameSection = !!previousScene &&
-      previousScene.dataset === message.dataset &&
-      previousScene.section === message.section;
+    var sameSection = !!state.shown &&
+      state.shown.dataset === message.dataset &&
+      state.shown.section === message.section;
+    state.shown = {dataset: message.dataset, section: message.section};
     if (viewChanged) flushControlCommit();
     state.scene = message;
     state.colorGroups = groupPointColors(message.points || {x: [], color: []});
@@ -201,7 +206,7 @@
     var regionsChanged = savedSignature !== region.savedSignature;
     var drawingOn = !viewChanged && region.applied > 0 &&
       (region.current.length > 0 || region.polygons.length !== region.applied);
-    var regionsAdded = sameSection && regionsChanged && !drawingOn &&
+    var regionsAdded = !!previousScene && sameSection && regionsChanged && !drawingOn &&
       Array.isArray(message.regions) && message.regions.length > 0;
     if (viewChanged || (regionsChanged && !drawingOn) ||
         regionElsewhere(message).length) {
@@ -209,17 +214,21 @@
     }
     if (regionsChanged) region.applied = 0;
     region.savedSignature = savedSignature;
-    if (!sameSection) {
+    if (!sameSection || !sceneIsOverlay(message)) {
       state.subsetPreview = false;
       state.subsetSection = null;
     }
-    var pending = state.pendingSubsetSection;
-    var pendingSubset = pending && pending.dataset === message.dataset &&
-      pending.section === message.section;
-    if (pending && !sameSection) {
-      state.pendingSubsetSection = null;
+    var request = state.request;
+    var arrived = !!request && request.dataset === message.dataset &&
+      request.section === message.section;
+    var showSubset = arrived && request.subset;
+    if (arrived || (request && request.dataset !== message.dataset)) {
+      state.request = null;
     }
-    syncSubsetSectionOption(message, regionsAdded || pendingSubset);
+    syncSubsetSectionOption(
+      message,
+      sceneIsOverlay(message) && (regionsAdded || showSubset)
+    );
     if (viewChanged) {
       // A drag on the previous view must not publish its viewports later.
       state.pendingViewportPayload = null;
@@ -782,13 +791,16 @@
     return scene.regionLockedBy || [];
   }
   function regionLockText(sections) {
-    return "These cells are already cut in " + sections.join(" and ") + ".";
+    return "These cells are already cut in " + sectionNames(sections) + ".";
   }
-  function regionSceneDrawable(scene) {
+  function sceneIsOverlay(scene) {
     // Only the overlay of one section has raw coordinates on screen; a single
     // ROI or the separate panels show section-transformed points.
-    return !!scene && scene.available && scene.layout !== "separate" &&
-      !scene.activeRoi && !regionElsewhere(scene).length;
+    return scene.layout !== "separate" && !scene.activeRoi;
+  }
+  function regionSceneDrawable(scene) {
+    return !!scene && scene.available && sceneIsOverlay(scene) &&
+      !regionElsewhere(scene).length;
   }
   function paintPolygon(ctx, polygon, style) {
     ctx.beginPath();
@@ -951,15 +963,19 @@
     panel.querySelectorAll("[data-region-action]").forEach(function (button) {
       var action = button.getAttribute("data-region-action");
       button.disabled = enabled[action] === false;
+      var elsewhere = regionElsewhere(scene);
+      if (action === "draw" || action === "clear") {
+        button.dataset.hint = button.dataset.hint || button.title;
+        button.title = !elsewhere.length
+          ? button.dataset.hint
+          : action === "draw"
+          ? regionLockText(elsewhere)
+          : "Remove the subset of " + sectionNames(elsewhere);
+      }
       if (action === "draw") {
         button.setAttribute("aria-pressed", region.drawing ? "true" : "false");
         button.classList.toggle("is-active", region.drawing);
-        var elsewhere = regionElsewhere(scene);
         button.classList.toggle("is-locked", elsewhere.length > 0);
-        button.dataset.hint = button.dataset.hint || button.title;
-        button.title = elsewhere.length
-          ? regionLockText(elsewhere)
-          : button.dataset.hint;
       }
     });
     var isDrawingOrDraft = Boolean(region.drawing || region.current.length || region.polygons.length);
@@ -1427,27 +1443,35 @@
     window.__cnxSubsetSelectInterceptBound = true;
     document.addEventListener("change", function (event) {
       var sel = event.target;
-      if (!sel || sel.tagName !== "SELECT" || !/active_section$/.test(sel.id || "")) return;
+      if (!sel || sel.tagName !== "SELECT") return;
+      // The server opens the first section of a newly chosen sample.
+      if (/active_sample$/.test(sel.id || "")) state.request = null;
+      if (!/active_section$/.test(sel.id || "")) return;
       var val = String(sel.value || "");
-      if (val.indexOf("__subset__:") === 0) {
-        var section = val.slice("__subset__:".length);
-        if (state.scene && section !== state.scene.section) {
-          state.pendingSubsetSection = {dataset: state.scene.dataset, section: section};
-          sel.value = section;
-          return;
-        }
-        event.stopImmediatePropagation();
-        state.subsetPreview = true;
-        state.subsetSection = section;
-        schedule();
-        if (state.scene) syncSubsetSectionOption(state.scene, false);
-      } else {
-        state.pendingSubsetSection = null;
-        state.subsetPreview = false;
-        state.subsetSection = null;
-        schedule();
-        if (state.scene) syncSubsetSectionOption(state.scene, false);
+      var subset = val.indexOf("__subset__:") === 0;
+      var section = subset ? val.slice("__subset__:".length) : val;
+      // An earlier choice can still be on its way.
+      var current = state.request || state.shown;
+      var open = !current || current.section === section;
+      var ready = open && !!state.scene && state.scene.section === section;
+      state.subsetPreview = subset && ready && sceneIsOverlay(state.scene);
+      state.subsetSection = state.subsetPreview ? section : null;
+      state.request = current && !(ready && (!subset || state.subsetPreview))
+        ? {dataset: current.dataset, section: section, subset: subset}
+        : null;
+      if (subset) {
+        if (!state.subsetPreview) sel.value = section;
+        if (open) event.stopImmediatePropagation();
+        if (ready && !state.subsetPreview) showAllRois();
       }
+      // A section with several ROIs opens separately, which cannot show a region.
+      if (!open && window.Shiny && window.Shiny.setInputValue) {
+        window.Shiny.setInputValue(
+          "builder_region_open", subset ? section : "", {priority: "event"}
+        );
+      }
+      schedule();
+      if (state.scene) syncSubsetSectionOption(state.scene, false);
     }, true);
   }
   // Back to all cells of the section, for example to draw a larger shape.
@@ -1461,8 +1485,29 @@
     if (sel && section) sel.value = section;
     if (state.scene) syncSubsetSectionOption(state.scene, false);
   }
+  function showAllRois() {
+    var roi = document.querySelector('select[id$="active_roi"]');
+    if (!roi || roi.value === "") return;
+    roi.value = "";
+    roi.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+  // As the menu names it: "trekker" is there as "Trekker physical space".
+  function sectionName(section) {
+    var sel = typeof document.querySelector === "function" &&
+      document.querySelector('select[id$="active_section"]');
+    var option = sel && Array.from(sel.options).find(function (item) {
+      return item.value === section;
+    });
+    var label = option ? String(option.textContent || "") : "";
+    return !label || label.indexOf(section) === 0
+      ? section
+      : label.split(" \u00b7 ")[0];
+  }
+  function sectionNames(sections) {
+    return sections.map(sectionName).join(" and ");
+  }
   function subsetLabel(section) {
-    return "Subset of " + section;
+    return "Subset of " + sectionName(section);
   }
   function syncSubsetSectionOption(scene, autoSelect) {
     if (typeof document.querySelector !== "function") return;
@@ -1511,9 +1556,8 @@
         listEmpty.innerHTML = "";
         // To be deleted in their own sections; "Clear" here removes them all.
         elsewhere.forEach(function (source) {
-          listEmpty.appendChild(subsetRow(source, function () {
-            // The menu lists the sections of one sample only.
-            if (!available.includes(source)) return;
+          // The menu lists the sections of one sample only.
+          listEmpty.appendChild(subsetRow(source, available.includes(source) && function () {
             sel.value = "__subset__:" + source;
             sel.dispatchEvent(new Event("change", {bubbles: true}));
           }, false));
@@ -1537,6 +1581,8 @@
     var shouldSelect = available.includes(sec) &&
       (autoSelect || (state.subsetPreview && state.subsetSection === sec));
     ensureOption(shouldSelect);
+    // The menu names what is on screen.
+    if (!shouldSelect && sel.value === subVal) sel.value = sec;
     if (shouldSelect) {
       window.setTimeout(function () {
         if (state.subsetPreview && state.subsetSection === sec) {
@@ -1558,8 +1604,9 @@
     var row = document.createElement("div");
     row.className = "spatial-subset-item" + (state.subsetPreview ? " is-active" : "");
     var lbl = document.createElement("span");
-    lbl.textContent = subsetLabel(section);
-    lbl.addEventListener("click", open);
+    lbl.textContent = subsetLabel(section) + (open ? "" : " (other sample)");
+    if (open) lbl.addEventListener("click", open);
+    else row.className += " is-static";
     row.appendChild(lbl);
     if (!deletable) return row;
     var del = document.createElement("button");

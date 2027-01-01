@@ -590,6 +590,7 @@
   font-weight: 700;
   color: #1d4ed8;
 }
+.spatial-subset-item.is-static { cursor: default; }
 .spatial-subset-delete {
   border: none;
   background: transparent;

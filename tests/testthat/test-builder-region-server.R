@@ -455,3 +455,65 @@ test_that("the region panel is part of the spatial alignment card", {
     expect_match(card, 'id="builder-region-panel"', fixed = TRUE)
   })
 })
+
+test_that("choosing a section is not sent back, and a region opens all ROIs", {
+  entry <- region_server_entry()
+  scene <- function(id) {
+    list(
+      id = id,
+      label = id,
+      annotations = list(
+        sample = list(values = "S1"),
+        roi = list(values = c("A", "B"))
+      )
+    )
+  }
+  entry$profile$images <- c("slice1", "slice2")
+  entry$profile$spatial_scenes <- list(scene("slice1"), scene("slice2"))
+  messages <- list()
+  shiny::testServer(
+    function(input, output, session) {
+      session$sendInputMessage <- function(input_id, message) {
+        messages[[input_id]] <<- c(messages[[input_id]], list(message))
+        invisible()
+      }
+      alignment <- builder_spatial_alignment_server(
+        input = input,
+        output = output,
+        session = session,
+        current = shiny::reactiveVal(entry$id),
+        entry_of = function(id) entry,
+        entries = shiny::reactive(list(entry)),
+        worker = shiny::reactiveVal(list()),
+        enqueue = function(request) TRUE,
+        commit_images = function(updated, images) invisible(updated),
+        alignment_preview = shiny::reactiveVal(NULL),
+        spatial_coords = shiny::reactiveVal(NULL)
+      )
+    },
+    {
+      session$flushReact()
+      choose <- function(section, region) {
+        messages <<- list()
+        session$setInputs(
+          builder_region_open = region,
+          `enhance-active_section` = section
+        )
+        session$flushReact()
+        expect_identical(alignment$active_section(), section)
+        ## Two quick choices would otherwise undo each other without end.
+        expect_null(messages[["enhance-active_section"]])
+        expect_null(messages[["enhance-active_sample"]])
+        tail(messages[["enhance-active_roi"]], 1L)[[1L]]$value
+      }
+      expect_identical(choose("slice2", ""), "__separate__")
+      expect_identical(choose("slice1", "slice1"), "")
+      ## Only for the section just chosen, and nothing else counts as one.
+      expect_identical(choose("slice2", "slice1"), "__separate__")
+      for (bad in list(NULL, NA, -1, 1e300, c("slice1", "slice1"), list(1))) {
+        expect_identical(choose("slice1", bad), "__separate__")
+        expect_identical(choose("slice2", bad), "__separate__")
+      }
+    }
+  )
+})

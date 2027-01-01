@@ -9,6 +9,10 @@
   with "The drawn regions leave no cells to keep". Such a section now names the
   one with the region, and "Clear" removes it from there too. Sections with
   different cells can still each have their own region.
+- **Builder: the section menu shows the section on screen.** Two quick choices
+  one after the other made the page switch back and forth without end, and after
+  opening another data set with sections of the same names, the menu could name
+  the wrong one.
 - **Builder: smaller coordinate settings.** In the Spatial alignment card, each
   slider now shares one line with its label and its value, so all of them fit
   without scrolling.

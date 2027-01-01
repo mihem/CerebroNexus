@@ -401,7 +401,15 @@ const select = {
     }) || null;
   },
 };
-document.querySelector = function () { return select; };
+// "Separate ROIs" is a view of the whole section; the choice goes to the server.
+const roiMenu = {
+  value: "",
+  changes: 0,
+  dispatchEvent: function () { this.changes += 1; },
+};
+document.querySelector = function (query) {
+  return /active_roi/.test(query) ? roiMenu : select;
+};
 document.createElement = function () {
   const parts = [];
   return Object.assign(option(""), {
@@ -549,5 +557,79 @@ custom.builder_spatial_canvas_scene(Object.assign(storedTriangle(23), {
 }));
 render();
 out.menuWithoutItsSection = {values: values(), selected: select.value};
+
+// 12. The menu names what is on screen, whatever was chosen in between.
+function stored(generation, more) {
+  return Object.assign(storedTriangle(generation), {
+    regions: [{x: [80, 95, 95, 80], y: [10, 10, 30, 30]}],
+    regionSections: ["slice1"],
+  }, more);
+}
+function onScreen() {
+  render();
+  return [select.value, window.__builderSpatialCanvasMetrics.visiblePoints];
+}
+const asked = function () {
+  const sent = inputs.filter(function (entry) {
+    return entry.id === "builder_region_open";
+  });
+  return sent.length ? sent[sent.length - 1].value : null;
+};
+const physical = option("trekker");
+physical.textContent = "Trekker physical space \u00b7 sample: S1";
+options.splice(0, options.length, option("slice1"), option("spatial"), physical);
+select.value = "slice1";
+custom.builder_spatial_canvas_scene(stored(30));
+render();
+// A second choice while the first one is still on its way.
+choose("spatial");
+out.askedForSection = asked();
+choose("__subset__:slice1");
+out.askedForRegion = asked();
+custom.builder_spatial_canvas_clear({generation: 30});
+custom.builder_spatial_canvas_scene(otherSection(31));
+custom.builder_spatial_canvas_clear({generation: 31});
+custom.builder_spatial_canvas_scene(stored(32));
+out.secondChoiceWins = onScreen();
+// Separate ROIs cannot show the region, so the menu names the section.
+custom.builder_spatial_canvas_clear({generation: 32});
+custom.builder_spatial_canvas_scene(stored(33, {layout: "separate", viewKey: "s"}));
+render();
+out.menuInSeparateRois = select.value;
+roiMenu.value = "__separate__";
+out.subsetFromSeparateRois = choose("__subset__:slice1").reachesShiny;
+out.switchesToAllRois = [roiMenu.value, roiMenu.changes];
+custom.builder_spatial_canvas_clear({generation: 33});
+custom.builder_spatial_canvas_scene(stored(34));
+out.afterAllRois = onScreen();
+// All cells of the section stay on screen when the view comes back.
+choose("slice1");
+custom.builder_spatial_canvas_clear({generation: 34});
+custom.builder_spatial_canvas_scene(stored(35));
+out.plainSectionStays = onScreen();
+// Another sample: nothing chosen before may open there.
+choose("__subset__:slice1");
+choose("spatial");
+choose("__subset__:slice1");
+nativeHandlers.change.forEach(function (handler) {
+  handler({target: {tagName: "SELECT", id: "enhance-active_sample", value: "S2"}});
+});
+custom.builder_spatial_canvas_clear({generation: 35});
+custom.builder_spatial_canvas_scene(stored(36));
+out.afterSampleSwitch = onScreen();
+// The Trekker section has another name in the menu than in the data.
+custom.builder_spatial_canvas_scene(otherSection(37, {
+  regionSections: ["trekker"],
+  regionLockedBy: ["trekker"],
+}));
+render();
+out.trekkerNames = [
+  options[options.length - 1].textContent,
+  buttons.draw.title,
+  buttons.clear.title,
+];
+custom.builder_spatial_canvas_scene(otherSection(38));
+render();
+out.clearTitleAgain = buttons.clear.title;
 
 console.log(JSON.stringify(out));
