@@ -5,6 +5,7 @@ skip_on_cran()
 ## geometry, the stored settings, the plan identity and a real build.
 builder_e2e_source_runtime(environment())
 builder_repo_source("review.R", local = environment())
+builder_repo_source("project.R", local = environment())
 
 square <- function(xmin, xmax, ymin, ymax) {
   list(x = c(xmin, xmax, xmax, xmin), y = c(ymin, ymin, ymax, ymax))
@@ -769,6 +770,146 @@ test_that("a Viewer app keeps the full slide and adds the drawn regions", {
   expect_identical(review_cells(reused), as.integer(resolved$kept))
 })
 
+test_that("an open Project reuses a CRB only for the kind it was built for", {
+  object <- trekker_object()
+  entry <- builder_e2e_entry(list(
+    id = "project_region",
+    label = "Project region",
+    make = function() list(object = object, format = "Built-in example")
+  ))
+  entry$revision <- 1L
+  root <- withr::local_tempdir()
+  entry$snapshot <- builder_snapshot_seurat(
+    object,
+    file.path(root, "snapshot"),
+    available_bytes = 2^40
+  )
+  cells <- builder_region_section_coordinates(object, "slice1")
+  middle <- stats::median(cells$x)
+  sections <- list(
+    slice1 = list(
+      polygons = list(square(
+        min(cells$x) - 1,
+        middle,
+        min(cells$y) - 1,
+        max(cells$y) + 1
+      ))
+    )
+  )
+  resolved <- builder_region_subset_resolve(object, sections, entry$levels)
+  resolved$source_md5 <- tolower(entry$snapshot$object_md5)
+  entry$settings$spatial_region_subset <- builder_region_subset_normalize(list(
+    sections = sections,
+    resolved = resolved
+  ))
+  ## The section is turned, so its picture is cut with the turned region.
+  entry$settings$spatial_coordinate_transforms <- list(
+    slice1 = list(schema_version = 1L, rotation_degrees = 30, scale = 1.5)
+  )
+  photo <- file.path(root, "photo.png")
+  png::writePNG(array(0.5, dim = c(60L, 60L, 3L)), photo)
+  pictured <- object
+  pictured@misc$cerebro_source_images <- list(
+    slice1 = list(
+      photo = list(
+        histology_image = paste0(
+          "data:image/png;base64,",
+          jsonlite::base64_enc(readBin(photo, "raw", file.size(photo)))
+        ),
+        histology_image_bounds = c(
+          xmin = min(cells$x) - 500,
+          xmax = max(cells$x) + 500,
+          ymin = min(cells$y) - 500,
+          ymax = max(cells$y) + 500
+        ),
+        image_label = "photo"
+      )
+    )
+  )
+  entry$settings$images <- builder_source_image_settings(
+    builder_source_image_payload(pictured),
+    file.path(root, "pictures")
+  )
+  freeze <- function(entry, name, make_app) {
+    builder_freeze_plan(
+      list(entry),
+      file.path(root, name),
+      make_app = make_app,
+      app_options = list(
+        initial_dataset = entry$id,
+        initial_page = "data_info",
+        launch_browser = FALSE
+      ),
+      app_auth = list(
+        enabled = FALSE,
+        account_count = 0L,
+        timeout_minutes = 15L
+      )
+    )
+  }
+  build <- function(plan, name) {
+    handle <- builder_coordinator_prepare(plan, name)
+    result <- builder_execute_plan(
+      plan,
+      handle$stage,
+      stats::setNames(list(entry$snapshot), entry$id)
+    )
+    expect_identical(result$state, "success", info = format(result$error))
+    images <- lapply(result$spatial_images[[1L]], function(section) {
+      lapply(section, function(image) image[grepl("bounds", names(image))])
+    })
+    result$build_id <- handle$build_id
+    published <- builder_coordinator_publish(handle, result)
+    list(result = result, published = published, images = images)
+  }
+  project <- file.path(root, "project")
+  dir.create(project)
+  plan <- freeze(entry, "app", TRUE)
+  expect_null(plan$error)
+  app <- build(plan, "project-region-app")
+  expect_true("slice1_subset_1" %in% names(app$images))
+  registered <- app$result
+  registered$built <- stats::setNames(
+    as.list(app$published$built),
+    entry$id
+  )
+  artifacts <- builder_project_prepare_build_artifacts(
+    list(items = plan$items),
+    registered,
+    project,
+    list(),
+    list(entry)
+  )
+  expect_null(artifacts$error)
+  for_build <- function(artifacts, make_app) {
+    builder_project_entries_for_build(
+      list(entry),
+      artifacts,
+      project,
+      make_app = make_app
+    )[[1L]]
+  }
+
+  ## Another app reuses the app's CRB and gets the same cut picture.
+  reused <- for_build(artifacts$artifacts, TRUE)
+  expect_identical(reused$load_state, "artifact_ready")
+  plan <- freeze(reused, "again", TRUE)
+  expect_null(plan$error)
+  again <- build(plan, "project-region-again")
+  expect_identical(names(again$images), names(app$images))
+  expect_equal(again$images, app$images)
+  ## CRB files alone are built from the loaded source.
+  expect_identical(for_build(artifacts$artifacts, FALSE), entry)
+
+  ## A CRB cut down to the region is reused for CRB files, not for an app.
+  cut <- artifacts$artifacts
+  item <- jsonlite::unserializeJSON(cut[[1L]]$plan_payload)
+  item$spatial_subset_sections <- NULL
+  cut[[1L]]$plan_payload <- jsonlite::serializeJSON(item, digits = NA)
+  expect_identical(for_build(cut, FALSE)$load_state, "artifact_ready")
+  expect_identical(for_build(cut, TRUE), entry)
+})
+
 test_that("an app with a region on a Trekker slide is cut down to it", {
   ## The slide is no spatial section, so there is no section to add one to.
   object <- trekker_object()
@@ -846,6 +987,7 @@ test_that("a region leaves the share of cells an app draws alone", {
   entry <- list(
     id = "ds",
     profile = list(n_cells = 1000000L),
+    dataset_profile = list(spatial = list(section_names = "slice1")),
     settings = list(
       overview_percentage_cells_to_show = builder_default_percentage_cells_to_show(
         1000000
@@ -860,6 +1002,18 @@ test_that("a region leaves the share of cells an app draws alone", {
   )
   cleared <- builder_region_subset_set(drawn, list())
   expect_identical(cleared$settings$spatial_region_subset, list())
+
+  ## A region on a Trekker slide cuts the app down to fewer cells.
+  names(region$sections) <- "trekker"
+  cut <- builder_region_subset_set(entry, region)
+  expect_identical(cut$settings$overview_percentage_cells_to_show, 100)
+  expect_identical(
+    builder_region_subset_set(
+      cut,
+      list()
+    )$settings$overview_percentage_cells_to_show,
+    entry$settings$overview_percentage_cells_to_show
+  )
 })
 
 test_that("overlapping regions that leave no cells fail with a clear error", {

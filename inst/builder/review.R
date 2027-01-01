@@ -420,12 +420,15 @@ builder_review_snapshot <- function(
   item
 }
 
+## `make_app` says that the datasets need an app, `builds_app` that one will be
+## built: with a drawn region, the two outputs hold different cells.
 builder_review_snapshot_from_entries <- function(
   entries,
   states,
   identity,
   make_app = FALSE,
-  warnings = character()
+  warnings = character(),
+  builds_app = make_app
 ) {
   if (
     !is.list(entries) ||
@@ -462,7 +465,7 @@ builder_review_snapshot_from_entries <- function(
         state,
         index,
         length(entries),
-        make_app
+        builds_app
       )
     },
     entries,

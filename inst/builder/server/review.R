@@ -225,7 +225,7 @@ freeze_plan_for_output <- function(
   build_entries <- if (
     exists("builder_project_build_entries", mode = "function")
   ) {
-    builder_project_build_entries(all)
+    builder_project_build_entries(all, make_app = make_app)
   } else {
     all
   }
@@ -320,13 +320,15 @@ current_review_snapshot <- reactive({
       entries = entries,
       states = states,
       identity = identity,
-      make_app = make_app
+      make_app = make_app,
+      builds_app = make_app || isTRUE(build_mode())
     ),
     error = function(error) NULL
   )
 })
 current_review_snapshot <- bindEvent(
   current_review_snapshot,
+  build_mode(),
   dataset_check_marks(),
   dataset_revisions(),
   alignment_server$pending_drafts(),

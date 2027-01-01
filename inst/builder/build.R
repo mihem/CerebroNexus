@@ -2216,6 +2216,88 @@ builder_verify_crb <- function(
   result
 }
 
+## The centers the sections were turned around: kept from before the cut, or
+## taken from the sections themselves when every cell is kept.
+.builder_build_region_pivots <- function(object, item) {
+  if (!methods::is(object, "Seurat")) {
+    return(list())
+  }
+  pivots <- object@misc$.builder_region_transform_pivots %||% list()
+  for (section in intersect(
+    names(item$spatial_subset_sections),
+    names(item$spatial_coordinate_transforms)
+  )) {
+    frame <- builder_region_section_coordinates(object, section)
+    if (!is.null(frame) && nrow(frame)) {
+      pivots[[section]] <- .spx_coordinate_transform_identity(frame)$pivot
+    }
+  }
+  pivots
+}
+
+## The same centers, as an already built CRB recorded them.
+.builder_build_region_crb_pivots <- function(path, item) {
+  sections <- intersect(
+    names(item$spatial_region_subset$sections),
+    names(item$spatial_coordinate_transforms)
+  )
+  if (!length(sections)) {
+    return(list())
+  }
+  spatial <- .builder_build_field(
+    .builder_build_runtime_function("readCerebro")(path),
+    "spatial"
+  )
+  lapply(
+    stats::setNames(nm = sections),
+    function(section) spatial[[section]]$coordinate_transform$pivot
+  )
+}
+
+## The images of an item with drawn regions: an app gets a cut copy for every
+## added section, a CRB cut down to the regions gets its images cut.
+.builder_build_region_images <- function(item, crop_dir, pivots) {
+  images <- item$images %||% list()
+  if (
+    !length(images) ||
+      !length(item$spatial_region_subset$sections %||% list()) ||
+      !exists("builder_region_crop_images", mode = "function")
+  ) {
+    return(list(images = item$images, warnings = character()))
+  }
+  subset_sections <- item$spatial_subset_sections
+  crop_only <- length(subset_sections) > 0L
+  ## Warnings of the Build worker only reach its log; hand them to the
+  ## result, which lists them under "Build details".
+  warnings <- character()
+  cropped <- withCallingHandlers(
+    builder_region_crop_images(
+      images = if (crop_only) {
+        images[intersect(names(subset_sections), names(images))]
+      } else {
+        images
+      },
+      region_subset = item$spatial_region_subset,
+      crop_dir = crop_dir,
+      coordinate_transforms = item$spatial_coordinate_transforms %||% list(),
+      transform_pivots = pivots(),
+      crop_only = crop_only
+    ),
+    warning = function(warning) {
+      warnings <<- c(
+        warnings,
+        paste0(item$name, ": ", conditionMessage(warning))
+      )
+      invokeRestart("muffleWarning")
+    }
+  )
+  if (crop_only) {
+    names(cropped) <- unname(subset_sections[names(cropped)])
+    cropped <- c(images, cropped)
+  }
+  list(images = cropped, warnings = warnings)
+}
+
 .builder_build_materialize_spatial_images <- function(item, stage) {
   opaque_component <- function(value, prefix) {
     original <- enc2utf8(as.character(value)[[1L]])
@@ -2751,8 +2833,22 @@ builder_execute_plan <- function(
         }
         return(.builder_build_failure(paste0(item$name, ": ", message)))
       }
+      crop_dir <- tempfile("cerebro-builder-region-crops-")
+      on.exit(unlink(crop_dir, recursive = TRUE, force = TRUE), add = TRUE)
       external <- tryCatch(
-        .builder_build_materialize_spatial_images(item, stage),
+        {
+          ## Embedded images are already in the reused CRB.
+          if (!identical(item$spatial_image_storage, "embedded")) {
+            region_images <- .builder_build_region_images(
+              item,
+              crop_dir,
+              function() .builder_build_region_crb_pivots(target, item)
+            )
+            item$images <- region_images$images
+            result$warnings <- c(result$warnings, region_images$warnings)
+          }
+          .builder_build_materialize_spatial_images(item, stage)
+        },
         error = function(error) error
       )
       if (inherits(external, "condition")) {
@@ -2890,63 +2986,13 @@ builder_execute_plan <- function(
       parts_run <<- parts_run + 1L
       report_step(paste0("Writing CRB: ", part))
     }
-    if (
-      length(item$images %||% list()) &&
-        length(item$spatial_region_subset$sections %||% list()) &&
-        exists("builder_region_crop_images", mode = "function")
-    ) {
-      crop_dir <- tempfile("cerebro-builder-region-crops-")
-      on.exit(unlink(crop_dir, recursive = TRUE, force = TRUE), add = TRUE)
-      pivots <- if (methods::is(object, "Seurat")) {
-        object@misc$.builder_region_transform_pivots %||% list()
-      } else {
-        list()
-      }
-      subset_sections <- item$spatial_subset_sections
-      crop_only <- length(subset_sections) > 0L
-      if (crop_only && methods::is(object, "Seurat")) {
-        sources <- intersect(names(subset_sections), names(item$images))
-        for (section in intersect(
-          sources,
-          names(item$spatial_coordinate_transforms)
-        )) {
-          frame <- builder_region_section_coordinates(object, section)
-          if (!is.null(frame) && nrow(frame)) {
-            pivots[[section]] <- .spx_coordinate_transform_identity(frame)$pivot
-          }
-        }
-      }
-      ## Warnings of the Build worker only reach its log; hand them to the
-      ## result, which lists them under "Build details".
-      cropped_images <- withCallingHandlers(
-        builder_region_crop_images(
-          images = if (crop_only) {
-            item$images[intersect(names(subset_sections), names(item$images))]
-          } else {
-            item$images
-          },
-          region_subset = item$spatial_region_subset,
-          crop_dir = crop_dir,
-          coordinate_transforms = item$spatial_coordinate_transforms %||%
-            list(),
-          transform_pivots = pivots,
-          crop_only = crop_only
-        ),
-        warning = function(warning) {
-          result$warnings <<- c(
-            result$warnings,
-            paste0(item$name, ": ", conditionMessage(warning))
-          )
-          invokeRestart("muffleWarning")
-        }
-      )
-      if (crop_only) {
-        names(cropped_images) <- unname(subset_sections[names(cropped_images)])
-        item$images <- c(item$images, cropped_images)
-      } else {
-        item$images <- cropped_images
-      }
-    }
+    crop_dir <- tempfile("cerebro-builder-region-crops-")
+    on.exit(unlink(crop_dir, recursive = TRUE, force = TRUE), add = TRUE)
+    region_images <- .builder_build_region_images(item, crop_dir, function() {
+      .builder_build_region_pivots(object, item)
+    })
+    item$images <- region_images$images
+    result$warnings <- c(result$warnings, region_images$warnings)
     export_diagnostics <- NULL
     exported <- tryCatch(
       withCallingHandlers(

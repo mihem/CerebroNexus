@@ -78,7 +78,7 @@ builder_queue_legacy_qs_notice <- function(entries) {
   invisible(length(pending) > 0L)
 }
 
-builder_project_build_entries <- function(entries) {
+builder_project_build_entries <- function(entries, make_app = FALSE) {
   project <- isolate(builder_project())
   if (is.null(project)) {
     return(entries)
@@ -88,7 +88,8 @@ builder_project_build_entries <- function(entries) {
     isolate(builder_project_artifacts()),
     project$root,
     builder_configuration_identity_cache,
-    verification_cache = builder_checkpoint_verification_cache
+    verification_cache = builder_checkpoint_verification_cache,
+    make_app = make_app
   )
 }
 
@@ -1292,11 +1293,16 @@ start_next_builder_project_crb_job <- function() {
       simpleError("The checkpoint staging folder could not be created.")
     ))
   }
+  ## With a drawn region, an app and CRB files alone hold different cells:
+  ## prepare the kind the Build step is set to.
   plan <- tryCatch(
     isolate(freeze_plan_for_output(
       output,
       overwrite = TRUE,
-      output_options = builder_build_options(make_app = FALSE),
+      output_options = builder_build_options(
+        make_app = isTRUE(build_mode()) &&
+          length(entry$settings$spatial_region_subset$sections) > 0L
+      ),
       entries_override = builder_project_checkpoint_entries(list(entry))
     )),
     error = identity

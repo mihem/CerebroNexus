@@ -6574,7 +6574,8 @@ builder_project_entries_for_build <- function(
   artifacts,
   root,
   identity_cache = NULL,
-  verification_cache = NULL
+  verification_cache = NULL,
+  make_app = FALSE
 ) {
   required <- builder_project_entries_requiring_crb(
     entries,
@@ -6591,7 +6592,23 @@ builder_project_entries_for_build <- function(
     ) {
       return(entry)
     }
-    builder_project_artifact_entry(entry, artifacts[[entry$id]], root)
+    reused <- builder_project_artifact_entry(
+      entry,
+      artifacts[[entry$id]],
+      root
+    )
+    ## With a drawn region, an app and CRB files alone hold different cells:
+    ## build again from the loaded source instead of reusing the other kind.
+    if (
+      length(entry$settings$spatial_region_subset$sections) &&
+        !identical(
+          .builder_plan_region_adds_sections(entry, make_app),
+          .builder_plan_reuses_full_crb(reused)
+        )
+    ) {
+      return(entry)
+    }
+    reused
   })
 }
 
