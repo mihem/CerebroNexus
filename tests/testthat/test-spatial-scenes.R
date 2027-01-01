@@ -110,7 +110,7 @@ test_that("Spatial controls offer split-by, reset choices and per-ROI images", {
 
 ## Two sections of four cells each. Each section is one sample (s1, s2), or
 ## with `shared` the first holds two samples (s1, s2) and the second a third
-## (s3).
+## (s3). With `named` each section is named after its sample.
 spatial_two_section_server <- function(input, output, session) {
   viewer_runtime_env(environment())
   sys.source(
@@ -135,6 +135,8 @@ spatial_two_section_server <- function(input, output, session) {
       cell_barcode = unlist(section_cells, use.names = FALSE),
       sample = if (isTRUE(input$shared)) {
         rep(c("s1", "s2", "s3"), c(2, 2, 4))
+      } else if (isTRUE(input$named)) {
+        rep(names(section_cells), each = 4)
       } else {
         rep(c("s1", "s2"), each = 4)
       },
@@ -150,6 +152,23 @@ spatial_two_section_server <- function(input, output, session) {
     envir = environment()
   )
 }
+
+test_that("the Sections field adds the sample unless it is the section's name", {
+  shiny::testServer(spatial_two_section_server, {
+    session$setInputs(spatial_projection_sections = "fov1")
+    expect_identical(
+      names(spatial_projection_scene()$grid_choices),
+      c("fov1 (s1)", "fov2 (s2)")
+    )
+    session$setInputs(named = TRUE)
+    data_set("spatial-two-sections-named")
+    session$flushReact()
+    expect_identical(
+      names(spatial_projection_scene()$grid_choices),
+      c("fov1", "fov2")
+    )
+  })
+})
 
 test_that("the Sample field follows the section the Sections field shows", {
   shiny::testServer(spatial_two_section_server, {

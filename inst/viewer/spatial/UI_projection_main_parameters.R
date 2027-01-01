@@ -131,7 +131,7 @@ spatial_projection_scene <- reactive({
       label <- spatial_records[[section]][["region_subset_label"]] %||%
         section
       samples <- section_samples$values[[section]]
-      if (length(samples) == 1L && nzchar(samples[[1L]])) {
+      if (length(samples) == 1L && !samples[[1L]] %in% c("", label)) {
         label <- paste0(label, " (", samples[[1L]], ")")
       }
       label
