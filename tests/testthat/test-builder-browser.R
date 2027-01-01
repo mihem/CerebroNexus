@@ -486,6 +486,16 @@ test_that("builder interaction reflows and preserves accessible state", {
     ".getBoundingClientRect().height"
   ))
   expect_lte(spatial_height, 900)
+  ## The preview fills the card also when the controls beside it are short and
+  ## no notice stands above them.
+  unused_height <- app$get_js(paste0(
+    "(() => { const card = document.querySelector(",
+    "'.builder-spatial-alignment-body'); ",
+    "const end = node => node.getBoundingClientRect().bottom; ",
+    "return end(card) - parseFloat(getComputedStyle(card).paddingBottom) - ",
+    "end(card.querySelector('.spatial-alignment-figure')); })()"
+  ))
+  expect_lt(unused_height, 2)
   app$run_js(
     "document.querySelector('.builder-viewer-spatial-alignment').open = false;"
   )

@@ -668,9 +668,10 @@
     min-height: 0;
     overflow: hidden;
   }
+  /* Notices take their own height, the editor always fills the rest. */
   .builder-spatial-alignment-body {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     min-height: 0;
     height: min(
       48rem,
@@ -680,6 +681,9 @@
       )
     );
     overflow: hidden;
+  }
+  .builder-spatial-alignment-body > .spatial-alignment-layout {
+    flex: 1 1 0;
   }
   .spatial-alignment-sidebar {
     height: 100%;
