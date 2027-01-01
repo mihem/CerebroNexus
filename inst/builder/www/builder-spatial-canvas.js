@@ -471,10 +471,16 @@
     layout.frame = {left: pad, top: pad, right: width - pad, bottom: height - pad};
     return layout;
   }
+  // The view holds still while a shape is drawn or the image is dragged, unless
+  // the points turn or change size: they would leave the fixed frame.
   function previewBounds(key, calculate) {
     var cached = state.previewBounds;
-    if (!cached || cached.viewKey !== state.viewKey) {
-      cached = state.previewBounds = {viewKey: state.viewKey, areas: new Map()};
+    var points = finite(state.controls && state.controls.coordinateRotation, 0) +
+      "|" + coordinateScale(state.controls);
+    if (!cached || cached.viewKey !== state.viewKey || cached.points !== points) {
+      cached = state.previewBounds = {
+        viewKey: state.viewKey, points: points, areas: new Map()
+      };
     }
     if ((state.region.drawing || state.region.current.length || state.region.polygons.length ||
          (state.dragging && state.activeTransform === "image")) &&
@@ -937,7 +943,7 @@
       region.waiting && !region.drawing &&
       region.polygons.length === region.applied
     ) {
-      return "Counting the cells to keep\u2026";
+      return "Counting the cells in the region\u2026";
     }
     if (region.drawing && region.current.length) {
       return plural(region.current.length, "point") +
@@ -957,7 +963,7 @@
     }
     var summary = scene.regionSummary;
     if (summary) {
-      var text = "Keeping " + summary.kept.toLocaleString() + " of " +
+      var text = "Region: " + summary.kept.toLocaleString() + " of " +
         summary.total.toLocaleString() + " cells";
       if (summary.sectionTotal) {
         text += " (" + summary.sectionKept.toLocaleString() + " of " +
@@ -965,7 +971,7 @@
       }
       return text + ".";
     }
-    return "All cells are kept. Draw a shape around the cells to keep.";
+    return "No region drawn. Draw a shape around the cells of interest.";
   }
   function updateRegionPanel() {
     var panel = document.getElementById("builder-region-panel");

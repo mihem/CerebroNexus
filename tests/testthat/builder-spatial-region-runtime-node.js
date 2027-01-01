@@ -476,4 +476,34 @@ custom.builder_spatial_canvas_scene(storedTriangle(19));
 render();
 out.subsetAfterSwitchingBack = select.value;
 
+// 12. Turning the points refits the view also while a drawn shape is not yet
+//     applied: the frame is fixed, and points outside it are cut off.
+const wide = [{x: 0, y: 50}, {x: 100, y: 50}, {x: 50, y: 45}, {x: 50, y: 55}];
+function wideScene(generation, rotation) {
+  const message = scene({
+    generation: generation,
+    viewKey: "view-wide",
+    resetToken: generation,
+    bounds: {xmin: 0, xmax: 100, ymin: 45, ymax: 55},
+  });
+  message.points.x = wide.map(function (p) { return p.x; });
+  message.points.y = wide.map(function (p) { return p.y; });
+  message.controls.coordinateRotation = rotation;
+  message.controls.coordinateScale = 1;
+  return message;
+}
+custom.builder_spatial_canvas_scene(wideScene(20, 0));
+render();
+const corners = arcs.slice(0, wide.length);
+press("draw");
+[0, 2, 1].forEach(function (i) { clickCanvas(corners[i], 1); });
+clickCanvas(corners[1], 2);
+custom.builder_spatial_canvas_scene(wideScene(21, 90));
+render();
+const viewFrame = window.__builderSpatialCanvasMetrics.viewerFrames[0];
+out.pointsOutsideFrameWithDraft = arcs.slice(0, wide.length).filter(function (p) {
+  return p.x < viewFrame.left || p.x > viewFrame.right ||
+    p.y < viewFrame.top || p.y > viewFrame.bottom;
+}).length;
+
 console.log(JSON.stringify(out));
