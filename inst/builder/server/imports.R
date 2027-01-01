@@ -3881,30 +3881,20 @@ commit_region_subset <- function(p, value) {
     )
     return(invisible(FALSE))
   }
-  previous_share <- entry$settings$overview_percentage_cells_to_show
   entry <- builder_region_subset_set(entry, next_subset)
-  changed <- replace_entry(entry)
-  if (
-    isTRUE(changed) &&
-      !identical(
-        previous_share,
-        entry$settings$overview_percentage_cells_to_show
-      ) &&
-      identical(isolate(current()), entry$id)
-  ) {
-    send_projection_state(entry)
-  }
+  replace_entry(entry)
   if (length(next_subset)) {
     kept <- next_subset$resolved$kept
     total <- next_subset$resolved$total
     builder_notify(
       "info",
       paste0(
-        "Keeping ",
+        "Region: ",
         format(kept, big.mark = ","),
         " of ",
         format(total, big.mark = ","),
-        " cells. The built CRB will contain only these cells."
+        " cells. An app shows it as an extra section; ",
+        "CRB files alone contain only these cells."
       ),
       target = alignment_target,
       duration = 6
@@ -3912,7 +3902,7 @@ commit_region_subset <- function(p, value) {
   } else {
     builder_notify(
       "info",
-      "All cells are kept again.",
+      "The region was removed.",
       target = alignment_target,
       duration = 4
     )

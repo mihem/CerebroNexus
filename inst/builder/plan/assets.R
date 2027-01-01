@@ -292,6 +292,21 @@
   entry
 }
 
+## TRUE for a Project CRB built for an app: it holds every cell, and the drawn
+## regions as extra sections.
+.builder_plan_reuses_full_crb <- function(entry) {
+  identical(entry$load_state %||% "loaded", "artifact_ready") &&
+    length(entry$project_artifact$plan_item$spatial_subset_sections) > 0L
+}
+
+## The sections added for drawn regions are drawn like their source sections.
+.builder_plan_subset_point_appearance <- function(appearance, subset_sections) {
+  for (source in intersect(names(subset_sections), names(appearance))) {
+    appearance[[subset_sections[[source]]]] <- appearance[[source]]
+  }
+  appearance
+}
+
 ## A region subset must belong to the snapshot the build will open, and it
 ## cannot yet carry trajectories or immune repertoire tables (their per-cell
 ## values are not cut).
@@ -323,6 +338,17 @@
   }
   if (isTRUE(make_app)) {
     return(NULL)
+  }
+  if (.builder_plan_reuses_full_crb(entry)) {
+    return(builder_plan_error(
+      paste0(
+        "The saved CRB of dataset “",
+        name,
+        "” was built for an app and contains all cells. Reload the dataset ",
+        "from its source file to build a CRB with only the region."
+      ),
+      "region_subset_reuses_full_crb"
+    ))
   }
   if (identical(as.double(region_subset$resolved$kept), 0)) {
     return(builder_plan_error(

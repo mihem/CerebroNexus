@@ -254,10 +254,12 @@ builder_review_snapshot <- function(
   total,
   make_app = FALSE
 ) {
-  if (!isTRUE(make_app)) {
+  ## A cropped CRB reused from a Project stays cropped in an app.
+  reused <- identical(entry$load_state %||% "loaded", "artifact_ready")
+  if (!isTRUE(make_app) || (reused && !.builder_plan_reuses_full_crb(entry))) {
     entry <- .builder_plan_region_entry(entry)
   }
-  saved <- if (identical(entry$load_state %||% "loaded", "artifact_ready")) {
+  saved <- if (reused) {
     entry$project_artifact$plan_item %||% list()
   } else {
     list()

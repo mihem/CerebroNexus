@@ -1947,10 +1947,13 @@ builder_verify_crb <- function(
 ## showed them.
 .builder_build_prepare_region_subset <- function(object, item) {
   region_subset <- item$spatial_region_subset
-  if (
-    !length(region_subset$sections %||% list()) ||
-      length(item$spatial_subset_sections)
-  ) {
+  if (!length(region_subset$sections %||% list())) {
+    return(object)
+  }
+  ## An app keeps every cell. Its plan lists no earlier analysis tables, as for
+  ## a cropped CRB, so they are left out here too.
+  if (length(item$spatial_subset_sections)) {
+    object@misc[BUILDER_REGION_CLEARED_CONTENT] <- NULL
     return(object)
   }
   if (

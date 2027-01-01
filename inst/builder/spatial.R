@@ -1133,9 +1133,7 @@ builder_region_subset_apply <- function(
   ## Drop precomputed whole-slide summaries so they are never exported out of
   ## step with the kept cells; any analyses selected in the Builder run fresh
   ## on the kept cells after this cut.
-  for (slot in BUILDER_REGION_CLEARED_CONTENT) {
-    object@misc[[slot]] <- NULL
-  }
+  object@misc[BUILDER_REGION_CLEARED_CONTENT] <- NULL
   if (is.list(trekker) && length(trekker$barcodes %||% character())) {
     object@misc$trekker <- builder_region_subset_trekker(trekker, cut$kept)
   }

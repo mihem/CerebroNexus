@@ -536,7 +536,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(status, 0L, info = output)
   result <- jsonlite::fromJSON(tail(output, 1L), simplifyVector = FALSE)
 
-  expect_match(result$statusBefore, "All cells are kept")
+  expect_match(result$statusBefore, "No region drawn")
   expect_identical(result$drawingPressed, "true")
   expect_match(result$statusWhileDrawing, "4 points")
   expect_match(result$statusAfterClose, "1 shape drawn")
@@ -561,7 +561,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_match(result$statusAfterUndo, "1 point")
   expect_identical(result$eventsAfterShortApply, 0L)
 
-  expect_match(result$statusStored, "Keeping 1,250 of 5,020 cells")
+  expect_match(result$statusStored, "Region: 1,250 of 5,020 cells")
   expect_true(result$clearEnabled)
   expect_identical(result$clearEvent$action, "clear")
   expect_identical(result$clearAllEvent$action, "clear_all")
@@ -574,7 +574,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$separateEvents, 0L)
   expect_true(result$tooltipHiddenWhileDrawing)
   expect_match(result$statusReplacingStored, "replace the stored region")
-  expect_match(result$statusAfterEscape, "Keeping 1,250 of 5,020 cells")
+  expect_match(result$statusAfterEscape, "Region: 1,250 of 5,020 cells")
   expect_identical(result$eventsAfterEscape, 0L)
   expect_identical(result$doubleClickVertexCount, 3L)
   expect_identical(result$drawingBeforeUndo, "false")
@@ -585,7 +585,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_length(result$clearOfDraft, 0L)
   expect_identical(result$clearWhileWaiting, list("apply", "clear"))
   expect_match(result$statusDrawingOn, "2 points")
-  expect_match(result$statusAppliedBack, "Keeping 3 of 4 cells")
+  expect_match(result$statusAppliedBack, "Region: 3 of 4 cells")
   expect_match(result$statusWhileCutting, "^Counting the cells")
   expect_match(result$statusDrawingWhileCutting, "^1 shape drawn. Click")
   expect_match(result$statusAfterFailedCut, "^1 shape drawn. Choose")
@@ -600,6 +600,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   )
   expect_identical(result$sourceRequested, "slice1")
   expect_identical(result$subsetAfterSwitchingBack, "__subset__:slice1")
+  expect_identical(result$pointsOutsideFrameWithDraft, 0L)
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {
@@ -627,6 +628,15 @@ test_that("a cut Trekker payload is still a valid Viewer payload", {
 test_that("a Viewer app keeps the full slide and adds the drawn regions", {
   skip_if_not_installed("png")
   object <- trekker_object()
+  ## Tables of an earlier analysis must not stop the Build.
+  object@misc$marker_genes <- list(
+    cerebro_seurat = list(
+      tissue_id = data.frame(
+        tissue_id = factor(c("T1", "T2")),
+        gene = c("G1", "G2")
+      )
+    )
+  )
   record <- list(
     id = "trekker_region_app",
     label = "Trekker region app",
@@ -676,6 +686,8 @@ test_that("a Viewer app keeps the full slide and adds the drawn regions", {
     file.path(root, "pictures")
   )
   entry$settings$images$slice1$photo$rotation <- 5
+  appearance <- list(point_opacity = 0.5, point_size = 9)
+  entry$settings$spatial_point_appearance <- list(slice1 = appearance)
 
   plan <- builder_freeze_plan(
     list(entry),
@@ -701,6 +713,9 @@ test_that("a Viewer app keeps the full slide and adds the drawn regions", {
   expect_true(isTRUE(published$published))
   expect_true(dir.exists(published$app_dir))
   config <- readRDS(file.path(published$app_dir, "cerebro_config.rds"))
+  ## The added section is drawn like its source.
+  points <- config$viewer_content[[1L]]$spatial_point_appearance
+  expect_equal(points$slice1_subset_1, appearance)
   images <- config$spatial_images[[entry$id]]
   original <- file.path(published$app_dir, images$slice1$photo$path)
   cropped <- file.path(published$app_dir, images$slice1_subset_1$photo$path)
@@ -727,68 +742,57 @@ test_that("a Viewer app keeps the full slide and adds the drawn regions", {
       cells_in_box(object, sections[[section]]$polygons[[1L]], section)
     )
   }
+  expect_length(crb$marker_genes, 0L)
+
+  ## This CRB, reused from a Project, holds every cell: CRB files alone would
+  ## silently contain more than the region.
+  reused <- entry
+  reused$load_state <- "artifact_ready"
+  reused$project_artifact <- list(plan_item = plan$items[[1L]])
+  expect_identical(
+    .builder_plan_region_error(reused)$error_code,
+    "region_subset_reuses_full_crb"
+  )
+  expect_null(.builder_plan_region_error(reused, make_app = TRUE))
+  review_cells <- function(entry) {
+    .builder_review_item_from_entry(
+      entry,
+      list(),
+      1L,
+      1L,
+      make_app = TRUE
+    )$cell_count
+  }
+  expect_identical(review_cells(reused), as.integer(ncol(object)))
+  ## A cropped CRB stays cropped in an app, and Review says so.
+  reused$project_artifact$plan_item$spatial_subset_sections <- NULL
+  expect_identical(review_cells(reused), as.integer(resolved$kept))
 })
 
-test_that("the default overview share follows the cells a region keeps", {
-  stored <- function(kept) {
-    list(
-      sections = list(
-        slice1 = list(polygons = list(square(0, 1, 0, 1)))
-      ),
-      resolved = list(
-        source_md5 = strrep("a", 32L),
-        cells = list(schema_version = 2L, count = kept, md5 = strrep("a", 32L)),
-        kept = kept,
-        total = 1000000L,
-        group_levels = list(),
-        sections = list()
+test_that("a region leaves the share of cells an app draws alone", {
+  ## An app keeps every cell, so a small region in a large dataset must not
+  ## make the overview draw all of them.
+  region <- list(
+    sections = list(slice1 = list()),
+    resolved = list(kept = 1251L)
+  )
+  entry <- list(
+    id = "ds",
+    profile = list(n_cells = 1000000L),
+    settings = list(
+      overview_percentage_cells_to_show = builder_default_percentage_cells_to_show(
+        1000000
       )
     )
-  }
-  entry_with <- function(percentage) {
-    list(
-      id = "ds",
-      profile = list(n_cells = 1000000L),
-      settings = list(overview_percentage_cells_to_show = percentage)
-    )
-  }
-  full_default <- builder_default_percentage_cells_to_show(1000000)
-  kept_default <- builder_default_percentage_cells_to_show(1251)
-  expect_gt(kept_default, full_default)
-
-  ## The default becomes the one of a dataset of the kept size, and goes back
-  ## to the full-size default when the region is cleared.
-  entry <- builder_region_subset_set(entry_with(full_default), stored(1251L))
+  )
+  drawn <- builder_region_subset_set(entry, region)
+  expect_identical(drawn$settings$spatial_region_subset, region)
   expect_identical(
-    entry$settings$overview_percentage_cells_to_show,
-    builder_default_percentage_cells_to_show(1251)
+    drawn$settings$overview_percentage_cells_to_show,
+    entry$settings$overview_percentage_cells_to_show
   )
-  expect_identical(entry$settings$spatial_region_subset, stored(1251L))
-  ## A new region with another size moves it again.
-  entry <- builder_region_subset_set(entry, stored(2500L))
-  expect_identical(
-    entry$settings$overview_percentage_cells_to_show,
-    builder_default_percentage_cells_to_show(2500)
-  )
-  entry <- builder_region_subset_set(entry, list())
-  expect_identical(
-    entry$settings$overview_percentage_cells_to_show,
-    full_default
-  )
-  expect_identical(entry$settings$spatial_region_subset, list())
-
-  ## A value the user chose is never replaced.
-  chosen <- builder_region_subset_set(entry_with(35), stored(1251L))
-  expect_identical(chosen$settings$overview_percentage_cells_to_show, 35)
-  chosen <- builder_region_subset_set(chosen, list())
-  expect_identical(chosen$settings$overview_percentage_cells_to_show, 35)
-
-  ## Nothing is invented for a dataset without the setting.
-  bare <- builder_region_subset_set(
-    list(id = "ds", profile = list(n_cells = 1000000L), settings = list()),
-    stored(1251L)
-  )
-  expect_null(bare$settings$overview_percentage_cells_to_show)
+  cleared <- builder_region_subset_set(drawn, list())
+  expect_identical(cleared$settings$spatial_region_subset, list())
 })
 
 test_that("overlapping regions that leave no cells fail with a clear error", {

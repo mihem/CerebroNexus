@@ -741,9 +741,12 @@ builder_freeze_plan <- function(
         saved$spatial_percentage_cells_to_show <- settings$spatial_percentage_cells_to_show %||%
           100
         saved$spatial_point_appearance <-
-          .builder_plan_spatial_point_appearance(
-            settings$spatial_point_appearance,
-            alignments$spatial
+          .builder_plan_subset_point_appearance(
+            .builder_plan_spatial_point_appearance(
+              settings$spatial_point_appearance,
+              alignments$spatial
+            ),
+            saved$spatial_subset_sections
           )
         saved$spatial_roi_settings <- settings$spatial_roi_settings %||% list()
         saved$colors <- builder_resolve_colors(
@@ -751,10 +754,15 @@ builder_freeze_plan <- function(
           entry$levels %||% list(),
           entry$dataset_colors %||% list()
         )
+        built_entry <- if (.builder_plan_reuses_full_crb(entry)) {
+          entry
+        } else {
+          .builder_plan_region_entry(entry)
+        }
         saved$group_color_overrides <- .builder_plan_selected_color_overrides(
           settings,
           saved$included_groups %||% character(),
-          .builder_plan_region_entry(entry)$levels %||% list()
+          built_entry$levels %||% list()
         )
         saved$color_custom_count <- as.integer(sum(lengths(
           saved$group_color_overrides
@@ -882,9 +890,12 @@ builder_freeze_plan <- function(
           index
         ]] %||%
           list(),
-        spatial_point_appearance = .builder_plan_spatial_point_appearance(
-          settings$spatial_point_appearance,
-          alignments$spatial
+        spatial_point_appearance = .builder_plan_subset_point_appearance(
+          .builder_plan_spatial_point_appearance(
+            settings$spatial_point_appearance,
+            alignments$spatial
+          ),
+          subset_sections
         ),
         spatial_roi_settings = settings$spatial_roi_settings %||% list(),
         spatial_region_subset = settings$spatial_region_subset %||% list(),

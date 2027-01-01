@@ -875,11 +875,11 @@ test_that("duplicate spatial image names open a usable naming modal", {
   )
   draw_and_press(c("apply", "clear"))
   app$wait_for_js(
-    "document.body.textContent.includes('All cells are kept again.')",
+    "document.body.textContent.includes('The region was removed.')",
     timeout = 60000
   )
   app$wait_for_idle(timeout = 30000)
-  expect_match(app$get_js(region_status), "^All cells are kept")
+  expect_match(app$get_js(region_status), "^No region drawn")
   app$run_js(paste0(
     "window.regionTexts = []; new MutationObserver(() => regionTexts.push(",
     region_status,
