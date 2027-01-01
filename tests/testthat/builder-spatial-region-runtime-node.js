@@ -368,11 +368,25 @@ out.statusAppliedBack = status.textContent;
 
 // 9. The subset preview shows every kept cell however the points are turned and
 //    scaled, and drawing again goes back to all cells.
-const options = [{value: "slice1"}];
+function option(value) {
+  const attributes = {};
+  return {
+    value: value,
+    setAttribute: function (name, value) { attributes[name] = value; },
+    getAttribute: function (name) { return attributes[name]; },
+    remove: function () { options.splice(options.indexOf(this), 1); },
+  };
+}
+const options = [option("slice1"), option("spatial")];
 const select = {
   id: "enhance-active_section",
   tagName: "SELECT",
   value: "slice1",
+  dataset: {},
+  options: options,
+  querySelectorAll: function () {
+    return options.filter(function (option) { return option.subset; });
+  },
   querySelector: function (query) {
     return options.find(function (option) {
       return query.indexOf("data-builder-subset") >= 0
@@ -387,7 +401,10 @@ const select = {
 };
 document.querySelector = function () { return select; };
 document.createElement = function () {
-  return {setAttribute: function () {}, addEventListener: function () {}, appendChild: function () {}};
+  return Object.assign(option(""), {
+    addEventListener: function () {},
+    appendChild: function () {},
+  });
 };
 const kept = [{x: 84, y: 8}, {x: 92, y: 9}, {x: 88, y: 17}];
 const shown = rawPoints.concat(kept);
@@ -437,5 +454,61 @@ elements["builder-region-subset-list"] = {
 custom.builder_region_waiting({waiting: false});
 custom.builder_region_waiting({waiting: false});
 out.rowsInNewList = rows.length;
+
+// 11. A stored subset stays in the menu while another section is shown, and
+//     choosing it there asks for its section and then opens the subset.
+function choose(value) {
+  let stopped = false;
+  select.value = value;
+  nativeHandlers.change.forEach(function (handler) {
+    handler({
+      target: select,
+      stopImmediatePropagation: function () { stopped = true; },
+    });
+  });
+  return {value: select.value, reachesShiny: !stopped};
+}
+const values = function () {
+  return options.map(function (entry) { return entry.value; });
+};
+function otherSection(generation, more) {
+  return scene(Object.assign({
+    generation: generation,
+    viewKey: "spatial",
+    section: "spatial",
+    regionSections: ["slice1"],
+  }, more));
+}
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(18));
+render();
+out.menuInOtherSection = values();
+out.choosingFromOtherSection = choose("__subset__:slice1");
+custom.builder_spatial_canvas_clear({generation: 18});
+custom.builder_spatial_canvas_scene(scene({
+  generation: 19,
+  viewKey: "view-g",
+  regions: [{x: [80, 95, 95, 80], y: [10, 10, 30, 30]}],
+  regionSections: ["slice1"],
+}));
+render();
+out.shownAfterSwitchingBack = select.value;
+out.pointsAfterSwitchingBack = window.__builderSpatialCanvasMetrics.visiblePoints;
+
+// A section without a preview keeps the entry, a removed region does not.
+choose("spatial");
+custom.builder_spatial_canvas_scene({
+  available: false,
+  generation: 20,
+  viewKey: "spatial",
+  dataset: "dataset-a",
+  section: "spatial",
+  regionSections: ["slice1"],
+});
+render();
+out.menuWithoutPreview = values();
+custom.builder_spatial_canvas_scene(otherSection(21, {regionSections: []}));
+render();
+out.menuAfterClearAll = values();
 
 console.log(JSON.stringify(out));

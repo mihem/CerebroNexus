@@ -48,6 +48,7 @@
     regionView: null,
     subsetPreview: false,
     subsetSection: null,
+    pendingSubsetSection: null,
     region: {
       drawing: false,
       current: [],
@@ -209,7 +210,13 @@
       state.subsetPreview = false;
       state.subsetSection = null;
     }
-    syncSubsetSectionOption(message, regionsAdded);
+    var pending = state.pendingSubsetSection;
+    var pendingSubset = pending && pending.dataset === message.dataset &&
+      pending.section === message.section;
+    if (pending && !sameSection) {
+      state.pendingSubsetSection = null;
+    }
+    syncSubsetSectionOption(message, regionsAdded || pendingSubset);
     if (viewChanged) {
       // A drag on the previous view must not publish its viewports later.
       state.pendingViewportPayload = null;
@@ -1398,12 +1405,19 @@
       if (!sel || sel.tagName !== "SELECT" || !/active_section$/.test(sel.id || "")) return;
       var val = String(sel.value || "");
       if (val.indexOf("__subset__:") === 0) {
+        var section = val.slice("__subset__:".length);
+        if (state.scene && section !== state.scene.section) {
+          state.pendingSubsetSection = {dataset: state.scene.dataset, section: section};
+          sel.value = section;
+          return;
+        }
         event.stopImmediatePropagation();
         state.subsetPreview = true;
-        state.subsetSection = val.slice("__subset__:".length);
+        state.subsetSection = section;
         schedule();
         if (state.scene) syncSubsetSectionOption(state.scene, false);
       } else {
+        state.pendingSubsetSection = null;
         state.subsetPreview = false;
         state.subsetSection = null;
         schedule();
@@ -1426,12 +1440,36 @@
     if (typeof document.querySelector !== "function") return;
     var sel = document.querySelector('select[id$="active_section"]');
     if (!sel || !scene || !scene.section) return;
+    // The server replaces the options on every switch or save; add the subsets again.
+    if (window.MutationObserver && !sel.dataset.builderSubsetOptions) {
+      sel.dataset.builderSubsetOptions = "true";
+      new window.MutationObserver(function () {
+        if (sel.isConnected && state.scene) syncSubsetSectionOption(state.scene, false);
+      }).observe(sel, {childList: true});
+    }
     var sec = String(scene.section);
     var subVal = "__subset__:" + sec;
-    var existing = sel.querySelector('option[data-builder-subset="true"]');
     var hasRegions = Array.isArray(scene.regions) && scene.regions.length > 0;
+    var sections = scene.regionSections || (hasRegions ? [sec] : []);
+    var nativeSections = Array.from(sel.options).filter(function (option) {
+      return option.getAttribute("data-builder-subset") !== "true";
+    });
+    var available = nativeSections.map(function (option) { return option.value; });
+    Array.from(sel.querySelectorAll('option[data-builder-subset="true"]')).forEach(function (option) {
+      var source = option.value.slice("__subset__:".length);
+      if (!sections.includes(source) || !available.includes(source)) option.remove();
+    });
+    function ensureSubsetOption(source) {
+      var value = "__subset__:" + source;
+      if (Array.from(sel.options).some(function (option) { return option.value === value; })) return;
+      var option = document.createElement("option");
+      option.value = value;
+      option.textContent = source + "_subset_1";
+      option.setAttribute("data-builder-subset", "true");
+      sel.appendChild(option);
+    }
+    sections.filter(function (source) { return available.includes(source); }).forEach(ensureSubsetOption);
     if (!hasRegions) {
-      if (existing) existing.remove();
       if (state.subsetPreview && state.subsetSection === sec) {
         state.subsetPreview = false;
         state.subsetSection = null;
@@ -1446,15 +1484,7 @@
       return;
     }
     var ensureOption = function (selectIt) {
-      var curOpt = sel.querySelector('option[data-builder-subset="true"]');
-      if (!curOpt || curOpt.value !== subVal) {
-        if (curOpt) curOpt.remove();
-        curOpt = document.createElement("option");
-        curOpt.value = subVal;
-        curOpt.textContent = sec + "_subset_1";
-        curOpt.setAttribute("data-builder-subset", "true");
-        sel.appendChild(curOpt);
-      }
+      ensureSubsetOption(sec);
       if (selectIt) {
         sel.value = subVal;
         state.subsetPreview = true;

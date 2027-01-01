@@ -378,6 +378,21 @@ test_that("the canvas scene carries the stored regions and what they keep", {
   )
   expect_length(other$regions, 0L)
   expect_null(other$regionSummary$sectionKept)
+  ## Every section's menu offers the stored region, also without a preview. One
+  ## section must arrive as an array, not as a bare string.
+  sent <- function(scene) {
+    as.character(jsonlite::toJSON(scene$regionSections, auto_unbox = TRUE))
+  }
+  expect_identical(sent(other), '["slice1"]')
+  failed <- builder_spatial_canvas_scene(
+    preview = list(available = FALSE),
+    colors = character(),
+    identity = "view",
+    generation = 1L,
+    section = "slice2",
+    region_subset = stored
+  )
+  expect_identical(sent(failed), '["slice1"]')
 
   plain <- builder_spatial_canvas_scene(
     preview = region_server_preview(),
@@ -388,6 +403,7 @@ test_that("the canvas scene carries the stored regions and what they keep", {
   )
   expect_length(plain$regions, 0L)
   expect_null(plain$regionSummary)
+  expect_identical(sent(plain), "[]")
 })
 
 test_that("the region panel is part of the spatial alignment card", {

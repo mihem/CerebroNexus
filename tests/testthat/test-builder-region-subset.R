@@ -591,6 +591,17 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$pointsWhileDrawingAgain, 7L)
   expect_identical(result$sectionWhileDrawingAgain, "slice1")
   expect_identical(result$rowsInNewList, 1L)
+  ## A stored region stays in the section menu while another section is shown.
+  menu <- list("slice1", "spatial", "__subset__:slice1")
+  expect_identical(result$menuInOtherSection, menu)
+  expect_identical(
+    result$choosingFromOtherSection,
+    list(value = "slice1", reachesShiny = TRUE)
+  )
+  expect_identical(result$shownAfterSwitchingBack, "__subset__:slice1")
+  expect_identical(result$pointsAfterSwitchingBack, 1L)
+  expect_identical(result$menuWithoutPreview, menu)
+  expect_identical(result$menuAfterClearAll, list("slice1", "spatial"))
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {
