@@ -1202,6 +1202,15 @@ test_that("Build-only auth changes preserve the confirmed CRB review", {
       output_options = current_build_options()
     )
     expect_identical(invalid_app_plan$error_code, "invalid_review_options")
+    ## The cache of a Project needs neither valid app options nor the login.
+    cache_plan <- freeze_plan_for_output(
+      tempfile("project-cache-"),
+      output_options = current_build_options(),
+      for_cache = TRUE
+    )
+    expect_null(cache_plan$error)
+    expect_true(cache_plan$make_app)
+    expect_false(cache_plan$app_auth$enabled)
     build_mode(FALSE)
     crb_plan <- freeze_plan_for_output(
       tempfile("valid-crb-output-"),
