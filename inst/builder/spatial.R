@@ -1064,7 +1064,7 @@ builder_region_locked_sections <- function(object, drawn) {
   ## One lookup for all sections; each one would hash every cell again.
   rows <- split(
     match(unlist(cells, use.names = FALSE), SeuratObject::Cells(object)),
-    factor(rep(ids, lengths(cells)), levels = ids)
+    factor(rep(ids, lengths(cells)), levels = unique(ids))
   )
   with_region <- logical(length(SeuratObject::Cells(object)))
   with_region[stats::na.omit(unlist(rows[drawn], use.names = FALSE))] <- TRUE
@@ -1082,9 +1082,30 @@ builder_region_locked_sections <- function(object, drawn) {
 
 #' Resolve drawn regions against the open object (runs in the worker).
 #'
+#' `added` is the section that had no region before, if any. It is refused when
+#' another region already cuts its cells.
+#'
 #' Returns what the plan needs without the cell names: the identity of the
 #' remaining cells, the counts, and the group levels still present.
-builder_region_subset_resolve <- function(object, sections, levels = list()) {
+builder_region_subset_resolve <- function(
+  object,
+  sections,
+  levels = list(),
+  added = NULL
+) {
+  ## The page locks such a section, but only once an earlier cut has come back.
+  locked <- if (length(added) && length(sections) > 1L) {
+    drawn <- setdiff(names(sections), added)
+    builder_region_locked_sections(object, drawn)[[added]]
+  }
+  if (length(locked)) {
+    stop(
+      "These cells are already cut in ",
+      paste(locked, collapse = " and "),
+      ". To draw here instead, clear that region first.",
+      call. = FALSE
+    )
+  }
   cut <- builder_region_subset_cells(object, sections)
   metadata <- object@meta.data
   present <- lapply(names(levels %||% list()), function(group) {

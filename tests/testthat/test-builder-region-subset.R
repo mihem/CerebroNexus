@@ -538,6 +538,7 @@ test_that("a region locks the sections that show the same cells, no others", {
   }
   slide_a <- slide(c("T1", "T2"), "slidea_")
   slide_b <- slide(c("T3", "T4"), "slideb_")
+  twin <- slide(c("T1", "T2"), "trekker_")
   region_a <- region_of_tissue(object, "T1")
   region_b <- region_of_tissue(object, "T3")
   object[["slice1"]] <- NULL
@@ -571,6 +572,48 @@ test_that("a region locks the sections that show the same cells, no others", {
     2500L + sum(object$tissue_id == "outlier")
   )
   expect_identical(resolved$locked, list(SPATIAL = c("slide_a", "slide_b")))
+
+  ## The worker refuses a second region on the same cells, which the page can
+  ## still send while the first one is being cut.
+  region_all <- region_of_tissue(object, "T1", section = "SPATIAL")
+  both <- list(
+    slide_a = list(polygons = list(region_a)),
+    SPATIAL = list(polygons = list(region_all))
+  )
+  expect_error(
+    builder_region_subset_resolve(object, both, added = "SPATIAL"),
+    "already cut in slide_a. To draw here instead, clear that region first",
+    fixed = TRUE
+  )
+  ## An older Project can have such regions; they stay, and can be redrawn.
+  expect_identical(
+    builder_region_subset_resolve(object, both, added = character())$sections,
+    builder_region_subset_resolve(object, both)$sections
+  )
+  expect_identical(
+    builder_region_subset_resolve(
+      object,
+      list(
+        slide_a = list(polygons = list(region_a)),
+        slide_b = list(polygons = list(region_b))
+      ),
+      added = "slide_b"
+    )$kept,
+    resolved$kept
+  )
+
+  ## An image can have the name of the Trekker section.
+  object[["trekker"]] <- twin
+  locations <- builder_region_section_coordinates(object, "slide_a")
+  object@misc$trekker <- list(
+    barcodes = locations$cell_barcode,
+    x = locations$x,
+    y = locations$y
+  )
+  expect_identical(
+    builder_region_locked_sections(object, "slide_b"),
+    list(SPATIAL = "slide_b")
+  )
 })
 
 test_that("the canvas draws regions in raw coordinates and sends them", {
