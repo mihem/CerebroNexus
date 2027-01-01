@@ -1301,7 +1301,8 @@ start_next_builder_project_crb_job <- function() {
       overwrite = TRUE,
       output_options = builder_build_options(make_app = FALSE),
       entries_override = builder_project_checkpoint_entries(list(entry)),
-      full_regions = isTRUE(build_mode())
+      full_regions = isTRUE(build_mode()),
+      for_cache = TRUE
     )),
     error = identity
   )

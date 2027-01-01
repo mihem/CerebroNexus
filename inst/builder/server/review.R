@@ -173,7 +173,8 @@ freeze_plan_for_output <- function(
   overwrite = FALSE,
   output_options = NULL,
   entries_override = NULL,
-  full_regions = FALSE
+  full_regions = FALSE,
+  for_cache = FALSE
 ) {
   pending <- imports()$entries
   if (length(pending)) {
@@ -208,14 +209,16 @@ freeze_plan_for_output <- function(
   } else {
     builder_plan_requires_app(all)
   }
+  ## The cache of an open Project holds data only: app options and the login
+  ## belong to the app built from it later.
   validation <- review_validation()
-  if (make_app && !isTRUE(validation$ok)) {
+  if (make_app && !for_cache && !isTRUE(validation$ok)) {
     return(builder_plan_error(
       validation$error %||% "Viewer App options are invalid.",
       "invalid_review_options"
     ))
   }
-  login_enabled <- make_app && isTRUE(auth_enabled())
+  login_enabled <- make_app && !for_cache && isTRUE(auth_enabled())
   parsed_auth <- builder_auth_validate_payload(
     login_enabled,
     if (login_enabled) auth_accounts() else builder_auth_empty_accounts()
