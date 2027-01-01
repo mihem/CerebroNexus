@@ -782,7 +782,7 @@ test_that("overlapping regions that leave no cells fail with a clear error", {
   )
   expect_error(
     builder_region_subset_cells(object, disjoint),
-    "leave no cells to keep"
+    "regions in slice1 and SPATIAL have no cells in common.*clear the region"
   )
   expect_error(
     builder_region_subset_trekker(object@misc$trekker, "NOT_A_CELL"),

@@ -1023,8 +1023,20 @@ builder_region_subset_cells <- function(object, sections) {
     )
   }
   kept <- cells[!cells %in% dropped]
+  ## Every region holds cells, so nothing is left only if sections that show
+  ## the same cells have regions around different ones.
   if (!length(kept)) {
-    stop("The drawn regions leave no cells to keep.", call. = FALSE)
+    last <- length(counts)
+    stop(
+      "The regions in ",
+      paste(names(counts)[-last], collapse = ", "),
+      " and ",
+      names(counts)[[last]],
+      " have no cells in common. These sections show the same cells, and only ",
+      "cells inside all their regions are kept. Draw around the same cells, ",
+      "or clear the region in the other section first.",
+      call. = FALSE
+    )
   }
   list(
     kept = kept,

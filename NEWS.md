@@ -3,7 +3,9 @@
 - **Builder: regions stay in the section menu.** A region drawn with "Draw
   subset" disappeared from the "FOV / section" menu as soon as you switched to
   another section. The menu now lists the regions of all sections of the sample,
-  and choosing one opens its section with the region.
+  and choosing one opens its section with the region. If the regions of two
+  sections that show the same cells have no cells in common, the message now
+  says so and names the sections.
 - **Builder: smaller coordinate settings.** In the Spatial alignment card, each
   slider now shares one line with its label and its value, so all of them fit
   without scrolling.
