@@ -1,3 +1,13 @@
+# CerebroNexus 8.6.6
+
+- **Builder: regions stay in the section menu.** A region drawn with "Draw
+  subset" disappeared from the "FOV / section" menu as soon as you switched to
+  another section. The menu now lists the regions of all sections of the sample,
+  and choosing one opens its section with the region.
+- **Builder: smaller coordinate settings.** In the Spatial alignment card, each
+  slider now shares one line with its label and its value, so all of them fit
+  without scrolling.
+
 # CerebroNexus 8.6.4
 
 - **Shiny 1.16: tables no longer go blank while they update.** Shiny 1.16 shows
