@@ -3893,8 +3893,15 @@ commit_region_subset <- function(p, value) {
         format(kept, big.mark = ","),
         " of ",
         format(total, big.mark = ","),
-        " cells. An app shows it as an extra section; ",
-        "CRB files alone contain only these cells."
+        " cells. ",
+        if (.builder_plan_region_adds_sections(entry, make_app = TRUE)) {
+          paste(
+            "An app shows it as an extra section;",
+            "CRB files alone contain only these cells."
+          )
+        } else {
+          "The built CRB will contain only these cells."
+        }
       ),
       target = alignment_target,
       duration = 6

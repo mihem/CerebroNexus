@@ -769,6 +769,73 @@ test_that("a Viewer app keeps the full slide and adds the drawn regions", {
   expect_identical(review_cells(reused), as.integer(resolved$kept))
 })
 
+test_that("an app with a region on a Trekker slide is cut down to it", {
+  ## The slide is no spatial section, so there is no section to add one to.
+  object <- trekker_object()
+  object@images <- list()
+  object@reductions$SPATIAL <- NULL
+  payload <- .builder_content_spatial_demo_payload()
+  cells <- colnames(object)[seq_along(payload$barcodes)]
+  payload$evidence <- lapply(payload$evidence, function(entry) {
+    entry$bc <- cells[match(entry$bc, payload$barcodes)]
+    entry
+  })
+  payload$barcodes <- cells
+  for (index in seq_along(payload$moran)) {
+    payload$moran[[index]]$gene <- rownames(object)[[index]]
+  }
+  object@misc$trekker <- payload
+  entry <- builder_e2e_entry(list(
+    id = "trekker_slide_region",
+    label = "Trekker slide region",
+    make = function() list(object = object, format = "Built-in example")
+  ))
+  root <- withr::local_tempdir()
+  entry$snapshot <- builder_snapshot_seurat(
+    object,
+    file.path(root, "snapshot"),
+    available_bytes = 2^40
+  )
+  reach <- diff(range(payload$x)) * 0.3
+  sections <- list(
+    trekker = list(
+      polygons = list(square(
+        payload$x[[1L]] - reach,
+        payload$x[[1L]] + reach,
+        payload$y[[1L]] - reach,
+        payload$y[[1L]] + reach
+      ))
+    )
+  )
+  resolved <- builder_region_subset_resolve(object, sections, entry$levels)
+  expect_lt(resolved$kept, ncol(object))
+  resolved$source_md5 <- tolower(entry$snapshot$object_md5)
+  entry$settings$spatial_region_subset <- builder_region_subset_normalize(list(
+    sections = sections,
+    resolved = resolved
+  ))
+  plan <- builder_freeze_plan(
+    list(entry),
+    file.path(root, "release"),
+    make_app = TRUE,
+    app_options = list(
+      initial_dataset = entry$id,
+      initial_page = "data_info",
+      launch_browser = FALSE
+    ),
+    app_auth = list(enabled = FALSE, account_count = 0L, timeout_minutes = 15L)
+  )
+  expect_null(plan$error)
+  expect_identical(plan$items[[1L]]$cell_count, as.integer(resolved$kept))
+  handle <- builder_coordinator_prepare(plan, "trekker-slide-region")
+  result <- builder_execute_plan(
+    plan,
+    handle$stage,
+    stats::setNames(list(entry$snapshot), entry$id)
+  )
+  expect_identical(result$state, "success", info = format(result$error))
+})
+
 test_that("a region leaves the share of cells an app draws alone", {
   ## An app keeps every cell, so a small region in a large dataset must not
   ## make the overview draw all of them.

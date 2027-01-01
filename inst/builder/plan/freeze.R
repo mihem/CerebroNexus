@@ -754,7 +754,9 @@ builder_freeze_plan <- function(
           entry$levels %||% list(),
           entry$dataset_colors %||% list()
         )
-        built_entry <- if (.builder_plan_reuses_full_crb(entry)) {
+        built_entry <- if (
+          .builder_plan_region_adds_sections(entry, make_app)
+        ) {
           entry
         } else {
           .builder_plan_region_entry(entry)
@@ -788,7 +790,7 @@ builder_freeze_plan <- function(
         has_marker_genes
       )
       region_sections <- settings$spatial_region_subset$sections %||% list()
-      keep_full_spatial <- isTRUE(make_app) && length(region_sections) > 0L
+      keep_full_spatial <- .builder_plan_region_adds_sections(entry, make_app)
       region_entry <- if (keep_full_spatial) {
         entry
       } else {

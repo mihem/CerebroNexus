@@ -299,6 +299,31 @@
     length(entry$project_artifact$plan_item$spatial_subset_sections) > 0L
 }
 
+## The spatial sections the dataset's CRB will have.
+.builder_plan_profile_sections <- function(profile) {
+  spatial <- if (is.list(profile$spatial)) profile$spatial else list()
+  sections <- spatial[["section_names"]] %||%
+    spatial[["sections"]] %||%
+    character()
+  if (!is.character(sections) || anyNA(sections)) character() else sections
+}
+
+## TRUE when the build keeps every cell and adds the drawn regions as sections
+## of their own: in an app whose regions all lie in spatial sections. CRB files
+## alone, and a region drawn on a Trekker slide (which is no spatial section),
+## are cut down to the cells inside the regions.
+.builder_plan_region_adds_sections <- function(entry, make_app = FALSE) {
+  if (!isTRUE(make_app)) {
+    return(FALSE)
+  }
+  if (identical(entry$load_state %||% "loaded", "artifact_ready")) {
+    return(.builder_plan_reuses_full_crb(entry))
+  }
+  regions <- names(entry$settings$spatial_region_subset$sections)
+  length(regions) > 0L &&
+    all(regions %in% .builder_plan_profile_sections(entry$dataset_profile))
+}
+
 ## The sections added for drawn regions are drawn like their source sections.
 .builder_plan_subset_point_appearance <- function(appearance, subset_sections) {
   for (source in intersect(names(subset_sections), names(appearance))) {
@@ -336,7 +361,7 @@
       "stale_region_subset"
     ))
   }
-  if (isTRUE(make_app)) {
+  if (.builder_plan_region_adds_sections(entry, make_app)) {
     return(NULL)
   }
   if (.builder_plan_reuses_full_crb(entry)) {
@@ -491,12 +516,7 @@
   ) {
     stop("invalid_artifact_identity", call. = FALSE)
   }
-  spatial_sections <- spatial[["section_names"]] %||%
-    spatial[["sections"]] %||%
-    character()
-  if (!is.character(spatial_sections) || anyNA(spatial_sections)) {
-    spatial_sections <- character()
-  }
+  spatial_sections <- .builder_plan_profile_sections(profile)
   list(
     schema_version = 3L,
     cells = axis_ids("cells"),
