@@ -1345,7 +1345,8 @@ Cerebro <- R6::R6Class(
       data[["histology_images"]] <- private$normalizeSpatialImages(
         images,
         data[["coordinates"]],
-        context
+        context,
+        data[["coordinate_transform"]]
       )
       expression <- data[["expression"]]
       if (!inherits(expression, "CerebroSpatialExpressionRef")) {
