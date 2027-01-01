@@ -31,7 +31,8 @@
   var viewerProjectionHandlerRegistered = false;
   var viewerTrajectoryHandlerRegistered = false;
   var spatialSectionHandlerRegistered = false;
-  var desiredSpatialSection = null;
+  // Dataset -> its section; two datasets can have sections of the same name.
+  var desiredSpatialSections = new Map();
   var spatialSectionGeneration = 0;
   var spatialSectionTimers = [];
   var clientUploadSequence = 0;
@@ -5787,7 +5788,7 @@
 
   document.addEventListener("change", function (event) {
     if (event.target.id === "enhance-active_section") {
-      desiredSpatialSection = event.target.value;
+      desiredSpatialSections.set(renderedDatasetId(), event.target.value);
     }
     if (event.target.id.indexOf("enhance-marker_source_mode_") === 0) {
       send("enhance-marker_source_mode", {
@@ -6202,22 +6203,22 @@
   // remembered section may belong to the dataset shown before; never force a
   // section this select does not offer (it would show an empty choice).
   function applyDesiredSpatialSection(select) {
-    if (!select || !desiredSpatialSection) return;
-    if (select.value === desiredSpatialSection) return;
-    if (select.value === "__subset__:" + desiredSpatialSection) return;
+    var desired = desiredSpatialSections.get(renderedDatasetId());
+    if (!select || !desired || select.value === desired) return;
+    if (select.value === "__subset__:" + desired) return;
     var offered = select.selectize
       ? Object.prototype.hasOwnProperty.call(
           select.selectize.options,
-          desiredSpatialSection
+          desired
         )
       : Array.prototype.some.call(select.options, function (option) {
-          return option.value === desiredSpatialSection;
+          return option.value === desired;
         });
     if (!offered) return;
     if (select.selectize) {
-      select.selectize.setValue(desiredSpatialSection, true);
+      select.selectize.setValue(desired, true);
     } else {
-      select.value = desiredSpatialSection;
+      select.value = desired;
     }
   }
 
@@ -6250,12 +6251,18 @@
       window.Shiny.addCustomMessageHandler(
         "builder_spatial_section_state",
         function (message) {
-          if (!datasetMessageIsCurrent(message) || !message.value) return;
+          if (!message || !message.value) return;
+          if (message.dataset !== renderedDatasetId()) {
+            // Applied once the page of that dataset is drawn.
+            desiredSpatialSections.set(message.dataset, message.value);
+            return;
+          }
+          if (!datasetMessageIsCurrent(message)) return;
           spatialSectionGeneration += 1;
           var generation = spatialSectionGeneration;
           spatialSectionTimers.forEach(window.clearTimeout);
           spatialSectionTimers = [];
-          desiredSpatialSection = message.value;
+          desiredSpatialSections.set(message.dataset, message.value);
           [0, 50, 200, 500, 1000, 2000, 5000].forEach(function (delay) {
             var timer = window.setTimeout(function () {
               if (generation !== spatialSectionGeneration) return;
