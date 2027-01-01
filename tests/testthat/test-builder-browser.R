@@ -888,7 +888,7 @@ test_that("duplicate spatial image names open a usable naming modal", {
   ))
   draw_and_press("apply")
   app$wait_for_js(
-    paste0("/^Keeping [0-9]+ of [0-9]+ cells/.test(", region_status, ")"),
+    paste0("/^Region: [0-9]+ of [0-9]+ cells/.test(", region_status, ")"),
     timeout = 60000
   )
   ## From the cut to its count, never as if the shape still had to be applied.
