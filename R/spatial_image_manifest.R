@@ -117,7 +117,12 @@
 #'
 #' @keywords internal
 #' @noRd
-.normalizeEmbeddedSpatialImages <- function(images, coordinates, context) {
+.normalizeEmbeddedSpatialImages <- function(
+  images,
+  coordinates,
+  context,
+  transform = NULL
+) {
   if (!is.list(images)) {
     stop(context, " `histology_images` must be a named list.", call. = FALSE)
   }
@@ -126,6 +131,10 @@
   }
 
   image_names <- .spatialImageLabels(names(images), context)
+  ## Points that were turned or scaled on purpose may leave the image, which
+  ## stays where it was.
+  transformed <- is.list(transform) &&
+    (!isTRUE(transform$rotation_degrees == 0) || !isTRUE(transform$scale == 1))
 
   normalized <- lapply(seq_along(images), function(i) {
     label <- image_names[[i]]
@@ -198,7 +207,7 @@
           payload[["histology_image_bounds"]],
           coordinates,
           payload_context,
-          allow_outside = length(scope) > 0L
+          allow_outside = transformed || length(scope) > 0L
         )
       ),
       scope
@@ -262,7 +271,8 @@
   data[["histology_images"]] <- .normalizeEmbeddedSpatialImages(
     images,
     data[["coordinates"]],
-    paste0("Spatial data `", spatial_name, "`")
+    paste0("Spatial data `", spatial_name, "`"),
+    data[["coordinate_transform"]]
   )
   data
 }

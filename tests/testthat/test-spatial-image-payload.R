@@ -453,6 +453,35 @@ test_that("exportFromSeurat rejects Seurat v4 VisiumV1 images only", {
   expect_no_error(.assertCurrentSpatialImages(object))
 })
 
+test_that("points turned or scaled on purpose may leave an embedded image", {
+  payload <- valid_spatial_image_payload()
+  payload$histology_image_bounds <- c(xmin = 0, xmax = 20, ymin = 0, ymax = 20)
+  section <- function(rotation, scale) {
+    list(
+      coordinates = data.frame(
+        x = c(1, 25),
+        y = c(5, 15),
+        row.names = c("c1", "c2")
+      ),
+      expression = matrix(1, 1, 2, dimnames = list("g1", c("c1", "c2"))),
+      histology_images = tissue_image(payload),
+      coordinate_transform = list(rotation_degrees = rotation, scale = scale)
+    )
+  }
+  for (change in list(c(30, 1), c(0, 1.5))) {
+    crb <- Cerebro$new()
+    crb$addSpatialData("section", section(change[[1L]], change[[2L]]))
+    expect_length(crb$getSpatialData("section")$histology_images, 1L)
+  }
+  ## Without a change, a point outside still means a misplaced image.
+  crb <- Cerebro$new()
+  outside <- "has coordinates outside its declared bounds"
+  expect_error(crb$addSpatialData("section", section(0, 1)), outside)
+  unchanged <- section(0, 1)
+  unchanged$coordinate_transform <- NULL
+  expect_error(crb$addSpatialData("section", unchanged), outside)
+})
+
 test_that("a Cerebro object checks spatial images without the package namespace", {
   ## Starts an R process.
   skip_on_cran()
