@@ -173,3 +173,67 @@ test_that("a reused Project artifact keeps the colours the data set brought", {
     expect_identical(again$items[[1L]]$colors, fresh$items[[1L]]$colors)
   })
 })
+
+test_that("a dataset opened from its Project cache keeps its saved colours", {
+  local({
+    builder_repo_source("preview.R")
+    builder_repo_source("recommend.R")
+    builder_repo_source("plan.R")
+    builder_repo_source("project.R")
+    builder_repo_source("app_bundle.R")
+
+    entry <- builder_task6_entry()
+    group <- builder_freeze_plan(
+      list(entry),
+      tempdir(),
+      make_app = TRUE
+    )$items[[1L]]$included_groups[[1L]]
+    levels <- entry$levels[[group]]
+    entry$settings$palette <- "dataset"
+    entry$settings$group_color_overrides <- stats::setNames(
+      list(stats::setNames("#123456", levels[[1L]])),
+      group
+    )
+    entry$dataset_colors <- stats::setNames(
+      list(stats::setNames(rep("#ABCDEF", length(levels)), levels)),
+      group
+    )
+    fresh <- builder_freeze_plan(list(entry), tempdir(), make_app = TRUE)
+    expect_null(fresh$error)
+    saved <- fresh$items[[1L]]
+    expect_identical(saved$colors[[group]][[levels[[1L]]]], "#123456")
+
+    crb <- withr::local_tempfile(fileext = ".crb")
+    writeLines("crb", crb)
+    ## Registering the cache drops these two fields, and reopening the Project
+    ## does not load the source, so its levels and colours are unknown.
+    stored <- saved
+    stored[c("group_color_overrides", "color_custom_count")] <- NULL
+    reopened <- entry
+    reopened$load_state <- "artifact_ready"
+    reopened$snapshot <- NULL
+    reopened$levels <- list()
+    reopened$dataset_colors <- NULL
+    reopened$project_artifact <- list(plan_item = stored, resolved_path = crb)
+    again <- builder_freeze_plan(list(reopened), tempdir(), make_app = TRUE)
+    expect_null(again$error)
+    item <- again$items[[1L]]
+    for (field in c("colors", "group_color_overrides", "color_custom_count")) {
+      expect_identical(item[[field]], saved[[field]], info = field)
+    }
+    expect_true(.builder_app_colors_valid(
+      stats::setNames(list(item$colors), entry$id),
+      entry$id
+    ))
+
+    ## A saved plan without colours gets them from its levels.
+    reopened$settings$palette <- "cerebro"
+    reopened$project_artifact$plan_item$colors <- NULL
+    again <- builder_freeze_plan(list(reopened), tempdir(), make_app = TRUE)
+    expect_null(again$error)
+    expect_identical(
+      names(again$items[[1L]]$colors[[group]]),
+      as.character(saved$artifact_identity$group_levels[[group]])
+    )
+  })
+})

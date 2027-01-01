@@ -745,15 +745,26 @@ builder_freeze_plan <- function(
             alignments$spatial
           )
         saved$spatial_roi_settings <- settings$spatial_roi_settings %||% list()
-        saved$colors <- builder_resolve_colors(
-          settings,
-          entry$levels %||% list(),
-          entry$dataset_colors %||% list()
-        )
+        ## A dataset opened from its Project cache knows neither the levels nor
+        ## the colours of its source. The saved plan has both, and its colours
+        ## are current: a changed palette or colour makes the cache stale.
+        source_loaded <- length(entry$levels) > 0L
+        saved_levels <- saved$artifact_identity$group_levels %||% list()
+        if (source_loaded || !length(saved$colors)) {
+          saved$colors <- builder_resolve_colors(
+            settings,
+            if (source_loaded) entry$levels else saved_levels,
+            entry$dataset_colors %||% list()
+          )
+        }
         saved$group_color_overrides <- .builder_plan_selected_color_overrides(
           settings,
           saved$included_groups %||% character(),
-          .builder_plan_region_entry(entry)$levels %||% list()
+          if (source_loaded) {
+            .builder_plan_region_entry(entry)$levels
+          } else {
+            saved_levels
+          }
         )
         saved$color_custom_count <- as.integer(sum(lengths(
           saved$group_color_overrides
