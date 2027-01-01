@@ -1607,10 +1607,26 @@ test_that("active Build states reject forged stage actions", {
       built = file.path(release_directory, "dataset.crb")
     )
     result(navigation_result)
-    real_session$setInputs(back_to_review = 2L)
-    real_session$flushReact()
-    expect_identical(workflow()$stage, "review")
-    expect_identical(result(), navigation_result)
+    confirmed <- isolate(workflow())
+    live <- snapshot
+    assign("current_review_snapshot", function() live, envir = fn_env)
+    return_to_review <- function(input_id, nonce) {
+      workflow(confirmed)
+      do.call(real_session$setInputs, stats::setNames(list(nonce), input_id))
+      real_session$flushReact()
+      expect_identical(workflow()$stage, "review")
+      expect_identical(workflow()$confirmation, confirmed$confirmation)
+      expect_identical(result(), navigation_result)
+      workflow()$review_snapshot
+    }
+
+    live$warnings <- "Output choice changed"
+    expect_identical(return_to_review("back_to_review", 2L), live)
+    expect_identical(return_to_review("workflow_stage_review", 1L), live)
+
+    live$revision <- "newer-dataset"
+    expect_identical(return_to_review("back_to_review", 3L), snapshot)
+    expect_identical(return_to_review("workflow_stage_review", 2L), snapshot)
   })
 })
 

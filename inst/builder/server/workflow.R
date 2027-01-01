@@ -29,11 +29,22 @@ navigate_workflow_stage <- function(stage) {
     return(invisible(FALSE))
   }
   state <- isolate(workflow())
+  returning_to_review <- identical(stage, "review") &&
+    identical(state$stage, "build")
   datasets_ready <- length(isolate(store()$datasets %||% list())) > 0L
-  if (stage %in% c("review", "build") && !isTRUE(all_datasets_checked())) {
+  if (
+    !returning_to_review &&
+      stage %in% c("review", "build") &&
+      !isTRUE(all_datasets_checked())
+  ) {
     return(invisible(FALSE))
   }
-  if (identical(stage, "review")) {
+  if (returning_to_review) {
+    state <- builder_reduce_workflow(
+      state,
+      list(type = "back_to_review", snapshot = isolate(current_review_snapshot()))
+    )
+  } else if (identical(stage, "review")) {
     if (!datasets_ready) {
       return(invisible(FALSE))
     }
@@ -69,10 +80,13 @@ navigate_workflow_stage <- function(stage) {
       return(invisible(FALSE))
     }
   }
-  workflow(builder_reduce_workflow(
-    state,
-    list(type = "navigate", stage = stage, datasets_ready = TRUE)
-  ))
+  if (!identical(stage, "review")) {
+    state <- builder_reduce_workflow(
+      state,
+      list(type = "navigate", stage = stage, datasets_ready = TRUE)
+    )
+  }
+  workflow(state)
   if (!identical(stage, "build")) {
     build_flow(list(stage = "idle", plan = NULL))
     session$sendCustomMessage("builder_build_dialog", list(action = "close"))
@@ -189,37 +203,9 @@ render_build_workbench <- function() {
 }
 
 observeEvent(input$back_to_review, {
-  if (
-    exists("builder_operation_allowed", mode = "function", inherits = TRUE) &&
-      !isTRUE(builder_operation_allowed("navigate_workflow"))
-  ) {
-    return()
+  if (identical(isolate(workflow())$stage, "build")) {
+    navigate_workflow_stage("review")
   }
-  if (builder_build_controls_locked(isolate(build_flow()))) {
-    return()
-  }
-  state <- isolate(workflow())
-  if (!identical(state$stage, "build")) {
-    return()
-  }
-  workflow(builder_reduce_workflow(
-    state,
-    list(
-      type = "back_to_review",
-      snapshot = isolate(current_review_snapshot())
-    )
-  ))
-  build_flow(list(stage = "idle", plan = NULL))
-  session$sendCustomMessage(
-    "builder_build_dialog",
-    list(action = "close")
-  )
-  session$onFlushed(
-    function() {
-      session$sendCustomMessage("builder_focus_stage", list(id = "review"))
-    },
-    once = TRUE
-  )
 })
 
 observe({
