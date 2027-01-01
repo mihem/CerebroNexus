@@ -151,8 +151,21 @@ test_that("workflow advances through snapshot review and confirmation", {
   expect_identical(state$stage, "build")
   expect_true(builder_workflow_confirmation_matches(state, snapshot))
 
+  built <- state
   state <- builder_reduce_workflow(state, list(type = "back_to_review"))
   expect_identical(state$stage, "review")
+  ## Review follows the output chosen in the Build step, not other settings.
+  current <- snapshot
+  current$warnings <- "Shown for the chosen output"
+  event <- list(type = "back_to_review", snapshot = current)
+  refreshed <- builder_reduce_workflow(built, event)
+  expect_identical(refreshed$review_snapshot, current)
+  expect_true(builder_workflow_confirmation_matches(refreshed, current))
+  event$snapshot$identity$checks[[1L]] <- "other-settings"
+  expect_identical(
+    builder_reduce_workflow(built, event)$review_snapshot,
+    snapshot
+  )
   state <- builder_reduce_workflow(state, list(type = "back_to_settings"))
   expect_identical(state$stage, "configure")
   expect_true(builder_workflow_confirmation_matches(state, snapshot))

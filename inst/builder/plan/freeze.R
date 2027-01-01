@@ -197,7 +197,9 @@ builder_freeze_plan <- function(
   review_identity = NULL,
   file_verification_cache = NULL,
   reuse_cache = NULL,
-  verification_cache = NULL
+  verification_cache = NULL,
+  ## Keep every cell and add drawn regions as sections, as an app needs it.
+  full_regions = make_app
 ) {
   if (
     !exists(
@@ -317,7 +319,8 @@ builder_freeze_plan <- function(
   preflight <- .builder_plan_preflight_entries(
     entries,
     make_app = make_app,
-    file_verification_cache = file_verification_cache
+    file_verification_cache = file_verification_cache,
+    full_regions = full_regions
   )
   if (inherits(preflight, "builder_plan_failure")) {
     return(preflight)
@@ -472,7 +475,7 @@ builder_freeze_plan <- function(
     region_error <- .builder_plan_region_error(
       entries[[index]],
       manifest = states[[index]]$manifest,
-      make_app = make_app
+      make_app = full_regions
     )
     if (!is.null(region_error)) {
       return(region_error)
@@ -755,7 +758,7 @@ builder_freeze_plan <- function(
           entry$dataset_colors %||% list()
         )
         built_entry <- if (
-          .builder_plan_region_adds_sections(entry, make_app)
+          .builder_plan_region_adds_sections(entry, full_regions)
         ) {
           entry
         } else {
@@ -790,7 +793,10 @@ builder_freeze_plan <- function(
         has_marker_genes
       )
       region_sections <- settings$spatial_region_subset$sections %||% list()
-      keep_full_spatial <- .builder_plan_region_adds_sections(entry, make_app)
+      keep_full_spatial <- .builder_plan_region_adds_sections(
+        entry,
+        full_regions
+      )
       region_entry <- if (keep_full_spatial) {
         entry
       } else {

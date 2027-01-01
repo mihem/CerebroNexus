@@ -172,7 +172,8 @@ freeze_plan_for_output <- function(
   out_dir,
   overwrite = FALSE,
   output_options = NULL,
-  entries_override = NULL
+  entries_override = NULL,
+  full_regions = FALSE
 ) {
   pending <- imports()$entries
   if (length(pending)) {
@@ -225,7 +226,7 @@ freeze_plan_for_output <- function(
   build_entries <- if (
     exists("builder_project_build_entries", mode = "function")
   ) {
-    builder_project_build_entries(all, make_app = make_app)
+    builder_project_build_entries(all, make_app = make_app || full_regions)
   } else {
     all
   }
@@ -248,7 +249,8 @@ freeze_plan_for_output <- function(
     dataset_state_cache = builder_dataset_state_cache,
     file_verification_cache = builder_spatial_image_verification_cache,
     reuse_cache = builder_session_reuse_cache_for_build(),
-    verification_cache = builder_session_verification_cache
+    verification_cache = builder_session_verification_cache,
+    full_regions = make_app || full_regions
   )
 }
 

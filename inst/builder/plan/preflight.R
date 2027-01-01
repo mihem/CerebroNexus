@@ -175,7 +175,8 @@ builder_plan_requires_app <- function(entries) {
 .builder_plan_preflight_entries <- function(
   entries,
   make_app = FALSE,
-  file_verification_cache = NULL
+  file_verification_cache = NULL,
+  full_regions = make_app
 ) {
   for (entry in entries) {
     state_error <- tryCatch(
@@ -203,7 +204,7 @@ builder_plan_requires_app <- function(entries) {
   }
 
   for (entry in entries) {
-    region_error <- .builder_plan_region_error(entry, make_app = make_app)
+    region_error <- .builder_plan_region_error(entry, make_app = full_regions)
     if (!is.null(region_error)) {
       return(region_error)
     }

@@ -207,6 +207,17 @@ builder_reduce_workflow <- function(state, event) {
     if (is.null(next_state$review_snapshot)) {
       stop("No reviewed configuration is available.", call. = FALSE)
     }
+    ## The same settings, shown for the output chosen in the meantime.
+    snapshot <- event$snapshot
+    if (
+      builder_review_snapshot_valid(snapshot) &&
+        identical(
+          builder_review_snapshot_identity(snapshot),
+          builder_review_snapshot_identity(next_state$review_snapshot)
+        )
+    ) {
+      next_state$review_snapshot <- snapshot
+    }
     next_state$stage <- "review"
   } else if (identical(type, "back_to_settings")) {
     if (is.null(next_state$review_snapshot)) {

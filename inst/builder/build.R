@@ -1291,6 +1291,13 @@ builder_verify_crb <- function(
   } else {
     character()
   }
+  ## The plan of a reused CRB lists only the pictures the user added, not the
+  ## copies cut for the added sections (which are missing if cutting failed).
+  cut_copies <- unname(item$spatial_subset_sections[expected_embedded])
+  embedded_sections <- setdiff(
+    embedded_sections,
+    setdiff(cut_copies, expected_embedded)
+  )
   if (!setequal(embedded_sections, expected_embedded)) {
     stop(
       "The staged CRB embedded Spatial images differ from BuildPlan: ",

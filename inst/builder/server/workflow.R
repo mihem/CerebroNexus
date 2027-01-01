@@ -204,7 +204,10 @@ observeEvent(input$back_to_review, {
   }
   workflow(builder_reduce_workflow(
     state,
-    list(type = "back_to_review")
+    list(
+      type = "back_to_review",
+      snapshot = isolate(current_review_snapshot())
+    )
   ))
   build_flow(list(stage = "idle", plan = NULL))
   session$sendCustomMessage(

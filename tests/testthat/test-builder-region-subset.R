@@ -908,6 +908,51 @@ test_that("an open Project reuses a CRB only for the kind it was built for", {
   cut[[1L]]$plan_payload <- jsonlite::serializeJSON(item, digits = NA)
   expect_identical(for_build(cut, FALSE)$load_state, "artifact_ready")
   expect_identical(for_build(cut, TRUE), entry)
+
+  ## The Project prepares this CRB without an app or its login. Pictures inside
+  ## the CRB stay there when an app reuses it.
+  entry$settings$spatial_image_storage <- "embedded"
+  entry$settings$spatial_coordinate_transforms <- list()
+  freeze_cache <- function(entry, full_regions) {
+    builder_freeze_plan(
+      list(entry),
+      file.path(root, "cache"),
+      full_regions = full_regions
+    )
+  }
+  followed <- entry
+  followed$settings$included_trajectories <- list(monocle2 = "lineage")
+  expect_match(freeze_cache(followed, FALSE)$error, "keeps a region")
+  expect_no_match(
+    paste0("error: ", freeze_cache(followed, TRUE)$error),
+    "keeps a region"
+  )
+  plan <- freeze_cache(entry, TRUE)
+  expect_null(plan$error)
+  expect_false(plan$make_app)
+  expect_identical(plan$items[[1L]]$cell_count, as.integer(ncol(object)))
+  handle <- builder_coordinator_prepare(plan, "project-region-cache")
+  cached <- builder_execute_plan(
+    plan,
+    handle$stage,
+    stats::setNames(list(entry$snapshot), entry$id)
+  )
+  expect_identical(cached$state, "success", info = format(cached$error))
+  embedded <- builder_project_prepare_build_artifacts(
+    list(items = plan$items),
+    cached,
+    project,
+    list(),
+    list(entry)
+  )
+  expect_null(embedded$error)
+  reused <- for_build(embedded$artifacts, TRUE)
+  expect_identical(reused$load_state, "artifact_ready")
+  plan <- freeze(reused, "embedded", TRUE)
+  expect_null(plan$error)
+  app <- build(plan, "project-region-embedded")
+  spatial <- readCerebro(app$published$built[[1L]])$spatial
+  expect_length(spatial$slice1_subset_1$histology_images, 1L)
 })
 
 test_that("an app with a region on a Trekker slide is cut down to it", {

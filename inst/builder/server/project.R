@@ -1294,16 +1294,14 @@ start_next_builder_project_crb_job <- function() {
     ))
   }
   ## With a drawn region, an app and CRB files alone hold different cells:
-  ## prepare the kind the Build step is set to.
+  ## prepare the kind the Build step is set to, still without an app.
   plan <- tryCatch(
     isolate(freeze_plan_for_output(
       output,
       overwrite = TRUE,
-      output_options = builder_build_options(
-        make_app = isTRUE(build_mode()) &&
-          length(entry$settings$spatial_region_subset$sections) > 0L
-      ),
-      entries_override = builder_project_checkpoint_entries(list(entry))
+      output_options = builder_build_options(make_app = FALSE),
+      entries_override = builder_project_checkpoint_entries(list(entry)),
+      full_regions = isTRUE(build_mode())
     )),
     error = identity
   )
