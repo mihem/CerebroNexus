@@ -211,6 +211,7 @@ builder_reduce_workflow <- function(state, event) {
     snapshot <- event$snapshot
     if (
       builder_review_snapshot_valid(snapshot) &&
+        identical(snapshot$revision, next_state$review_snapshot$revision) &&
         identical(
           builder_review_snapshot_identity(snapshot),
           builder_review_snapshot_identity(next_state$review_snapshot)

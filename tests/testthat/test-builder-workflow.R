@@ -161,6 +161,13 @@ test_that("workflow advances through snapshot review and confirmation", {
   refreshed <- builder_reduce_workflow(built, event)
   expect_identical(refreshed$review_snapshot, current)
   expect_true(builder_workflow_confirmation_matches(refreshed, current))
+  ## A newer revision is not what was confirmed.
+  event$snapshot$revision <- "99"
+  expect_identical(
+    builder_reduce_workflow(built, event)$review_snapshot,
+    snapshot
+  )
+  event$snapshot <- current
   event$snapshot$identity$checks[[1L]] <- "other-settings"
   expect_identical(
     builder_reduce_workflow(built, event)$review_snapshot,
