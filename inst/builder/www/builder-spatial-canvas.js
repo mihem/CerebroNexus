@@ -203,7 +203,10 @@
       (region.current.length > 0 || region.polygons.length !== region.applied);
     var regionsAdded = sameSection && regionsChanged && !drawingOn &&
       Array.isArray(message.regions) && message.regions.length > 0;
-    if (viewChanged || (regionsChanged && !drawingOn)) resetRegionDraft();
+    if (viewChanged || (regionsChanged && !drawingOn) ||
+        regionElsewhere(message).length) {
+      resetRegionDraft();
+    }
     if (regionsChanged) region.applied = 0;
     region.savedSignature = savedSignature;
     if (!sameSection) {
@@ -773,11 +776,19 @@
       y: v.cy - x * v.sin + y * v.cos,
     };
   }
+  // The sections whose regions already cut the cells shown here.
+  function regionElsewhere(scene) {
+    if (!scene || (scene.regions && scene.regions.length)) return [];
+    return scene.regionLockedBy || [];
+  }
+  function regionLockText(sections) {
+    return "These cells are already cut in " + sections.join(" and ") + ".";
+  }
   function regionSceneDrawable(scene) {
     // Only the overlay of one section has raw coordinates on screen; a single
     // ROI or the separate panels show section-transformed points.
     return !!scene && scene.available && scene.layout !== "separate" &&
-      !scene.activeRoi;
+      !scene.activeRoi && !regionElsewhere(scene).length;
   }
   function paintPolygon(ctx, polygon, style) {
     ctx.beginPath();
@@ -869,6 +880,14 @@
   function regionStatusText(scene) {
     var region = state.region;
     if (!scene || !scene.available) return "";
+    var summary = scene.regionSummary;
+    var elsewhere = regionElsewhere(scene);
+    if (elsewhere.length) {
+      return (summary ? "Keeping " + summary.kept.toLocaleString() + " of " +
+        summary.total.toLocaleString() + " cells. " : "") +
+        regionLockText(elsewhere) +
+        " To draw here instead, choose \"Clear\" first.";
+    }
     if (!regionSceneDrawable(scene)) {
       return "Choose \"All ROIs\" to draw a region on this section.";
     }
@@ -895,7 +914,6 @@
     if (region.drawing) {
       return "Click on the canvas to place the first point.";
     }
-    var summary = scene.regionSummary;
     if (summary) {
       var text = "Keeping " + summary.kept.toLocaleString() + " of " +
         summary.total.toLocaleString() + " cells";
@@ -926,6 +944,7 @@
       undo: drawable && (region.current.length > 0 || region.polygons.length > 0),
       apply: drawable && (region.polygons.length > 0 || region.current.length >= 3),
       clear: !!(scene && scene.regions && scene.regions.length) ||
+        regionElsewhere(scene).length > 0 ||
         region.polygons.length > 0 || region.current.length > 0,
       clear_all: !!(scene && scene.regionSummary),
     };
@@ -935,6 +954,12 @@
       if (action === "draw") {
         button.setAttribute("aria-pressed", region.drawing ? "true" : "false");
         button.classList.toggle("is-active", region.drawing);
+        var elsewhere = regionElsewhere(scene);
+        button.classList.toggle("is-locked", elsewhere.length > 0);
+        button.dataset.hint = button.dataset.hint || button.title;
+        button.title = elsewhere.length
+          ? regionLockText(elsewhere)
+          : button.dataset.hint;
       }
     });
     var isDrawingOrDraft = Boolean(region.drawing || region.current.length || region.polygons.length);
@@ -1436,6 +1461,9 @@
     if (sel && section) sel.value = section;
     if (state.scene) syncSubsetSectionOption(state.scene, false);
   }
+  function subsetLabel(section) {
+    return "Subset of " + section;
+  }
   function syncSubsetSectionOption(scene, autoSelect) {
     if (typeof document.querySelector !== "function") return;
     var sel = document.querySelector('select[id$="active_section"]');
@@ -1461,14 +1489,16 @@
     });
     function ensureSubsetOption(source) {
       var value = "__subset__:" + source;
-      if (Array.from(sel.options).some(function (option) { return option.value === value; })) return;
+      var home = nativeSections[available.indexOf(source)];
+      if (!home || Array.from(sel.options).some(function (option) { return option.value === value; })) return;
       var option = document.createElement("option");
       option.value = value;
-      option.textContent = source + "_subset_1";
+      option.textContent = "\u21b3 " + subsetLabel(source);
       option.setAttribute("data-builder-subset", "true");
-      sel.appendChild(option);
+      // Right below its section, so it does not look like a section of its own.
+      home.after(option);
     }
-    sections.filter(function (source) { return available.includes(source); }).forEach(ensureSubsetOption);
+    sections.forEach(ensureSubsetOption);
     if (!hasRegions) {
       if (state.subsetPreview && state.subsetSection === sec) {
         state.subsetPreview = false;
@@ -1476,7 +1506,19 @@
         if (sel.value !== sec) sel.value = sec;
       }
       var listEmpty = document.getElementById("builder-region-subset-list");
-      if (listEmpty) {
+      var elsewhere = regionElsewhere(scene);
+      if (listEmpty && elsewhere.length) {
+        listEmpty.innerHTML = "";
+        // To be deleted in their own sections; "Clear" here removes them all.
+        elsewhere.forEach(function (source) {
+          listEmpty.appendChild(subsetRow(source, function () {
+            // The menu lists the sections of one sample only.
+            if (!available.includes(source)) return;
+            sel.value = "__subset__:" + source;
+            sel.dispatchEvent(new Event("change", {bubbles: true}));
+          }, false));
+        });
+      } else if (listEmpty) {
         listEmpty.innerHTML = '<span class="hint">' +
           (scene.regionSummary ? "None in this section." : "No subsets yet.") +
           "</span>";
@@ -1492,7 +1534,8 @@
         schedule();
       }
     };
-    var shouldSelect = autoSelect || (state.subsetPreview && state.subsetSection === sec);
+    var shouldSelect = available.includes(sec) &&
+      (autoSelect || (state.subsetPreview && state.subsetSection === sec));
     ensureOption(shouldSelect);
     if (shouldSelect) {
       window.setTimeout(function () {
@@ -1504,29 +1547,33 @@
     var listEl = document.getElementById("builder-region-subset-list");
     if (listEl) {
       listEl.innerHTML = "";
-      var row = document.createElement("div");
-      row.className = "spatial-subset-item" + (state.subsetPreview ? " is-active" : "");
-      var lbl = document.createElement("span");
-      lbl.textContent = sec + "_subset_1";
       // Not `scene`: the row would keep the points of a removed dataset.
-      lbl.addEventListener("click", function () {
+      listEl.appendChild(subsetRow(sec, function () {
         ensureOption(true);
         syncSubsetSectionOption(state.scene, false);
-      });
-      var del = document.createElement("button");
-      del.type = "button";
-      del.className = "spatial-subset-delete";
-      del.title = "Delete subset";
-      del.textContent = "\u00d7";
-      del.addEventListener("click", function (ev) {
-        ev.stopPropagation();
-        leaveSubsetPreview();
-        handleRegionAction("clear");
-      });
-      row.appendChild(lbl);
-      row.appendChild(del);
-      listEl.appendChild(row);
+      }, true));
     }
+  }
+  function subsetRow(section, open, deletable) {
+    var row = document.createElement("div");
+    row.className = "spatial-subset-item" + (state.subsetPreview ? " is-active" : "");
+    var lbl = document.createElement("span");
+    lbl.textContent = subsetLabel(section);
+    lbl.addEventListener("click", open);
+    row.appendChild(lbl);
+    if (!deletable) return row;
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "spatial-subset-delete";
+    del.title = "Delete subset";
+    del.textContent = "\u00d7";
+    del.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      leaveSubsetPreview();
+      handleRegionAction("clear");
+    });
+    row.appendChild(del);
+    return row;
   }
   function drawPoints(ctx, scene, screen) {
     var p = scene.points, c = state.controls || {};

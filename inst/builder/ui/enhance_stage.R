@@ -718,7 +718,7 @@ builder_region_panel_ui <- function() {
           action(
             "apply",
             "✓ Create subset",
-            "Create <section>_subset_1 and preview kept cells",
+            "Create the subset and preview the kept cells",
             "btn btn-ok btn-sm"
           )
         )

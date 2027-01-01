@@ -496,9 +496,11 @@ test_that("a region subset survives the Project file and stays valid state", {
       total = 10L,
       ## A group with one level and a group no remaining cell has.
       group_levels = list(tissue_id = "T1", batch = character()),
-      sections = list(slice1 = list(kept = 3L, total = 10L))
+      sections = list(slice1 = list(kept = 3L, total = 10L)),
+      locked = list(SPATIAL = "slice1")
     )
   ))
+  expect_identical(subset$resolved$locked, list(SPATIAL = "slice1"))
   stored <- jsonlite::toJSON(
     subset,
     auto_unbox = TRUE,
@@ -508,6 +510,67 @@ test_that("a region subset survives the Project file and stays valid state", {
   )
   restored <- jsonlite::fromJSON(as.character(stored), simplifyVector = FALSE)
   expect_equal(builder_region_subset_normalize(restored), subset)
+  ## A Project of an older version does not say which sections are locked.
+  restored$resolved$locked <- NULL
+  expect_length(builder_region_subset_normalize(restored)$resolved$locked, 0L)
+})
+
+test_that("a region locks the sections that show the same cells, no others", {
+  object <- trekker_object()
+  ## Two slides with different cells; the SPATIAL reduction holds all of them.
+  slide <- function(tissues, key) {
+    frame <- builder_region_section_coordinates(object, "slice1")
+    frame <- frame[
+      frame$cell_barcode %in%
+        colnames(object)[object$tissue_id %in% tissues],
+    ]
+    methods::new(
+      "SlideSeq",
+      coordinates = data.frame(
+        x = frame$x,
+        y = frame$y,
+        cells = frame$cell_barcode,
+        row.names = frame$cell_barcode
+      ),
+      assay = "RNA",
+      key = key
+    )
+  }
+  slide_a <- slide(c("T1", "T2"), "slidea_")
+  slide_b <- slide(c("T3", "T4"), "slideb_")
+  region_a <- region_of_tissue(object, "T1")
+  region_b <- region_of_tissue(object, "T3")
+  object[["slice1"]] <- NULL
+  object[["slide_a"]] <- slide_a
+  object[["slide_b"]] <- slide_b
+
+  expect_identical(
+    builder_region_locked_sections(object, "slide_a"),
+    list(SPATIAL = "slide_a")
+  )
+  expect_identical(
+    builder_region_locked_sections(object, c("slide_a", "slide_b")),
+    list(SPATIAL = c("slide_a", "slide_b"))
+  )
+  expect_identical(
+    builder_region_locked_sections(object, "SPATIAL"),
+    list(slide_a = "SPATIAL", slide_b = "SPATIAL")
+  )
+  ## Each slide can be cut by itself; cells in no slide stay.
+  resolved <- builder_region_subset_resolve(
+    object,
+    list(
+      slide_a = list(polygons = list(region_a)),
+      slide_b = list(polygons = list(region_b))
+    )
+  )
+  expect_identical(resolved$sections$slide_a$kept, 1250L)
+  expect_identical(resolved$sections$slide_b$kept, 1250L)
+  expect_identical(
+    resolved$kept,
+    2500L + sum(object$tissue_id == "outlier")
+  )
+  expect_identical(resolved$locked, list(SPATIAL = c("slide_a", "slide_b")))
 })
 
 test_that("the canvas draws regions in raw coordinates and sends them", {
@@ -591,8 +654,10 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$pointsWhileDrawingAgain, 7L)
   expect_identical(result$sectionWhileDrawingAgain, "slice1")
   expect_identical(result$rowsInNewList, 1L)
-  ## A stored region stays in the section menu while another section is shown.
-  menu <- list("slice1", "spatial", "__subset__:slice1")
+  ## A stored region stays in the section menu, below its own section, while
+  ## another section is shown.
+  menu <- list("slice1", "__subset__:slice1", "spatial")
+  expect_identical(result$subsetLabel, "\u21b3 Subset of slice1")
   expect_identical(result$menuInOtherSection, menu)
   expect_identical(
     result$choosingFromOtherSection,
@@ -601,7 +666,35 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$shownAfterSwitchingBack, "__subset__:slice1")
   expect_identical(result$pointsAfterSwitchingBack, 1L)
   expect_identical(result$menuWithoutPreview, menu)
-  expect_identical(result$menuAfterClearAll, list("slice1", "spatial"))
+  expect_identical(result$menuAfterClearing, list("slice1", "spatial"))
+  expect_true(result$drawEnabledInOtherSection)
+  ## A section that shows the same cells offers no second region, says where the
+  ## region is, and can clear it.
+  expect_identical(
+    result$statusElsewhere,
+    paste(
+      "Keeping 3 of 7 cells. These cells are already cut in slice1 and slice9.",
+      "To draw here instead, choose \"Clear\" first."
+    )
+  )
+  expect_identical(
+    result$rowsElsewhere,
+    list(list("Subset of slice1"), list("Subset of slice9"))
+  )
+  expect_true(result$drawDisabledElsewhere)
+  expect_identical(
+    result$drawTitleElsewhere,
+    "These cells are already cut in slice1 and slice9."
+  )
+  expect_identical(result$drawTitleAfterClearing, "Draw a region")
+  expect_identical(result$drawingElsewhere, "false")
+  expect_true(result$clearEnabledElsewhere)
+  expect_identical(result$eventsElsewhere, list("clear"))
+  expect_true(result$drawEnabledAfterClearing)
+  expect_identical(
+    result$menuWithoutItsSection,
+    list(values = list("elsewhere"), selected = "elsewhere")
+  )
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {
@@ -782,7 +875,7 @@ test_that("overlapping regions that leave no cells fail with a clear error", {
   )
   expect_error(
     builder_region_subset_cells(object, disjoint),
-    "regions in slice1 and SPATIAL have no cells in common.*clear the region"
+    "leave no cells to keep"
   )
   expect_error(
     builder_region_subset_trekker(object@misc$trekker, "NOT_A_CELL"),

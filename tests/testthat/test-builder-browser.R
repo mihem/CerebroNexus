@@ -941,6 +941,15 @@ test_that("duplicate spatial image names open a usable naming modal", {
   expect_identical(app$get_js(paste0(menu, ".value")), region_option)
   choose_section(setdiff(offered(), c(section, region_option))[[1L]], FALSE)
   expect_true(region_option %in% offered())
+  ## This section shows the same cells, so it offers no second region.
+  expect_match(
+    app$get_js(region_status),
+    "These cells are already cut in",
+    fixed = TRUE
+  )
+  expect_true(app$get_js(
+    "document.querySelector('[data-region-action=draw]').disabled"
+  ))
   choose_section(region_option, TRUE)
   ## This dataset has a trajectory, which a kept region rules out. The step that
   ## can change it says so, not the Build.

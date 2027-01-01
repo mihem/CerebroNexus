@@ -1160,7 +1160,15 @@ builder_spatial_alignment_server <- function(
         id = entry$id,
         change = list(
           action = event$action,
-          section = section,
+          section = if (identical(event$action, "clear")) {
+            ## Also from a section that shows the same cells as the region.
+            c(
+              section,
+              entry$settings$spatial_region_subset$resolved$locked[[section]]
+            )
+          } else {
+            section
+          },
           polygons = polygons
         ),
         ## The cut depends on the data and the shapes only, and committing it

@@ -3867,7 +3867,8 @@ commit_region_subset <- function(p, value) {
           kept = value$kept,
           total = value$total,
           group_levels = value$group_levels,
-          sections = value$sections
+          sections = value$sections,
+          locked = value$locked
         )
       ))
     },

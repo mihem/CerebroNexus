@@ -55,6 +55,8 @@ function button(action) {
   const attributes = {"data-region-action": action};
   return {
     disabled: false,
+    dataset: {},
+    title: "Draw a region",
     classList: {toggle: function () {}},
     getAttribute: function (name) { return attributes[name]; },
     setAttribute: function (name, value) { attributes[name] = value; },
@@ -375,6 +377,10 @@ function option(value) {
     setAttribute: function (name, value) { attributes[name] = value; },
     getAttribute: function (name) { return attributes[name]; },
     remove: function () { options.splice(options.indexOf(this), 1); },
+    after: function (added) {
+      added.subset = true;
+      options.splice(options.indexOf(this) + 1, 0, added);
+    },
   };
 }
 const options = [option("slice1"), option("spatial")];
@@ -394,16 +400,14 @@ const select = {
         : query.indexOf(option.value) >= 0;
     }) || null;
   },
-  appendChild: function (option) {
-    option.subset = true;
-    options.push(option);
-  },
 };
 document.querySelector = function () { return select; };
 document.createElement = function () {
+  const parts = [];
   return Object.assign(option(""), {
+    parts: parts,
     addEventListener: function () {},
-    appendChild: function () {},
+    appendChild: function (part) { parts.push(part.textContent); },
   });
 };
 const kept = [{x: 84, y: 8}, {x: 92, y: 9}, {x: 88, y: 17}];
@@ -483,6 +487,29 @@ choose("spatial");
 custom.builder_spatial_canvas_scene(otherSection(18));
 render();
 out.menuInOtherSection = values();
+out.subsetLabel = options[1].textContent;
+// A section with cells of its own can have its own region.
+out.drawEnabledInOtherSection = !buttons.draw.disabled;
+// One that shows the same cells cannot, but the region can be cleared there.
+const elsewhereBefore = regionEvents().length;
+rows.length = 0;
+custom.builder_spatial_canvas_scene(otherSection(18, {
+  regionSummary: {kept: 3, total: 7},
+  regionLockedBy: ["slice1", "slice9"],
+}));
+render();
+out.statusElsewhere = status.textContent;
+// Each region has its row, and only its own section can delete it alone.
+out.rowsElsewhere = rows.map(function (row) { return row.parts; });
+out.drawDisabledElsewhere = buttons.draw.disabled;
+out.drawTitleElsewhere = buttons.draw.title;
+press("draw");
+clickCanvas({x: 250, y: 200}, 1);
+out.drawingElsewhere = buttons.draw.getAttribute("aria-pressed");
+out.clearEnabledElsewhere = !buttons.clear.disabled;
+press("clear");
+out.eventsElsewhere = regionEvents().slice(elsewhereBefore)
+  .map(function (e) { return e.action; });
 out.choosingFromOtherSection = choose("__subset__:slice1");
 custom.builder_spatial_canvas_clear({generation: 18});
 custom.builder_spatial_canvas_scene(scene({
@@ -509,6 +536,18 @@ render();
 out.menuWithoutPreview = values();
 custom.builder_spatial_canvas_scene(otherSection(21, {regionSections: []}));
 render();
-out.menuAfterClearAll = values();
+out.menuAfterClearing = values();
+out.drawEnabledAfterClearing = !buttons.draw.disabled;
+out.drawTitleAfterClearing = buttons.draw.title;
+
+// While another data set comes in, the menu can lack the section on screen.
+options.splice(0, options.length, option("elsewhere"));
+select.value = "elsewhere";
+custom.builder_spatial_canvas_scene(storedTriangle(22));
+custom.builder_spatial_canvas_scene(Object.assign(storedTriangle(23), {
+  regions: [{x: [80, 95, 95, 80], y: [10, 10, 30, 30]}],
+}));
+render();
+out.menuWithoutItsSection = {values: values(), selected: select.value};
 
 console.log(JSON.stringify(out));
