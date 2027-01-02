@@ -56,6 +56,74 @@ last_import_rail_patch <- rail_patch_channel(
   }
 )
 
+observeEvent(input$duplicate_ds, {
+  event <- input$duplicate_ds
+  if (!is.list(event) || !builder_stage_has_text(event$id) ||
+      dataset_mutations_locked()) {
+    return()
+  }
+  entry <- isolate(entry_of(event$id))
+  session_worker <- isolate(worker())
+  current_protocol <- isolate(protocol())
+  if (is.null(entry) || !is.list(entry$snapshot) ||
+      !identical(entry$load_state %||% "loaded", "loaded") ||
+      !inherits(session_worker, "builder_worker") || is.null(current_protocol) ||
+      !builder_protocol_is_quiescent(current_protocol)) {
+    builder_notify("info", "Wait for the dataset to finish loading before duplicating it.")
+    return()
+  }
+  state <- isolate(store())
+  entries <- state$datasets
+  allocation <- builder_project_allocate_dataset_id(
+    isolate(seq_id()),
+    builder_project_allocation_ids(
+      entries = entries,
+      import_entries = isolate(imports())$entries,
+      reserved_ids = c(state$last_removed$id, builder_project_dataset_reservations(
+        isolate(builder_project())$manifest %||% list()
+      )$ids)
+    )
+  )
+  copy <- entry
+  copy$id <- copy$source_id <- copy$output_id <- allocation$id
+  copy$revision <- 1L
+  copy$settings <- entry$source_settings %||% builder_default_settings(
+    entry$profile, entry$settings$name, dataset_profile = entry$dataset_profile
+  )
+  copy$settings$name <- builder_unique_dataset_name(
+    paste0(entry$settings$name, " — Copy"),
+    vapply(entries, function(entry) entry$settings$name, character(1))
+  )
+  copy$example <- NULL
+  copy$import_elapsed_ms <- NULL
+  copy$project_artifact <- NULL
+  updated <- tryCatch({
+    next_state <- builder_reduce_state(state, list(type = "add", entry = copy), trusted = TRUE)
+    next_worker <- builder_worker_register_snapshot(session_worker, copy$id, copy$snapshot)
+    next_protocol <- builder_protocol_dataset(
+      current_protocol, copy$id, copy$revision, .builder_worker_identity(copy$snapshot)
+    )
+    .builder_session_process(session_worker)$run(
+      function(id, source_id) {
+        snapshots <- get(".builder_snapshots", envir = globalenv())
+        assign(id, get(source_id, envir = snapshots, inherits = FALSE), envir = snapshots)
+        invisible(TRUE)
+      },
+      args = list(id = copy$id, source_id = entry$id)
+    )
+    list(state = next_state, worker = next_worker, protocol = next_protocol)
+  }, error = identity)
+  if (inherits(updated, "condition")) {
+    builder_notify("error", paste("Could not duplicate the dataset:", conditionMessage(updated)))
+    return()
+  }
+  seq_id(allocation$sequence)
+  worker(updated$worker)
+  protocol(updated$protocol)
+  store(updated$state)
+  builder_notify("info", "Dataset copied using the loaded source. The copy starts with default settings.", duration = 4)
+})
+
 ## -- keep the current entry's settings in step with Core -----------------
 core_setting_inputs <- c(
   name = "core-name",

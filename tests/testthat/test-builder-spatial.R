@@ -960,7 +960,7 @@ test_that("alignment controls auto-commit before dataset switches", {
   )
 })
 
-test_that("stale section events cannot switch the active sample back", {
+test_that("the section picker switches directly between samples", {
   skip_if_not_installed("shiny")
 
   entry <- list(
@@ -1018,22 +1018,18 @@ test_that("stale section events cannot switch the active sample back", {
     },
     {
       session$flushReact()
-      expect_identical(alignment$active_sample(), "sample-1")
       expect_identical(alignment$active_section(), "section-a")
 
-      session$setInputs(`enhance-active_sample` = "sample-2")
+      session$setInputs(`enhance-active_section` = "section-b")
       session$flushReact()
-      expect_identical(alignment$active_sample(), "sample-2")
       expect_identical(alignment$active_section(), "section-b")
-      requests_after_sample_switch <- length(preview_requests)
+      requests_after_section_switch <- length(preview_requests)
 
-      ## A delayed event from the section select that belonged to Sample 1
-      ## must not drive switch_to() and infer Sample 1 again.
-      session$setInputs(`enhance-active_section` = "section-a")
+      ## A section from a previous dataset must still be rejected.
+      session$setInputs(`enhance-active_section` = "unknown-section")
       session$flushReact()
-      expect_identical(alignment$active_sample(), "sample-2")
       expect_identical(alignment$active_section(), "section-b")
-      expect_identical(length(preview_requests), requests_after_sample_switch)
+      expect_identical(length(preview_requests), requests_after_section_switch)
     }
   )
 })

@@ -879,6 +879,10 @@ builder_region_section_coordinates <- function(object, section) {
   frame
 }
 
+builder_region_has_cut <- function(subset) {
+  length(subset$sections) > 0L || length(subset$excluded_sections) > 0L
+}
+
 #' Validate the stored region subset of one dataset (or `NULL`/empty).
 builder_region_subset_normalize <- function(value) {
   if (is.null(value) || (is.list(value) && !length(value))) {
@@ -889,13 +893,20 @@ builder_region_subset_normalize <- function(value) {
   }
   if (
     !.builder_region_plain_names(value) ||
-      !identical(sort(names(value)), c("resolved", "sections"))
+      !all(c("resolved", "sections") %in% names(value)) ||
+      any(!names(value) %in% c("resolved", "sections", "excluded_sections", "inside_only"))
   ) {
     fail("expected sections and resolved")
   }
   sections <- value$sections
-  if (!.builder_region_plain_names(sections) || !length(sections)) {
-    fail("sections must be a non-empty named list")
+  excluded <- unlist(value$excluded_sections %||% character(), use.names = FALSE)
+  if (length(excluded) && (!is.character(excluded) || anyNA(excluded) ||
+      any(!nzchar(excluded)) || anyDuplicated(excluded))) {
+    fail("excluded sections must have unique non-empty names")
+  }
+  if (!.builder_region_plain_names(sections) || !builder_region_has_cut(value) ||
+      any(names(sections) %in% excluded)) {
+    fail("expected non-empty regions or excluded sections")
   }
   sections <- stats::setNames(
     lapply(names(sections), function(name) {
@@ -974,7 +985,7 @@ builder_region_subset_normalize <- function(value) {
   locked <- lapply(locked, function(entry) {
     intersect(as.character(unlist(entry, use.names = FALSE)), names(sections))
   })
-  list(
+  out <- list(
     sections = sections,
     resolved = list(
       source_md5 = tolower(source_md5),
@@ -991,15 +1002,51 @@ builder_region_subset_normalize <- function(value) {
       locked = Filter(length, locked)
     )
   )
+  if (!is.null(value$inside_only) && !identical(value$inside_only, TRUE)) {
+    fail("inside-only selection must be true when present")
+  }
+  if (isTRUE(value$inside_only) && length(sections)) out$inside_only <- TRUE
+  if (length(excluded)) {
+    if (!scalar_count(resolved$excluded_by_section) ||
+        resolved$excluded_by_section > resolved$total - resolved$kept) {
+      fail("the excluded section count is invalid")
+    }
+    out$excluded_sections <- excluded
+    out$resolved$excluded_by_section <- as.integer(resolved$excluded_by_section)
+  }
+  out
 }
 
 #' The cells that remain after cutting every section that has regions.
 #'
 #' @return `list(kept, total, sections)`; `kept` keeps the object's cell order.
-builder_region_subset_cells <- function(object, sections) {
+builder_region_subset_cells <- function(
+  object,
+  sections,
+  excluded_sections = character(),
+  inside_only = FALSE
+) {
   cells <- SeuratObject::Cells(object)
   dropped <- character()
+  if (length(excluded_sections)) {
+    slides <- Filter(
+      function(spec) identical(spec$kind, "spatial") && length(spec$cells),
+      .builder_spatial_section_specs(object)
+    )
+    ids <- vapply(slides, `[[`, character(1), "id")
+    if (!all(excluded_sections %in% ids) || all(ids %in% excluded_sections)) {
+      stop("Select at least one available tissue section.", call. = FALSE)
+    }
+    included <- unique(unlist(
+      lapply(slides[!ids %in% excluded_sections], `[[`, "cells"),
+      use.names = FALSE
+    ))
+    dropped <- setdiff(cells, included)
+  }
+  excluded_by_section <- length(dropped)
   counts <- list()
+  selected <- vector("list", length(sections))
+  names(selected) <- names(sections)
   for (section in names(sections)) {
     polygons <- builder_region_polygons_normalize(
       sections[[section]]$polygons,
@@ -1032,19 +1079,27 @@ builder_region_subset_cells <- function(object, sections) {
         call. = FALSE
       )
     }
-    dropped <- c(dropped, frame$cell_barcode[!inside])
+    if (inside_only) {
+      selected[[section]] <- frame$cell_barcode[inside]
+    } else {
+      dropped <- c(dropped, frame$cell_barcode[!inside])
+    }
     counts[[section]] <- list(
       kept = as.integer(sum(inside)),
       total = as.integer(length(inside))
     )
   }
   kept <- cells[!cells %in% dropped]
+  if (inside_only && length(sections)) {
+    kept <- kept[kept %in% unlist(selected, use.names = FALSE)]
+  }
   if (!length(kept)) {
     stop("The drawn regions leave no cells to keep.", call. = FALSE)
   }
   list(
     kept = kept,
     total = length(cells),
+    excluded_by_section = excluded_by_section,
     sections = counts
   )
 }
@@ -1091,7 +1146,9 @@ builder_region_subset_resolve <- function(
   object,
   sections,
   levels = list(),
-  added = NULL
+  added = NULL,
+  excluded_sections = character(),
+  inside_only = FALSE
 ) {
   ## The page locks such a section, but only once an earlier cut has come back.
   locked <- if (length(added) && length(sections) > 1L) {
@@ -1110,7 +1167,7 @@ builder_region_subset_resolve <- function(
       call. = FALSE
     )
   }
-  cut <- builder_region_subset_cells(object, sections)
+  cut <- builder_region_subset_cells(object, sections, excluded_sections, inside_only)
   metadata <- object@meta.data
   present <- lapply(names(levels %||% list()), function(group) {
     full <- as.character(levels[[group]])
@@ -1127,6 +1184,7 @@ builder_region_subset_resolve <- function(
     total = cut$total,
     group_levels = present,
     sections = cut$sections,
+    excluded_by_section = cut$excluded_by_section,
     locked = builder_region_locked_sections(object, names(sections))
   )
 }
@@ -1184,7 +1242,10 @@ builder_region_subset_apply <- function(
   region_subset,
   expected = NULL
 ) {
-  cut <- builder_region_subset_cells(object, region_subset$sections)
+  excluded <- region_subset$excluded_sections %||% character()
+  cut <- builder_region_subset_cells(
+    object, region_subset$sections, excluded, isTRUE(region_subset$inside_only)
+  )
   if (!is.null(expected)) {
     observed <- builder_axis_identity(cut$kept)
     if (!identical(observed, builder_axis_identity_normalize(expected))) {
@@ -1199,6 +1260,9 @@ builder_region_subset_apply <- function(
     object <- builder_normalize_legacy_seurat_images(object)$object
   }
   trekker <- object@misc$trekker
+  if (length(excluded)) {
+    object@images[excluded] <- NULL
+  }
   object <- subset(object, cells = cut$kept)
   ## Drop precomputed whole-slide summaries so they are never exported out of
   ## step with the kept cells; any analyses selected in the Builder run fresh

@@ -566,7 +566,7 @@ builder_spatial_canvas_cache_sources <- function(scene, known = character()) {
 
 ## What the stored regions keep: this section and the whole dataset.
 .builder_canvas_region_summary <- function(region_subset, section) {
-  if (!length(region_subset$sections %||% list())) {
+  if (!builder_region_has_cut(region_subset)) {
     return(NULL)
   }
   resolved <- region_subset$resolved
@@ -574,6 +574,8 @@ builder_spatial_canvas_cache_sources <- function(scene, known = character()) {
   list(
     kept = resolved$kept,
     total = resolved$total,
+    excludedBySection = resolved$excluded_by_section %||% 0L,
+    excludedSection = section %in% region_subset$excluded_sections,
     sectionKept = counts$kept %||% NULL,
     sectionTotal = counts$total %||% NULL
   )
@@ -610,6 +612,7 @@ builder_spatial_canvas_scene <- function(
       snapshotIdentity = snapshot_identity,
       section = section,
       regionSections = region_sections,
+      regionSelectionConfirmed = length(region_subset$sections) > 0L,
       generation = generation,
       resetToken = reset_token
     ))
@@ -656,6 +659,7 @@ builder_spatial_canvas_scene <- function(
       region_subset$resolved$locked[[section %||% ""]] %||% character()
     ),
     regionSummary = .builder_canvas_region_summary(region_subset, section),
+    regionSelectionConfirmed = length(region_subset$sections) > 0L,
     layout = layout,
     activeRoi = active_roi,
     roiBounds = preview$roi_bounds %||% list(),

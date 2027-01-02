@@ -65,35 +65,6 @@ builder_enhance_model <- function(
   } else {
     stats::setNames(spatial_sections, spatial_sections)
   }
-  spatial_samples <- unique(unlist(
-    lapply(spatial_scenes, function(scene) {
-      scene$annotations$sample$values %||% character()
-    }),
-    use.names = FALSE
-  ))
-  if (length(spatial_sections) && !length(spatial_samples)) {
-    spatial_samples <- settings$name %||% id
-  }
-  spatial_sample_sections <- stats::setNames(
-    lapply(spatial_samples, function(sample) {
-      matched <- vapply(
-        spatial_scenes,
-        function(scene) {
-          sample %in% (scene$annotations$sample$values %||% character())
-        },
-        logical(1)
-      )
-      sections <- unique(c(
-        spatial_sections[matched],
-        setdiff(
-          spatial_sections,
-          vapply(spatial_scenes, `[[`, character(1), "id")
-        )
-      ))
-      if (length(sections)) sections else spatial_sections
-    }),
-    spatial_samples
-  )
   spatial_images <- builder_image_collection_normalize(
     settings$images %||% list()
   )
@@ -207,8 +178,6 @@ builder_enhance_model <- function(
         prerequisite = "Requires spatial FOVs and coordinates.",
         sections = spatial_sections,
         section_labels = spatial_section_labels,
-        samples = spatial_samples,
-        sample_sections = spatial_sample_sections,
         scenes = spatial_scenes,
         active_section = selected_section,
         active_image = selected_image,
@@ -691,14 +660,24 @@ builder_region_panel_ui <- function() {
   div(
     id = "builder-region-panel",
     class = "spatial-region-panel",
+    shiny::uiOutput("builder_section_scope"),
     div(
       class = "spatial-region-card",
-      tags$span(class = "spatial-region-label", "Draw new region"),
+      div(
+        class = "spatial-region-card-head",
+        tags$strong("Region"),
+        tags$span(id = "builder-region-draft", class = "spatial-region-draft")
+      ),
+      p(
+        id = "builder-region-status",
+        class = "hint spatial-region-status",
+        `aria-live` = "polite"
+      ),
       div(
         class = "spatial-region-idle",
         action(
           "draw",
-          "+ Draw subset",
+          "Draw region",
           "Click points on the canvas to outline a region",
           "btn btn-primary btn-full"
         )
@@ -706,52 +685,19 @@ builder_region_panel_ui <- function() {
       div(
         class = "spatial-region-drawing",
         div(
-          class = "spatial-region-hint",
-          "Click vertices on canvas, double-click to close"
-        ),
-        div(
           class = "builder-action-row spatial-region-draw-row",
+          action("shape", "Close shape", "Close the current shape"),
           action(
             "undo",
             "Undo",
             "Remove the last point or shape",
             "btn btn-sm"
           ),
-          action(
-            "apply",
-            "✓ Create subset",
-            "Create the subset and preview the kept cells",
-            "btn btn-ok btn-sm"
-          )
+          action("clear_draft", "Discard draft", "Clear every point and shape in this draft",
+            "btn btn-sm spatial-region-discard")
         )
       ),
-      p(
-        id = "builder-region-status",
-        class = "hint spatial-region-status",
-        `aria-live` = "polite"
-      )
-    ),
-    div(
-      class = "spatial-region-card",
-      div(
-        class = "spatial-region-card-head",
-        tags$span(class = "spatial-region-label", "Created subsets"),
-        div(
-          class = "spatial-region-clear-group",
-          action(
-            "clear",
-            "Clear",
-            "Remove the subset of this section",
-            "btn btn-xs"
-          ),
-          action("clear_all", "Clear all", "Remove all subsets", "btn btn-xs")
-        )
-      ),
-      div(
-        id = "builder-region-subset-list",
-        class = "spatial-subset-list",
-        tags$span(class = "hint", "No subsets yet.")
-      )
+      shiny::uiOutput("builder_region_review")
     )
   )
 }
@@ -807,7 +753,6 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
   scale_value <- .builder_alignment_parameters(controls)$scale
   scale_max <- max(10, scale_value)
   scale_step <- builder_alignment_scale_step(scale_value)
-  samples <- model$samples %||% "Sample"
   tagList(
     if (length(sections)) {
       div(
@@ -817,15 +762,8 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
           div(
             class = "spatial-sidebar-header",
             selectInput(
-              ns("active_sample"),
-              "Sample",
-              choices = stats::setNames(samples, samples),
-              selected = samples[[1L]],
-              selectize = FALSE
-            ),
-            selectInput(
               ns("active_section"),
-              "FOV / section",
+              "Section",
               choices = choices,
               selected = selected_section,
               selectize = FALSE
@@ -885,9 +823,6 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
               "Images"
             )
           ),
-          tags$script(HTML(
-            "(function(){function dsKey(sb){var s=sb&&sb.closest('.builder-stage-configure,.builder-enhancement-stack,main');var inp=s&&s.querySelector('.builder-rendered-for-input');return(inp&&inp.value)||'__default__';}function applyTab(sb,t){if(!sb||!t)return;sb.setAttribute('data-active-tab',t);sb.querySelectorAll('[data-spatial-tab]').forEach(function(b){var on=b.getAttribute('data-spatial-tab')===t;b.classList.toggle('is-active',on);b.setAttribute('aria-selected',String(on));});}if(!window.__cnxSpatialTabsByDs)window.__cnxSpatialTabsByDs={};if(!window.__cnxSpatialTabsBound){window.__cnxSpatialTabsBound=true;document.addEventListener('click',function(e){var btn=e.target.closest&&e.target.closest('[data-spatial-tab]');if(!btn)return;var sb=btn.closest('.spatial-alignment-sidebar');if(!sb)return;var t=btn.getAttribute('data-spatial-tab');window.__cnxSpatialTabsByDs[dsKey(sb)]=t;applyTab(sb,t);});}document.querySelectorAll('.spatial-alignment-sidebar').forEach(function(sb){var saved=window.__cnxSpatialTabsByDs[dsKey(sb)];if(saved)applyTab(sb,saved);});})();"
-          )),
           div(
             class = "spatial-alignment-sidebar-fixed spatial-tab-pane",
             `data-spatial-pane` = "display",

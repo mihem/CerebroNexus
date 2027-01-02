@@ -91,11 +91,11 @@ builder_plan_requires_app <- function(entries) {
       roi_settings <- entry$project_artifact$plan_item$spatial_roi_settings %||%
         list()
     }
-    if (length(roi_settings)) {
+    if (length(.builder_plan_included_sections(roi_settings, entry$settings))) {
       requires_app <- TRUE
     }
     alignments <- .builder_plan_partition_alignments(
-      entry$settings$images %||% list()
+      .builder_plan_included_sections(entry$settings$images %||% list(), entry$settings)
     )
     images <- .builder_plan_flatten_spatial_images(alignments$spatial)
     ## Embedded images travel inside the CRB; a Trekker image is always a file.
@@ -208,7 +208,7 @@ builder_plan_requires_app <- function(entries) {
       return(region_error)
     }
     alignments <- tryCatch(
-      .builder_plan_partition_alignments(entry$settings$images %||% list()),
+      .builder_plan_partition_alignments(.builder_plan_included_sections(entry$settings$images %||% list(), entry$settings)),
       error = function(error) error
     )
     if (inherits(alignments, "condition")) {

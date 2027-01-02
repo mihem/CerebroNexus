@@ -274,7 +274,7 @@
 ## still present. Without regions the entry is returned unchanged.
 .builder_plan_region_entry <- function(entry) {
   region_subset <- entry$settings$spatial_region_subset
-  if (!length(region_subset$sections %||% list())) {
+  if (!builder_region_has_cut(region_subset)) {
     return(entry)
   }
   resolved <- region_subset$resolved
@@ -282,6 +282,14 @@
     entry$dataset_profile$identity$cells <- list(
       axis_identity = resolved$cells
     )
+  }
+  if (length(region_subset$excluded_sections) && is.list(entry$dataset_profile$spatial)) {
+    for (field in c("sections", "section_names")) {
+      names <- entry$dataset_profile$spatial[[field]]
+      if (is.character(names)) {
+        entry$dataset_profile$spatial[[field]] <- setdiff(names, region_subset$excluded_sections)
+      }
+    }
   }
   for (group in names(resolved$group_levels %||% list())) {
     entry$levels[[group]] <- resolved$group_levels[[group]]
@@ -297,7 +305,7 @@
 ## values are not cut).
 .builder_plan_region_error <- function(entry, manifest = NULL) {
   region_subset <- entry$settings$spatial_region_subset
-  if (!length(region_subset$sections %||% list())) {
+  if (!builder_region_has_cut(region_subset)) {
     return(NULL)
   }
   name <- entry$settings$name %||% entry$id

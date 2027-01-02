@@ -973,7 +973,8 @@ builder_dataset_rail_row_model <- function(
     index = as.integer(index),
     id = entry$id,
     label = .builder_rail_or(entry$settings$name, entry$id),
-    cells = as.integer(.builder_rail_or(entry$profile$n_cells, 0L)),
+    cells = as.integer(entry$settings$spatial_region_subset$resolved$kept %||%
+      entry$profile$n_cells %||% 0L),
     format = entry$format,
     import_elapsed_ms = suppressWarnings(as.numeric(
       .builder_rail_or(entry$import_elapsed_ms, NA_real_)
@@ -987,6 +988,8 @@ builder_dataset_rail_row_model <- function(
     },
     selected = identical(entry$id, current),
     confirm = builder_dataset_remove_requires_confirmation(entry),
+    can_duplicate = is.list(entry$snapshot) &&
+      identical(entry$load_state %||% "loaded", "loaded"),
     can_up = index > 1L,
     can_down = index < total
   )
@@ -1006,6 +1009,7 @@ builder_dataset_rail_row_fingerprint <- function(model) {
       "checked",
       "selected",
       "confirm",
+      "can_duplicate",
       "can_up",
       "can_down"
     )]),
@@ -1160,6 +1164,13 @@ builder_dataset_rail_row_ui <- function(model) {
         `data-icon` = "down",
         `data-at-edge` = if (!model$can_down) "true" else NULL,
         disabled = if (!model$can_down) "disabled" else NULL
+      ),
+      if (isTRUE(model$can_duplicate)) shiny::tags$button(
+        type = "button", class = "ds-move builder-duplicate-ds",
+        `data-ds` = model$id,
+        `aria-label` = paste("Duplicate", model$label),
+        title = "Create a copy with default settings using the loaded source",
+        shiny::icon("clone")
       ),
       shiny::tags$button(
         class = "ds-del btn-remove-soft builder-drop",

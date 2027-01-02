@@ -409,11 +409,15 @@ body {
   grid-template-columns: auto auto minmax(0, 1fr);
 }
 
+.ds[data-load-state="ready"] .ds-actions:has(> .builder-duplicate-ds) {
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+}
+
 .ds[data-load-state="ready"] .ds-actions > button {
   min-width: 0;
 }
 
-/* Move buttons are icon-only (named by aria-label, shown by title). */
+/* Compact action buttons are icon-only (named by aria-label, shown by title). */
 .ds[data-load-state="ready"] .ds-actions > .ds-move {
   width: 1.9rem;
   min-width: 1.9rem;

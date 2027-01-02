@@ -13,6 +13,9 @@ const inputs = [];
 const custom = {};
 const frames = [];
 const arcs = [];
+const fills = [];
+const strokes = [];
+let dash = [];
 const nativeHandlers = {};
 const canvasHandlers = {};
 
@@ -22,6 +25,9 @@ const context = new Proxy(
       return {width: String(value).length * 6};
     },
     arc: function (x, y) { arcs.push({x: x, y: y}); },
+    fill: function () { fills.push(this.fillStyle); },
+    setLineDash: function (pattern) { dash = pattern; },
+    stroke: function () { strokes.push({color: this.strokeStyle, dash: dash}); },
   },
   {
     get: function (target, key) {
@@ -63,12 +69,13 @@ function button(action) {
   };
 }
 const buttons = {};
-["draw", "undo", "apply", "clear", "clear_all"].forEach(function (action) {
+["draw", "undo", "shape", "preview_draft", "confirm_draft", "clear_draft", "clear", "clear_all"].forEach(function (action) {
   buttons[action] = button(action);
 });
 const status = {textContent: ""};
 const tooltip = {hidden: false, textContent: "", style: {}};
 const panel = {
+  setAttribute: function (name, value) { this[name] = value; },
   querySelectorAll: function () {
     return Object.keys(buttons).map(function (key) { return buttons[key]; });
   },
@@ -106,6 +113,10 @@ global.Shiny = {
   addCustomMessageHandler: function (id, handler) { custom[id] = handler; },
 };
 window.Shiny = global.Shiny;
+const shinyHandlers = {};
+window.jQuery = function () {
+  return {on: function (event, handler) { shinyHandlers[event] = handler; }};
+};
 
 const canvasSource = process.argv[2];
 vm.runInThisContext(fs.readFileSync(canvasSource, "utf8"), {
@@ -114,6 +125,8 @@ vm.runInThisContext(fs.readFileSync(canvasSource, "utf8"), {
 
 function render() {
   arcs.length = 0;
+  fills.length = 0;
+  strokes.length = 0;
   while (frames.length) frames.shift()();
 }
 function press(action) {
@@ -188,13 +201,40 @@ press("draw");
 out.drawingPressed = buttons.draw.getAttribute("aria-pressed");
 screenPoints.forEach(function (point) { clickCanvas(point, 1); });
 out.statusWhileDrawing = status.textContent;
+out.discardVisibleWithSeveralPoints = !buttons.clear_draft.hidden;
+out.shapeWhileDrawing = buttons.shape.textContent;
 // A click on the first point closes the shape.
 clickCanvas(screenPoints[0], 1);
 out.statusAfterClose = status.textContent;
-press("apply");
+out.discardHiddenWithOneShape = buttons.clear_draft.hidden;
+
 const applied = regionEvents();
 out.applied = applied.length ? applied[applied.length - 1] : null;
 out.rawPoints = rawPoints;
+buttons.preview_draft.dataset.nonce = String(out.applied.nonce);
+render();
+out.fullDraftPoints = window.__builderSpatialCanvasMetrics.visiblePoints;
+out.draftHasTint = fills.includes("rgba(201,114,28,.14)");
+const eventsBeforePreview = regionEvents().length;
+press("preview_draft");
+render();
+out.previewDraftPoints = window.__builderSpatialCanvasMetrics.visiblePoints;
+out.previewHasTint = fills.includes("rgba(201,114,28,.14)");
+out.previewHasDashedOutline = strokes.some(({color, dash}) =>
+  color === "#c9721c" && dash.join(",") === "6,4");
+out.previewPressed = buttons.preview_draft.getAttribute("aria-pressed");
+press("preview_draft");
+render();
+out.restoredDraftPoints = window.__builderSpatialCanvasMetrics.visiblePoints;
+out.eventsDuringPreview = regionEvents().length - eventsBeforePreview;
+screenPoints.slice(0, 3).forEach(function (point) { clickCanvas(point, 1); });
+press("shape");
+out.shapeAfterExplicitClose = buttons.shape.textContent;
+out.closedTwice = regionEvents().at(-1).polygons.length;
+out.discardVisibleWithTwoShapes = !buttons.clear_draft.hidden;
+press("undo");
+out.remainingAfterUndo = regionEvents().at(-1).polygons.length;
+out.discardHiddenAfterUndo = buttons.clear_draft.hidden;
 
 // 2. Undo removes the last point of the shape being drawn.
 custom.builder_spatial_canvas_scene(scene({generation: 2, viewKey: "view-b"}));
@@ -205,8 +245,9 @@ clickCanvas(screenPoints[0], 1);
 clickCanvas(screenPoints[1], 1);
 press("undo");
 out.statusAfterUndo = status.textContent;
-// Fewer than three points: applying sends nothing.
-press("apply");
+// Fewer than three points: closing sends nothing.
+press("shape");
+
 out.eventsAfterShortApply = regionEvents().length - eventsBefore;
 
 // 3. Stored regions are shown with their summary and can be cleared.
@@ -222,9 +263,17 @@ custom.builder_spatial_canvas_scene(scene({
 render();
 out.statusStored = status.textContent;
 out.clearEnabled = !buttons.clear.disabled;
+out.clearAllHiddenForOne = buttons.clear_all.hidden;
 press("clear");
 const afterClear = regionEvents();
 out.clearEvent = afterClear[afterClear.length - 1];
+custom.builder_spatial_canvas_scene(scene({
+  generation: 3, viewKey: "view-b", regionSections: ["slice1", "slice9"],
+  regions: [{x: [0, 100, 100], y: [0, 0, 100]}],
+  regionSummary: {kept: 1250, total: 5020},
+}));
+render();
+out.clearAllShownForSeveral = !buttons.clear_all.hidden;
 press("clear_all");
 const afterClearAll = regionEvents();
 out.clearAllEvent = afterClearAll[afterClearAll.length - 1];
@@ -285,12 +334,10 @@ clickCanvas(screenPoints[1], 1);
 clickCanvas(screenPoints[2], 1);
 clickCanvas(screenPoints[2], 1);
 clickCanvas(screenPoints[2], 2);
-press("apply");
 const dblApplied = regionEvents();
 out.doubleClickVertexCount = dblApplied[dblApplied.length - 1].polygons[0].x.length;
 
-// 6. Undoing a closed shape after leaving draw mode resumes drawing so the
-//    status text and Escape stay in sync with the reopened vertices.
+// 6. Undoing a closed shape drops it and restores the current output counts.
 custom.builder_spatial_canvas_scene(scene({
   generation: 7,
   viewKey: "view-f",
@@ -305,14 +352,15 @@ press("draw");
 out.drawingBeforeUndo = buttons.draw.getAttribute("aria-pressed");
 press("undo");
 out.drawingAfterUndo = buttons.draw.getAttribute("aria-pressed");
-out.statusAfterReopenUndo = status.textContent;
+out.statusAfterUndoClosed = status.textContent;
+out.undoClosedAction = regionEvents().at(-1).action;
+out.emptyDraftActionsHidden = buttons.undo.hidden && buttons.clear_draft.hidden;
 nativeHandlers.keydown.forEach(function (handler) {
   handler({key: "Escape", target: {tagName: "BODY"}});
 });
-out.applyDisabledAfterUndoEscape = buttons.apply.disabled;
+out.confirmDisabledAfterUndoEscape = buttons.confirm_draft.disabled;
 
-// 7. "Clear" straight after "Create subset", before the cut has come back,
-//    must reach the server; a shape that was only drawn must not.
+// 7. Clearing an unconfirmed draft invalidates its pending counts.
 function drawTriangle(from) {
   press("draw");
   [0, 1, 2].forEach(function (step) {
@@ -326,8 +374,8 @@ let mark = regionEvents().length;
 drawTriangle(0);
 press("clear");
 out.clearOfDraft = regionEvents().slice(mark).map(function (e) { return e.action; });
+mark = regionEvents().length;
 drawTriangle(0);
-press("apply");
 press("clear");
 out.clearWhileWaiting = regionEvents().slice(mark).map(function (e) { return e.action; });
 
@@ -345,7 +393,11 @@ function storedTriangle(generation) {
   });
 }
 drawTriangle(0);
-press("apply");
+buttons.confirm_draft.dataset.nonce = String(regionEvents().at(-1).nonce);
+render();
+press("confirm_draft");
+out.confirmedNonce = inputs.filter((entry) => entry.id === "builder_region_confirm").at(-1)?.value;
+out.expectedConfirmedNonce = regionEvents().at(-1).nonce;
 press("draw");
 clickCanvas(screenPoints[3], 1);
 clickCanvas(screenPoints[0], 1);
@@ -356,13 +408,10 @@ press("clear");
 custom.builder_spatial_canvas_scene(scene({generation: 10, viewKey: "view-g"}));
 render();
 drawTriangle(0);
-press("apply");
-custom.builder_region_waiting({waiting: true});
 out.statusWhileCutting = status.textContent;
 press("draw");
 out.statusDrawingWhileCutting = status.textContent;
 press("draw");
-custom.builder_region_waiting({waiting: false});
 out.statusAfterFailedCut = status.textContent;
 custom.builder_spatial_canvas_scene(storedTriangle(11));
 render();
@@ -458,17 +507,6 @@ render();
 out.pointsWhileDrawingAgain = window.__builderSpatialCanvasMetrics.visiblePoints;
 out.sectionWhileDrawingAgain = select.value;
 
-// 10. A page built after the scene arrived shows the stored subset as well.
-const rows = [];
-elements["builder-region-subset-list"] = {
-  dataset: {},
-  innerHTML: "",
-  appendChild: function (row) { rows.push(row); },
-};
-custom.builder_region_waiting({waiting: false});
-custom.builder_region_waiting({waiting: false});
-out.rowsInNewList = rows.length;
-
 // 11. A stored subset stays in the menu while another section is shown, and
 //     choosing it there asks for its section and then opens the subset.
 function choose(value) {
@@ -502,15 +540,12 @@ out.subsetLabel = options[1].textContent;
 out.drawEnabledInOtherSection = !buttons.draw.disabled;
 // One that shows the same cells cannot, but the region can be cleared there.
 const elsewhereBefore = regionEvents().length;
-rows.length = 0;
 custom.builder_spatial_canvas_scene(otherSection(18, {
   regionSummary: {kept: 3, total: 7},
   regionLockedBy: ["slice1", "slice9"],
 }));
 render();
 out.statusElsewhere = status.textContent;
-// Each region has its row, and only its own section can delete it alone.
-out.rowsElsewhere = rows.map(function (row) { return row.parts; });
 out.drawDisabledElsewhere = buttons.draw.disabled;
 out.drawTitleElsewhere = buttons.draw.title;
 press("draw");
@@ -609,16 +644,6 @@ choose("slice1");
 custom.builder_spatial_canvas_clear({generation: 34});
 custom.builder_spatial_canvas_scene(stored(35));
 out.plainSectionStays = onScreen();
-// Another sample: nothing chosen before may open there.
-choose("__subset__:slice1");
-choose("spatial");
-choose("__subset__:slice1");
-nativeHandlers.change.forEach(function (handler) {
-  handler({target: {tagName: "SELECT", id: "enhance-active_sample", value: "S2"}});
-});
-custom.builder_spatial_canvas_clear({generation: 35});
-custom.builder_spatial_canvas_scene(stored(36));
-out.afterSampleSwitch = onScreen();
 // The region is chosen while its section still loads in "Separate ROIs".
 function chooseRoi(value) {
   roiMenu.value = value;
@@ -726,4 +751,75 @@ custom.builder_spatial_canvas_scene(otherSection(63));
 render();
 out.clearTitleAgain = buttons.clear.title;
 
+// Preview frames the drawn shape and restoring the full section restores its scale.
+custom.builder_spatial_canvas_scene(scene({generation: 64, viewKey: "draft-zoom"}));
+render();
+const fullScale = window.__builderSpatialCanvasMetrics.latestViewport.scale;
+const anchor = arcs[0];
+press("draw");
+[[-8, -8], [8, -8], [8, 8], [-8, 8]].forEach(function (offset) {
+  clickCanvas({x: anchor.x + offset[0], y: anchor.y + offset[1]}, 1);
+});
+press("shape");
+buttons.preview_draft.dataset.nonce = String(regionEvents().at(-1).nonce);
+render();
+press("preview_draft");
+render();
+out.draftPreviewZoom = window.__builderSpatialCanvasMetrics.latestViewport.scale / fullScale;
+press("preview_draft");
+render();
+out.restoredPreviewZoom = window.__builderSpatialCanvasMetrics.latestViewport.scale / fullScale;
+
+// Closing with a canvas click leaves draw mode active. Undo from Preview must
+// still restore the idle Draw region control when the only shape is removed.
+press("shape");
+[[-8, -8], [8, -8], [8, 8], [-8, 8]].forEach(function (offset) {
+  clickCanvas({x: anchor.x + offset[0], y: anchor.y + offset[1]}, 1);
+});
+clickCanvas({x: anchor.x - 8, y: anchor.y - 8}, 1);
+buttons.preview_draft.dataset.nonce = String(regionEvents().at(-1).nonce);
+render();
+press("preview_draft");
+press("undo");
+out.modeAfterUndoFromPreview = panel["data-region-mode"];
+out.shapeAfterUndoFromPreview = buttons.shape.textContent;
+press("shape");
+buttons.preview_draft.dataset.nonce = String(regionEvents().at(-1).nonce);
+render();
+press("preview_draft");
+press("undo");
+out.modeAfterUndoLastPreviewShape = panel["data-region-mode"];
+out.previewHiddenAfterUndo = buttons.preview_draft.disabled;
+out.drawEnabledAfterUndo = !buttons.draw.disabled;
+
+// Leaving a section with an unconfirmed crop invalidates the server draft,
+// even if the same view key is reused when the section is opened again.
+press("draw");
+[[-8, -8], [8, -8], [8, 8], [-8, 8]].forEach(function (offset) {
+  clickCanvas({x: anchor.x + offset[0], y: anchor.y + offset[1]}, 1);
+});
+press("shape");
+custom.builder_spatial_canvas_clear({generation: 64});
+out.draftInvalidationOnSwitch = regionEvents().at(-1).action;
+custom.builder_spatial_canvas_scene(scene({generation: 65, viewKey: "draft-zoom"}));
+render();
+out.draftModeAfterReturn = panel["data-region-mode"];
+
+custom.builder_spatial_canvas_scene(otherSection(66, {regionSections: ["slice1"]}));
+render();
+out.singleElsewhereHasOneClear = !buttons.clear.hidden && buttons.clear_all.hidden;
+press("clear");
+out.clearSingleElsewhereAction = regionEvents().at(-1).action;
+custom.builder_spatial_canvas_scene(otherSection(67, {regionSections: ["slice1", "slice9"]}));
+render();
+out.multipleElsewhereHasClearAll = buttons.clear.hidden && !buttons.clear_all.hidden;
+
+custom.builder_spatial_canvas_scene(otherSection(68, {
+  regionSections: ["slice1"],
+  regionSelectionConfirmed: true,
+}));
+render();
+out.confirmedBlocksDrawing = buttons.draw.disabled;
+out.confirmedMode = panel["data-region-mode"];
+out.confirmedAllowsClearing = !buttons.clear_all.disabled;
 console.log(JSON.stringify(out));

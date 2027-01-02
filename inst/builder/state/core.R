@@ -43,7 +43,7 @@ builder_default_percentage_cells_to_show <- function(
 ## default for the cells after it; a value the user chose is left alone.
 builder_region_subset_set <- function(entry, region_subset) {
   cells_of <- function(subset) {
-    if (length(subset$sections %||% list())) {
+    if (builder_region_has_cut(subset)) {
       subset$resolved$kept
     } else {
       entry$profile$n_cells

@@ -202,6 +202,15 @@ builder_spatial_image_storage <- function(settings) {
   as.integer(length(.builder_plan_flatten_spatial_images(images)))
 }
 
+# Omit Viewer settings for sections that the output will not contain.
+.builder_plan_included_sections <- function(values, settings) {
+  excluded <- settings$spatial_region_subset$excluded_sections
+  if (length(excluded) && !is.null(names(values))) {
+    return(values[!names(values) %in% excluded])
+  }
+  values
+}
+
 .builder_plan_spatial_point_appearance <- function(stored, images) {
   out <- if (is.list(stored) && !is.object(stored)) stored else list()
   for (record in .builder_plan_flatten_spatial_images(images)) {

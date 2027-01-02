@@ -573,6 +573,35 @@ test_that("a region locks the sections that show the same cells, no others", {
   )
   expect_identical(resolved$locked, list(SPATIAL = c("slide_a", "slide_b")))
 
+  # Section exclusions and circles count each rejected cell once.
+  polygons <- list(slide_a = list(polygons = list(region_a)))
+  scoped <- builder_region_subset_resolve(
+    object, polygons, excluded_sections = "slide_b"
+  )
+  expect_identical(scoped$kept, 1250L)
+  selected <- builder_region_subset_resolve(object, polygons, inside_only = TRUE)
+  expect_identical(selected$cells, scoped$cells)
+  expect_identical(selected$excluded_by_section, 0L)
+  selected$source_md5 <- strrep("a", 32L)
+  strict <- builder_region_subset_normalize(list(
+    sections = polygons, resolved = selected, inside_only = TRUE
+  ))
+  expect_true(strict$inside_only)
+  strict_crop <- builder_region_subset_apply(object, strict, expected = selected$cells)
+  expect_true(all(strict_crop$tissue_id == "T1"))
+  expect_identical(
+    scoped$excluded_by_section,
+    as.integer(ncol(object) - length(SeuratObject::Cells(slide_a)))
+  )
+  expect_identical(scoped$total - scoped$kept - scoped$excluded_by_section, 1250L)
+  cropped <- builder_region_subset_apply(
+    object,
+    list(sections = polygons, excluded_sections = "slide_b"),
+    expected = scoped$cells
+  )
+  expect_identical(names(cropped@images), "slide_a")
+  expect_true(all(cropped$tissue_id == "T1"))
+
   ## The worker refuses a second region on the same cells, which the page can
   ## still send while the first one is being cut.
   region_all <- region_of_tissue(object, "T1", section = "SPATIAL")
@@ -655,13 +684,41 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_match(result$statusBefore, "All cells are kept")
   expect_identical(result$drawingPressed, "true")
   expect_match(result$statusWhileDrawing, "4 points")
-  expect_match(result$statusAfterClose, "1 shape drawn")
+  expect_match(result$statusAfterClose, "confirm this draft")
 
   ## The clicks were placed on the screen positions of four points drawn with
   ## a 30 degree rotation and a 1.5 scale; the shape is those points in raw
   ## coordinates.
   expect_identical(result$applied$action, "apply")
   expect_identical(result$applied$viewKey, "view-a")
+  expect_lt(result$previewDraftPoints, result$fullDraftPoints)
+  expect_true(result$draftHasTint)
+  expect_false(result$previewHasTint)
+  expect_true(result$previewHasDashedOutline)
+  expect_identical(result$previewPressed, "true")
+  expect_identical(result$restoredDraftPoints, result$fullDraftPoints)
+  expect_identical(result$eventsDuringPreview, 0L)
+  expect_gt(result$draftPreviewZoom, 1)
+  expect_equal(result$restoredPreviewZoom, 1)
+  expect_identical(result$modeAfterUndoFromPreview, "drawing")
+  expect_identical(result$shapeAfterUndoFromPreview, "Add shape")
+  expect_identical(result$modeAfterUndoLastPreviewShape, "idle")
+  expect_true(result$previewHiddenAfterUndo)
+  expect_true(result$drawEnabledAfterUndo)
+  expect_identical(result$draftInvalidationOnSwitch, "discard_draft")
+  expect_identical(result$draftModeAfterReturn, "idle")
+  expect_true(result$confirmedBlocksDrawing)
+  expect_identical(result$confirmedMode, "confirmed")
+  expect_true(result$confirmedAllowsClearing)
+  expect_identical(result$closedTwice, 2L)
+  expect_identical(result$remainingAfterUndo, 1L)
+  expect_true(result$discardVisibleWithSeveralPoints)
+  expect_true(result$discardHiddenWithOneShape)
+  expect_true(result$discardVisibleWithTwoShapes)
+  expect_true(result$discardHiddenAfterUndo)
+  expect_identical(result$shapeWhileDrawing, "Close shape")
+  expect_identical(result$shapeAfterExplicitClose, "Add shape")
+  expect_true(result$emptyDraftActionsHidden)
   polygon <- result$applied$polygons[[1L]]
   expect_equal(
     unlist(polygon$x),
@@ -679,6 +736,11 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
 
   expect_match(result$statusStored, "Keeping 1,250 of 5,020 cells")
   expect_true(result$clearEnabled)
+  expect_true(result$clearAllHiddenForOne)
+  expect_true(result$clearAllShownForSeveral)
+  expect_true(result$singleElsewhereHasOneClear)
+  expect_identical(result$clearSingleElsewhereAction, "clear_all")
+  expect_true(result$multipleElsewhereHasClearAll)
   expect_identical(result$clearEvent$action, "clear")
   expect_identical(result$clearAllEvent$action, "clear_all")
 
@@ -689,27 +751,25 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_true(result$drawDisabledInRoi)
   expect_identical(result$separateEvents, 0L)
   expect_true(result$tooltipHiddenWhileDrawing)
-  expect_match(result$statusReplacingStored, "replace the stored region")
+  expect_match(result$statusReplacingStored, "confirm this draft")
   expect_match(result$statusAfterEscape, "Keeping 1,250 of 5,020 cells")
-  expect_identical(result$eventsAfterEscape, 0L)
+  expect_identical(result$eventsAfterEscape, 1L)
   expect_identical(result$doubleClickVertexCount, 3L)
   expect_identical(result$drawingBeforeUndo, "false")
-  expect_identical(result$drawingAfterUndo, "true")
-  expect_match(result$statusAfterReopenUndo, "3 points")
-  expect_true(isTRUE(result$applyDisabledAfterUndoEscape))
+  expect_identical(result$drawingAfterUndo, "false")
+  expect_identical(result$undoClosedAction, "discard_draft")
+  expect_true(result$confirmDisabledAfterUndoEscape)
 
-  expect_length(result$clearOfDraft, 0L)
-  expect_identical(result$clearWhileWaiting, list("apply", "clear"))
+  expect_identical(result$clearOfDraft, list("apply", "discard_draft"))
+  expect_identical(result$clearWhileWaiting, list("apply", "discard_draft"))
+  expect_identical(result$confirmedNonce, result$expectedConfirmedNonce)
   expect_match(result$statusDrawingOn, "2 points")
   expect_match(result$statusAppliedBack, "Keeping 3 of 4 cells")
-  expect_match(result$statusWhileCutting, "^Counting the cells")
-  expect_match(result$statusDrawingWhileCutting, "^1 shape drawn. Click")
-  expect_match(result$statusAfterFailedCut, "^1 shape drawn. Choose")
+  expect_match(result$statusWhileCutting, "confirm this draft")
   ## Three kept cells, whatever the rotation and the scale.
   expect_identical(result$previewInside, rep(list(3L), 6L))
   expect_identical(result$pointsWhileDrawingAgain, 7L)
   expect_identical(result$sectionWhileDrawingAgain, "slice1")
-  expect_identical(result$rowsInNewList, 1L)
   ## A stored region stays in the section menu, below its own section, while
   ## another section is shown.
   menu <- list("slice1", "__subset__:slice1", "spatial")
@@ -732,10 +792,6 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
       "Keeping 3 of 7 cells. These cells are already cut in slice1 and slice9.",
       "To draw here instead, choose \"Clear\" first."
     )
-  )
-  expect_identical(
-    result$rowsElsewhere,
-    list(list("Subset of slice1"), list("Subset of slice9 (other sample)"))
   )
   expect_true(result$drawDisabledElsewhere)
   expect_identical(
@@ -764,7 +820,6 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$switchesToAllRois, list("", 1L))
   expect_identical(result$afterAllRois, region)
   expect_identical(result$plainSectionStays, section)
-  expect_identical(result$afterSampleSwitch, section)
   expect_identical(result$asksForAllRoisAtOnce, 1L)
   expect_identical(result$regionStillComing, "slice1")
   expect_identical(result$regionAfterLoading, region)
@@ -788,7 +843,7 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
       "Remove the subset of Trekker physical space"
     )
   )
-  expect_identical(result$clearTitleAgain, "Draw a region")
+  expect_identical(result$clearTitleAgain, "Remove Subset of slice1")
 })
 
 test_that("a cut Trekker payload is still a valid Viewer payload", {

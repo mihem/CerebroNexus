@@ -1861,7 +1861,7 @@ builder_verify_crb <- function(
       !isTRUE(getOption("cerebro.builder.h5ad_streaming", TRUE)) ||
       !identical(item$expression_backend, "h5") ||
       length(item$analyses %||% list()) ||
-      length(item$spatial_region_subset$sections %||% list()) ||
+      builder_region_has_cut(item$spatial_region_subset) ||
       length(.builder_deferred_stream_blockers(object)) ||
       isTRUE(item$has_trekker) ||
       !.builder_build_deferred_h5ad_unchanged(deferred)
@@ -1947,7 +1947,7 @@ builder_verify_crb <- function(
 ## showed them.
 .builder_build_prepare_region_subset <- function(object, item) {
   region_subset <- item$spatial_region_subset
-  if (!length(region_subset$sections %||% list())) {
+  if (!builder_region_has_cut(region_subset)) {
     return(object)
   }
   if (

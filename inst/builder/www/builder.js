@@ -1357,6 +1357,7 @@
       ".example-btn",
       ".builder-reorder",
       ".builder-drop",
+      ".builder-duplicate-ds",
       ".builder-retry-import",
       ".builder-remove-import",
       "#undo_remove",
@@ -3471,6 +3472,7 @@
       pick: ".builder-pick",
       reorder: ".builder-reorder",
       drop: ".builder-drop",
+      duplicate: ".builder-duplicate-ds",
     },
   };
   var importRailContract = {
@@ -4962,6 +4964,16 @@
     });
   }
 
+  var spatialTabsByDataset = new Map();
+  function showSpatialTab(sidebar, tab) {
+    sidebar.dataset.activeTab = tab;
+    sidebar.querySelectorAll("[data-spatial-tab]").forEach(function (button) {
+      var selected = button.dataset.spatialTab === tab;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-selected", String(selected));
+    });
+  }
+
   function enhanceDynamicContent(roots) {
     syncWorkflowProgressHeight();
     syncSpatialAlignmentScrollbars(roots);
@@ -5003,6 +5015,9 @@
     setupViewerContentCatalogs(roots);
     setupCreatableSelects(roots);
     applyDesiredSpatialSection(document.getElementById("enhance-active_section"));
+    matchingDynamicElements(roots, ".spatial-alignment-sidebar").forEach(function (sidebar) {
+      showSpatialTab(sidebar, spatialTabsByDataset.get(renderedDatasetId()) || "display");
+    });
     applyBuilderActivityState(roots);
     applyProjectSourceLoadState();
     matchingDynamicElements(roots, 'input[type="color"]').forEach(enhanceColour);
@@ -5521,6 +5536,38 @@
       return;
     }
 
+    var duplicate = target.closest(".builder-duplicate-ds");
+    if (duplicate) {
+      if (!duplicate.disabled) send("duplicate_ds", { id: duplicate.dataset.ds, nonce: Date.now() });
+      return;
+    }
+    var spatialTab = target.closest("[data-spatial-tab]");
+    if (spatialTab) {
+      var sidebar = spatialTab.closest(".spatial-alignment-sidebar");
+      if (sidebar) {
+        spatialTabsByDataset.set(renderedDatasetId(), spatialTab.dataset.spatialTab);
+        showSpatialTab(sidebar, spatialTab.dataset.spatialTab);
+      }
+      return;
+    }
+    var scopeAction = target.closest("[data-section-bulk], [data-section-apply]");
+    if (scopeAction) {
+      var scope = scopeAction.closest(".builder-section-scope");
+      var choices = Array.from(scope.querySelectorAll("[data-section-choice]"));
+      if (scopeAction.hasAttribute("data-section-apply")) {
+        var sections = choices.filter(function (choice) { return choice.checked; })
+          .map(function (choice) { return choice.value; });
+        send("builder_section_scope_change", { dataset: scope.dataset.dataset, sections: sections, nonce: Date.now() });
+      } else {
+        choices.forEach(function (choice) {
+          if (!choice.closest(".builder-section-choice").hidden) {
+            choice.checked = scopeAction.dataset.sectionBulk === "include";
+          }
+        });
+      }
+      return;
+    }
+
     var removeDataset = target.closest(".builder-drop");
     if (removeDataset) {
       event.preventDefault();
@@ -5787,6 +5834,13 @@
   });
 
   document.addEventListener("change", function (event) {
+    if (event.target.hasAttribute("data-section-filter")) {
+      var scope = event.target.closest(".builder-section-scope");
+      var sample = event.target.value;
+      scope.querySelectorAll("[data-section-samples]").forEach(function (row) {
+        row.hidden = Boolean(sample) && !JSON.parse(row.dataset.sectionSamples).includes(sample);
+      });
+    }
     if (event.target.id === "enhance-active_section") {
       desiredSpatialSections.set(renderedDatasetId(), event.target.value);
     }

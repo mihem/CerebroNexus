@@ -407,7 +407,6 @@ builder_spatial_alignment_server <- function(
     )
   })
   active_dataset <- shiny::reactiveVal(NULL)
-  active_sample <- shiny::reactiveVal(NULL)
   active_section <- shiny::reactiveVal(NULL)
   roi_view <- shiny::reactiveVal("")
   active_roi <- shiny::reactiveVal("")
@@ -708,32 +707,6 @@ builder_spatial_alignment_server <- function(
     scenes <- entry$profile$spatial_scenes %||% list()
     match <- Filter(function(scene) identical(scene$id, section), scenes)
     if (length(match)) match[[1L]] else NULL
-  }
-  samples_for <- function(entry) {
-    values <- unique(unlist(
-      lapply(
-        entry$profile$spatial_scenes %||% list(),
-        function(scene) scene$annotations$sample$values %||% character()
-      ),
-      use.names = FALSE
-    ))
-    if (length(values)) values else entry$settings$name %||% entry$id
-  }
-  sections_for_sample <- function(entry, sample) {
-    scenes <- entry$profile$spatial_scenes %||% list()
-    matched <- vapply(
-      scenes,
-      function(scene) {
-        sample %in% (scene$annotations$sample$values %||% character())
-      },
-      logical(1)
-    )
-    scene_sections <- vapply(scenes, `[[`, character(1), "id")
-    sections <- unique(c(
-      scene_sections[matched],
-      setdiff(sections_for(entry), scene_sections)
-    ))
-    if (length(sections)) sections else sections_for(entry)
   }
   section_labels_for <- function(entry, sections) {
     stats::setNames(
@@ -1108,6 +1081,89 @@ builder_spatial_alignment_server <- function(
   ## the worker cuts the cells and the result is stored with the dataset. The
   ## request carries the action, not the resulting regions: another action may
   ## still be waiting, and dispatch applies this one to what that one stored.
+  section_scope_scenes <- function(entry) {
+    scenes <- entry$profile$spatial_scenes %||% list()
+    Filter(function(scene) {
+      identical(scene$kind, "spatial") && isTRUE(scene$observations$count > 0L)
+    }, scenes)
+  }
+  section_scope_exclusions <- function(entry, sections) {
+    ids <- vapply(section_scope_scenes(entry), `[[`, character(1), "id")
+    picked <- unlist(sections, use.names = FALSE)
+    if (!length(picked) || !is.character(picked) || anyNA(picked) ||
+        !all(picked %in% ids) || length(ids) < 2L) {
+      stop("Select at least one available section.", call. = FALSE)
+    }
+    setdiff(ids, picked)
+  }
+  output[["builder_section_scope"]] <- shiny::renderUI({
+    id <- current()
+    entry <- entry_of(id)
+    scenes <- section_scope_scenes(entry)
+    if (length(scenes) < 2L || length(entry$settings$spatial_region_subset$sections)) {
+      return(NULL)
+    }
+    ids <- vapply(scenes, `[[`, character(1), "id")
+    excluded <- entry$settings$spatial_region_subset$excluded_sections
+    samples <- unique(unlist(lapply(scenes, function(scene) {
+      scene$annotations$sample$values
+    }), use.names = FALSE))
+    shiny::tags$div(
+      class = "spatial-region-card builder-section-scope",
+      `data-dataset` = id,
+      shiny::tags$strong("Sections to include"),
+      if (length(samples) > 1L) shiny::tags$div(
+        class = "builder-action-row",
+        shiny::tags$select(
+          class = "form-control",
+          `aria-label` = "Filter by sample",
+          `data-section-filter` = "",
+          shiny::tags$option(value = "", "All samples"),
+          lapply(samples, function(sample) shiny::tags$option(value = sample, sample))
+        ),
+        shiny::tags$button(type = "button", class = "btn btn-sm", `data-section-bulk` = "include", "Select shown"),
+        shiny::tags$button(type = "button", class = "btn btn-sm", `data-section-bulk` = "exclude", "Deselect shown")
+      ),
+      lapply(scenes, function(scene) shiny::tags$label(
+        class = "builder-section-choice",
+        `data-section-samples` = as.character(jsonlite::toJSON(
+          scene$annotations$sample$values %||% character()
+        )),
+        shiny::tags$input(
+          type = "checkbox", value = scene$id, `data-section-choice` = "",
+          checked = if (!scene$id %in% excluded) "checked"
+        ),
+        shiny::tags$span(
+          scene$id,
+          shiny::tags$small(paste(scene$annotations$sample$values, collapse = ", "))
+        ),
+        shiny::tags$small(paste(format(scene$observations$count, big.mark = ","), "cells"))
+      )),
+      shiny::tags$button(type = "button", class = "btn btn-sm", `data-section-apply` = "", "Review section selection")
+    )
+  })
+  shiny::observeEvent(input[["builder_section_scope_change"]], {
+    event <- input[["builder_section_scope_change"]]
+    entry <- shiny::isolate(entry_of(current()))
+    shiny::req(
+      entry, is.list(event), identical(event$dataset, entry$id),
+      !length(entry$settings$spatial_region_subset$sections),
+      is.list(event$sections) || is.character(event$sections)
+    )
+    excluded <- tryCatch(section_scope_exclusions(entry, event$sections), error = identity)
+    if (inherits(excluded, "condition")) {
+      notify_alignment("warning", conditionMessage(excluded))
+      return()
+    }
+    enqueue(list(
+      kind = "region_resolve", id = entry$id,
+      change = list(action = "scope", excluded_sections = excluded, confirm = TRUE),
+      revision_independent = TRUE, levels = entry$levels %||% list(),
+      source_md5 = tolower(entry$snapshot$object_md5),
+      note = "Counting cells in selected sections…"
+    ))
+  })
+
   shiny::observeEvent(
     input[["builder_region_event"]],
     {
@@ -1139,7 +1195,23 @@ builder_spatial_alignment_server <- function(
       }
       section <- contract$section
       polygons <- list()
+      excluded <- NULL
       if (identical(event$action, "apply")) {
+        if (length(entry$settings$spatial_region_subset$sections)) return()
+        if (!is.null(event$section_selection)) {
+          excluded <- tryCatch(
+            section_scope_exclusions(entry, event$section_selection),
+            error = identity
+          )
+          if (inherits(excluded, "condition")) {
+            notify_alignment("warning", conditionMessage(excluded))
+            return()
+          }
+        }
+        if (section %in% (excluded %||% entry$settings$spatial_region_subset$excluded_sections)) {
+          notify_alignment("warning", "Include this section before drawing a region on it.")
+          return()
+        }
         if (!builder_region_section_supported(kind_for(section))) {
           return()
         }
@@ -1158,7 +1230,7 @@ builder_spatial_alignment_server <- function(
       enqueue(list(
         kind = "region_resolve",
         id = entry$id,
-        change = list(
+        change = c(list(
           action = event$action,
           section = if (identical(event$action, "clear")) {
             ## Also from a section that shows the same cells as the region.
@@ -1169,8 +1241,12 @@ builder_spatial_alignment_server <- function(
           } else {
             section
           },
-          polygons = polygons
-        ),
+          polygons = polygons,
+          excluded_sections = excluded,
+          confirm = isTRUE(event$confirm) && identical(event$action, "apply")
+        ), if (isTRUE(event$draft)) {
+          list(draft_nonce = event$nonce, view_key = contract$viewKey)
+        }),
         ## The cut depends on the data and the shapes only, and committing it
         ## touches no other setting, so settings changed meanwhile are fine.
         revision_independent = TRUE,
@@ -1438,32 +1514,6 @@ builder_spatial_alignment_server <- function(
     expected_controls(NULL)
     send_canvas_clear()
     active_dataset(entry$id)
-    samples <- samples_for(entry)
-    sample <- active_sample()
-    if (
-      is.null(sample) ||
-        !sample %in% samples ||
-        !section %in% sections_for_sample(entry, sample)
-    ) {
-      candidates <- samples[vapply(
-        samples,
-        function(value) {
-          section %in% sections_for_sample(entry, value)
-        },
-        logical(1)
-      )]
-      sample <- if (length(candidates)) candidates[[1L]] else samples[[1L]]
-    }
-    active_sample(sample)
-    if (!nzchar(chosen)) {
-      shiny::updateSelectInput(
-        session,
-        "enhance-active_sample",
-        choices = stats::setNames(samples, samples),
-        selected = sample
-      )
-    }
-    sample_sections <- sections_for_sample(entry, sample)
     active_section(section)
     rois <- roi_values_for(entry, section)
     active_roi_values(rois)
@@ -1488,7 +1538,7 @@ builder_spatial_alignment_server <- function(
       shiny::updateSelectInput(
         session,
         "enhance-active_section",
-        choices = section_labels_for(entry, sample_sections),
+        choices = section_labels_for(entry, sections_for(entry)),
         selected = section
       )
     }
@@ -2343,40 +2393,16 @@ builder_spatial_alignment_server <- function(
     entry <- if (is.null(id)) NULL else shiny::isolate(entry_of(id))
     section <- input[["enhance-active_section"]]
     previous <- shiny::isolate(active_section())
-    sample <- shiny::isolate(active_sample())
-    valid_sections <- if (is.null(entry) || is.null(sample)) {
-      character()
-    } else {
-      sections_for_sample(entry, sample)
-    }
     if (
       is.null(entry) ||
         !nzchar(section) ||
-        !section %in% valid_sections ||
+        !section %in% sections_for(entry) ||
         identical(section, previous)
     ) {
       return()
     }
     pending_project_selection(NULL)
     switch_to(entry, section, chosen = "section")
-  })
-
-  shiny::observeEvent(input[["enhance-active_sample"]], {
-    id <- current()
-    entry <- if (is.null(id)) NULL else shiny::isolate(entry_of(id))
-    sample <- as.character(input[["enhance-active_sample"]] %||% "")
-    if (
-      is.null(entry) ||
-        length(sample) != 1L ||
-        is.na(sample) ||
-        !sample %in% samples_for(entry) ||
-        identical(sample, shiny::isolate(active_sample()))
-    ) {
-      return()
-    }
-    active_sample(sample)
-    sections <- sections_for_sample(entry, sample)
-    switch_to(entry, sections[[1L]], chosen = "sample")
   })
 
   shiny::observeEvent(input[["enhance-active_image"]], {
@@ -3870,7 +3896,6 @@ builder_spatial_alignment_server <- function(
   }
 
   list(
-    active_sample = active_sample,
     active_section = active_section,
     sync_entry_attachment = sync_entry_attachment,
     roi_view = roi_view,

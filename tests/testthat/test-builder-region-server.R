@@ -433,7 +433,7 @@ test_that("the region panel is part of the spatial alignment card", {
   local({
     builder_stage_contract_source_runtime(environment())
     html <- builder_stage_html(builder_region_panel_ui())
-    for (action in c("draw", "undo", "apply", "clear", "clear_all")) {
+    for (action in c("draw", "shape", "undo", "clear_draft")) {
       expect_match(
         html,
         paste0('data-region-action="', action, '"'),

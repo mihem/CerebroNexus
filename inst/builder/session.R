@@ -909,7 +909,9 @@ builder_session_region_resolve <- function(
   sections,
   levels = list(),
   added = NULL,
-  request = NULL
+  request = NULL,
+  excluded_sections = character(),
+  inside_only = FALSE
 ) {
   .builder_session_object_call(
     worker,
@@ -917,16 +919,19 @@ builder_session_region_resolve <- function(
     request,
     "spatial",
     function(object, args) {
-      if (!length(args$sections)) {
+      if (!length(args$sections) && !length(args$excluded_sections)) {
         return(list(cleared = TRUE))
       }
       builder_region_subset_resolve(
         object,
         args$sections,
         args$levels,
-        args$added
+        args$added,
+        args$excluded_sections,
+        args$inside_only
       )
     },
-    list(sections = sections, levels = levels, added = added)
+    list(sections = sections, levels = levels, added = added,
+      excluded_sections = excluded_sections, inside_only = inside_only)
   )
 }

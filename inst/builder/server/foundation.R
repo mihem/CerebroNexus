@@ -824,6 +824,10 @@ enqueue <- function(req) {
       "coords",
       "spatial_preview"
     )
+  if (identical(req$kind, "region_resolve") && !is.null(req$change$draft_nonce)) {
+    replaceable <- TRUE
+    req$replaces <- "region_draft"
+  }
   if (replaceable) {
     request_sequence(request_sequence() + 1L)
     if (builder_preview_revision_independent(req$kind)) {

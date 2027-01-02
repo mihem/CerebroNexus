@@ -860,15 +860,18 @@ builder_freeze_plan <- function(
         analyses = analyses,
         analysis_dependency_graph = analysis_dependency_graph,
         artifact_identity = artifact_identity,
-        spatial_coordinate_transforms = spatial_coordinate_transforms[[
-          index
-        ]] %||%
-          list(),
+        spatial_coordinate_transforms = .builder_plan_included_sections(
+          spatial_coordinate_transforms[[index]] %||% list(),
+          settings
+        ),
         spatial_point_appearance = .builder_plan_spatial_point_appearance(
-          settings$spatial_point_appearance,
+          .builder_plan_included_sections(settings$spatial_point_appearance, settings),
           alignments$spatial
         ),
-        spatial_roi_settings = settings$spatial_roi_settings %||% list(),
+        spatial_roi_settings = .builder_plan_included_sections(
+          settings$spatial_roi_settings %||% list(),
+          settings
+        ),
         spatial_region_subset = settings$spatial_region_subset %||% list(),
         cell_count = as.integer(
           region_entry$profile$n_cells %||%

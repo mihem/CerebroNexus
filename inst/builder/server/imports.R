@@ -1144,12 +1144,23 @@ dispatch_builder_worker_request <- function(dispatched, preparation = NULL) {
     protocol(dispatched$protocol)
   } else {
     if (identical(nxt$kind, "region_resolve")) {
-      stored <- isolate(entry_of(
-        nxt$id
-      ))$settings$spatial_region_subset$sections
-      nxt$sections <- builder_region_sections_update(stored, nxt$change)
-      nxt$added <- setdiff(names(nxt$sections), names(stored))
+      stored <- isolate(entry_of(nxt$id))$settings$spatial_region_subset
+      excluded <- nxt$change$excluded_sections %||%
+        stored$excluded_sections %||% character()
+      nxt$sections <- if (identical(nxt$change$action, "scope")) {
+        stored$sections[setdiff(names(stored$sections), excluded)] %||% list()
+      } else {
+        builder_region_sections_update(stored$sections, nxt$change)
+      }
+      nxt$sections <- nxt$sections[setdiff(names(nxt$sections), excluded)]
+      nxt$added <- setdiff(names(nxt$sections), names(stored$sections))
+      nxt$excluded_sections <- excluded
+      nxt$inside_only <- length(nxt$sections) > 0L &&
+        (identical(nxt$change$action, "apply") || isTRUE(stored$inside_only))
+      dispatched$protocol$pending$payload$inside_only <- nxt$inside_only
       dispatched$protocol$pending$payload$sections <- nxt$sections
+      dispatched$protocol$pending$payload$excluded_sections <- excluded
+      dispatched$protocol$pending$payload$previous_subset <- stored %||% list()
     }
     protocol(dispatched$protocol)
   }
@@ -1334,7 +1345,9 @@ dispatch_builder_worker_request <- function(dispatched, preparation = NULL) {
         nxt$sections,
         nxt$levels,
         nxt$added,
-        request
+        request,
+        excluded_sections = nxt$excluded_sections,
+        inside_only = isTRUE(nxt$inside_only)
       ),
       build = builder_session_build(
         current_worker,
@@ -3464,6 +3477,8 @@ observe({
     if (length(entry$dataset_colors)) {
       entry$settings$palette <- "dataset"
     }
+    ## Keep source defaults for duplication before applying presets or saved edits.
+    entry$source_settings <- entry$settings
     prepared <- try(
       {
         if (identical(p$source, "example")) {
@@ -3838,7 +3853,128 @@ commit_enhance_images <- function(entry, images, internal = FALSE) {
 ## Store the regions the worker has just cut, together with the identity of the
 ## cells that remain; or clear them. A result for another copy of the data than
 ## the one now open is dropped.
-commit_region_subset <- function(p, value) {
+pending_region_confirmation <- reactiveVal(NULL)
+observeEvent(input$builder_region_event, {
+  candidate <- pending_region_confirmation()
+  if (identical(input$builder_region_event$action, "discard_draft") &&
+      !is.null(candidate$payload$change$draft_nonce)) {
+    pending_region_confirmation(NULL)
+  }
+})
+observeEvent(current(), {
+  candidate <- pending_region_confirmation()
+  if (!is.null(candidate) && !identical(candidate$payload$id, current())) {
+    pending_region_confirmation(NULL)
+  }
+}, ignoreNULL = FALSE)
+region_draft_current <- function(change, contract, event) {
+  !is.null(change$draft_nonce) &&
+    identical(change$draft_nonce, event$nonce) &&
+    identical(change$view_key, contract$viewKey) &&
+    identical(contract$viewKey, event$viewKey)
+}
+
+output$builder_region_review <- renderUI({
+  entry <- entry_of(current())
+  contract <- alignment_server$canvas_contract()
+  req(is.list(entry), is.list(contract), identical(contract$dataset, entry$id))
+  stored <- entry$settings$spatial_region_subset %||% list()
+  event <- input$builder_region_event
+  candidate <- pending_region_confirmation()
+  draft <- isTRUE(event$draft) && identical(event$action, "apply") &&
+    identical(event$viewKey, contract$viewKey) &&
+    !identical(event$nonce, input$builder_region_confirm)
+  ready <- draft && identical(candidate$payload$id, entry$id) &&
+    identical(candidate$payload$previous_subset, stored) &&
+    region_draft_current(candidate$payload$change, contract, event)
+  if (draft && !ready) {
+    return(div(class = "spatial-region-review", `aria-live` = "polite",
+      p(class = "hint", if (region_waiting(entry$id)) "Counting cells in draft…"
+        else "Cell counts are unavailable. Adjust the draft to count again.")))
+  }
+  value <- if (ready) candidate$value else stored$resolved
+  total <- value$total %||% entry$profile$n_cells
+  kept <- value$kept %||% total
+  by_section <- value$excluded_by_section %||% 0L
+  excluded <- total - kept
+  count <- function(n) format(n, big.mark = ",", trim = TRUE)
+  div(
+    class = "spatial-region-review",
+    `aria-live` = "polite",
+    tags$strong("Cells in output"),
+    p(class = "hint", if (ready) {
+      "Preview with draft regions applied"
+    } else if (length(stored$sections)) {
+      "Viewer App and CRB will contain the confirmed cells."
+    } else {
+      "Current selection"
+    }),
+    div(
+      class = "spatial-region-counts",
+      div(tags$strong(count(kept)), tags$span("Kept")),
+      div(tags$strong(count(excluded)), tags$span("Excluded"))
+    ),
+    p(
+      class = "hint",
+      paste0(count(by_section), " from omitted sections · ",
+        count(excluded - by_section), " outside regions")
+    ),
+    if (ready && length(intersect(names(stored$sections), candidate$payload$excluded_sections))) {
+      p(class = "hint", "Regions on excluded sections will be removed.")
+    },
+    if (ready) div(
+      class = "spatial-region-card-head",
+      tags$button(
+        type = "button",
+        class = "btn",
+        `data-region-action` = "preview_draft",
+        `data-nonce` = event$nonce,
+        `aria-pressed` = "false",
+        "Preview"
+      ),
+      tags$button(
+        id = "confirm_region_draft",
+        type = "button",
+        class = "btn btn-primary",
+        `data-region-action` = "confirm_draft",
+        `data-nonce` = event$nonce,
+        "Confirm region"
+      )
+    ) else if (length(stored$sections)) tags$button(
+      type = "button",
+      class = "btn",
+      `data-region-action` = "clear_all",
+      "Clear region"
+    )
+  )
+})
+observeEvent(input$cancel_region_output, {
+  pending_region_confirmation(NULL)
+  removeModal()
+})
+observeEvent(input$confirm_region_output, {
+  candidate <- pending_region_confirmation()
+  req(candidate, identical(candidate$payload$id, current()))
+  req(is.null(candidate$payload$change$draft_nonce))
+  if (!builder_operation_allowed("edit_dataset")) return()
+  pending_region_confirmation(NULL)
+  removeModal()
+  commit_region_subset(candidate$payload, candidate$value, confirmed = TRUE)
+})
+observeEvent(input$builder_region_confirm, {
+  candidate <- pending_region_confirmation()
+  req(candidate, identical(candidate$payload$id, current()))
+  nonce <- candidate$payload$change$draft_nonce
+  req(identical(nonce, input$builder_region_confirm))
+  req(region_draft_current(candidate$payload$change,
+    alignment_server$canvas_contract(), input$builder_region_event))
+  if (!builder_operation_allowed("edit_dataset")) return()
+  pending_region_confirmation(NULL)
+  commit_region_subset(candidate$payload, candidate$value, confirmed = TRUE)
+  session$sendCustomMessage("builder_region_draft_confirmed", nonce)
+})
+
+commit_region_subset <- function(p, value, confirmed = FALSE) {
   entry <- isolate(entry_of(p$id))
   alignment_target <- list(
     selector = ".builder-viewer-spatial-alignment .builder-viewer-card-body"
@@ -3850,24 +3986,34 @@ commit_region_subset <- function(p, value) {
   if (!identical(source_md5, p$source_md5 %||% "")) {
     return(invisible(FALSE))
   }
-  if (
-    !length(p$sections %||% list()) &&
-      !length(entry$settings$spatial_region_subset$sections %||% list())
-  ) {
+  stored <- entry$settings$spatial_region_subset %||% list()
+  if (confirmed && !identical(p$previous_subset, stored)) {
+    builder_notify("warning", "The region has changed. Check its cell counts again.",
+      target = alignment_target)
+    return(invisible(FALSE))
+  }
+  if (identical(p$change$action, "apply") && length(stored$sections)) {
+    return(invisible(FALSE))
+  }
+  has_cut <- length(p$sections) || length(p$excluded_sections)
+  if (!has_cut && !builder_region_has_cut(stored)) {
     ## Cleared before anything was stored.
     return(invisible(FALSE))
   }
   next_subset <- tryCatch(
-    if (!length(p$sections %||% list())) {
+    if (!has_cut) {
       list()
     } else {
       builder_region_subset_normalize(list(
         sections = p$sections,
+        excluded_sections = p$excluded_sections,
+        inside_only = if (isTRUE(p$inside_only)) TRUE else NULL,
         resolved = list(
           source_md5 = source_md5,
           cells = value$cells,
           kept = value$kept,
           total = value$total,
+          excluded_by_section = value$excluded_by_section,
           group_levels = value$group_levels,
           sections = value$sections,
           locked = value$locked
@@ -3883,6 +4029,39 @@ commit_region_subset <- function(p, value) {
       target = alignment_target
     )
     return(invisible(FALSE))
+  }
+  if (isTRUE(p$change$confirm) && !confirmed) {
+    if (!is.null(p$change$draft_nonce) && !region_draft_current(
+      p$change, isolate(alignment_server$canvas_contract()), isolate(input$builder_region_event)
+    )) return(invisible(FALSE))
+    if (!identical(isolate(current()), entry$id)) {
+      return(invisible(FALSE))
+    }
+    total <- value$total %||% stored$resolved$total %||% entry$profile$n_cells
+    kept <- value$kept %||% total
+    by_section <- value$excluded_by_section %||% 0L
+    pending_region_confirmation(list(payload = p, value = value))
+    if (!is.null(p$change$draft_nonce)) {
+      return(invisible(TRUE))
+    }
+    showModal(modalDialog(
+      title = "Review cells in output",
+      tags$dl(
+        tags$dt("Excluded by section selection"), tags$dd(format(by_section, big.mark = ",")),
+        tags$dt("Outside regions in included sections"),
+        tags$dd(format(total - kept - by_section, big.mark = ",")),
+        tags$dt("Kept in Viewer App or CRB"), tags$dd(format(kept, big.mark = ","))
+      ),
+      if (length(intersect(names(stored$sections), p$excluded_sections))) {
+        p("Regions on excluded sections will be removed.")
+      },
+      footer = tagList(
+        actionButton("cancel_region_output", "Cancel"),
+        actionButton("confirm_region_output", "Keep these cells", class = "btn-primary")
+      ),
+      easyClose = FALSE
+    ))
+    return(invisible(TRUE))
   }
   previous_share <- entry$settings$overview_percentage_cells_to_show
   entry <- builder_region_subset_set(entry, next_subset)

@@ -32,8 +32,7 @@
 .builder_state_has_region_subset <- function(entry) {
   settings <- .subset2(entry, "settings")
   subset <- if (is.list(settings)) .subset2(settings, "spatial_region_subset")
-  sections <- if (is.list(subset)) .subset2(subset, "sections")
-  is.list(sections) && length(sections) > 0L
+  is.list(subset) && builder_region_has_cut(subset)
 }
 
 .builder_state_content_available <- function(entry, id) {
