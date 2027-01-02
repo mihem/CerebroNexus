@@ -222,11 +222,6 @@
       state.request = null;
     }
     var request = state.request;
-    // The region was on screen, and the server opened its section anew.
-    if (request && request.arrived && request.section === message.section &&
-        !sceneIsOverlay(message)) {
-      request.subset = false;
-    }
     // A region needs all ROIs, and that view can still be on its way.
     var arrived = !!request && request.section === message.section &&
       (!request.subset || sceneIsOverlay(message));
@@ -1456,7 +1451,11 @@
       // The server opens the first section of a newly chosen sample.
       if (/active_sample$/.test(sel.id || "")) state.request = null;
       if (/active_roi$/.test(sel.id || "")) {
-        if (state.request && sel.value !== "") state.request.subset = false;
+        // Another view, or all cells again after the region was on screen.
+        if (state.request && (sel.value !== "" || (state.request.arrived &&
+            !(state.scene && sceneIsOverlay(state.scene))))) {
+          state.request.subset = false;
+        }
         // The menu's own input also repeats each update from the server, which
         // would undo a newer choice, and so on without end.
         sendChoice("builder_spatial_roi_view", String(sel.value || ""));

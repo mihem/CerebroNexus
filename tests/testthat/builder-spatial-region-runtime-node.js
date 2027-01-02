@@ -685,23 +685,34 @@ custom.builder_spatial_canvas_scene(stored(54, separate));
 chooseRoi("");
 custom.builder_spatial_canvas_scene(stored(55));
 out.sectionOpenedAnew = onScreen();
+// Slow connection: the region is chosen twice before the first scene comes.
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(56));
+render();
+choose("__subset__:slice1");
+chooseRoi("__separate__");
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(57));
+custom.builder_spatial_canvas_scene(stored(58, separate));
+custom.builder_spatial_canvas_scene(stored(59));
+out.regionChosenTwice = onScreen();
 // A section chosen just before another data set is opened never arrives.
 choose("spatial");
-custom.builder_spatial_canvas_clear({generation: 55, dataset: "dataset-b"});
-custom.builder_spatial_canvas_scene(stored(56));
+custom.builder_spatial_canvas_clear({generation: 59, dataset: "dataset-b"});
+custom.builder_spatial_canvas_scene(stored(60));
 render();
 choose("__subset__:slice1");
 out.regionAfterOtherDataset = onScreen();
 // A section that the next sample does not have is refused without an answer.
 choose("trekker");
-custom.builder_spatial_canvas_scene(stored(57));
+custom.builder_spatial_canvas_scene(stored(61));
 render();
 options.splice(options.indexOf(physical), 1);
 choose("__subset__:slice1");
 out.regionAfterRefusal = onScreen();
 options.push(physical);
 // The Trekker section has another name in the menu than in the data.
-custom.builder_spatial_canvas_scene(otherSection(58, {
+custom.builder_spatial_canvas_scene(otherSection(62, {
   regionSections: ["trekker"],
   regionLockedBy: ["trekker"],
 }));
@@ -711,7 +722,7 @@ out.trekkerNames = [
   buttons.draw.title,
   buttons.clear.title,
 ];
-custom.builder_spatial_canvas_scene(otherSection(59));
+custom.builder_spatial_canvas_scene(otherSection(63));
 render();
 out.clearTitleAgain = buttons.clear.title;
 
