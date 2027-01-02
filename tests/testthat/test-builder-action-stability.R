@@ -136,6 +136,7 @@ test_that("each dataset keeps its own section when it is opened again", {
       "handler({dataset: 'ds1', value: 'slide_a'}); assert.strictEqual(select.value, 'slide_a');",
       "// The message for ds2 comes before its page, which has sections of the same names.",
       "handler({dataset: 'ds2', value: 'SPATIAL'}); assert.strictEqual(select.value, 'slide_a');",
+      "applyDesiredSpatialSection(select); assert.strictEqual(select.value, 'slide_a');",
       "rendered = 'ds2'; applyDesiredSpatialSection(select); assert.strictEqual(select.value, 'SPATIAL');",
       "handler({dataset: 'ds1', value: 'SPATIAL'}); select.value = 'SPATIAL';",
       "rendered = 'ds1'; applyDesiredSpatialSection(select); assert.strictEqual(select.value, 'SPATIAL');",
