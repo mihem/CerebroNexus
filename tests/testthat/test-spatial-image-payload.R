@@ -483,7 +483,9 @@ test_that("points turned or scaled on purpose may leave an embedded image", {
     list(rotation_degrees = 0),
     list(scale = 1),
     list(rotation_degrees = NA_real_, scale = Inf),
-    list(rotation_degrees = "30", scale = c(1, 2))
+    list(rotation_degrees = "30", scale = c(1, 2)),
+    list(rotation_degrees = 0, scale = 0),
+    list(rotation_degrees = 0, scale = -1)
   )
   for (transform in unchanged) {
     data <- section(0, 1)

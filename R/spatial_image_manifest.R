@@ -129,7 +129,8 @@
   }
   rotation <- transform[["rotation_degrees"]]
   scale <- transform[["scale"]]
-  (usable(rotation) && rotation %% 360 != 0) || (usable(scale) && scale != 1)
+  (usable(rotation) && rotation %% 360 != 0) ||
+    (usable(scale) && scale > 0 && scale != 1)
 }
 
 #' Normalize embedded images for one spatial entry
