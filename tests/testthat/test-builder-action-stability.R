@@ -118,13 +118,13 @@ test_that("each dataset keeps its own section when it is opened again", {
     c(
       "const fs = require('fs'), assert = require('assert');",
       sprintf(
-        "const source = fs.readFileSync(%s, 'utf8');",
+        "const source = fs.readFileSync(%s, 'utf8').replace(/\\r\\n/g, '\\n');",
         encodeString(
           builder_test_inst_path("builder", "www", "builder.js"),
           quote = '"'
         )
       ),
-      "const part = (from, to) => { const start = source.indexOf(from); assert(start > 0, from); return source.slice(start, source.indexOf(to, start)); };",
+      "const part = (from, to) => { const start = source.indexOf(from); assert(start >= 0, from); const end = source.indexOf(to, start); assert(end > start, to); return source.slice(start, end); };",
       "let rendered = 'ds1', handler = null;",
       "const select = {value: 'SPATIAL', options: [{value: 'SPATIAL'}, {value: 'slide_a'}]};",
       "const document = {getElementById() { return select; }};",
