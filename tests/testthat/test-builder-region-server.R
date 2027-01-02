@@ -311,7 +311,7 @@ test_that("clearing asks the worker to resolve the sections that remain", {
 
       ## In a non-raw ROI view, apply is ignored (coordinates are not raw full
       ## section), while clear and clear_all still work.
-      session$setInputs(`enhance-active_roi` = "__separate__")
+      session$setInputs(builder_spatial_roi_view = "__separate__")
       session$flushReact()
       alignment_preview(NULL)
       session$flushReact()
@@ -335,6 +335,25 @@ test_that("clearing asks the worker to resolve the sections that remain", {
       session$flushReact()
       expect_length(requests, 3L)
       expect_identical(requests[[3L]]$change$action, "clear")
+
+      ## The section on screen shows the cells of another one's region: "Clear"
+      ## removes that region.
+      entry$settings$spatial_region_subset$resolved$locked <<- list(
+        slice1 = "slice2"
+      )
+      session$setInputs(
+        builder_region_event = region_server_event(roi_contract, "clear")
+      )
+      session$flushReact()
+      expect_length(requests, 4L)
+      expect_identical(requests[[4L]]$change$section, c("slice1", "slice2"))
+      expect_identical(
+        builder_region_sections_update(
+          list(slice2 = list(), slice3 = list()),
+          requests[[4L]]$change
+        ),
+        list(slice3 = list())
+      )
     }
   )
 })
@@ -350,7 +369,8 @@ test_that("the canvas scene carries the stored regions and what they keep", {
       kept = 2L,
       total = 4L,
       group_levels = list(),
-      sections = list(slice1 = list(kept = 2L, total = 4L))
+      sections = list(slice1 = list(kept = 2L, total = 4L)),
+      locked = list(slice2 = "slice1")
     )
   )
   scene <- builder_spatial_canvas_scene(
@@ -378,6 +398,24 @@ test_that("the canvas scene carries the stored regions and what they keep", {
   )
   expect_length(other$regions, 0L)
   expect_null(other$regionSummary$sectionKept)
+  ## Every section's menu offers the stored region, also without a preview. One
+  ## section must arrive as an array, not as a bare string.
+  sent <- function(scene, field = "regionSections") {
+    as.character(jsonlite::toJSON(scene[[field]], auto_unbox = TRUE))
+  }
+  expect_identical(sent(other), '["slice1"]')
+  ## The same for the sections whose region already cuts these cells.
+  expect_identical(sent(other, "regionLockedBy"), '["slice1"]')
+  expect_identical(sent(scene, "regionLockedBy"), "[]")
+  failed <- builder_spatial_canvas_scene(
+    preview = list(available = FALSE),
+    colors = character(),
+    identity = "view",
+    generation = 1L,
+    section = "slice2",
+    region_subset = stored
+  )
+  expect_identical(sent(failed), '["slice1"]')
 
   plain <- builder_spatial_canvas_scene(
     preview = region_server_preview(),
@@ -388,6 +426,7 @@ test_that("the canvas scene carries the stored regions and what they keep", {
   )
   expect_length(plain$regions, 0L)
   expect_null(plain$regionSummary)
+  expect_identical(sent(plain), "[]")
 })
 
 test_that("the region panel is part of the spatial alignment card", {
@@ -415,4 +454,82 @@ test_that("the region panel is part of the spatial alignment card", {
     expect_match(card, "has_region_frame", fixed = TRUE)
     expect_match(card, 'id="builder-region-panel"', fixed = TRUE)
   })
+})
+
+test_that("choosing a section is not sent back, and a region opens all ROIs", {
+  entry <- region_server_entry()
+  scene <- function(id) {
+    list(
+      id = id,
+      label = id,
+      annotations = list(
+        sample = list(values = "S1"),
+        roi = list(values = c("A", "B"))
+      )
+    )
+  }
+  entry$profile$images <- c("slice1", "slice2")
+  entry$profile$spatial_scenes <- list(scene("slice1"), scene("slice2"))
+  messages <- list()
+  shiny::testServer(
+    function(input, output, session) {
+      session$sendInputMessage <- function(input_id, message) {
+        messages[[input_id]] <<- c(messages[[input_id]], list(message))
+        invisible()
+      }
+      alignment <- builder_spatial_alignment_server(
+        input = input,
+        output = output,
+        session = session,
+        current = shiny::reactiveVal(entry$id),
+        entry_of = function(id) entry,
+        entries = shiny::reactive(list(entry)),
+        worker = shiny::reactiveVal(list()),
+        enqueue = function(request) TRUE,
+        commit_images = function(updated, images) invisible(updated),
+        alignment_preview = shiny::reactiveVal(NULL),
+        spatial_coords = shiny::reactiveVal(NULL)
+      )
+    },
+    {
+      session$flushReact()
+      choose <- function(section, region) {
+        messages <<- list()
+        session$setInputs(
+          builder_region_open = region,
+          `enhance-active_section` = section
+        )
+        session$flushReact()
+        expect_identical(alignment$active_section(), section)
+        ## Two quick choices would otherwise undo each other without end.
+        expect_null(messages[["enhance-active_section"]])
+        expect_null(messages[["enhance-active_sample"]])
+        tail(messages[["enhance-active_roi"]], 1L)[[1L]]$value
+      }
+      expect_identical(choose("slice2", ""), "__separate__")
+      expect_identical(choose("slice1", "slice1"), "")
+      ## Only for the section just chosen, and nothing else counts as one.
+      expect_identical(choose("slice2", "slice1"), "__separate__")
+      for (bad in list(NULL, NA, -1, 1e300, c("slice1", "slice1"), list(1))) {
+        expect_identical(choose("slice1", bad), "__separate__")
+        expect_identical(choose("slice2", bad), "__separate__")
+      }
+      ## The menu repeats each update as an input; only the page tells which
+      ## values the user has chosen.
+      session$setInputs(`enhance-active_roi` = "")
+      expect_identical(alignment$roi_view(), "__separate__")
+      for (view in c("", "B", "__separate__")) {
+        messages <<- list()
+        session$setInputs(builder_spatial_roi_view = view)
+        expect_identical(alignment$roi_view(), view)
+        expect_identical(alignment$roi_view_of(entry$id), view)
+        expect_identical(messages[["enhance-active_roi"]][[1L]]$value, view)
+      }
+      expect_null(alignment$roi_view_of("another data set"))
+      for (bad in list(NULL, NA, -1, 1e300, "R9", c("", "B"), list(list(1)))) {
+        session$setInputs(builder_spatial_roi_view = bad)
+        expect_identical(alignment$roi_view(), "__separate__")
+      }
+    }
+  )
 })

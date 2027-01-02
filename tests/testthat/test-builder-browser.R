@@ -486,6 +486,16 @@ test_that("builder interaction reflows and preserves accessible state", {
     ".getBoundingClientRect().height"
   ))
   expect_lte(spatial_height, 900)
+  ## The preview fills the card also when the controls beside it are short and
+  ## no notice stands above them.
+  unused_height <- app$get_js(paste0(
+    "(() => { const card = document.querySelector(",
+    "'.builder-spatial-alignment-body'); ",
+    "const end = node => node.getBoundingClientRect().bottom; ",
+    "return end(card) - parseFloat(getComputedStyle(card).paddingBottom) - ",
+    "end(card.querySelector('.spatial-alignment-figure')); })()"
+  ))
+  expect_lt(unused_height, 2)
   app$run_js(
     "document.querySelector('.builder-viewer-spatial-alignment').open = false;"
   )
@@ -896,6 +906,51 @@ test_that("duplicate spatial image names open a usable naming modal", {
   cutting <- match(TRUE, startsWith(texts, "Counting the cells"))
   expect_false(is.na(cutting))
   expect_false(any(grepl("Choose \"Create subset\"", texts[-seq_len(cutting)])))
+  ## The region stays in the section menu while another section is shown, and
+  ## choosing it there opens it.
+  app$wait_for_idle(timeout = 30000)
+  region_option <- paste0("__subset__:", section)
+  menu <- "document.getElementById('enhance-active_section')"
+  offered <- function() {
+    unlist(
+      app$get_js(paste0("Array.from(", menu, ".options).map(o => o.value)")),
+      use.names = FALSE
+    )
+  }
+  choose_section <- function(value, kept) {
+    app$run_js(sprintf(
+      paste0(
+        "(() => { const menu = %s; menu.value = '%s'; ",
+        "menu.dispatchEvent(new Event('change', {bubbles: true})); })()"
+      ),
+      menu,
+      value
+    ))
+    app$wait_for_js(
+      sprintf(
+        "%s.value === '%s' && %s%s.includes('in this section')",
+        menu,
+        value,
+        if (kept) "" else "!",
+        region_status
+      ),
+      timeout = 30000
+    )
+    app$wait_for_idle(timeout = 30000)
+  }
+  expect_identical(app$get_js(paste0(menu, ".value")), region_option)
+  choose_section(setdiff(offered(), c(section, region_option))[[1L]], FALSE)
+  expect_true(region_option %in% offered())
+  ## This section shows the same cells, so it offers no second region.
+  expect_match(
+    app$get_js(region_status),
+    "These cells are already cut in",
+    fixed = TRUE
+  )
+  expect_true(app$get_js(
+    "document.querySelector('[data-region-action=draw]').disabled"
+  ))
+  choose_section(region_option, TRUE)
   ## This dataset has a trajectory, which a kept region rules out. The step that
   ## can change it says so, not the Build.
   app$wait_for_idle(timeout = 30000)

@@ -1144,10 +1144,11 @@ dispatch_builder_worker_request <- function(dispatched, preparation = NULL) {
     protocol(dispatched$protocol)
   } else {
     if (identical(nxt$kind, "region_resolve")) {
-      nxt$sections <- builder_region_sections_update(
-        isolate(entry_of(nxt$id))$settings$spatial_region_subset$sections,
-        nxt$change
-      )
+      stored <- isolate(entry_of(
+        nxt$id
+      ))$settings$spatial_region_subset$sections
+      nxt$sections <- builder_region_sections_update(stored, nxt$change)
+      nxt$added <- setdiff(names(nxt$sections), names(stored))
       dispatched$protocol$pending$payload$sections <- nxt$sections
     }
     protocol(dispatched$protocol)
@@ -1332,6 +1333,7 @@ dispatch_builder_worker_request <- function(dispatched, preparation = NULL) {
         nxt$id,
         nxt$sections,
         nxt$levels,
+        nxt$added,
         request
       ),
       build = builder_session_build(
@@ -3867,7 +3869,8 @@ commit_region_subset <- function(p, value) {
           kept = value$kept,
           total = value$total,
           group_levels = value$group_levels,
-          sections = value$sections
+          sections = value$sections,
+          locked = value$locked
         )
       ))
     },

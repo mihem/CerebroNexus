@@ -1253,7 +1253,8 @@ render_configure_workbench <- function() {
     modules = list(),
     active_section = shiny::isolate(active_slice()),
     active_image = shiny::isolate(alignment_server$active_image()),
-    active_roi = shiny::isolate(alignment_server$active_roi())
+    active_roi = shiny::isolate(alignment_server$active_roi()),
+    active_roi_view = alignment_server$roi_view_of(entry$id)
   )
   div(
     class = "builder-stage builder-stage-shell builder-stage-configure",

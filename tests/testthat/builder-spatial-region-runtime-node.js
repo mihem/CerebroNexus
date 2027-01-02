@@ -55,6 +55,8 @@ function button(action) {
   const attributes = {"data-region-action": action};
   return {
     disabled: false,
+    dataset: {},
+    title: "Draw a region",
     classList: {toggle: function () {}},
     getAttribute: function (name) { return attributes[name]; },
     setAttribute: function (name, value) { attributes[name] = value; },
@@ -368,11 +370,29 @@ out.statusAppliedBack = status.textContent;
 
 // 9. The subset preview shows every kept cell however the points are turned and
 //    scaled, and drawing again goes back to all cells.
-const options = [{value: "slice1"}];
+function option(value) {
+  const attributes = {};
+  return {
+    value: value,
+    setAttribute: function (name, value) { attributes[name] = value; },
+    getAttribute: function (name) { return attributes[name]; },
+    remove: function () { options.splice(options.indexOf(this), 1); },
+    after: function (added) {
+      added.subset = true;
+      options.splice(options.indexOf(this) + 1, 0, added);
+    },
+  };
+}
+const options = [option("slice1"), option("spatial")];
 const select = {
   id: "enhance-active_section",
   tagName: "SELECT",
   value: "slice1",
+  dataset: {},
+  options: options,
+  querySelectorAll: function () {
+    return options.filter(function (option) { return option.subset; });
+  },
   querySelector: function (query) {
     return options.find(function (option) {
       return query.indexOf("data-builder-subset") >= 0
@@ -380,14 +400,25 @@ const select = {
         : query.indexOf(option.value) >= 0;
     }) || null;
   },
-  appendChild: function (option) {
-    option.subset = true;
-    options.push(option);
-  },
 };
-document.querySelector = function () { return select; };
+// "Separate ROIs" is a view of the whole section; the choice goes to the server.
+const roiMenu = {
+  id: "enhance-active_roi",
+  tagName: "SELECT",
+  value: "",
+  changes: 0,
+  dispatchEvent: function () { this.changes += 1; },
+};
+document.querySelector = function (query) {
+  return /active_roi/.test(query) ? roiMenu : select;
+};
 document.createElement = function () {
-  return {setAttribute: function () {}, addEventListener: function () {}, appendChild: function () {}};
+  const parts = [];
+  return Object.assign(option(""), {
+    parts: parts,
+    addEventListener: function () {},
+    appendChild: function (part) { parts.push(part.textContent); },
+  });
 };
 const kept = [{x: 84, y: 8}, {x: 92, y: 9}, {x: 88, y: 17}];
 const shown = rawPoints.concat(kept);
@@ -437,5 +468,262 @@ elements["builder-region-subset-list"] = {
 custom.builder_region_waiting({waiting: false});
 custom.builder_region_waiting({waiting: false});
 out.rowsInNewList = rows.length;
+
+// 11. A stored subset stays in the menu while another section is shown, and
+//     choosing it there asks for its section and then opens the subset.
+function choose(value) {
+  let stopped = false;
+  select.value = value;
+  nativeHandlers.change.forEach(function (handler) {
+    handler({
+      target: select,
+      stopImmediatePropagation: function () { stopped = true; },
+    });
+  });
+  return {value: select.value, reachesShiny: !stopped};
+}
+const values = function () {
+  return options.map(function (entry) { return entry.value; });
+};
+function otherSection(generation, more) {
+  return scene(Object.assign({
+    generation: generation,
+    viewKey: "spatial",
+    section: "spatial",
+    regionSections: ["slice1"],
+  }, more));
+}
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(18));
+render();
+out.menuInOtherSection = values();
+out.subsetLabel = options[1].textContent;
+// A section with cells of its own can have its own region.
+out.drawEnabledInOtherSection = !buttons.draw.disabled;
+// One that shows the same cells cannot, but the region can be cleared there.
+const elsewhereBefore = regionEvents().length;
+rows.length = 0;
+custom.builder_spatial_canvas_scene(otherSection(18, {
+  regionSummary: {kept: 3, total: 7},
+  regionLockedBy: ["slice1", "slice9"],
+}));
+render();
+out.statusElsewhere = status.textContent;
+// Each region has its row, and only its own section can delete it alone.
+out.rowsElsewhere = rows.map(function (row) { return row.parts; });
+out.drawDisabledElsewhere = buttons.draw.disabled;
+out.drawTitleElsewhere = buttons.draw.title;
+press("draw");
+clickCanvas({x: 250, y: 200}, 1);
+out.drawingElsewhere = buttons.draw.getAttribute("aria-pressed");
+out.clearEnabledElsewhere = !buttons.clear.disabled;
+press("clear");
+out.eventsElsewhere = regionEvents().slice(elsewhereBefore)
+  .map(function (e) { return e.action; });
+out.choosingFromOtherSection = choose("__subset__:slice1");
+custom.builder_spatial_canvas_clear({generation: 18});
+custom.builder_spatial_canvas_scene(scene({
+  generation: 19,
+  viewKey: "view-g",
+  regions: [{x: [80, 95, 95, 80], y: [10, 10, 30, 30]}],
+  regionSections: ["slice1"],
+}));
+render();
+out.shownAfterSwitchingBack = select.value;
+out.pointsAfterSwitchingBack = window.__builderSpatialCanvasMetrics.visiblePoints;
+
+// A section without a preview keeps the entry, a removed region does not.
+choose("spatial");
+custom.builder_spatial_canvas_scene({
+  available: false,
+  generation: 20,
+  viewKey: "spatial",
+  dataset: "dataset-a",
+  section: "spatial",
+  regionSections: ["slice1"],
+});
+render();
+out.menuWithoutPreview = values();
+custom.builder_spatial_canvas_scene(otherSection(21, {regionSections: []}));
+render();
+out.menuAfterClearing = values();
+out.drawEnabledAfterClearing = !buttons.draw.disabled;
+out.drawTitleAfterClearing = buttons.draw.title;
+
+// While another data set comes in, the menu can lack the section on screen.
+options.splice(0, options.length, option("elsewhere"));
+select.value = "elsewhere";
+custom.builder_spatial_canvas_scene(storedTriangle(22));
+custom.builder_spatial_canvas_scene(Object.assign(storedTriangle(23), {
+  regions: [{x: [80, 95, 95, 80], y: [10, 10, 30, 30]}],
+}));
+render();
+out.menuWithoutItsSection = {values: values(), selected: select.value};
+
+// 12. The menu names what is on screen, whatever was chosen in between.
+function stored(generation, more) {
+  return Object.assign(storedTriangle(generation), {
+    regions: [{x: [80, 95, 95, 80], y: [10, 10, 30, 30]}],
+    regionSections: ["slice1"],
+  }, more);
+}
+function onScreen() {
+  render();
+  return [select.value, window.__builderSpatialCanvasMetrics.visiblePoints];
+}
+const asked = function () {
+  const sent = inputs.filter(function (entry) {
+    return entry.id === "builder_region_open";
+  });
+  return sent.length ? sent[sent.length - 1].value : null;
+};
+const physical = option("trekker");
+physical.textContent = "Trekker physical space \u00b7 sample: S1";
+options.splice(0, options.length, option("slice1"), option("spatial"), physical);
+select.value = "slice1";
+custom.builder_spatial_canvas_scene(stored(30));
+render();
+// A second choice while the first one is still on its way.
+choose("spatial");
+out.askedForSection = asked();
+choose("__subset__:slice1");
+out.askedForRegion = asked();
+custom.builder_spatial_canvas_clear({generation: 30});
+custom.builder_spatial_canvas_scene(otherSection(31));
+custom.builder_spatial_canvas_clear({generation: 31});
+custom.builder_spatial_canvas_scene(stored(32));
+out.secondChoiceWins = onScreen();
+// Separate ROIs cannot show the region, so the menu names the section.
+custom.builder_spatial_canvas_clear({generation: 32});
+custom.builder_spatial_canvas_scene(stored(33, {layout: "separate", viewKey: "s"}));
+render();
+out.menuInSeparateRois = select.value;
+roiMenu.value = "__separate__";
+out.subsetFromSeparateRois = choose("__subset__:slice1").reachesShiny;
+out.switchesToAllRois = [roiMenu.value, roiMenu.changes];
+custom.builder_spatial_canvas_clear({generation: 33});
+custom.builder_spatial_canvas_scene(stored(34));
+out.afterAllRois = onScreen();
+// All cells of the section stay on screen when the view comes back.
+choose("slice1");
+custom.builder_spatial_canvas_clear({generation: 34});
+custom.builder_spatial_canvas_scene(stored(35));
+out.plainSectionStays = onScreen();
+// Another sample: nothing chosen before may open there.
+choose("__subset__:slice1");
+choose("spatial");
+choose("__subset__:slice1");
+nativeHandlers.change.forEach(function (handler) {
+  handler({target: {tagName: "SELECT", id: "enhance-active_sample", value: "S2"}});
+});
+custom.builder_spatial_canvas_clear({generation: 35});
+custom.builder_spatial_canvas_scene(stored(36));
+out.afterSampleSwitch = onScreen();
+// The region is chosen while its section still loads in "Separate ROIs".
+function chooseRoi(value) {
+  roiMenu.value = value;
+  nativeHandlers.change.forEach(function (handler) {
+    handler({target: roiMenu, stopImmediatePropagation: function () {}});
+  });
+}
+const separate = {layout: "separate", viewKey: "s"};
+const sentRois = function () {
+  return inputs.filter(function (entry) {
+    return entry.id === "builder_spatial_roi_view";
+  }).map(function (entry) { return entry.value; });
+};
+custom.builder_spatial_canvas_scene(otherSection(40));
+render();
+choose("slice1");
+roiMenu.changes = 0;
+choose("__subset__:slice1");
+out.asksForAllRoisAtOnce = roiMenu.changes;
+custom.builder_spatial_canvas_scene(stored(41, separate));
+out.regionStillComing = onScreen()[0];
+custom.builder_spatial_canvas_clear({generation: 41});
+custom.builder_spatial_canvas_scene(stored(42));
+out.regionAfterLoading = onScreen();
+// The same with "Separate ROIs" chosen just before.
+chooseRoi("__separate__");
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(43, separate));
+custom.builder_spatial_canvas_scene(stored(44));
+out.regionAfterSeparateRois = onScreen();
+// A single ROI chosen last wins over a region that is still coming.
+choose("slice1");
+chooseRoi("__separate__");
+choose("__subset__:slice1");
+chooseRoi("R1");
+custom.builder_spatial_canvas_scene(stored(45, {activeRoi: "R1", viewKey: "r"}));
+chooseRoi("");
+custom.builder_spatial_canvas_scene(stored(46));
+out.sectionAfterSingleRoi = onScreen();
+out.sentRois = sentRois();
+// The first of three quick choices comes in when the third one is made.
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(47));
+render();
+choose("slice1");
+choose("spatial");
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(48));
+custom.builder_spatial_canvas_scene(otherSection(49));
+custom.builder_spatial_canvas_scene(stored(50));
+out.thirdChoiceWins = onScreen();
+// Once all cells are wanted again, a new scene does not bring the region back.
+press("draw");
+press("draw");
+custom.builder_spatial_canvas_scene(stored(51));
+out.allCellsStay = onScreen();
+// The server opens the section anew, for example from a Project: a region chosen
+// before does not come back with "All ROIs".
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(52));
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(53));
+custom.builder_spatial_canvas_scene(stored(54, separate));
+chooseRoi("");
+custom.builder_spatial_canvas_scene(stored(55));
+out.sectionOpenedAnew = onScreen();
+// Slow connection: the region is chosen twice before the first scene comes.
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(56));
+render();
+choose("__subset__:slice1");
+chooseRoi("__separate__");
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(57));
+custom.builder_spatial_canvas_scene(stored(58, separate));
+custom.builder_spatial_canvas_scene(stored(59));
+out.regionChosenTwice = onScreen();
+// A section chosen just before another data set is opened never arrives.
+choose("spatial");
+custom.builder_spatial_canvas_clear({generation: 59, dataset: "dataset-b"});
+custom.builder_spatial_canvas_scene(stored(60));
+render();
+choose("__subset__:slice1");
+out.regionAfterOtherDataset = onScreen();
+// A section that the next sample does not have is refused without an answer.
+choose("trekker");
+custom.builder_spatial_canvas_scene(stored(61));
+render();
+options.splice(options.indexOf(physical), 1);
+choose("__subset__:slice1");
+out.regionAfterRefusal = onScreen();
+options.push(physical);
+// The Trekker section has another name in the menu than in the data.
+custom.builder_spatial_canvas_scene(otherSection(62, {
+  regionSections: ["trekker"],
+  regionLockedBy: ["trekker"],
+}));
+render();
+out.trekkerNames = [
+  options[options.length - 1].textContent,
+  buttons.draw.title,
+  buttons.clear.title,
+];
+custom.builder_spatial_canvas_scene(otherSection(63));
+render();
+out.clearTitleAgain = buttons.clear.title;
 
 console.log(JSON.stringify(out));

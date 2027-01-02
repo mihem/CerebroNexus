@@ -1160,7 +1160,15 @@ builder_spatial_alignment_server <- function(
         id = entry$id,
         change = list(
           action = event$action,
-          section = section,
+          section = if (identical(event$action, "clear")) {
+            ## Also from a section that shows the same cells as the region.
+            c(
+              section,
+              entry$settings$spatial_region_subset$resolved$locked[[section]]
+            )
+          } else {
+            section
+          },
           polygons = polygons
         ),
         ## The cut depends on the data and the shapes only, and committing it
@@ -1416,7 +1424,9 @@ builder_spatial_alignment_server <- function(
       value = spec$rotation_degrees
     )
   }
-  switch_to <- function(entry, section, label = NULL) {
+  ## `chosen` names the menu the user has just used. Sending its value back would
+  ## undo a newer choice, which comes back as another one, and so on without end.
+  switch_to <- function(entry, section, label = NULL, chosen = "") {
     pending_upload(NULL)
     alignment_preview(NULL)
     spatial_coords(NULL)
@@ -1445,17 +1455,27 @@ builder_spatial_alignment_server <- function(
       sample <- if (length(candidates)) candidates[[1L]] else samples[[1L]]
     }
     active_sample(sample)
-    shiny::updateSelectInput(
-      session,
-      "enhance-active_sample",
-      choices = stats::setNames(samples, samples),
-      selected = sample
-    )
+    if (!nzchar(chosen)) {
+      shiny::updateSelectInput(
+        session,
+        "enhance-active_sample",
+        choices = stats::setNames(samples, samples),
+        selected = sample
+      )
+    }
     sample_sections <- sections_for_sample(entry, sample)
     active_section(section)
     rois <- roi_values_for(entry, section)
     active_roi_values(rois)
-    default_roi_view <- if (length(rois) > 1L) "__separate__" else ""
+    ## "Subset of ..." in the menu asks for the region, which only the overlay
+    ## of all ROIs can show.
+    with_region <- identical(chosen, "section") &&
+      identical(shiny::isolate(input[["builder_region_open"]]), section)
+    default_roi_view <- if (length(rois) > 1L && !with_region) {
+      "__separate__"
+    } else {
+      ""
+    }
     roi_view(default_roi_view)
     active_roi(
       if (identical(default_roi_view, "__separate__")) {
@@ -1464,12 +1484,14 @@ builder_spatial_alignment_server <- function(
         ""
       }
     )
-    shiny::updateSelectInput(
-      session,
-      "enhance-active_section",
-      choices = section_labels_for(entry, sample_sections),
-      selected = section
-    )
+    if (!identical(chosen, "section")) {
+      shiny::updateSelectInput(
+        session,
+        "enhance-active_section",
+        choices = section_labels_for(entry, sample_sections),
+        selected = section
+      )
+    }
     ## Saving/restoring alignment replaces the outer Configure UI. The client
     ## remembers this authoritative value across that redraw and re-applies it
     ## to the replacement select without generating a second server event.
@@ -2336,7 +2358,7 @@ builder_spatial_alignment_server <- function(
       return()
     }
     pending_project_selection(NULL)
-    switch_to(entry, section)
+    switch_to(entry, section, chosen = "section")
   })
 
   shiny::observeEvent(input[["enhance-active_sample"]], {
@@ -2354,7 +2376,7 @@ builder_spatial_alignment_server <- function(
     }
     active_sample(sample)
     sections <- sections_for_sample(entry, sample)
-    switch_to(entry, sections[[1L]])
+    switch_to(entry, sections[[1L]], chosen = "sample")
   })
 
   shiny::observeEvent(input[["enhance-active_image"]], {
@@ -2385,11 +2407,13 @@ builder_spatial_alignment_server <- function(
     restore(entry, section, label)
   })
 
-  shiny::observeEvent(input[["enhance-active_roi"]], {
+  ## Sent by the page for the user's own choices only. The input of the menu
+  ## itself also repeats each update from here as if it was a new choice.
+  shiny::observeEvent(input[["builder_spatial_roi_view"]], {
     id <- current()
     entry <- if (is.null(id)) NULL else shiny::isolate(entry_of(id))
     section <- shiny::isolate(active_section())
-    view <- as.character(input[["enhance-active_roi"]] %||% "")
+    view <- as.character(input[["builder_spatial_roi_view"]])
     rois <- roi_values_for(entry, section)
     if (
       is.null(entry) ||
@@ -2405,6 +2429,8 @@ builder_spatial_alignment_server <- function(
     canvas_viewports(NULL)
     browser_control_state(NULL)
     roi_view(view)
+    ## An earlier update can reach the menu after the choice was made.
+    shiny::updateSelectInput(session, "enhance-active_roi", selected = view)
     if (identical(view, "__separate__")) {
       roi <- shiny::isolate(active_roi())
       if (!roi %in% rois) {
@@ -3848,6 +3874,12 @@ builder_spatial_alignment_server <- function(
     active_section = active_section,
     sync_entry_attachment = sync_entry_attachment,
     roi_view = roi_view,
+    ## For a page that is drawn again; NULL while another data set is active.
+    roi_view_of = function(dataset) {
+      if (identical(shiny::isolate(active_dataset()), dataset)) {
+        shiny::isolate(roi_view())
+      }
+    },
     active_roi = active_roi,
     active_image = active_image,
     project_selection = project_selection,

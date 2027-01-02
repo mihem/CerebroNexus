@@ -908,6 +908,7 @@ builder_session_region_resolve <- function(
   id,
   sections,
   levels = list(),
+  added = NULL,
   request = NULL
 ) {
   .builder_session_object_call(
@@ -919,8 +920,13 @@ builder_session_region_resolve <- function(
       if (!length(args$sections)) {
         return(list(cleared = TRUE))
       }
-      builder_region_subset_resolve(object, args$sections, args$levels)
+      builder_region_subset_resolve(
+        object,
+        args$sections,
+        args$levels,
+        args$added
+      )
     },
-    list(sections = sections, levels = levels)
+    list(sections = sections, levels = levels, added = added)
   )
 }

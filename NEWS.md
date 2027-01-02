@@ -1,3 +1,22 @@
+# CerebroNexus 8.6.6
+
+- **Builder: regions stay in the section menu.** A region drawn with "Draw
+  subset" disappeared from the "FOV / section" menu as soon as you switched to
+  another section. It now stays there, below its section as "Subset of ...", and
+  choosing it opens its section with the region.
+- **Builder: one region per slide.** Sections can show the same cells, often
+  turned or mirrored, as in Trekker data. A second region there mostly failed
+  with "The drawn regions leave no cells to keep". Such a section now names the
+  one with the region, and "Clear" removes it from there too. Sections with
+  different cells can still each have their own region.
+- **Builder: the section menu shows the section on screen.** Two quick choices
+  one after the other could make the page switch back and forth without end, also
+  between "Separate ROIs" and "All ROIs". After opening another data set with
+  sections of the same names, the menu could name the wrong one.
+- **Builder: smaller coordinate settings.** In the Spatial alignment card, each
+  slider now shares one line with its label and its value, so all of them fit
+  without scrolling.
+
 # CerebroNexus 8.6.4
 
 - **Shiny 1.16: tables no longer go blank while they update.** Shiny 1.16 shows

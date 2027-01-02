@@ -1179,7 +1179,7 @@ test_that("new images inherit the active image appearance", {
         ],
         list(point_opacity = 0.65, point_size = 6)
       )
-      session$setInputs(`enhance-active_roi` = "__separate__")
+      session$setInputs(builder_spatial_roi_view = "__separate__")
       session$flushReact()
       expect_identical(alignment$roi_view(), "__separate__")
       expect_identical(alignment$active_roi(), "lesion")
@@ -1274,7 +1274,7 @@ test_that("new images inherit the active image appearance", {
         )
       )
       session$flushReact()
-      session$setInputs(`enhance-active_roi` = "lesion")
+      session$setInputs(builder_spatial_roi_view = "lesion")
       session$flushReact()
       single_roi_preview <- preview
       single_roi_preview$roi$selected <- "lesion"
@@ -1294,7 +1294,7 @@ test_that("new images inherit the active image appearance", {
         list(point_opacity = 0.7, point_size = 7)
       )
 
-      session$setInputs(`enhance-active_roi` = "")
+      session$setInputs(builder_spatial_roi_view = "")
       session$flushReact()
       session$setInputs(`enhance-active_image` = "DAPI")
       session$flushReact()
@@ -1682,11 +1682,11 @@ test_that("browser control ownership rejects retired views but accepts an old ow
 
       ## Returning to a deterministic viewKey starts a new generation epoch;
       ## an event from the retired incarnation must still be rejected.
-      session$setInputs(`enhance-active_roi` = "lesion")
+      session$setInputs(builder_spatial_roi_view = "lesion")
       session$flushReact()
       alignment_preview(preview)
       session$flushReact()
-      session$setInputs(`enhance-active_roi` = "__separate__")
+      session$setInputs(builder_spatial_roi_view = "__separate__")
       session$flushReact()
       alignment_preview(preview)
       session$flushReact()

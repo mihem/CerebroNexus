@@ -214,6 +214,44 @@
   padding: var(--space-1) var(--space-1);
   text-align: center;
 }
+[data-spatial-pane="display"] .spatial-coordinate-settings-body {
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+}
+[data-spatial-pane="display"] .spatial-coordinate-control {
+  grid-template-columns: 5.5rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+[data-spatial-pane="display"] .spatial-coordinate-control .spatial-coordinate-control-head {
+  display: contents;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-number {
+  grid-column: 3;
+  grid-row: 1;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-number .form-control {
+  min-height: 2rem;
+}
+@media (pointer: coarse) {
+  [data-spatial-pane="display"] .spatial-coordinate-control-number .form-control {
+    min-height: 2.75rem;
+  }
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider {
+  grid-column: 2;
+  grid-row: 1;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider .irs {
+  height: 1.85rem;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider :is(.irs-min, .irs-max) {
+  display: none;
+}
+[data-spatial-pane="display"] .spatial-coordinate-control-slider :is(.irs-line, .irs-bar, .irs-handle) {
+  top: 50%;
+  transform: translateY(-50%);
+}
 .spatial-coordinate-control-number input[type="number"]::-webkit-inner-spin-button,
 .spatial-image-position input[type="number"]::-webkit-inner-spin-button {
   height: 1.5rem;
@@ -461,6 +499,29 @@
   border-color: var(--accent, #f97316);
   color: #1c1c1e;
 }
+/* Another section has the region: grey with a lock, like a locked field in the
+   Viewer (custom.css, .cerebro-single-option). */
+.spatial-region-panel .btn-primary.is-locked {
+  position: relative;
+  /* builder.editorial.css colours every primary button with !important. */
+  border-color: var(--c-border) !important;
+  background: var(--c-surface-2) !important;
+  box-shadow: none;
+  color: var(--c-text-muted) !important;
+  opacity: 1;
+}
+.spatial-region-panel .btn-primary.is-locked::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Ccircle cx='12' cy='16' r='1'/%3E%3Cpath d='M8 11v-4a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Ccircle cx='12' cy='16' r='1'/%3E%3Cpath d='M8 11v-4a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .spatial-region-panel .btn-ok {
   background: var(--moss, #3f6b56);
   border-color: var(--moss, #3f6b56);
@@ -529,6 +590,7 @@
   font-weight: 700;
   color: #1d4ed8;
 }
+.spatial-subset-item.is-static { cursor: default; }
 .spatial-subset-delete {
   border: none;
   background: transparent;
@@ -617,9 +679,9 @@
 
 @media (min-width: 81rem) {
   .spatial-alignment-layout {
-    grid-template-columns: 20.5rem minmax(0, 1fr);
+    grid-template-columns: calc(20.5rem + 10px) minmax(0, 1fr);
     grid-template-areas: "controls preview";
-    column-gap: var(--space-3);
+    column-gap: calc(var(--space-3) - 10px);
     min-height: 0;
     height: 100%;
     align-items: stretch;
@@ -630,9 +692,10 @@
     min-height: 0;
     overflow: hidden;
   }
+  /* Notices take their own height, the editor always fills the rest. */
   .builder-spatial-alignment-body {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     min-height: 0;
     height: min(
       48rem,
@@ -642,6 +705,9 @@
       )
     );
     overflow: hidden;
+  }
+  .builder-spatial-alignment-body > .spatial-alignment-layout {
+    flex: 1 1 0;
   }
   .spatial-alignment-sidebar {
     height: 100%;
@@ -655,6 +721,10 @@
   }
   .spatial-alignment-sidebar-body {
     padding-right: var(--space-2);
+  }
+  .spatial-alignment-sidebar:where([data-active-tab="display"], :not([data-active-tab]))
+    > .spatial-alignment-sidebar-body {
+    padding-right: var(--space-1);
   }
   .spatial-alignment-sidebar::-webkit-scrollbar-track {
     background: var(--c-surface-muted);
@@ -2637,8 +2707,8 @@ details > summary:focus-visible { outline: 2px solid var(--builder-action); outl
 /* ---- Spatial alignment 2-column workspace & inspector controls ------------ */
 .builder-stage-spatial .spatial-alignment-layout {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 16px 6px;
   align-items: start;
 }
 

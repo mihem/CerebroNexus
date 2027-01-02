@@ -599,6 +599,8 @@ builder_spatial_canvas_scene <- function(
   section = NULL,
   region_subset = list()
 ) {
+  ## Every section with a region, so the menu offers it from any other one.
+  region_sections <- I(names(region_subset$sections) %||% character())
   if (!isTRUE(preview$available)) {
     return(list(
       available = FALSE,
@@ -607,6 +609,7 @@ builder_spatial_canvas_scene <- function(
       dataset = dataset,
       snapshotIdentity = snapshot_identity,
       section = section,
+      regionSections = region_sections,
       generation = generation,
       resetToken = reset_token
     ))
@@ -648,6 +651,10 @@ builder_spatial_canvas_scene <- function(
     resetToken = reset_token,
     capped = isTRUE(preview$capped),
     regions = .builder_canvas_regions(region_subset, section),
+    regionSections = region_sections,
+    regionLockedBy = I(
+      region_subset$resolved$locked[[section %||% ""]] %||% character()
+    ),
     regionSummary = .builder_canvas_region_summary(region_subset, section),
     layout = layout,
     activeRoi = active_roi,

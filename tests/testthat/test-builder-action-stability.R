@@ -109,3 +109,41 @@ test_that("Save success is nonmodal and failure preserves an actionable retry", 
   result <- system2("node", runner, stdout = TRUE, stderr = TRUE)
   expect_null(attr(result, "status"), info = paste(result, collapse = "\n"))
 })
+
+test_that("each dataset keeps its own section when it is opened again", {
+  skip_on_cran()
+  skip_if(Sys.which("node") == "", "node not on PATH")
+  runner <- withr::local_tempfile(fileext = ".js")
+  writeLines(
+    c(
+      "const fs = require('fs'), assert = require('assert');",
+      sprintf(
+        "const source = fs.readFileSync(%s, 'utf8').replace(/\\r\\n/g, '\\n');",
+        encodeString(
+          builder_test_inst_path("builder", "www", "builder.js"),
+          quote = '"'
+        )
+      ),
+      "const part = (from, to) => { const start = source.indexOf(from); assert(start >= 0, from); const end = source.indexOf(to, start); assert(end > start, to); return source.slice(start, end); };",
+      "let rendered = 'ds1', handler = null;",
+      "const select = {value: 'SPATIAL', options: [{value: 'SPATIAL'}, {value: 'slide_a'}]};",
+      "const document = {getElementById() { return select; }};",
+      "const window = {clearTimeout() {}, setTimeout(run) { run(); }, Shiny: {addCustomMessageHandler(id, run) { handler = run; }}};",
+      "const renderedDatasetId = () => rendered, datasetMessageIsCurrent = message => message.dataset === rendered;",
+      "var spatialSectionGeneration = 0, spatialSectionTimers = [], spatialSectionHandlerRegistered = false;",
+      "eval(part('  var desiredSpatialSections =', '\\n  var ').replace('var ', 'globalThis.') + part('  function applyDesiredSpatialSection(', '  function registerViewerGroupHandler(').replace('function applyDesiredSpatialSection', 'globalThis.applyDesiredSpatialSection = function'));",
+      "eval(part('    if (!spatialSectionHandlerRegistered) {', '\\n  }\\n'));",
+      "handler({dataset: 'ds1', value: 'slide_a'}); assert.strictEqual(select.value, 'slide_a');",
+      "// The message for ds2 comes before its page, which has sections of the same names.",
+      "handler({dataset: 'ds2', value: 'SPATIAL'}); assert.strictEqual(select.value, 'slide_a');",
+      "applyDesiredSpatialSection(select); assert.strictEqual(select.value, 'slide_a');",
+      "rendered = 'ds2'; applyDesiredSpatialSection(select); assert.strictEqual(select.value, 'SPATIAL');",
+      "handler({dataset: 'ds1', value: 'SPATIAL'}); select.value = 'SPATIAL';",
+      "rendered = 'ds1'; applyDesiredSpatialSection(select); assert.strictEqual(select.value, 'SPATIAL');",
+      "handler({}); handler(null); assert.strictEqual(select.value, 'SPATIAL');"
+    ),
+    runner
+  )
+  result <- system2("node", runner, stdout = TRUE, stderr = TRUE)
+  expect_null(attr(result, "status"), info = paste(result, collapse = "\n"))
+})

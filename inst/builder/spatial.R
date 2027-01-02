@@ -238,14 +238,8 @@ builder_spatial_scene_layers <- function(object, id, kind) {
   )
 }
 
-#' Sections that can participate in the Builder alignment workbench.
-#'
-#' Seurat image names remain the stable section identifiers used by the
-#' existing CRB spatial payload. A two-dimensional reduction named `spatial`
-#' is also a valid physical coordinate space even when the object has no image.
-#' Trekker has one physical coordinate space and therefore receives one
-#' explicit pseudo-section. This function never changes coordinates.
-builder_spatial_alignment_sections <- function(object) {
+## The sections by themselves: id, kind, cells, unit and label.
+.builder_spatial_section_specs <- function(object) {
   if (!isS4(object) || !methods::is(object, "Seurat")) {
     return(list())
   }
@@ -316,6 +310,18 @@ builder_spatial_alignment_sections <- function(object) {
     )
   }
 
+  specs
+}
+
+#' Sections that can participate in the Builder alignment workbench.
+#'
+#' Seurat image names remain the stable section identifiers used by the
+#' existing CRB spatial payload. A two-dimensional reduction named `spatial`
+#' is also a valid physical coordinate space even when the object has no image.
+#' Trekker has one physical coordinate space and therefore receives one
+#' explicit pseudo-section. This function never changes coordinates.
+builder_spatial_alignment_sections <- function(object) {
+  specs <- .builder_spatial_section_specs(object)
   if (!length(specs)) {
     return(list())
   }
@@ -789,13 +795,14 @@ builder_region_polygons_normalize <- function(value, context = "region") {
 #'
 #' @param sections The stored regions: section -> `list(polygons = )`.
 #' @param change `list(action, section, polygons)`; `action` is "apply" (the
-#'   polygons replace those of the section), "clear" or "clear_all".
+#'   polygons replace those of the section), "clear" (`section` can name
+#'   several) or "clear_all".
 builder_region_sections_update <- function(sections, change) {
   sections <- sections %||% list()
   switch(
     change$action,
     apply = sections[[change$section]] <- list(polygons = change$polygons),
-    clear = sections[[change$section]] <- NULL,
+    clear = sections <- sections[setdiff(names(sections), change$section)],
     clear_all = sections <- list(),
     stop("Unknown region action: ", change$action, call. = FALSE)
   )
@@ -959,6 +966,14 @@ builder_region_subset_normalize <- function(value) {
   ) {
     fail("section counts must be a named list of records")
   }
+  ## Missing in Projects saved before 8.6.6.
+  locked <- resolved$locked %||% list()
+  if (!.builder_region_plain_names(locked)) {
+    fail("locked sections must be a named list")
+  }
+  locked <- lapply(locked, function(entry) {
+    intersect(as.character(unlist(entry, use.names = FALSE)), names(sections))
+  })
   list(
     sections = sections,
     resolved = list(
@@ -972,7 +987,8 @@ builder_region_subset_normalize <- function(value) {
           kept = as.integer(entry$kept %||% 0L),
           total = as.integer(entry$total %||% 0L)
         )
-      })
+      }),
+      locked = Filter(length, locked)
     )
   )
 }
@@ -1033,11 +1049,67 @@ builder_region_subset_cells <- function(object, sections) {
   )
 }
 
+#' The sections that show cells of a section with a region.
+#'
+#' The same slide can be stored twice, for example as a reduction and as an
+#' image, and often turned or mirrored. A region in both would keep only the
+#' cells inside both, so the page offers none in the second one.
+#'
+#' @return Section without a region -> the sections with one that it shares
+#'   cells with. Sections with cells of their own are not listed.
+builder_region_locked_sections <- function(object, drawn) {
+  specs <- .builder_spatial_section_specs(object)
+  ids <- vapply(specs, `[[`, character(1), "id")
+  cells <- lapply(specs, `[[`, "cells")
+  ## One lookup for all sections; each one would hash every cell again.
+  rows <- split(
+    match(unlist(cells, use.names = FALSE), SeuratObject::Cells(object)),
+    factor(rep(ids, lengths(cells)), levels = unique(ids))
+  )
+  with_region <- logical(length(SeuratObject::Cells(object)))
+  with_region[stats::na.omit(unlist(rows[drawn], use.names = FALSE))] <- TRUE
+  locked <- lapply(rows[setdiff(ids, drawn)], function(own) {
+    own <- own[!is.na(own) & with_region[own]]
+    if (!length(own)) {
+      return(character())
+    }
+    shown <- logical(length(with_region))
+    shown[own] <- TRUE
+    Filter(function(section) any(shown[rows[[section]]], na.rm = TRUE), drawn)
+  })
+  Filter(length, locked)
+}
+
 #' Resolve drawn regions against the open object (runs in the worker).
+#'
+#' `added` is the section that had no region before, if any. It is refused when
+#' another region already cuts its cells.
 #'
 #' Returns what the plan needs without the cell names: the identity of the
 #' remaining cells, the counts, and the group levels still present.
-builder_region_subset_resolve <- function(object, sections, levels = list()) {
+builder_region_subset_resolve <- function(
+  object,
+  sections,
+  levels = list(),
+  added = NULL
+) {
+  ## The page locks such a section, but only once an earlier cut has come back.
+  locked <- if (length(added) && length(sections) > 1L) {
+    drawn <- setdiff(names(sections), added)
+    builder_region_locked_sections(object, drawn)[[added]]
+  }
+  if (length(locked)) {
+    stop(
+      "These cells are already cut in ",
+      ## As the menu names it.
+      paste(
+        sub("^trekker$", "Trekker physical space", locked),
+        collapse = " and "
+      ),
+      ". To draw here instead, clear that region first.",
+      call. = FALSE
+    )
+  }
   cut <- builder_region_subset_cells(object, sections)
   metadata <- object@meta.data
   present <- lapply(names(levels %||% list()), function(group) {
@@ -1054,7 +1126,8 @@ builder_region_subset_resolve <- function(object, sections, levels = list()) {
     kept = length(cut$kept),
     total = cut$total,
     group_levels = present,
-    sections = cut$sections
+    sections = cut$sections,
+    locked = builder_region_locked_sections(object, names(sections))
   )
 }
 
