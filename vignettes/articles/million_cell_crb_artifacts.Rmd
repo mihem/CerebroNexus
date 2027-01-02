@@ -12,9 +12,13 @@ vignette: >
 
 # Choose an expression backend
 
-CerebroNexus stores the expression matrix either inside the `.crb` or in a
-sparse HDF5 file next to it. Select the storage with `expression_matrix_mode`
-in `exportFromSeurat()` or `convertSeuratToCerebro()`:
+The [Builder](build_a_data_set_by_pointing.html) chooses where to store the
+expression matrix. In **Review**, you can see whether it will go inside the
+`.crb` or in a separate `.h5` file. The Builder keeps the files together.
+
+In R, use `exportFromSeurat(..., expression_matrix_mode = "h5")` to write the
+matrix to a separate file.
+`convertSeuratToCerebro()` accepts the same setting.
 
 | Mode | Practical use | Files to keep together |
 |---|---|---|
@@ -96,49 +100,17 @@ crb$getExpressionBackend()
 #> [1] "pbmc.h5"
 ```
 
-The on-disk matrix is stored as cells by genes in the `/expression` group, in
-the layout of `HDF5Array::writeTENxMatrix()`. CerebroNexus reconnects it lazily
-and exposes the usual genes-by-cells matrix to the application.
-
 ## A thin `.crb`
 
-The cell names are kept once, in the H5 file: `/expression/genes` holds the
-**cell** names and `/expression/barcodes` the **gene** names (the axis names
-follow the 10x convention for a genes-by-cells matrix, which is transposed
-here). The `.crb` itself is *thin* (schema version 5). It drops
-`meta_data$cell_barcode` and the row names of the projections, and instead
-stores a checksum of the cell names (`cell_names_hash`) together with the cell
-count. `readCerebro()` and the Viewer read the cell names back from the H5 file,
-verify the checksum and restore both fields, so the object you work with is
-identical to an embedded one:
-
-```{r thin-crb, eval=FALSE}
-head(crb$getMetaData()$cell_barcode)
-rownames(crb$projections[[1]])[1:3]
-```
-
-If the `.crb` and the H5 file do not belong together, for example because the
-H5 file was re-exported with a different cell order, loading stops with an error
-instead of attaching expression values to the wrong cells (see
-[Data integrity contracts](data_integrity_contracts.html)).
-
-Schema 5 uses a versioned XXH3-128 checksum (seed 0) of the ordered UTF-8 names,
-each terminated by a zero byte, independently of `rlang` and R-object
-serialization. Raw-byte encoding and hashing run in native code without
-temporary files. Existing schema-3/4 files require a one-time
-`convertCerebro("dataset.crb")` with the updated package; stop apps using the
-export first. Conversion validates the old checksum and reuses the H5 matrix
-without re-exporting expression. Rebuild its Viewer Pack if conversion did not
-already rebuild it. This applies to any thin H5 CRB, not just large datasets;
-embedded-expression CRBs are unaffected. Normal ordered-name validation still
-runs before expression access in each new Viewer process, without legacy-hash
-retries. Opening a schema-5 file requires an updated reader, including updated
-standalone apps.
+The `.h5` holds the expression matrix and cell names, so keep it beside its
+`.crb`. If the cell names or their order differ, loading stops before the Viewer
+can show values for the wrong cells. If loading reports a retired format,
+[convert the file once with
+`convertCerebro()`](#older-files-and-retired-formats).
 
 ## Launch or bundle an H5-backed dataset
 
-Keep the `.crb` and `.h5` together and launch the `.crb`. Its descriptor tells
-CerebroNexus where to find the matrix, so no separate H5 argument is needed:
+Pass the `.crb` to the Viewer. It finds the matching H5 file by name.
 
 ```{r launch, eval=FALSE}
 launchCerebro(
@@ -146,13 +118,8 @@ launchCerebro(
 )
 ```
 
-For deployment, pass the `.crb` to `createShinyApp()`. It reads the same
-descriptor and copies the referenced H5 sidecar, and the immune repertoire
-sidecar if there is one, into the self-contained app bundle. The files are
-stored under the app's private `private-data/` tree and are not registered as
-browser-downloadable HTTP resources. There is no option to point the app at a
-different matrix path on the host: the `.crb` and its recorded sidecars are the
-only source.
+To bundle the data in R, pass the same `.crb` to `createShinyApp()`. It copies
+the H5 file and any immune repertoire sidecar into the app.
 
 ```{r bundle, eval=FALSE}
 createShinyApp(
@@ -162,9 +129,8 @@ createShinyApp(
 )
 ```
 
-If the `.crb` is renamed, do not guess a new H5 name. The descriptor remains
-authoritative. Use `crb$getExpressionBackend()` to see the sidecar that belongs
-to the file.
+If you rename the `.crb`, keep the H5 filename shown by
+`crb$getExpressionBackend()`.
 
 ## Immune repertoire sidecar
 
@@ -176,15 +142,16 @@ happens for H5-backed `.crb` files whose repertoire has at least
 that decision. Move and bundle the sidecar together with the `.crb` like the H5
 file.
 
+## Replace an existing export
+
+Stop all apps and other readers using the export before replacing it. If the
+export fails, the exporter restores the previous files or reports a recovery
+error.
+
 ## Convert an existing embedded `.crb`
 
-The direct export above is preferred for new Seurat exports. The manual
-workflow remains useful when only a current, embedded `.crb` is available, for
-example after an `exportFromSCE()` workflow, and the source object cannot be
-exported again.
-
-Load the existing `.crb`, transpose its conventional genes-by-cells expression
-matrix, and write it to the `/expression` group:
+If you only have an embedded `.crb`, you can move its expression matrix to H5.
+Load the file, transpose the matrix and write it to the `/expression` group.
 
 ```{r legacy-convert, eval=FALSE}
 crb_input <- system.file(
@@ -205,12 +172,7 @@ HDF5Array::writeTENxMatrix(
 )
 ```
 
-Remove the embedded matrix and record the sibling filename before saving the
-smaller `.crb`; otherwise the original matrix will still be loaded into memory,
-or the saved object will not know where its external matrix lives. Because the
-backend is H5, `saveCerebro()` writes a thin `.crb`: it checks that the H5 cell
-names match `meta_data$cell_barcode` in the same order and then keeps only their
-checksum.
+Remove the embedded matrix and record the sibling H5 filename before saving.
 
 ```{r legacy-save, eval=FALSE}
 crb$expression <- NULL
@@ -231,9 +193,7 @@ launchCerebro(
 )
 ```
 
-When the original Seurat object is available,
-`exportFromSeurat(..., expression_matrix_mode = "h5")` remains the preferred,
-less error-prone route.
+Use the direct export above when you have the original Seurat object.
 
 # Read, save and convert
 
@@ -265,9 +225,6 @@ the same directory:
 convertCerebro("study.crb", "study-rds.crb", codec = "rds")
 ```
 
-`convertCerebro()` is also the one-time migration path for a CRB written by an
-older release; see [Older files and retired formats](#older-files-and-retired-formats).
-
 # Move the complete dataset
 
 Keep paths recorded inside the CRB valid. A typical layout is:
@@ -279,16 +236,10 @@ study.immune.qs2   (only when the repertoire is large)
 study.viewer/
 ```
 
-Additional spatial molecule/image resources must also travel with their
-dataset. Do not rename or partially copy sidecars independently. RDS and qs2
-versions of a CRB can share the same unchanged H5 file. The cell-order checksum stored in
-the `.crb` rejects an H5 file whose cells differ from the ones the `.crb` was
-written for.
-
-For distribution, `createShinyApp()` builds a self-contained Viewer directory
-and copies the required resources. It resolves colliding CRB basenames and
-places each Viewer Pack beside the final CRB name. Follow the
-[app creation guide](create_a_self_contained_shiny_app.html).
+Move any spatial molecule files and images with the data set, preserving their
+relative paths. RDS and qs2 versions of a CRB can share the same H5 file.
+To distribute a runnable copy, follow [Share data sets as a Shiny
+app](create_a_self_contained_shiny_app.html).
 
 # Viewer Packs and fallback
 
@@ -402,31 +353,16 @@ trajectory, spatial, Trekker and HLA/TCR demos. See the
 
 # Older files and retired formats
 
-Only the current layout is read. `readCerebro()`, `launchCerebro()`,
-`createShinyApp()` and the Viewer reject an older `.crb`, for example one that
-has no expression-backend descriptor, uses a thin schema other than version 5,
-or still stores receptors in the `bcr_data` / `tcr_data` fields, with
-
-```text
-The Cerebro data file 'x.crb' uses a retired format: <reason>.
-Convert it once with CerebroNexus::convertCerebro().
-```
-
-`convertCerebro()` is the only migration path. It sets a missing descriptor to
-`embedded`, merges the old receptor fields into the unified immune repertoire,
-updates the ordered-name checksum of schema-3/4 files to portable schema 5,
-and rewrites an H5-backed `.crb` from CerebroNexus 5.1.x (which carried its cell
-names in the `.crb`) as a thin one next to its existing H5 file:
+When loading reports that a `.crb` uses a retired format, stop any apps using
+it and convert it once with the current package. Conversion reuses the existing
+H5 matrix. Rebuild the Viewer Pack if conversion did not already rebuild it.
 
 ```{r convert-retired, eval=FALSE}
 convertCerebro("old_dataset.crb")
 ```
 
-A `.crb` whose expression storage this version cannot read or repair (an
-expression backend other than `embedded` or `h5`, thin schema 1 or 2, or an
-immune sidecar of another type than `"file"`) is rejected and cannot be
-converted. Re-export it from the source Seurat object with
-`exportFromSeurat(..., expression_matrix_mode = "h5")`.
+If conversion reports unsupported storage, re-export the data set from its
+source.
 
 # Viewer options for large data
 
@@ -474,7 +410,8 @@ Set these with `options()` before `launchCerebroBuilder()`, or in `.Rprofile`.
 
 - [Share data sets as a Shiny app](create_a_self_contained_shiny_app.html)
 - [Prepare and export a Seurat object in R](cerebronexus_workflow_seurat.html)
-- [Data integrity contracts](data_integrity_contracts.html)
+- [Seurat v5 layered assays](seurat_v5_layered_assays.html)
+- [Immune repertoire analysis](immune_repertoire_analysis.html)
 - [Large-dataset benchmarks](expression_backend_benchmark.html)
 - `?exportFromSeurat`, `?saveCerebro`, `?convertCerebro`
 
