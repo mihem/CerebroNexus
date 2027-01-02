@@ -218,13 +218,15 @@
       state.subsetPreview = false;
       state.subsetSection = null;
     }
-    var request = state.request;
-    var arrived = !!request && request.dataset === message.dataset &&
-      request.section === message.section;
-    var showSubset = arrived && request.subset;
-    if (arrived || (request && request.dataset !== message.dataset)) {
+    if (state.request && state.request.dataset !== message.dataset) {
       state.request = null;
     }
+    var request = state.request;
+    // A region needs all ROIs, and that view can still be on its way.
+    var arrived = !!request && request.section === message.section &&
+      (!request.subset || sceneIsOverlay(message));
+    var showSubset = arrived && request.subset;
+    if (arrived) state.request = null;
     syncSubsetSectionOption(
       message,
       sceneIsOverlay(message) && (regionsAdded || showSubset)
@@ -1446,15 +1448,28 @@
       if (!sel || sel.tagName !== "SELECT") return;
       // The server opens the first section of a newly chosen sample.
       if (/active_sample$/.test(sel.id || "")) state.request = null;
+      if (/active_roi$/.test(sel.id || "")) {
+        if (state.request && sel.value !== "") state.request.subset = false;
+        // The menu's own input also repeats each update from the server, which
+        // would undo a newer choice, and so on without end.
+        sendChoice("builder_spatial_roi_view", String(sel.value || ""));
+        return;
+      }
       if (!/active_section$/.test(sel.id || "")) return;
       var val = String(sel.value || "");
       var subset = val.indexOf("__subset__:") === 0;
       var section = subset ? val.slice("__subset__:".length) : val;
-      // An earlier choice can still be on its way.
+      // An earlier choice can still be on its way. The server refuses one that
+      // the menu no longer has, for example a section of the sample before.
+      if (state.request && !sectionOption(sel, state.request.section)) {
+        state.request = null;
+      }
       var current = state.request || state.shown;
       var open = !current || current.section === section;
       var ready = open && !!state.scene && state.scene.section === section;
-      state.subsetPreview = subset && ready && sceneIsOverlay(state.scene);
+      var roi = roiMenu();
+      state.subsetPreview = subset && ready && sceneIsOverlay(state.scene) &&
+        (!roi || roi.value === "");
       state.subsetSection = state.subsetPreview ? section : null;
       state.request = current && !(ready && (!subset || state.subsetPreview))
         ? {dataset: current.dataset, section: section, subset: subset}
@@ -1462,14 +1477,10 @@
       if (subset) {
         if (!state.subsetPreview) sel.value = section;
         if (open) event.stopImmediatePropagation();
-        if (ready && !state.subsetPreview) showAllRois();
+        if (open && !state.subsetPreview) showAllRois();
       }
       // A section with several ROIs opens separately, which cannot show a region.
-      if (!open && window.Shiny && window.Shiny.setInputValue) {
-        window.Shiny.setInputValue(
-          "builder_region_open", subset ? section : "", {priority: "event"}
-        );
-      }
+      sendChoice("builder_region_open", subset ? section : "");
       schedule();
       if (state.scene) syncSubsetSectionOption(state.scene, false);
     }, true);
@@ -1485,19 +1496,30 @@
     if (sel && section) sel.value = section;
     if (state.scene) syncSubsetSectionOption(state.scene, false);
   }
+  function sendChoice(id, value) {
+    if (window.Shiny && window.Shiny.setInputValue) {
+      window.Shiny.setInputValue(id, value, {priority: "event"});
+    }
+  }
+  function roiMenu() {
+    return document.querySelector('select[id$="active_roi"]');
+  }
   function showAllRois() {
-    var roi = document.querySelector('select[id$="active_roi"]');
-    if (!roi || roi.value === "") return;
+    var roi = roiMenu();
+    if (!roi) return;
     roi.value = "";
     roi.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+  function sectionOption(sel, section) {
+    return Array.from(sel.options).find(function (item) {
+      return item.value === section;
+    });
   }
   // As the menu names it: "trekker" is there as "Trekker physical space".
   function sectionName(section) {
     var sel = typeof document.querySelector === "function" &&
       document.querySelector('select[id$="active_section"]');
-    var option = sel && Array.from(sel.options).find(function (item) {
-      return item.value === section;
-    });
+    var option = sel && sectionOption(sel, section);
     var label = option ? String(option.textContent || "") : "";
     return !label || label.indexOf(section) === 0
       ? section

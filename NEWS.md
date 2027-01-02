@@ -10,9 +10,9 @@
   one with the region, and "Clear" removes it from there too. Sections with
   different cells can still each have their own region.
 - **Builder: the section menu shows the section on screen.** Two quick choices
-  one after the other made the page switch back and forth without end, and after
-  opening another data set with sections of the same names, the menu could name
-  the wrong one.
+  one after the other could make the page switch back and forth without end, also
+  between "Separate ROIs" and "All ROIs". After opening another data set with
+  sections of the same names, the menu could name the wrong one.
 - **Builder: smaller coordinate settings.** In the Spatial alignment card, each
   slider now shares one line with its label and its value, so all of them fit
   without scrolling.

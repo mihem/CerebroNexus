@@ -311,7 +311,7 @@ test_that("clearing asks the worker to resolve the sections that remain", {
 
       ## In a non-raw ROI view, apply is ignored (coordinates are not raw full
       ## section), while clear and clear_all still work.
-      session$setInputs(`enhance-active_roi` = "__separate__")
+      session$setInputs(builder_spatial_roi_view = "__separate__")
       session$flushReact()
       alignment_preview(NULL)
       session$flushReact()
@@ -513,6 +513,20 @@ test_that("choosing a section is not sent back, and a region opens all ROIs", {
       for (bad in list(NULL, NA, -1, 1e300, c("slice1", "slice1"), list(1))) {
         expect_identical(choose("slice1", bad), "__separate__")
         expect_identical(choose("slice2", bad), "__separate__")
+      }
+      ## The menu repeats each update as an input; only the page tells which
+      ## values the user has chosen.
+      session$setInputs(`enhance-active_roi` = "")
+      expect_identical(alignment$roi_view(), "__separate__")
+      for (view in c("", "B", "__separate__")) {
+        messages <<- list()
+        session$setInputs(builder_spatial_roi_view = view)
+        expect_identical(alignment$roi_view(), view)
+        expect_identical(messages[["enhance-active_roi"]][[1L]]$value, view)
+      }
+      for (bad in list(NULL, NA, -1, 1e300, "R9", c("", "B"), list(list(1)))) {
+        session$setInputs(builder_spatial_roi_view = bad)
+        expect_identical(alignment$roi_view(), "__separate__")
       }
     }
   )

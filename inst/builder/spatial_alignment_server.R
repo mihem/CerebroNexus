@@ -2407,11 +2407,13 @@ builder_spatial_alignment_server <- function(
     restore(entry, section, label)
   })
 
-  shiny::observeEvent(input[["enhance-active_roi"]], {
+  ## Sent by the page for the user's own choices only. The input of the menu
+  ## itself also repeats each update from here as if it was a new choice.
+  shiny::observeEvent(input[["builder_spatial_roi_view"]], {
     id <- current()
     entry <- if (is.null(id)) NULL else shiny::isolate(entry_of(id))
     section <- shiny::isolate(active_section())
-    view <- as.character(input[["enhance-active_roi"]] %||% "")
+    view <- as.character(input[["builder_spatial_roi_view"]])
     rois <- roi_values_for(entry, section)
     if (
       is.null(entry) ||
@@ -2427,6 +2429,8 @@ builder_spatial_alignment_server <- function(
     canvas_viewports(NULL)
     browser_control_state(NULL)
     roi_view(view)
+    ## An earlier update can reach the menu after the choice was made.
+    shiny::updateSelectInput(session, "enhance-active_roi", selected = view)
     if (identical(view, "__separate__")) {
       roi <- shiny::isolate(active_roi())
       if (!roi %in% rois) {

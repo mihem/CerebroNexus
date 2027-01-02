@@ -1101,7 +1101,11 @@ builder_region_subset_resolve <- function(
   if (length(locked)) {
     stop(
       "These cells are already cut in ",
-      paste(locked, collapse = " and "),
+      ## As the menu names it.
+      paste(
+        sub("^trekker$", "Trekker physical space", locked),
+        collapse = " and "
+      ),
       ". To draw here instead, clear that region first.",
       call. = FALSE
     )

@@ -403,6 +403,8 @@ const select = {
 };
 // "Separate ROIs" is a view of the whole section; the choice goes to the server.
 const roiMenu = {
+  id: "enhance-active_roi",
+  tagName: "SELECT",
   value: "",
   changes: 0,
   dispatchEvent: function () { this.changes += 1; },
@@ -617,8 +619,56 @@ nativeHandlers.change.forEach(function (handler) {
 custom.builder_spatial_canvas_clear({generation: 35});
 custom.builder_spatial_canvas_scene(stored(36));
 out.afterSampleSwitch = onScreen();
+// The region is chosen while its section still loads in "Separate ROIs".
+function chooseRoi(value) {
+  roiMenu.value = value;
+  nativeHandlers.change.forEach(function (handler) {
+    handler({target: roiMenu, stopImmediatePropagation: function () {}});
+  });
+}
+const separate = {layout: "separate", viewKey: "s"};
+const sentRois = function () {
+  return inputs.filter(function (entry) {
+    return entry.id === "builder_spatial_roi_view";
+  }).map(function (entry) { return entry.value; });
+};
+custom.builder_spatial_canvas_scene(otherSection(40));
+render();
+choose("slice1");
+roiMenu.changes = 0;
+choose("__subset__:slice1");
+out.asksForAllRoisAtOnce = roiMenu.changes;
+custom.builder_spatial_canvas_scene(stored(41, separate));
+out.regionStillComing = onScreen()[0];
+custom.builder_spatial_canvas_clear({generation: 41});
+custom.builder_spatial_canvas_scene(stored(42));
+out.regionAfterLoading = onScreen();
+// The same with "Separate ROIs" chosen just before.
+chooseRoi("__separate__");
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(43, separate));
+custom.builder_spatial_canvas_scene(stored(44));
+out.regionAfterSeparateRois = onScreen();
+// A single ROI chosen last wins over a region that is still coming.
+choose("slice1");
+chooseRoi("__separate__");
+choose("__subset__:slice1");
+chooseRoi("R1");
+custom.builder_spatial_canvas_scene(stored(45, {activeRoi: "R1", viewKey: "r"}));
+chooseRoi("");
+custom.builder_spatial_canvas_scene(stored(46));
+out.sectionAfterSingleRoi = onScreen();
+out.sentRois = sentRois();
+// A section that the next sample does not have is refused without an answer.
+choose("trekker");
+custom.builder_spatial_canvas_scene(stored(47));
+render();
+options.splice(options.indexOf(physical), 1);
+choose("__subset__:slice1");
+out.regionAfterRefusal = onScreen();
+options.push(physical);
 // The Trekker section has another name in the menu than in the data.
-custom.builder_spatial_canvas_scene(otherSection(37, {
+custom.builder_spatial_canvas_scene(otherSection(48, {
   regionSections: ["trekker"],
   regionLockedBy: ["trekker"],
 }));
@@ -628,7 +678,7 @@ out.trekkerNames = [
   buttons.draw.title,
   buttons.clear.title,
 ];
-custom.builder_spatial_canvas_scene(otherSection(38));
+custom.builder_spatial_canvas_scene(otherSection(49));
 render();
 out.clearTitleAgain = buttons.clear.title;
 

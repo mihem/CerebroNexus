@@ -614,6 +614,19 @@ test_that("a region locks the sections that show the same cells, no others", {
     builder_region_locked_sections(object, "slide_b"),
     list(SPATIAL = "slide_b")
   )
+  object[["trekker"]] <- NULL
+  expect_error(
+    builder_region_subset_resolve(
+      object,
+      list(
+        trekker = list(polygons = list(region_a)),
+        slide_a = list(polygons = list(region_a))
+      ),
+      added = "slide_a"
+    ),
+    "already cut in Trekker physical space",
+    fixed = TRUE
+  )
 })
 
 test_that("the canvas draws regions in raw coordinates and sends them", {
@@ -752,6 +765,16 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   expect_identical(result$afterAllRois, region)
   expect_identical(result$plainSectionStays, section)
   expect_identical(result$afterSampleSwitch, section)
+  expect_identical(result$asksForAllRoisAtOnce, 1L)
+  expect_identical(result$regionStillComing, "slice1")
+  expect_identical(result$regionAfterLoading, region)
+  expect_identical(result$regionAfterSeparateRois, region)
+  expect_identical(result$sectionAfterSingleRoi, section)
+  expect_identical(
+    result$sentRois,
+    list("__separate__", "__separate__", "R1", "")
+  )
+  expect_identical(result$regionAfterRefusal, region)
   expect_identical(
     result$trekkerNames,
     list(

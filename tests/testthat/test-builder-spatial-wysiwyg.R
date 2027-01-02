@@ -172,7 +172,7 @@ test_that("ROI preview contracts carry the section coordinate transform", {
         section_transform
       )
 
-      session$setInputs(`enhance-active_roi` = "lesion")
+      session$setInputs(builder_spatial_roi_view = "lesion")
       session$flushReact()
       single <- utils::tail(requests, 1L)[[1L]]
       expect_identical(single$roi, "lesion")
@@ -182,7 +182,7 @@ test_that("ROI preview contracts carry the section coordinate transform", {
       )
       expect_identical(single$base_coordinate_transform, section_transform)
 
-      session$setInputs(`enhance-active_roi` = "")
+      session$setInputs(builder_spatial_roi_view = "")
       session$flushReact()
       all_rois <- utils::tail(requests, 1L)[[1L]]
       expect_identical(all_rois$roi, "")
