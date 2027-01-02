@@ -675,16 +675,33 @@ press("draw");
 press("draw");
 custom.builder_spatial_canvas_scene(stored(51));
 out.allCellsStay = onScreen();
+// The server opens the section anew, for example from a Project: a region chosen
+// before does not come back with "All ROIs".
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(52));
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(53));
+custom.builder_spatial_canvas_scene(stored(54, separate));
+chooseRoi("");
+custom.builder_spatial_canvas_scene(stored(55));
+out.sectionOpenedAnew = onScreen();
+// A section chosen just before another data set is opened never arrives.
+choose("spatial");
+custom.builder_spatial_canvas_clear({generation: 55, dataset: "dataset-b"});
+custom.builder_spatial_canvas_scene(stored(56));
+render();
+choose("__subset__:slice1");
+out.regionAfterOtherDataset = onScreen();
 // A section that the next sample does not have is refused without an answer.
 choose("trekker");
-custom.builder_spatial_canvas_scene(stored(52));
+custom.builder_spatial_canvas_scene(stored(57));
 render();
 options.splice(options.indexOf(physical), 1);
 choose("__subset__:slice1");
 out.regionAfterRefusal = onScreen();
 options.push(physical);
 // The Trekker section has another name in the menu than in the data.
-custom.builder_spatial_canvas_scene(otherSection(53, {
+custom.builder_spatial_canvas_scene(otherSection(58, {
   regionSections: ["trekker"],
   regionLockedBy: ["trekker"],
 }));
@@ -694,7 +711,7 @@ out.trekkerNames = [
   buttons.draw.title,
   buttons.clear.title,
 ];
-custom.builder_spatial_canvas_scene(otherSection(54));
+custom.builder_spatial_canvas_scene(otherSection(59));
 render();
 out.clearTitleAgain = buttons.clear.title;
 

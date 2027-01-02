@@ -776,6 +776,8 @@ test_that("the canvas draws regions in raw coordinates and sends them", {
   )
   expect_identical(result$thirdChoiceWins, region)
   expect_identical(result$allCellsStay, section)
+  expect_identical(result$sectionOpenedAnew, section)
+  expect_identical(result$regionAfterOtherDataset, region)
   expect_identical(result$regionAfterRefusal, region)
   expect_identical(
     result$trekkerNames,

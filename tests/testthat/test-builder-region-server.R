@@ -522,8 +522,10 @@ test_that("choosing a section is not sent back, and a region opens all ROIs", {
         messages <<- list()
         session$setInputs(builder_spatial_roi_view = view)
         expect_identical(alignment$roi_view(), view)
+        expect_identical(alignment$roi_view_of(entry$id), view)
         expect_identical(messages[["enhance-active_roi"]][[1L]]$value, view)
       }
+      expect_null(alignment$roi_view_of("another data set"))
       for (bad in list(NULL, NA, -1, 1e300, "R9", c("", "B"), list(list(1)))) {
         session$setInputs(builder_spatial_roi_view = bad)
         expect_identical(alignment$roi_view(), "__separate__")

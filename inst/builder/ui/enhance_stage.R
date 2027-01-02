@@ -8,7 +8,8 @@ builder_enhance_model <- function(
   modules,
   active_section = NULL,
   active_image = NULL,
-  active_roi = NULL
+  active_roi = NULL,
+  active_roi_view = NULL
 ) {
   manifest <- state$manifest %||% list()
   retained <- Filter(
@@ -211,6 +212,7 @@ builder_enhance_model <- function(
         scenes = spatial_scenes,
         active_section = selected_section,
         active_image = selected_image,
+        active_roi_view = active_roi_view,
         image_choices = image_choices,
         coordinate_rotation = active_coordinate_transform$rotation_degrees %||%
           0,
@@ -838,7 +840,14 @@ builder_spatial_alignment_ui <- function(id, model, examples_only = FALSE) {
                   "Separate ROIs" = "__separate__",
                   stats::setNames(initial_rois, initial_rois)
                 ),
-                selected = if (length(initial_rois) > 1L) {
+                selected = if (
+                  isTRUE(
+                    model$active_roi_view %in%
+                      c("", "__separate__", initial_rois)
+                  )
+                ) {
+                  model$active_roi_view
+                } else if (length(initial_rois) > 1L) {
                   "__separate__"
                 } else {
                   ""

@@ -222,6 +222,11 @@
       state.request = null;
     }
     var request = state.request;
+    // The region was on screen, and the server opened its section anew.
+    if (request && request.arrived && request.section === message.section &&
+        !sceneIsOverlay(message)) {
+      request.subset = false;
+    }
     // A region needs all ROIs, and that view can still be on its way.
     var arrived = !!request && request.section === message.section &&
       (!request.subset || sceneIsOverlay(message));
@@ -2264,6 +2269,11 @@
       updateRegionPanel();
     });
     Shiny.addCustomMessageHandler("builder_spatial_canvas_clear", function (message) {
+      // Another data set is open, so the section chosen here never arrives.
+      if (state.request && message && message.dataset &&
+          message.dataset !== state.request.dataset) {
+        state.request = null;
+      }
       var generation = finite(message && message.generation, -1);
       if (generation < state.generation) return;
       if (

@@ -521,6 +521,49 @@ test_that("Spatial UI model restores active ROI coordinate settings", {
   expect_identical(histology$controls$point_size, 12)
 })
 
+test_that("a page that is drawn again shows the ROI view on screen", {
+  selected_view <- function(view, rois = c("R1", "R2")) {
+    model <- builder_enhance_model(
+      id = "ds1",
+      profile = list(
+        images = "fov-a",
+        spatial_scenes = list(list(
+          id = "fov-a",
+          label = "fov-a",
+          annotations = list(roi = list(values = rois))
+        )),
+        extras = list()
+      ),
+      state = list(manifest = list()),
+      settings = list(images = list()),
+      modules = list(),
+      active_section = "fov-a",
+      active_roi_view = view
+    )
+    html <- paste(
+      as.character(builder_spatial_alignment_ui(
+        "enhance",
+        model$attachments$histology
+      )),
+      collapse = ""
+    )
+    menu <- sub(
+      '.*(<select id="enhance-active_roi".*?</select>).*',
+      "\\1",
+      html
+    )
+    sub('.*<option value="([^"]*)" selected.*', "\\1", menu)
+  }
+
+  expect_identical(selected_view(""), "")
+  expect_identical(selected_view("R1"), "R1")
+  expect_identical(selected_view("__separate__"), "__separate__")
+  ## Nothing on screen yet, or a view of another section.
+  expect_identical(selected_view(NULL), "__separate__")
+  expect_identical(selected_view("R9"), "__separate__")
+  expect_identical(selected_view(NULL, rois = "R1"), "")
+})
+
 test_that("Spatial control ranges retain saved offsets before preview bounds arrive", {
   record <- list(
     base_bounds = list(xmin = 0, xmax = 100, ymin = 0, ymax = 80),

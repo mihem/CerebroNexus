@@ -3874,6 +3874,12 @@ builder_spatial_alignment_server <- function(
     active_section = active_section,
     sync_entry_attachment = sync_entry_attachment,
     roi_view = roi_view,
+    ## For a page that is drawn again; NULL while another data set is active.
+    roi_view_of = function(dataset) {
+      if (identical(shiny::isolate(active_dataset()), dataset)) {
+        shiny::isolate(roi_view())
+      }
+    },
     active_roi = active_roi,
     active_image = active_image,
     project_selection = project_selection,
