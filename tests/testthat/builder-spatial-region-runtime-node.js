@@ -659,16 +659,32 @@ chooseRoi("");
 custom.builder_spatial_canvas_scene(stored(46));
 out.sectionAfterSingleRoi = onScreen();
 out.sentRois = sentRois();
+// The first of three quick choices comes in when the third one is made.
+choose("spatial");
+custom.builder_spatial_canvas_scene(otherSection(47));
+render();
+choose("slice1");
+choose("spatial");
+choose("__subset__:slice1");
+custom.builder_spatial_canvas_scene(stored(48));
+custom.builder_spatial_canvas_scene(otherSection(49));
+custom.builder_spatial_canvas_scene(stored(50));
+out.thirdChoiceWins = onScreen();
+// Once all cells are wanted again, a new scene does not bring the region back.
+press("draw");
+press("draw");
+custom.builder_spatial_canvas_scene(stored(51));
+out.allCellsStay = onScreen();
 // A section that the next sample does not have is refused without an answer.
 choose("trekker");
-custom.builder_spatial_canvas_scene(stored(47));
+custom.builder_spatial_canvas_scene(stored(52));
 render();
 options.splice(options.indexOf(physical), 1);
 choose("__subset__:slice1");
 out.regionAfterRefusal = onScreen();
 options.push(physical);
 // The Trekker section has another name in the menu than in the data.
-custom.builder_spatial_canvas_scene(otherSection(48, {
+custom.builder_spatial_canvas_scene(otherSection(53, {
   regionSections: ["trekker"],
   regionLockedBy: ["trekker"],
 }));
@@ -678,7 +694,7 @@ out.trekkerNames = [
   buttons.draw.title,
   buttons.clear.title,
 ];
-custom.builder_spatial_canvas_scene(otherSection(49));
+custom.builder_spatial_canvas_scene(otherSection(54));
 render();
 out.clearTitleAgain = buttons.clear.title;
 

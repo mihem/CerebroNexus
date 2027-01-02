@@ -50,8 +50,8 @@
     subsetSection: null,
     // Dataset and section of the last scene; unlike `scene` it survives clear().
     shown: null,
-    // The section chosen in the menu until its scene arrives; `subset` when its
-    // region is to be shown then.
+    // The last section chosen in the menu, `arrived` once a scene of it is on
+    // screen; `subset` when its region is to be shown.
     request: null,
     region: {
       drawing: false,
@@ -226,7 +226,9 @@
     var arrived = !!request && request.section === message.section &&
       (!request.subset || sceneIsOverlay(message));
     var showSubset = arrived && request.subset;
-    if (arrived) state.request = null;
+    // Kept until the next choice: this can be the scene of an earlier choice of
+    // the same section, with another section's still to come.
+    if (arrived) request.arrived = true;
     syncSubsetSectionOption(
       message,
       sceneIsOverlay(message) && (regionsAdded || showSubset)
@@ -1461,10 +1463,9 @@
       var section = subset ? val.slice("__subset__:".length) : val;
       // An earlier choice can still be on its way. The server refuses one that
       // the menu no longer has, for example a section of the sample before.
-      if (state.request && !sectionOption(sel, state.request.section)) {
-        state.request = null;
-      }
-      var current = state.request || state.shown;
+      var waiting = state.request && !state.request.arrived &&
+        sectionOption(sel, state.request.section);
+      var current = waiting ? state.request : state.shown;
       var open = !current || current.section === section;
       var ready = open && !!state.scene && state.scene.section === section;
       var roi = roiMenu();
@@ -1487,6 +1488,7 @@
   }
   // Back to all cells of the section, for example to draw a larger shape.
   function leaveSubsetPreview() {
+    if (state.request) state.request.subset = false;
     if (!state.subsetPreview) return;
     var section = state.subsetSection;
     state.subsetPreview = false;
