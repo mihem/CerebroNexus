@@ -1,3 +1,14 @@
+# CerebroNexus 8.6.5
+
+- **Pictures inside the CRB.** The Builder and `exportFromSeurat()` no longer
+  stop with "coordinates outside its declared bounds" when a section with such a
+  picture is rotated or scaled.
+- **Projects with a login.** A Project prepares the CRB of a data set with
+  separate picture files also when the app's login is switched on.
+- **Reopened Projects.** An app can be built again from a Project whose data sets
+  were opened from the cache. The Build failed with "The App publication
+  expectation is invalid", because the group colours were lost.
+
 # CerebroNexus 8.6.4
 
 - **Shiny 1.16: tables no longer go blank while they update.** Shiny 1.16 shows

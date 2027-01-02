@@ -1304,10 +1304,7 @@ exportFromSeurat <- function(
             coordinate_transform$coordinate_fingerprint_version <- 2L
             coordinate_transform$source_coordinate_fingerprint <-
               source_coordinate_fingerprint
-            if (
-              coordinate_transform$rotation_degrees %% 360 != 0 ||
-                coordinate_transform$scale != 1
-            ) {
+            if (.spatialPointsTransformed(coordinate_transform)) {
               spatial_data$coordinate_frame <- NULL
               if (visium_slice && verbose) {
                 message(
@@ -1397,7 +1394,8 @@ exportFromSeurat <- function(
       merged_images <- .mergeSpatialImageDeclarations(
         declared_images,
         argument_images,
-        setNames(list(spatial_data$coordinates), image_name)
+        setNames(list(spatial_data$coordinates), image_name),
+        setNames(list(spatial_data$coordinate_transform), image_name)
       )
       spatial_data$histology_images <- merged_images[[image_name]]
       export$addSpatialData(image_name, spatial_data)

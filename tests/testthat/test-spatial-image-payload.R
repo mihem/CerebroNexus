@@ -453,6 +453,99 @@ test_that("exportFromSeurat rejects Seurat v4 VisiumV1 images only", {
   expect_no_error(.assertCurrentSpatialImages(object))
 })
 
+test_that("points turned or scaled on purpose may leave an embedded image", {
+  payload <- valid_spatial_image_payload()
+  payload$histology_image_bounds <- c(xmin = 0, xmax = 20, ymin = 0, ymax = 20)
+  section <- function(rotation, scale) {
+    list(
+      coordinates = data.frame(
+        x = c(1, 25),
+        y = c(5, 15),
+        row.names = c("c1", "c2")
+      ),
+      expression = matrix(1, 1, 2, dimnames = list("g1", c("c1", "c2"))),
+      histology_images = tissue_image(payload),
+      coordinate_transform = list(rotation_degrees = rotation, scale = scale)
+    )
+  }
+  for (change in list(c(30, 1), c(0, 1.5))) {
+    crb <- Cerebro$new()
+    crb$addSpatialData("section", section(change[[1L]], change[[2L]]))
+    expect_length(crb$getSpatialData("section")$histology_images, 1L)
+  }
+  ## Without a change, a point outside still means a misplaced image. A value
+  ## that is missing or unusable is no change.
+  unchanged <- list(
+    NULL,
+    list(),
+    list(rotation_degrees = 0, scale = 1),
+    list(rotation_degrees = 360, scale = 1),
+    list(rotation_degrees = 0),
+    list(scale = 1),
+    list(rotation_degrees = NA_real_, scale = Inf),
+    list(rotation_degrees = "30", scale = c(1, 2)),
+    list(rotation_degrees = 0, scale = 0),
+    list(rotation_degrees = 0, scale = -1)
+  )
+  for (transform in unchanged) {
+    data <- section(0, 1)
+    data$coordinate_transform <- transform
+    expect_error(
+      Cerebro$new()$addSpatialData("section", data),
+      "has coordinates outside its declared bounds"
+    )
+  }
+})
+
+test_that("exportFromSeurat keeps the images of a rotated or scaled FOV", {
+  skip_if_not_installed("Seurat")
+  skip_if_not_installed("SeuratObject")
+
+  object <- make_synthetic_spatial_seurat(n_cells = 12, n_genes = 10, seed = 7)
+  points <- SeuratObject::GetTissueCoordinates(object[["fov"]])
+  ## The image ends at the outermost points, so each change moves some out.
+  bounds <- c(
+    xmin = min(points$x),
+    xmax = max(points$x),
+    ymin = min(points$y),
+    ymax = max(points$y)
+  )
+  payload <- valid_spatial_image_payload()
+  payload$histology_image_bounds <- bounds
+  object@misc$cerebro_spatial_images <- list(fov = list(stored = payload))
+  path <- withr::local_tempfile(fileext = ".png")
+  writeBin(as.raw(c(0x89, 0x50, 0x4e, 0x47)), path)
+
+  for (change in list(c(30, 1), c(0, 1.5))) {
+    output <- withr::local_tempfile(fileext = ".crb")
+    exportFromSeurat(
+      codec = "rds",
+      object = object,
+      assay = "Spatial",
+      slot = "data",
+      file = output,
+      experiment_name = "Changed FOV",
+      organism = "mouse",
+      groups = "seurat_clusters",
+      nUMI = "nCount_Spatial",
+      nGene = "nFeature_Spatial",
+      spatial_images = list(
+        fov = list(file = list(path = path, bounds = bounds))
+      ),
+      spatial_coordinate_transforms = list(
+        fov = list(rotation_degrees = change[[1L]], scale = change[[2L]])
+      ),
+      verbose = FALSE
+    )
+    spatial <- readRDS(output)$getSpatialData("fov")
+    expect_named(spatial$histology_images, c("stored", "file"))
+    expect_gt(max(spatial$coordinates$x), bounds[["xmax"]])
+    for (image in spatial$histology_images) {
+      expect_identical(image$histology_image_bounds, bounds)
+    }
+  }
+})
+
 test_that("a Cerebro object checks spatial images without the package namespace", {
   ## Starts an R process.
   skip_on_cran()
